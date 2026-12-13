@@ -144,6 +144,7 @@ The Lab layer is switched on by the "Learning mode" toggle and adds explanations
 | LAB-06 | Glossary | Terms with links between levels: measured point = M\_ME\_NC\_1 in IEC 104 = holding register in Modbus | 1 |
 | LAB-07 | OPC UA browser | Node tree, attributes, subscriptions, method calls (a mini UaExpert in the browser) | 7 |
 | LAB-08 | Mapping table | Which product tag is represented by which address in each protocol | 3 |
+| LAB-09 | Session recording and replay | A run (tag values with quality and both timestamps, protocol frames, injected faults, operator actions) is recorded into one file and replayed on the same screens like a video, with pause and seek; a recording can be shared or compared with a reference run. A Wireshark capture for the whole SCADA, not for one protocol | 1–2 |
 
 **First scenarios (draft):**
 

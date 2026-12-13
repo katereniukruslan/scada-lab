@@ -32,6 +32,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | SCADA server redundancy (hot standby) and how real SCADA systems separate data acquisition (FEP, gateways, edge) | Research after stage 0 (ADR-0013, "Consequences") |
 | EU and PSE requirements for wind farms (NC RfG, IRiESP) | Before stage 3 (research) |
 | Check the Operations features against 5–10 job postings | Private notes |
+| LAB-09 session recording and replay: file format (a SQLite file is the first candidate: one file, SQL inside, ADR-0009), what exactly is recorded, how replay feeds the same screens without touching live data, size of a recording | Start of stage 1, before the History module (ADR needed) |
 
 ## Resolved
 
