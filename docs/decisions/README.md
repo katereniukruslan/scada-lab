@@ -1,0 +1,22 @@
+# Architecture decision records
+
+| # | Decision | Status |
+| --- | --- | --- |
+| 0001 | Modbus float32 word order | Proposed — finish in stage 0 |
+| 0002 | Tag value and quality model | Proposed — finish in stage 0 |
+| 0003 | Modbus library (FluentModbus vs NModbus) | Reserved — decide in stage 0, week 1 |
+| 0004 | Stack: C# / ASP.NET Core 10 + Angular | Accepted |
+| 0005 | Network isolation in docker compose | Accepted |
+| 0006 | Live data: snapshot + version + deltas | Accepted |
+| 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12) |
+| 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2) |
+| 0009 | Storage: none → SQLite → TimescaleDB | Accepted |
+| 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 3) |
+| 0011 | Development inside a dev container | Accepted |
+| 0012 | Monorepo without Nx or Turborepo | Accepted |
+| 0013 | Backend: modular monolith, compiler-enforced acquisition boundary | Accepted |
+| 0014 | Frontend architecture: typed folders, domains in core, enforced boundaries | Accepted |
+| 0015 | API contract: code-first OpenAPI per module, generated Angular client | Accepted |
+| 0016 | Accessibility: WCAG 2.2 AA with HMI-specific rules | Accepted |
+
+New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

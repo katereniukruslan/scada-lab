@@ -1,0 +1,80 @@
+# 0013. Backend: modular monolith with a compiler-enforced acquisition boundary
+
+- Status: Accepted
+- Date: 2026-12-12
+
+## Context
+
+The SCADA server must:
+
+- keep all protocol knowledge behind an anti-corruption layer (rule 1 in `CLAUDE.md`), so that a new protocol is a new adapter and replacing the simulator is a configuration change;
+- move live values from the field to the browser in under 2 seconds;
+- grow by stages (Operations, History, Lab) without rewriting what exists;
+- stay simple enough to be explained line by line while C# and .NET are being learned.
+
+The bounded contexts are already defined in `docs/concept/02-ubiquitous-language.md`: Station, Acquisition, Operations, History, Lab. Station lives in the simulator (a separate process acting as a field device, rule 3).
+
+Two levels of decision are needed: macro (how to split the system) and micro (how to organise code inside each part).
+
+## Options considered
+
+Macro:
+
+1. Plain monolith, no internal boundaries — fastest start; coupling grows with every feature, and protocol types leak upward.
+2. Clean Architecture in four projects (Domain, Application, Infrastructure, Api) — well known in .NET; splits by technical role, not by domain: the Modbus adapter and future alarm storage end up in one Infrastructure project; much ceremony for a small codebase.
+3. Microservices per context — real boundaries, but network calls, serialization, partial failures and deployment overhead inside the server, on top of the unreliable field network we already have to handle.
+4. **Modular monolith: one process, modules = bounded contexts, each with a small public API** — boundaries without a network; a module can still be extracted later.
+
+Boundary enforcement:
+
+1. Folders + architecture test — checked by `dotnet test`, after compilation.
+2. **Separate project per critical module + `internal` + explicit project references** — checked by the compiler.
+3. Separate project for every module and its contracts — strongest, most projects.
+
+## Decision
+
+1. **Modular monolith.** Modules match bounded contexts: Acquisition (stage 0), Operations, History, Lab (later). One deployable SCADA server; the simulator stays a separate process.
+2. **Each module picks its own internal structure, following its nature:**
+
+   | Module | Owns | Public API | Internal structure |
+   | --- | --- | --- | --- |
+   | Acquisition | Connections, point bindings, **current tag values** | `TagValue`, snapshot with version, stream of changes | Pipeline: poll → decode → quality → store → publish; pure functions for decoding and quality rules |
+   | Operations | Alarm state, command log, interlocks | Commands, alarms | Vertical slices + rich domain model (interlocks, ISA-18.2 alarm states) |
+   | History | Value archive | Trend and report queries | Simple query slices |
+   | Lab | Recorded frames, scenarios | Inspectors, scenarios | Simple slices |
+
+3. **Current tag values belong to Acquisition.** The tag store is Acquisition's internal implementation; the snapshot and the change stream are its public API. There is no separate "live data" module.
+4. **Modules communicate in process.** Synchronously through the public API (snapshot); asynchronously through a bounded `Channel<TagValue>` stream (event-carried state transfer: each message is self-contained). No module reads another module's internal state.
+5. **Acquisition is a separate project, and the compiler enforces its boundary:**
+   - types are `internal` by default; only contracts and the module entry point (`AddAcquisition()` / endpoint mapping) are `public`;
+   - unit tests reach internals through `InternalsVisibleTo`;
+   - the Modbus library reference uses `PrivateAssets` so it does not flow to the host or other modules.
+
+   Other modules: decide when each appears — separate project, or folder plus architecture test.
+6. **Naming:** application use cases are `…Request` / `…Handler`; `Command` is reserved for telecontrol of equipment (see "Trap words" in the ubiquitous language).
+7. **Architecture tests only for rules the compiler cannot check.** A banned-API analyzer for `DateTime.Now` / `DateTime.UtcNow` (rule 7) will be proposed in week 2; it is a new dependency and needs approval.
+
+Stage 0 layout:
+
+```
+scada/ScadaLab.Scada/               host: Program.cs wires modules; API, SignalR hub
+scada/ScadaLab.Acquisition/         module: public contracts, internal Modbus adapter
+tests/ScadaLab.Acquisition.Tests/   unit tests (decoder, quality rules) via InternalsVisibleTo
+tests/ScadaLab.IntegrationTests/    SCADA ↔ real simulator Modbus server
+```
+
+Not used now, with reasons: MediatR / CQRS libraries (indirection for three endpoints), AutoMapper (manual mapping is clearer and compiler-checked), repositories (no database in stage 0), Clean Architecture layers (split by technique, not by domain), third-party loggers (built-in `ILogger` is enough).
+
+## Consequences
+
+- The anti-corruption layer is a compiler error, not a convention: verified on 2026-12-12 with throwaway projects —
+  - host using an `internal` adapter → `CS0122`;
+  - a module without `<ProjectReference>` → `CS0246`;
+  - tests with `InternalsVisibleTo` compile, the host is still blocked;
+  - without `PrivateAssets`, the host could use the referenced library directly (transitive leak); with `PrivateAssets="all"` or `"compile"` → `CS0246`, and the host still runs.
+- **To verify in week 1:** the `PrivateAssets` check above used a `ProjectReference`. Repeat it with the real Modbus NuGet package (ADR-0003); package assets flow differently, and `"all"` might drop the runtime DLL. Record the working value here.
+- One process is a single point of failure. In SCADA this is addressed by server redundancy (hot standby), not by splitting into services — to research, not in scope for stage 0.
+- Acquisition can later run on an edge node close to the equipment: the boundary and the change stream already exist. How real SCADA systems split acquisition (front-end processors, gateways) — to research.
+- Adding History or Operations means subscribing to the change stream; Acquisition does not change.
+- An Outbox is not needed while the stream is in memory; reconsider when a command must be logged and sent atomically (stage 3–4).
+- Background: modular monolith, vertical slices, event-carried state transfer — discussed with articles by Milan Jovanović (2024–2026); ideas are general and not tied to that source.

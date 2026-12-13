@@ -1,0 +1,39 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.db
+*.db-shm
+*.db-wal
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# IDE / OS
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.local.json
+appsettings.*.local.json
+.claude/settings.local.json
+
+
+# Personal notes
+docs/research/project-rationale/
+
+# Third-party reference material — never commit
+/*.pdf
+/.reference/
+/web-ui/
+
+# Personal notes — never commit
+/private/

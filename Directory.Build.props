@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    Shared MSBuild settings for every .NET project in this repository.
+    MSBuild imports this file automatically before each .csproj below this folder;
+    a property set in a .csproj overrides the value here.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+
+    <!-- Nullable reference types: the compiler tracks which references may be null. -->
+    <Nullable>enable</Nullable>
+    <!-- Treat nullable warnings as errors, like "strictNullChecks" that cannot be ignored. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+
+    <!-- Common namespaces (System, System.Linq, System.Threading.Tasks, ...) are imported implicitly. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

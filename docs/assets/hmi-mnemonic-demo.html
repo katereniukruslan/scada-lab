@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mnemonic demo: breaker state and data quality</title>
+<style>
+  :root {
+    --hmi-bg: #d9d9d9;
+    --hmi-equipment: #1f1f1f;
+    --hmi-deenergized: #8a8a8a;
+    --hmi-quality-bad: #b26b00;
+    --hmi-text-secondary: #555;
+  }
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--hmi-bg); color: var(--hmi-equipment); }
+  main { max-width: 520px; margin: 32px auto; padding: 0 16px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; padding: 6px 12px; border: 1px solid #777; border-radius: 6px; background: #eee; cursor: pointer; }
+  p { color: var(--hmi-text-secondary); font-size: 14px; line-height: 1.5; }
+  text { font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 380 270" width="100%" role="img" aria-label="Шина 35 кВ, выключатель Q1, турбина WTG-01">
+    <line x1="60" y1="60" x2="320" y2="60" stroke="var(--hmi-equipment)" stroke-width="4"/>
+    <text x="60" y="44" font-size="12" fill="var(--hmi-text-secondary)">Шина 35 кВ</text>
+    <line x1="190" y1="62" x2="190" y2="98" stroke="var(--hmi-equipment)" stroke-width="2.5"/>
+    <rect id="br" x="178" y="98" width="24" height="24" rx="2" stroke-width="2"/>
+    <text id="q" x="190" y="115" font-size="14" font-weight="600" text-anchor="middle"></text>
+    <text x="214" y="108" font-size="14" font-weight="600">Q1</text>
+    <text id="brs" x="214" y="124" font-size="12"></text>
+    <line id="down" x1="190" y1="122" x2="190" y2="188" stroke-width="2.5"/>
+    <circle id="tb" cx="190" cy="206" r="18" fill="none" stroke-width="2"/>
+    <text x="216" y="204" font-size="14" font-weight="600">WTG-01</text>
+    <text id="p" x="216" y="222" font-size="12" fill="var(--hmi-text-secondary)"></text>
+  </svg>
+  <div class="controls">
+    <button id="b1" type="button"></button>
+    <button id="b2" type="button"></button>
+  </div>
+  <p>Правила (ADR-0008): положение выключателя показано формой (залит — включён, пустой — отключён).
+     При потере связи (качество Bad) схема не делает вид, что знает положение: пунктир, «?»,
+     участок ниже по цепи — пунктиром, значение мощности помечено как устаревшее, а не заменено нулём.</p>
+</main>
+<script>
+  let closed = true, good = true;
+  const $ = id => document.getElementById(id);
+  const css = name => `var(${name})`;
+  function render() {
+    const live = closed && good;
+    const on = css('--hmi-equipment'), off = css('--hmi-deenergized'), bad = css('--hmi-quality-bad');
+    const br = $('br');
+    br.setAttribute('stroke', good ? on : bad);
+    br.setAttribute('fill', closed ? (good ? on : bad) : 'none');
+    br.setAttribute('stroke-dasharray', good ? '' : '4 3');
+    $('q').textContent = good ? '' : '?';
+    $('q').setAttribute('fill', closed ? '#fff' : bad);
+    $('brs').textContent = (closed ? 'Включён' : 'Отключён') + (good ? '' : ' · Bad');
+    $('brs').setAttribute('fill', good ? css('--hmi-text-secondary') : bad);
+    for (const el of [$('down'), $('tb')]) el.setAttribute('stroke', live ? on : off);
+    $('down').setAttribute('stroke-width', live ? 2.5 : 1.5);
+    $('down').setAttribute('stroke-dasharray', good ? '' : '4 3');
+    $('p').textContent = !good ? '2,8 МВт (устарело)' : closed ? '2,8 МВт' : '0,0 МВт';
+    $('b1').textContent = closed ? 'Отключить Q1' : 'Включить Q1';
+    $('b2').textContent = good ? 'Потерять связь (Bad)' : 'Восстановить связь';
+  }
+  $('b1').addEventListener('click', () => { closed = !closed; render(); });
+  $('b2').addEventListener('click', () => { good = !good; render(); });
+  render();
+</script>
+</body>
+</html>

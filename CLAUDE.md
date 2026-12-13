@@ -1,0 +1,172 @@
+# CLAUDE.md — project context for Claude Code
+
+Claude Code reads this file at the start of every session. It holds what you need to know about the project, how to work in it and the current stage. Details live in `docs/`, linked below.
+
+## Who works here
+
+- An experienced Angular developer builds the project to learn C#/.NET and the energy and SCADA domain; both are new. The project is a learning lab and a portfolio piece.
+
+
+### How to work with me (important)
+
+1. **Learning mode.** Explain C#/.NET through analogies with TypeScript and Angular (DI, async/await, generics, LINQ ≈ array methods and RxJS, `IOptions<T>` ≈ an InjectionToken with config, etc.). Explain a new concept briefly before the code.
+2. **Small steps.** Do not generate the whole project at once. One step: plan → a small piece of code → a command for me to run and check → next step. I must be able to explain every line.
+3. **Plan first.** Before a notable change, describe briefly what and why, and wait for "ok" when the decision is not obvious or touches architecture.
+4. **Never invent domain facts.** Protocols and energy are an area where it is easy to be confidently wrong. If unsure (ASDU types, Modbus word order, equipment behaviour), say so, cite a source or suggest checking with Wireshark and a third-party client. Material is collected in `docs/research/`.
+5. **Talk to me in Russian.** Code, comments, commits, repository documentation and UI text are in English (see "Conventions" and "Languages and the Russian mirror").
+6. **Claude writes the code** in small pieces and explains every line; I run the checks. Each step ends with 2–3 "what and why" review questions about the code and the backend and frontend architecture. Step cycle: `docs/plan/process.md`.
+
+## Hard rules
+
+They hold without exception until I lift one for a specific case. Some are backed by denials in `.claude/settings.json`, but the rule holds where a denial does not fire.
+
+- **Commit, push, merge, rebase, tag, creating or switching a branch — only when I explicitly ask, this time.** Approval for one commit does not approve the next. Finished work stays in the working tree: report what was done and suggest a commit message.
+- **Never destroy uncommitted work:** `git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean` — only if I explicitly asked to throw changes away, and first name what will be lost. Fix a bad edit with a new edit, not by reverting the file.
+- **Dependencies only with consent.** Before adding a NuGet or npm package (or a tool in the dev container), name it, its license and why it is needed. `npm ci` and restoring already recorded dependencies are fine.
+- **Never hand-edit generated files:** `scada/openapi/`, `frontend/src/app/core/*/generated/` (ADR-0015), lock files. Change the source, then run the generator.
+- **Third-party material — ideas only.** Books and other projects in the repository root (`*.pdf`, `web-ui/`, `.reference/`) are never committed and their code is never copied: they have their own licenses.
+- **Two conflicting instructions mean one of them is a bug.** Name both and ask; do not choose silently. If a rule was broken anyway, say which one and what it cost.
+- **Do not truncate build and test output** with `head`/`tail`: save long output to a file in the scratchpad, check the exit code, read what matters.
+- **Claude's memory is for external context only** (people, environment, external systems). A rule about code, process or documentation goes into the repository (this file, an ADR, `docs/`), not into memory: there everyone sees it and it is in git history.
+- **Personal material stays in `private/`** (gitignored): the Russian mirror, the journal, job search. Never move it into tracked files, and keep personal details (name, location, background, job search) out of tracked files.
+
+## Languages and the Russian mirror
+
+| Where | Language | Rule |
+| --- | --- | --- |
+| Repository (tracked) | **English** | The canonical version of every document |
+| `private/ru/` (gitignored) | **Russian** | Mirror of the tracked documents, same relative paths (`private/ru/docs/plan/stage-0.md` ↔ `docs/plan/stage-0.md`) |
+| Chat | Russian | Explanations stay in Russian |
+
+- **When you change a tracked document, update its Russian mirror in the same step.** A new tracked document gets a new mirror file. The English version wins if the two disagree.
+- **Terminology in the Russian mirror stays in English** (tag, `TagValue`, data quality, holding register, bay, interlock, select before operate…): Russian sentences around English terms, the same words as in code and in the industry. A Russian equivalent may follow in parentheses at the first mention when it helps (telemetry (ТИ)).
+- Personal-only files (journal entries, personal notes) exist only under `private/`, in Russian.
+- Where documents still carry Russia-specific references (SO UPS, GOST, Federal Law 187-FZ), the English version uses the EU/Polish context instead (PSE, ENTSO-E, NIS2, IEC 62443).
+
+## The project
+
+**A learning lab for industrial automation in energy**, built like a real product. One system, two layers:
+
+- **Operations** — SCADA for monitoring and control of a renewable plant: dashboard, single-line diagram, alarms, trends, reports.
+- **Lab** — a transparent layer over the same product: protocol inspectors, scenarios, fault injection, tag table.
+
+Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) + a 110/35 kV substation, later PV and storage. Data comes from a **virtual plant over real industrial protocols** (Modbus TCP, then IEC 60870-5-104, later OPC UA, MQTT/Sparkplug B, IEC 61850). The SCADA does not know its source is a simulator.
+
+**Clarification to the concept document:** the lab is first of all for its developer (learning the domain + portfolio). A learning resource for the community is a possible continuation, not a goal of the first stages. Market: EU/Poland.
+
+### What to read before a task
+
+| Task | Read |
+| --- | --- |
+| Start a step, pick the next one | `docs/plan/stage-0.md`, `docs/plan/process.md` (step cycle), command `/next-step` |
+| Check whether a stage is done | `docs/concept/01-concept.md`, the stage section — acceptance criteria, the source of truth |
+| Name a class, type, event, endpoint | `docs/concept/02-ubiquitous-language.md` (glossary, trap words) |
+| Backend code: module, boundary, dependency | ADR-0013, "Architecture rules" below |
+| Frontend code | `docs/frontend-architecture.md`, ADR-0014, ADR-0007, ADR-0016 |
+| Endpoint or DTO | ADR-0015 (contract), ADR-0006 (snapshot + deltas) |
+| Modbus: registers, types, word order | `docs/modbus-map.md`, ADR-0001, `docs/research/modbus/` |
+| Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
+| Docker, networks, ports | ADR-0005, `docs/dev-environment.md`, `docs/deployment.md` |
+| Security, realtime, BFF | `docs/architecture-notes.md`, ADR-0010, `docs/research/ics-security/` |
+| Mimic diagram, HMI style | ADR-0008, `docs/concept/04-hmi-references.md`, `docs/assets/hmi-mnemonic-demo.html` |
+| A protocol or energy fact | `docs/research/`, `docs/concept/03-domain-learning-plan.md`, `docs/concept/05-research-collection.md`; nothing found — say so and suggest a check |
+| A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
+| Journal entry, question for a practitioner | `private/ru/docs/journal/`, `docs/questions-for-expert.md` |
+
+## Current stage: 0 — walking skeleton
+
+One thin thread through all layers: **one turbine in the simulator → Modbus TCP → the SCADA server collects a tag with quality and time → SignalR → Angular shows the value live**. Everything starts with `docker compose up`.
+
+- Acceptance criteria — `docs/concept/01-concept.md`, section "Stage 0. Walking skeleton". This is the source of truth.
+- Weekly plan — `docs/plan/stage-0.md`.
+- **Not in stage 0:** several turbines, database and history, authentication, protocol inspector, mimic diagram, UI design, IEC 104.
+
+## Stack
+
+- **.NET 10 (LTS, supported until November 2028), C# 14.** ASP.NET Core, SignalR (strongly typed hub), `BackgroundService`, Options pattern, `TimeProvider` (testable time), ProblemDetails.
+- **Modbus:** FluentModbus or NModbus (both MIT) — chosen by ADR in week 1.
+- **Tests:** xUnit; an integration test against the simulator's real Modbus server.
+- **Angular 22:** standalone components, signals, zoneless, `OnPush`, `@microsoft/signalr`.
+- **Environment:** dev container (`.devcontainer/`, see `docs/dev-environment.md`) — everything runs inside it; the host Docker (OrbStack) through docker-outside-of-docker; on the Mac only VS Code, OrbStack and GUI tools. CI — GitHub Actions.
+- Later: SQLite (stage 1) → PostgreSQL + TimescaleDB (stage 5); lib60870.NET or our own IEC 104 parser (open question, depends on the license).
+
+## Repository layout (target)
+
+```
+simulator/ScadaLab.Simulator/      console service: turbine model + Modbus TCP server
+scada/ScadaLab.Scada/              ASP.NET Core host: wires modules, REST, SignalR
+scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus adapter (ADR-0013)
+tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
+tests/ScadaLab.IntegrationTests/   SCADA ↔ the simulator's real Modbus server
+frontend/                          Angular application
+docs/                              concept, plans, ADRs, research
+.devcontainer/                     development environment (VS Code Dev Containers)
+compose.yaml                       all services and networks (week 4)
+ScadaLab.slnx                      solution
+private/                           gitignored: Russian mirror, journal, personal notes
+```
+
+The repository now holds documentation, the dev container, `global.json`, `Directory.Build.props` and `ScadaLab.slnx`. No code projects yet: they are created in stage 0 following the plan.
+
+## Architecture rules
+
+1. **Protocol knowledge lives only in adapters** (anti-corruption layer). The compiler enforces the boundary: Acquisition is a separate project, `internal` by default, the protocol library referenced with `PrivateAssets` (ADR-0013). The server is a modular monolith, modules = bounded contexts. Above the adapter everything works with `TagValue`: name, value, unit, quality (`Good`/`Uncertain`/`Bad`), source time, received time.
+2. **Never replace missing data with zero.** Lost connection → quality `Bad`, the last value stays, marked unreliable. Frozen heartbeat → `Uncertain`.
+3. **The simulator is a separate process** with its own Modbus server, like a real device, not a class inside the SCADA.
+4. **Configuration, not code:** register address, data type, word order, poll period — in `appsettings.json` / Options.
+5. **One subscription per tag:** ten browser tabs do not create ten device polls.
+6. **Live data: snapshot + version + deltas.** The client subscribes to SignalR, buffers deltas, requests a versioned snapshot, then applies deltas newer than the snapshot (like general interrogation in IEC 104). In stage 0 `GET /api/tags` + broadcasting each new value is enough, but the contract leaves room for the version without breaking.
+7. **Time through `TimeProvider`**, not `DateTime.Now` — otherwise timeout rules cannot be tested.
+8. **The browser never talks to equipment.** All commands (from stage 2) go through the SCADA server with role and interlock checks.
+9. **Network isolation in compose:** network `field` (`internal: true`) — simulator and SCADA; network `app` — SCADA and web; only web is published. Modbus port 5020 is published only in the dev override, only on `127.0.0.1` and through a separate `debug` network: an internal network does not publish ports (ADR-0005). Remember: published Docker ports bypass ufw.
+
+## Frontend rules
+
+The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (structure, dependencies, state, code style); library wrappers — ADR-0007; API contract — ADR-0015; accessibility — ADR-0016. Only what must not be forgotten in any file:
+
+- Folders `core/<domain>/`, `layout/`, `ui/`, `pattern/`, `feature/`; dependencies point down only, domains in `core/` are independent and exposed through `index.ts`, features never import each other.
+- `ui/` knows no domain types. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
+- Third-party libraries only in `ui/`, `layout/`, `core/realtime/`.
+- Accessibility — WCAG 2.2 AA (ADR-0016): `aria-live` only for changes of state, everything by keyboard, blinking ≤ 3 Hz.
+- Prefix `hmi-`, signals, `OnPush`, zoneless. Colours — `--hmi-*`, ISA-101: colour only for deviations, quality as a separate cue, not by colour alone.
+
+## Conventions
+
+- **Language:** code, identifiers, comments, commits, repository documentation and UI text — English. Russian only in `private/ru/` and in chat.
+- **Names from the ubiquitous language** (`docs/concept/02-ubiquitous-language.md`): e.g. `TurbineMode` (not `TurbineStatus`), `Fault`, `Assignment` instead of `Task`, domain events `…Occurred`.
+- **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), small and meaningful — the commit history is part of the portfolio.
+- **ADR:** every notable decision is a file `docs/decisions/NNNN-title.md` from the template `0000-template.md`. Command `/adr`.
+- **Tests are mandatory** for logic: register decoding, quality rules, later interlocks, alarms, frame parsing.
+- **Model simplifications** go into the "Simplifications" section of the concept and into the README.
+
+## Validating changes
+
+What to run at the end of a step. Per the step cycle (`docs/plan/process.md`) I run them; Claude names the commands and the expected result.
+
+| Changed | Run | Expected |
+| --- | --- | --- |
+| `*.cs`, `*.csproj`, `Directory.Build.props`, `global.json` | `dotnet build`, `dotnet test` | No warnings (nullable are errors), tests green |
+| Register decoding, Modbus map | + `mbpoll` per `docs/modbus-map.md` | Value matches the test and the simulator model |
+| Endpoint or DTO | `dotnet build`, review the diff of `scada/openapi/` | Only the expected contract changes (from week 3) |
+| `frontend/src/**` | `npm run lint`, `npm test` | Lint clean, no `eslint-disable`, tests green (from week 3) |
+| API contract on the frontend | `npm run api:generate`, then lint and tests | Generated code updated and committed (from stage 1) |
+| `compose.yaml`, Dockerfile | `docker compose config`, `docker compose up --build` | Services start, only web is published (from week 4) |
+| `docs/**`, ADR | — | ADR index, `docs/open-questions.md`, the table above and the Russian mirror updated in the same change |
+
+## Commands
+
+Filled in as projects are created:
+
+```bash
+dotnet build                      # build the solution
+dotnet test                       # all tests
+dotnet run --project simulator/ScadaLab.Simulator
+dotnet run --project scada/ScadaLab.Scada
+cd frontend && npm start          # Angular dev server with a proxy to the SCADA
+docker compose up --build         # the whole system
+mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float localhost   # read a float from HR 40001–40002 (word order: flag -B)
+```
+
+## Open questions
+
+One list with deadlines — `docs/open-questions.md`. New questions go there, not here.

@@ -1,0 +1,11 @@
+# Questions for a power-industry practitioner
+
+What could not be established reliably from open sources. When we find an expert, we go with this list. The answer is recorded here and moved into the relevant document.
+
+| # | Question | Where it came from | Answer |
+| --- | --- | --- | --- |
+| 1 | How does a wind farm in Poland exchange data with PSE and with the distribution system operator: which protocols (IEC 104? ICCP/TASE.2?), which set of signals? | Concept, stage 6 | |
+| 2 | Which float32 word order is more common in the turbine controllers and meters you have worked with? | ADR-0001 | |
+| 3 | How is remote access to SCADA organised at a real plant: DMZ, jump host, VPN with 2FA? | `docs/research/ics-security/` | |
+| 4 | Is there, in practice, a separate "telecontrol unavailable" indication for a switching device, apart from the unreliability of measurements? | `docs/research/ics-security/` | |
+| 5 | How do large wind turbine controllers expose data to the plant SCADA in practice: vendor protocols, OPC, IEC 61400-25, or Modbus as an extra interface? | `docs/research/modbus/notes.md` | |
