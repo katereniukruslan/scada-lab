@@ -63,7 +63,7 @@ Wireshark level without a GUI:
 # capture the simulator's Modbus exchange on loopback inside the container
 sudo tshark -i lo -f "tcp port 5020" -w docs/research/modbus/captures/first-read.pcapng
 # in another terminal
-mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float localhost
+mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B localhost
 # dissect
 tshark -r docs/research/modbus/captures/first-read.pcapng -d tcp.port==5020,mbtcp -V | less
 ```

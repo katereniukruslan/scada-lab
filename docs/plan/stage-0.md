@@ -21,8 +21,8 @@ Alongside the code: modules 1–3 of `docs/concept/03-domain-learning-plan.md` (
 
 Goal: a real Modbus TCP server that a third-party client reads exactly as the log shows.
 
-- [ ] Review: read the Modbus Application Protocol (functions 03/06/16, holding registers, exceptions) — notes in `docs/research/modbus/notes.md`
-- [ ] Choose the library (FluentModbus or NModbus) → ADR `0003-modbus-library.md`
+- [x] Review: read the Modbus Application Protocol (functions 03/06/16, holding registers, exceptions) — notes in `docs/research/modbus/notes.md`
+- [x] Choose the library (FluentModbus or NModbus) → ADR `0003-modbus-library.md`: FluentModbus
 - [ ] Repeat the `PrivateAssets` check with the real Modbus NuGet package and record the working value in ADR-0013
 - [ ] `simulator/ScadaLab.Simulator`: Worker Service (`dotnet new worker`)
 - [ ] Model: a 3,600 kW turbine, wind as an Ornstein–Uhlenbeck process, power curve (cut-in 3, rated 12, cut-out 25 m/s) — can be ported from an earlier learning project
@@ -31,6 +31,7 @@ Goal: a real Modbus TCP server that a third-party client reads exactly as the lo
 - [ ] Check: `mbpoll` reads the same values (difference ≤ 0.1 kW)
 - [ ] Capture the exchange in Wireshark (`docs/research/modbus/captures/`), dissect one request and response
 - [ ] Unit test for the power curve
+- [ ] Scenarios S-01 (log and `mbpoll` part), S-04 and S-06 (`mbpoll` part) and S-05 run by hand (`docs/lab/scenarios.md`)
 
 ## Week 2. Data acquisition in the SCADA server
 
@@ -45,6 +46,7 @@ Goal: registers become a tag with quality and time; a simulator failure shows as
 - [ ] Automatic reconnect after a simulator restart without restarting the SCADA
 - [ ] Integration test: the SCADA receives a value from the simulator's real Modbus server
 - [ ] ADR `0001-modbus-float-word-order.md` and `0002-tag-quality-model.md` (drafts are already in `docs/decisions/`)
+- [ ] Scenarios S-02, S-03, S-04 and S-06 run against the SCADA log; S-03 needs a heartbeat freeze switch in the simulator
 
 ## Week 3. API and screen
 
@@ -61,6 +63,7 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [ ] First harness: `ui/value-display` + `*.harness.ts` (`@angular/cdk` — with consent); the "unreliable" test goes through the harness, not the DOM
 - [ ] ESLint: `no-restricted-imports` for libraries + `eslint-plugin-boundaries` (check the license); check — a forbidden import breaks `npm run lint`
 - [ ] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
+- [ ] Scenarios S-01 and S-02 run end to end, up to the screen
 
 ## Week 4. Docker, CI, documentation
 
@@ -68,7 +71,7 @@ Goal: `docker compose up` on a clean machine → within ≤ 2 minutes a live val
 
 - [ ] Dockerfiles for the simulator, SCADA and web (nginx serves Angular and proxies `/api`, `/hubs`)
 - [ ] `compose.yaml`: networks `field` (internal) and `app`, only web:8080 published; `compose.override.yaml`: the simulator also joins the `debug` network with `127.0.0.1:5020:502` for debugging (an internal network does not publish ports — ADR-0005)
-- [ ] Live failure check: `docker compose stop simulator` → Bad ≤ 5 s; `start` → Good ≤ 5 s; restart scada → UI shows "no connection" and reconnects by itself
+- [ ] Live failure check (scenario S-02 in compose): `docker compose stop simulator` → Bad ≤ 5 s; `start` → Good ≤ 5 s; restart scada → UI shows "no connection" and reconnects by itself
 - [ ] GitHub Actions: build .NET and Angular, tests; badge in the README
 - [ ] README: two sentences about the project, the start command, the skeleton diagram, a screenshot
 - [ ] 30–60 s video: stop the simulator → Bad → start it → recovered

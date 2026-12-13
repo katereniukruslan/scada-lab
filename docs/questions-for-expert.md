@@ -9,3 +9,4 @@ What could not be established reliably from open sources. When we find an expert
 | 3 | How is remote access to SCADA organised at a real plant: DMZ, jump host, VPN with 2FA? | `docs/research/ics-security/` | |
 | 4 | Is there, in practice, a separate "telecontrol unavailable" indication for a switching device, apart from the unreliability of measurements? | `docs/research/ics-security/` | |
 | 5 | How do large wind turbine controllers expose data to the plant SCADA in practice: vendor protocols, OPC, IEC 61400-25, or Modbus as an extra interface? | `docs/research/modbus/notes.md` | |
+| 6 | Where Modbus TCP is used at a wind farm, does each turbine or meter have its own IP, or do several devices sit behind a gateway with different Unit IDs? Which Unit ID do devices usually expect? | ADR-0003, scenario S-06 | |

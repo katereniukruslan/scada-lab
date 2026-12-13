@@ -10,11 +10,11 @@ Claude Code reads this file at the start of every session. It holds what you nee
 ### How to work with me (important)
 
 1. **Learning mode.** Explain C#/.NET through analogies with TypeScript and Angular (DI, async/await, generics, LINQ ≈ array methods and RxJS, `IOptions<T>` ≈ an InjectionToken with config, etc.). Explain a new concept briefly before the code.
-2. **Small steps.** Do not generate the whole project at once. One step: plan → a small piece of code → a command for me to run and check → next step. I must be able to explain every line.
+2. **Small steps.** Do not generate the whole project at once. One step: plan → a small piece of code → a command for me to run and check → next step. I understand the decisions (they are recorded in ADRs) and see the behaviour in scenarios; explaining every line is not required.
 3. **Plan first.** Before a notable change, describe briefly what and why, and wait for "ok" when the decision is not obvious or touches architecture.
 4. **Never invent domain facts.** Protocols and energy are an area where it is easy to be confidently wrong. If unsure (ASDU types, Modbus word order, equipment behaviour), say so, cite a source or suggest checking with Wireshark and a third-party client. Material is collected in `docs/research/`.
 5. **Talk to me in Russian.** Code, comments, commits, repository documentation and UI text are in English (see "Conventions" and "Languages and the Russian mirror").
-6. **Claude writes the code** in small pieces and explains every line; I run the checks. Each step ends with 2–3 "what and why" review questions about the code and the backend and frontend architecture. Step cycle: `docs/plan/process.md`.
+6. **Claude proposes, explains and cites; I learn through scenarios.** Claude writes the code in small pieces. For every decision Claude gives a recommendation, the reason and a source (documentation, a spec section or our own experiment); I approve or ask. A step that adds behaviour ends with a scenario I run myself (predict → run → explain, `docs/lab/scenarios.md`); "what and why" questions are optional, only for concepts that matter later. Step cycle: `docs/plan/process.md`.
 
 ## Hard rules
 
@@ -71,6 +71,8 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Mimic diagram, HMI style | ADR-0008, `docs/concept/04-hmi-references.md`, `docs/assets/hmi-mnemonic-demo.html` |
 | A protocol or energy fact | `docs/research/`, `docs/concept/03-domain-learning-plan.md`, `docs/concept/05-research-collection.md`; nothing found — say so and suggest a check |
 | A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
+| Verifying a step, logging an observation or AI finding, stage review | ADR-0017, `docs/lab/`, `docs/plan/process.md` (step 3a) |
+| A scenario: learning by causing a situation and watching it | `docs/lab/scenarios.md`, concept LAB-04/LAB-05 |
 | Journal entry, question for a practitioner | `private/ru/docs/journal/`, `docs/questions-for-expert.md` |
 
 ## Current stage: 0 — walking skeleton
@@ -136,6 +138,7 @@ The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (stru
 - **Names from the ubiquitous language** (`docs/concept/02-ubiquitous-language.md`): e.g. `TurbineMode` (not `TurbineStatus`), `Fault`, `Assignment` instead of `Task`, domain events `…Occurred`.
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), small and meaningful — the commit history is part of the portfolio.
 - **ADR:** every notable decision is a file `docs/decisions/NNNN-title.md` from the template `0000-template.md`. Command `/adr`.
+- **Cite sources in code.** Code that implements a protocol or domain rule carries a short comment with its source: a spec section with the keys from `docs/research/<topic>/sources.md` (`// [APP 7] exception 02 for an address outside the map`), an ADR or a scenario id. The section is re-read when the code is written, not quoted from memory.
 - **Tests are mandatory** for logic: register decoding, quality rules, later interlocks, alarms, frame parsing.
 - **Model simplifications** go into the "Simplifications" section of the concept and into the README.
 
@@ -164,7 +167,7 @@ dotnet run --project simulator/ScadaLab.Simulator
 dotnet run --project scada/ScadaLab.Scada
 cd frontend && npm start          # Angular dev server with a proxy to the SCADA
 docker compose up --build         # the whole system
-mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float localhost   # read a float from HR 40001–40002 (word order: flag -B)
+mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B localhost   # read one float from HR 40001–40002; -B = ABCD (high word first), without it mbpoll reads CDAB
 ```
 
 ## Open questions

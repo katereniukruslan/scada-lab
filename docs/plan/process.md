@@ -6,14 +6,15 @@ How work on the project runs: the step cycle, the weekly rhythm, where things ar
 
 1. **Understand.** A new C#/.NET or domain concept — briefly, through an analogy with TypeScript/Angular.
 2. **Plan.** Claude proposes one step: what we do, why, what it teaches, how to check it. Code comes after "ok".
-3. **Code.** Claude writes a small piece and explains every line.
+3. **Code.** Claude writes a small piece; every decision comes with the reason and a source (documentation, a spec section or our own experiment). Protocol and domain code cites its source in a comment (`CLAUDE.md`, "Conventions").
+3a. **Verify in layers** (ADR-0017): build, lint and tests → AI review in a clean context (diff + `CLAUDE.md` + relevant ADRs) → findings logged in `docs/lab/ai-review-findings.md`.
 4. **Check.** The developer runs it: a test, `mbpoll`, Wireshark, the browser.
-5. **Review questions.** 2–3 "what and why" questions about the step's code and the backend and frontend architecture. Answered in your own words; if that does not work, the step is not closed and we go through it again.
+5. **Scenario.** A step that adds behaviour adds or extends a card in `docs/lab/scenarios.md`. The developer runs it: predict → run → explain. A wrong prediction is not a failure, it is what we go through next. "What and why" questions are optional, only for concepts that matter in later steps.
 6. **Journal.** 2–3 lines in your own words in `private/ru/docs/journal/YYYY-MM-DD.md` (gitignored): what was unclear and how it became clear.
 7. **Commit.** One step — one Conventional Commit; a tick in the stage plan.
 8. **Questions.** Everything unresolved goes to `docs/open-questions.md`, questions for a practitioner to `docs/questions-for-expert.md`.
 
-Why: the assistant writes the code, so the bottleneck is understanding, not speed. Steps 5 and 6 check that the code is really understood.
+Why: the assistant writes the code, so the bottleneck is understanding, not speed. Understanding comes from behaviour you can cause and watch, not from explaining every line. Step 3a checks the code, steps 5 and 6 check that it is really understood. The cycle itself is one of the lab's research tracks (ADR-0017).
 
 ## Weekly rhythm (8–10 hours)
 
@@ -30,7 +31,9 @@ Why: the assistant writes the code, so the bottleneck is understanding, not spee
 | Open questions and deadlines | `docs/open-questions.md` |
 | Questions for a power-industry practitioner | `docs/questions-for-expert.md` |
 | Decisions | `docs/decisions/` (ADR) |
+| Scenarios | `docs/lab/scenarios.md` |
 | Domain material | `docs/research/<topic>/` |
+| Lab logs: architecture reviews, AI development observations, AI review findings, learning method | `docs/lab/` (ADR-0017) |
 | Russian mirror of all documents | `private/ru/` (gitignored, same paths) |
 
 ## What is learned in stage 0

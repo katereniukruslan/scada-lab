@@ -6,6 +6,7 @@ The domain is learned through the project: each module is tied to the stage wher
 
 We learn "as much as the next stage needs", not "all of power engineering first, code later".
 
+- **Depth by need.** For every protocol, learn four levels first: its **role** in the system, its **data model**, its **pitfalls** (addressing, word order, zero instead of an error) and its **failure modes** (what the SCADA and the operator see when the link breaks). Frame bytes are learned when code needs them (e.g. the Modbus inspector, LAB-02), not "just in case"; a full stack (serial lines, every function code) is not learned at all. Review questions follow the same levels. Deeper protocol study goes where the job market asks for it: IEC 104 and IEC 61850.
 - **From questions, not from a textbook.** Each module has a "Check yourself" list. A module is closed when every question can be answered in your own words, without peeking.
 - **Straight into code.** Each topic has an "In the project" item: what exactly to build so the knowledge becomes your own.
 - **Learning journal.** After each session, 2–3 lines in the private journal (`docs/journal/README.md`): what was unclear and how it became clear. These entries later become explanations for the Lab and articles.

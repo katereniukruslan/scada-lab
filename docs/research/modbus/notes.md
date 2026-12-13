@@ -133,17 +133,17 @@ Error response to a request outside the map (e.g. address 100 when there are few
 
 | What | Command | Expected |
 | --- | --- | --- |
-| Read a float | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 2 -t 4:float -1 localhost` (flag `-B` swaps word order) | The same value as in the simulator log, ±0.1 kW |
+| Read a float | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost` (`-c` counts floats, not registers; `-B` = ABCD, without it mbpoll reads CDAB — checked 2026-12-13) | The same value as in the simulator log, ±0.1 kW |
 | Raw registers | `mbpoll ... -t 4:hex` | With ABCD for 3600 kW: `0x4561`, `0x0000` |
-| Exception 02 | `mbpoll ... -r 101 -c 2` | "Illegal data address" error (if the library checks bounds — see the questions) |
+| Exception 02 | `mbpoll ... -r 101 -c 2` | "Illegal data address" error. Neither library does this by default (section 6), the simulator must reject addresses outside the map itself |
 | Frames | a `tshark` capture per `docs/dev-environment.md` → Wireshark, Decode As → Modbus/TCP | MBAP and PDU match section 3 |
 
 Save the capture as `captures/first-read.pcapng` (week 1, once the simulator runs).
 
 ## 6. Open questions
 
-- [ ] Which Unit Identifier does the chosen library's server expect: any, 0, 1, 0xFF? The recommendation [TCP 4.4.1.2] is `0xFF` or `0`; `docs/modbus-map.md` currently says 1. Check when choosing the library (ADR-0003).
-- [ ] Does the library's server return exception 02 outside the map, or zeros from a 65,536-register buffer? Zeros instead of an error are exactly what rule 2 in `CLAUDE.md` is against.
+- [x] Which Unit Identifier does the library's server expect? Experiment of 2026-12-13: the FluentModbus 5.3.2 TCP server answered only unit 0 and closed the connection for 1, 2 and 255 (its documentation names 0x00 and 0xFF as TCP defaults); with `AddUnit(1)` it answers **only unit 1**, and requests for 0 or 255 get no answer at all (the client times out), so the map's unit 1 works; the NModbus 3.0.83 server answers only the slave ids added to it and stays silent for others. The recommendation [TCP 4.4.1.2] is `0xFF` or `0`; `docs/modbus-map.md` says 1 — settled in ADR-0003.
+- [x] Exception 02 or zeros outside the map? Experiment of 2026-12-13: **both libraries return zeros** from a 65,536-register buffer; FluentModbus raises 02 only past the end of the buffer. FluentModbus has `RequestValidator` (`Func<byte, ModbusFunctionCode, ushort, ushort, ModbusExceptionCode>`) to reject addresses outside the map. Scenario S-04.
 - [ ] float32 word order in real wind turbines and meters — from public register maps (`docs/research/inverters-meters/`), for ADR-0001.
-- [ ] What does the library's client do on a TCP break: throw, reconnect by itself or not — for the quality rules (week 2).
+- [x] Client on a TCP break? Experiment of 2026-12-13: both clients throw and **neither reconnects by itself**, even after the server is back; the adapter must reconnect. FluentModbus: `ReadTimeout` is honoured (1,000 ms → `TimeoutException` after ~1 s), `CancellationToken` is supported, the client must be recreated after a timeout. NModbus: no `CancellationToken`, `Retries = 3` by default turns a 1 s timeout into ~5 s. Scenario S-02.
 - [ ] Origin of the `4xxxx` notation — find the primary source (Modicon) or keep it as "a manufacturers' convention".

@@ -15,7 +15,7 @@ Data comes from a virtual plant over real industrial protocols. The product does
 
 1. A portfolio project for industrial software development: finished, tidy, understandable.
 2. Deep understanding of the domain: protocols, how a power facility works, SCADA principles.
-3. An open learning resource: someone with no industry experience can work out how everything fits together.
+3. An engineering lab: the architecture, the AI-assisted process, AI-assisted code verification and domain learning are treated as hypotheses and checked by experiment (ADR-0017). Learning value for others is a side effect: someone with no industry experience can work out how everything fits together.
 
 **The project is successful if:**
 
@@ -139,7 +139,7 @@ The Lab layer is switched on by the "Learning mode" toggle and adds explanations
 | LAB-01 | Learning mode | A "What is happening here" panel on every screen; any value can show which frame or ASDU it came in | 1 |
 | LAB-02 | Modbus inspector | Sending a request (function, address, quantity); the raw frame in hex dissected by field; float from two registers and byte order | 1 |
 | LAB-03 | IEC 104 inspector | A stream of APDUs and ASDUs dissected: type (M\_ME\_NC\_1, M\_SP\_NA\_1, C\_SC\_NA\_1…), cause of transmission, object address; general interrogation; "select → execute" | 3 |
-| LAB-04 | Lesson scenarios | Step-by-step scenarios with a goal, actions and "why" questions; completion marks | 1–4 |
+| LAB-04 | Lesson scenarios | Step-by-step scenarios with a goal, actions and "why" questions; completion marks. Cards in `docs/lab/scenarios.md` from stage 0, run by hand; in the UI from stage 1 | 0–4 |
 | LAB-05 | Fault injection | Lost communication, stuck sensor, noise, short circuit on a line, storm (wind above 25 m/s), network delay | 1, 4 |
 | LAB-06 | Glossary | Terms with links between levels: measured point = M\_ME\_NC\_1 in IEC 104 = holding register in Modbus | 1 |
 | LAB-07 | OPC UA browser | Node tree, attributes, subscriptions, method calls (a mini UaExpert in the browser) | 7 |
@@ -240,6 +240,7 @@ Result: one thin thread through all layers — one turbine in the simulator serv
 - [ ] `docs/decisions/0001-modbus-float-word-order.md`: why this word order and how to configure it
 - [ ] `docs/decisions/0002-tag-quality-model.md`: the tag model and quality rules
 - [ ] README: the skeleton diagram and a screenshot of the page
+- [ ] `docs/lab/scenarios.md`: scenarios S-01–S-06 can be run by hand from their cards, and each names the test that checks the same expectation
 
 ### Stage 1. Core, Modbus and dashboard
 

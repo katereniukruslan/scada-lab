@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0001 | Modbus float32 word order | Proposed — finish in stage 0 |
 | 0002 | Tag value and quality model | Proposed — finish in stage 0 |
-| 0003 | Modbus library (FluentModbus vs NModbus) | Reserved — decide in stage 0, week 1 |
+| 0003 | Modbus library: FluentModbus | Accepted |
 | 0004 | Stack: C# / ASP.NET Core 10 + Angular | Accepted |
 | 0005 | Network isolation in docker compose | Accepted |
 | 0006 | Live data: snapshot + version + deltas | Accepted |
@@ -18,5 +18,6 @@
 | 0014 | Frontend architecture: typed folders, domains in core, enforced boundaries | Accepted |
 | 0015 | API contract: code-first OpenAPI per module, generated Angular client | Accepted |
 | 0016 | Accessibility: WCAG 2.2 AA with HMI-specific rules | Accepted |
+| 0017 | Project as an engineering lab: four research tracks | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

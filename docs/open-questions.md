@@ -13,7 +13,6 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | When | How we decide |
 | --- | --- | --- |
-| FluentModbus or NModbus | Week 1 | ADR-0003 |
 | Simulator float32 word order (ABCD / CDAB) | Week 2 | ADR-0001 |
 | Reason code next to quality (`CommFailure`, `Stale`) | Week 2 | ADR-0002 |
 
@@ -40,7 +39,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | Question | Decision | Date | Where |
 | --- | --- | --- | --- |
 | UI language | English | 2026-12-12 | Concept, NFR-09 |
-| Who writes the code and how understanding is checked | Claude writes code with explanations; review questions at the end of each step, a journal | 2026-12-12 | `docs/plan/process.md` |
+| Who writes the code and how understanding is checked | Claude writes code and gives every decision with its reason and source; understanding is checked through scenarios (predict → run → explain), review questions optional, a journal | 2026-12-13 (was: review questions every step, 2026-12-12) | `CLAUDE.md` rule 6, `docs/plan/process.md`, `docs/lab/scenarios.md` |
 | Project scope | Not cut; the "showcase minimum" is a checkpoint | 2026-12-12 | Private notes |
 | Debug access to Modbus in compose | `debug` network in the dev override + `dotnet run` | 2026-12-12 | ADR-0005 |
 | Backend architecture | Modular monolith; Acquisition is a separate project with a compiler-enforced boundary | 2026-12-12 | ADR-0013 |
@@ -50,3 +49,5 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | Monorepo tooling | No Nx or Turborepo, native tools only; revisit with a second frontend app or slow CI | 2026-12-12 | ADR-0012 |
 | Accessibility | WCAG 2.2 AA with HMI rules and a reflow exception for the diagram | 2026-12-13 | ADR-0016 |
 | Documentation languages | English in the repository; Russian mirror with the same paths in gitignored `private/ru/` | 2026-12-13 | `CLAUDE.md`, "Languages and the Russian mirror" |
+| Project framing | An engineering lab with four research tracks: architecture, AI-assisted development, AI-assisted verification, domain learning | 2026-12-13 | ADR-0017 |
+| Modbus library | FluentModbus: cancellation, honest timeouts, exception 02 through `RequestValidator`; reconnect is the adapter's job | 2026-12-13 | ADR-0003 |
