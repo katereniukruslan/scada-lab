@@ -9,6 +9,8 @@ namespace ScadaLab.Simulator.Turbine;
 /// rated to cut-out — rated power, the pitch system spills the excess; from cut-out — protective stop.
 /// Simplifications: an ideal cubic shape instead of a measured curve, no restart hysteresis
 /// after a cut-out (concept, "Simplifications").
+/// Design: a pure function over an interval-based data definition. One branch per region, and the tests
+/// check every region boundary plus one value inside a region, because off-by-one bugs live on the boundaries.
 /// </remarks>
 internal sealed record PowerCurve(
     double CutInMs,
@@ -21,7 +23,7 @@ internal sealed record PowerCurve(
 
     public double ActivePowerKw(double windSpeedMs)
     {
-        // A wind speed that is negative or not a number is a bug in the wind model:
+        // Precondition (contract): a wind speed that is negative or not a number is a bug in the wind model:
         // fail loudly instead of returning 0 kW, which would look like a real calm (architecture rule 2).
         if (double.IsNaN(windSpeedMs) || windSpeedMs < 0)
         {

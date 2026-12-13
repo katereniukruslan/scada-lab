@@ -140,6 +140,8 @@ The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (stru
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), small and meaningful — the commit history is part of the portfolio.
 - **ADR:** every notable decision is a file `docs/decisions/NNNN-title.md` from the template `0000-template.md`. Command `/adr`.
 - **Cite sources in code.** Code that implements a protocol or domain rule carries a short comment with its source: a spec section with the keys from `docs/research/<topic>/sources.md` (`// [APP 7] exception 02 for an address outside the map`), an ADR or a scenario id. The section is re-read when the code is written, not quoted from memory.
+- **Contracts at boundaries.** Public methods state their preconditions in XML comments and check them at the start (guard clauses); postconditions and invariants are checked by tests. Exceptions are caught only at recovery points (e.g. the poll loop: mark `Bad`, recreate the client, retry), not throughout the code.
+- **Name the design idea in the code.** Where a class or method follows a design principle, a short `Design:` note in its XML remarks names the principle and why it is used here (`Design: command–query separation — …`). Principles are named, books are not cited.
 - **Tests are mandatory** for logic: register decoding, quality rules, later interlocks, alarms, frame parsing.
 - **Model simplifications** go into the "Simplifications" section of the concept and into the README.
 

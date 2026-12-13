@@ -23,11 +23,11 @@ Goal: a real Modbus TCP server that a third-party client reads exactly as the lo
 
 - [x] Review: read the Modbus Application Protocol (functions 03/06/16, holding registers, exceptions) — notes in `docs/research/modbus/notes.md`
 - [x] Choose the library (FluentModbus or NModbus) → ADR `0003-modbus-library.md`: FluentModbus
-- [ ] Repeat the `PrivateAssets` check with the real Modbus NuGet package and record the working value in ADR-0013
+- [x] Repeat the `PrivateAssets` check with the real Modbus NuGet package and record the working value in ADR-0013
 - [x] `simulator/ScadaLab.Simulator`: Worker Service (`dotnet new worker`)
-- [ ] Model: a 3,600 kW turbine, wind as an Ornstein–Uhlenbeck process, power curve (cut-in 3, rated 12, cut-out 25 m/s) — can be ported from an earlier learning project
-- [ ] Recalculate once a second and write registers per `docs/modbus-map.md`: power as float32 in HR 0–1, heartbeat in HR 9
-- [ ] Log: power value and heartbeat once a second
+- [x] Model: a 3,600 kW turbine, wind as an Ornstein–Uhlenbeck process, power curve (cut-in 3, rated 12, cut-out 25 m/s) — can be ported from an earlier learning project
+- [x] Recalculate once a second and write registers per `docs/modbus-map.md`: power as float32 in HR 0–1, heartbeat in HR 9
+- [x] Log: power value and heartbeat once a second
 - [ ] Check: `mbpoll` reads the same values (difference ≤ 0.1 kW)
 - [ ] Capture the exchange in Wireshark (`docs/research/modbus/captures/`), dissect one request and response
 - [x] Unit test for the power curve
@@ -42,7 +42,8 @@ Goal: registers become a tag with quality and time; a simulator failure shows as
 - [ ] Tag configuration in `appsettings.json` through Options: address, type, word order, unit; poll period
 - [ ] Decoder "two registers → float32" for both word orders + unit tests on reference values
 - [ ] Polling `BackgroundService` once a second with `TimeProvider`
-- [ ] Quality rules + unit tests: timeout/disconnect → Bad within ≤ 5 s; heartbeat unchanged for 3 polls → Uncertain; recovery → Good
+- [ ] Quality rules + unit tests: timeout/disconnect → Bad within ≤ 5 s; heartbeat unchanged for 3 polls → Uncertain; recovery → Good; heartbeat 65535 → 0 counts as a change (ADR-0002)
+- [x] Simulator: extract the tick into a pure function (state + wind → next state), tested without a timer; `TurbineWorker` keeps only the timer, the sink and the log; `WindModel` separates the command (`Advance`) from the query (`CurrentMs`)
 - [ ] Automatic reconnect after a simulator restart without restarting the SCADA
 - [ ] Integration test: the SCADA receives a value from the simulator's real Modbus server
 - [ ] ADR `0001-modbus-float-word-order.md` and `0002-tag-quality-model.md` (drafts are already in `docs/decisions/`)

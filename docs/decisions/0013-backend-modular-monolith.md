@@ -72,7 +72,15 @@ Not used now, with reasons: MediatR / CQRS libraries (indirection for three endp
   - a module without `<ProjectReference>` → `CS0246`;
   - tests with `InternalsVisibleTo` compile, the host is still blocked;
   - without `PrivateAssets`, the host could use the referenced library directly (transitive leak); with `PrivateAssets="all"` or `"compile"` → `CS0246`, and the host still runs.
-- **To verify in week 1:** the `PrivateAssets` check above used a `ProjectReference`. Repeat it with the real Modbus NuGet package (ADR-0003); package assets flow differently, and `"all"` might drop the runtime DLL. Record the working value here.
+- **Checked with the real NuGet package (2026-12-13), FluentModbus 5.3.2:** a class library references the package, a host references the library. The working value is **`PrivateAssets="compile"`**.
+
+  | `PrivateAssets` | Host uses the library's types directly | Host runs code of the module that uses the library |
+  | --- | --- | --- |
+  | not set | compiles (transitive leak) | runs |
+  | `"all"` | `CS0246` | **crashes at runtime: `FileNotFoundException`, the package DLL is not copied to the host** |
+  | `"compile"` | `CS0246` | runs, the DLL is copied |
+
+  So `"all"` closes the boundary but breaks the application; `"compile"` hides the API from the host and keeps the runtime asset.
 - One process is a single point of failure. In SCADA this is addressed by server redundancy (hot standby), not by splitting into services — to research, not in scope for stage 0.
 - Acquisition can later run on an edge node close to the equipment: the boundary and the change stream already exist. How real SCADA systems split acquisition (front-end processors, gateways) — to research.
 - Adding History or Operations means subscribing to the change stream; Acquisition does not change.

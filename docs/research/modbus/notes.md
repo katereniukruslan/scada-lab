@@ -138,7 +138,16 @@ Error response to a request outside the map (e.g. address 100 when there are few
 | Exception 02 | `mbpoll ... -r 101 -c 2` | "Illegal data address" error. Neither library does this by default (section 6), the simulator must reject addresses outside the map itself |
 | Frames | a `tshark` capture per `docs/dev-environment.md` → Wireshark, Decode As → Modbus/TCP | MBAP and PDU match section 3 |
 
-Save the capture as `captures/first-read.pcapng` (week 1, once the simulator runs).
+Capture `captures/first-read.pcapng` (2026-12-13, simulator with frozen wind `--Simulator:Wind:StdDevMs=0`, so power is constant: 3600 · (8³ − 3³) / (12³ − 3³) = 1026.455 kW). Read it with `tshark -r docs/research/modbus/captures/first-read.pcapng -d tcp.port==5020,mbtcp -V`.
+
+| Frame | TCP payload | MBAP: transaction · protocol · length · unit | PDU |
+| --- | --- | --- | --- |
+| Request | `0001 0000 0006 01 03 0000 0002` | 1 · 0 · **6** · 1 | function 03, address 0, quantity 2 |
+| Response | `0001 0000 0007 01 03 04 4480 4E90` | 1 · 0 · **7** · 1 | function 03, 4 bytes, `0x44804E90` = 1026.455 (ABCD) |
+| Request | `0001 0000 0006 01 03 0064 0002` | 1 · 0 · 6 · 1 | function 03, address 100 (`mbpoll -r 101`), quantity 2 |
+| Response | `0001 0000 0003 01 83 02` | 1 · 0 · **3** · 1 | function 0x83 = 03 + 0x80, exception 02 [APP 7] |
+
+Length counts the bytes after itself: unit (1) + PDU. Request: 1 + 5 = 6; response: 1 + 6 = 7; exception: 1 + 2 = 3 [TCP 3.1.3].
 
 ## 6. Open questions
 

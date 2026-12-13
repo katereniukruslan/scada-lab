@@ -20,6 +20,10 @@ Rules for stage 0:
 | Heartbeat register unchanged for 3 polls | Uncertain | Last value, marked "stale" |
 | First successful read after failure | Good | New value |
 
+**Heartbeat wraparound.** The heartbeat is a uint16 register: after 65535 comes 0 (`docs/modbus-map.md`). A step 65535 → 0 is a change like any other, so it must not count towards "unchanged" and must not be treated as a restart or an error. Compare "equal or not equal", never "greater than". A dedicated unit test covers the 65535 → 0 step.
+
+**Invariants of `TagValue`.** The model has explicit invariants, each checked by a unit test, e.g. "quality `Bad` never comes with a value the device did not send (no substituted zero)". The full list is proposed as a table at the start of week 2, together with the examples table for the quality rules (`docs/plan/process.md`, step 2).
+
 TODO: decide whether to keep a reason code (e.g. `CommFailure`, `Stale`) next to quality — useful for the UI and maps to OPC UA substatus. Later: `Substituted` flag for manually overridden values (seen in Ignition as "Overridden Points").
 
 ## Consequences
