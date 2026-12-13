@@ -24,7 +24,7 @@ Goal: a real Modbus TCP server that a third-party client reads exactly as the lo
 - [x] Review: read the Modbus Application Protocol (functions 03/06/16, holding registers, exceptions) — notes in `docs/research/modbus/notes.md`
 - [x] Choose the library (FluentModbus or NModbus) → ADR `0003-modbus-library.md`: FluentModbus
 - [ ] Repeat the `PrivateAssets` check with the real Modbus NuGet package and record the working value in ADR-0013
-- [ ] `simulator/ScadaLab.Simulator`: Worker Service (`dotnet new worker`)
+- [x] `simulator/ScadaLab.Simulator`: Worker Service (`dotnet new worker`)
 - [ ] Model: a 3,600 kW turbine, wind as an Ornstein–Uhlenbeck process, power curve (cut-in 3, rated 12, cut-out 25 m/s) — can be ported from an earlier learning project
 - [ ] Recalculate once a second and write registers per `docs/modbus-map.md`: power as float32 in HR 0–1, heartbeat in HR 9
 - [ ] Log: power value and heartbeat once a second

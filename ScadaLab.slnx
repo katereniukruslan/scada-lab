@@ -1,2 +1,5 @@
 <Solution>
+  <Folder Name="/simulator/">
+    <Project Path="simulator/ScadaLab.Simulator/ScadaLab.Simulator.csproj" />
+  </Folder>
 </Solution>
