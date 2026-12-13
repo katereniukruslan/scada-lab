@@ -1,6 +1,6 @@
 # Frontend architecture
 
-Angular 22: standalone, signals, zoneless, `OnPush`. Decisions: ADR-0014 (structure and boundaries), ADR-0007 (library wrappers by meaning), ADR-0006 (snapshot + deltas), ADR-0008 (mimic diagram), ADR-0016 (accessibility). Basis: Tomas Trajan's book "Angular Enterprise Architecture".
+Angular 22: standalone, signals, zoneless, `OnPush`. Decisions: ADR-0014 (structure and boundaries), ADR-0007 (library wrappers by meaning), ADR-0006 (snapshot + deltas), ADR-0008 (mimic diagram), ADR-0016 (accessibility).
 
 One application in the standard `frontend/src/`. A workspace with `projects/` only if a second application with shared code appears.
 
@@ -146,7 +146,7 @@ Replay mode is for the static demo on GitHub Pages: the same interface, data fro
 
 ## Code style
 
-Format: "rule → why". Some ideas come from studying an open-source Angular project (no code copied).
+Format: "rule → why".
 
 - **Prefix `hmi-`** for the whole client, including engineering and lab screens: `<hmi-live-value>`, `g[hmi-breaker]`, directives `[hmiTooltip]`. Matches the `--hmi-*` tokens and does not depend on the project name. Set in `angular.json` → `prefix`, ESLint `component-selector` / `directive-selector`.
 - **4-space indent** in `frontend/` (as in C#), Prettier.

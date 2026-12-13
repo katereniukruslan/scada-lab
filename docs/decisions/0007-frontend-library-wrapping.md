@@ -24,4 +24,4 @@ UI kit (Siemens iX vs Angular Material/PrimeNG), chart library (ECharts/uPlot) a
 
 ## Amendment 2026-12-12
 
-The first version listed `ui/`, `charts/` and `core/transport/` as wrapper folders and let wrappers take `TagValue`. `docs/frontend-architecture.md` read that as one wrapper per kit component (`app-button`, `app-table`, `app-dialog`). Narrowed after the frontend architecture discussion (Trajan, "Angular Enterprise Architecture"): a wrapper must carry meaning, `ui/` knows no domain types, and folders follow the new layout.
+The first version listed `ui/`, `charts/` and `core/transport/` as wrapper folders and let wrappers take `TagValue`. `docs/frontend-architecture.md` read that as one wrapper per kit component (`app-button`, `app-table`, `app-dialog`). Narrowed after the frontend architecture discussion: a wrapper must carry meaning, `ui/` knows no domain types, and folders follow the new layout.

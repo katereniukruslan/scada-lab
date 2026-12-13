@@ -14,14 +14,12 @@ Constraints:
 - Library choices (UI kit, charts) are not final (ADR-0007).
 - One developer, learning: rules must be few, the same at every level, and checked by a tool.
 
-Sources: Tomas Trajan, "Angular Enterprise Architecture" (v2.1, 2024) for the folder types, lazy features and the "extract one level up" rule; code style ideas from studying an open-source Angular codebase (ideas only, nothing copied).
-
 ## Options considered
 
 1. **Technical folders** (`models/`, `services/`, `components/`, `pages/`) — the previous `docs/frontend-architecture.md`. Simple, but says nothing about who may import whom, and `shared/` grows without limit.
 2. **Feature-Sliced Design** (`app / pages / widgets / features / entities / shared`) — strict layers and a public API per slice, but its own vocabulary and tooling, and a weaker fit with Angular DI and lazy routes.
 3. **Nx-style domain libraries** (domain / feature / ui / data-access / util as libraries) — strong boundaries, but needs a workspace tool we decided not to use (ADR-0012) and a build per library.
-4. **Trajan's architecture types** (`core / layout / ui / pattern / feature`) with domains inside `core/` — Angular-native (standalone, lazy routes, injectors), one-way dependency graph, one sharing rule. Boundaries enforced by an ESLint plugin.
+4. **Architecture types by role** (`core / layout / ui / pattern / feature`) with domains inside `core/` — Angular-native (standalone, lazy routes, injectors), one-way dependency graph, one sharing rule. Boundaries enforced by an ESLint plugin.
 
 ## Decision
 

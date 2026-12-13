@@ -44,7 +44,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | Project scope | Not cut; the "showcase minimum" is a checkpoint | 2026-12-12 | Private notes |
 | Debug access to Modbus in compose | `debug` network in the dev override + `dotnet run` | 2026-12-12 | ADR-0005 |
 | Backend architecture | Modular monolith; Acquisition is a separate project with a compiler-enforced boundary | 2026-12-12 | ADR-0013 |
-| Frontend architecture | Trajan's types (`core/layout/ui/pattern/feature`), domains in `core/`, sub-features, `eslint-plugin-boundaries`, prefix `hmi-` | 2026-12-12 | ADR-0014, `docs/frontend-architecture.md` |
+| Frontend architecture | Folder types by role (`core/layout/ui/pattern/feature`), domains in `core/`, sub-features, `eslint-plugin-boundaries`, prefix `hmi-` | 2026-12-12 | ADR-0014, `docs/frontend-architecture.md` |
 | Library wrappers | By meaning, not by component; `ui/` without domain types | 2026-12-12 | ADR-0007 (amended) |
 | API contract | Code-first OpenAPI per module, document in the repository, Angular client generated per domain; no Zod, no npm package | 2026-12-12 | ADR-0015 |
 | Monorepo tooling | No Nx or Turborepo, native tools only; revisit with a second frontend app or slow CI | 2026-12-12 | ADR-0012 |
