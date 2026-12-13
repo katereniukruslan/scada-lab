@@ -108,6 +108,7 @@ docs/                              concept, plans, ADRs, research
 compose.yaml                       all services and networks (week 4)
 ScadaLab.slnx                      solution
 COMMANDS.md                        how to build, run and check what exists
+scripts/                           helper scripts (scenarios.sh: run the lab scenarios against the simulator)
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 

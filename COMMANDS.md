@@ -73,6 +73,16 @@ Run in a second terminal while the simulator runs. Flags: `-m tcp` Modbus TCP, `
 | Write, function 06 | `mbpoll -m tcp -p 5020 -a 1 -r 1 -t 4 localhost 1234` | `Illegal function` (exception 01) |
 | Wrong Unit ID (S-06) | `mbpoll -m tcp -p 5020 -a 0 -r 1 -c 1 -t 4:hex -1 localhost` | About 1 s of silence, then `Connection timed out` |
 
+## Run the lab scenarios with one script
+
+```bash
+scripts/scenarios.sh              # all week 1 scenarios: S-01, S-02, S-04, S-05, S-06 and a read-only check
+scripts/scenarios.sh S-05 S-06    # only these
+scripts/scenarios.sh --no-pause   # without waiting for Enter
+```
+
+The script builds and starts its own simulator (wind frozen at 8 m/s) and shows both sides in one terminal: `[sim]` is the simulator log, `[client]` is what `mbpoll` received. Each scenario prints the Predict questions and waits for Enter, then runs, then prints the expected result to compare with. On exit it stops only its own simulator. It refuses to start if port 5020 is busy.
+
 ## Capture and dissect traffic
 
 ```bash

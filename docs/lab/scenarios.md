@@ -8,6 +8,8 @@ The same scenarios run in two ways (ADR-0017): by hand, from the card below, and
 
 Source keys such as `[APP 7]` and `[TCP 4.2]` are spec sections listed in `docs/research/modbus/sources.md`.
 
+The week 1 parts (simulator log and `mbpoll`) run with one script: `scripts/scenarios.sh` (`COMMANDS.md`).
+
 ## Card format
 
 | Field | Content |

@@ -28,10 +28,10 @@ Goal: a real Modbus TCP server that a third-party client reads exactly as the lo
 - [x] Model: a 3,600 kW turbine, wind as an Ornstein–Uhlenbeck process, power curve (cut-in 3, rated 12, cut-out 25 m/s) — can be ported from an earlier learning project
 - [x] Recalculate once a second and write registers per `docs/modbus-map.md`: power as float32 in HR 0–1, heartbeat in HR 9
 - [x] Log: power value and heartbeat once a second
-- [ ] Check: `mbpoll` reads the same values (difference ≤ 0.1 kW)
+- [x] Check: `mbpoll` reads the same values (difference ≤ 0.1 kW)
 - [ ] Capture the exchange in Wireshark (`docs/research/modbus/captures/`), dissect one request and response
 - [x] Unit test for the power curve
-- [ ] Scenarios S-01 (log and `mbpoll` part), S-04 and S-06 (`mbpoll` part) and S-05 run by hand (`docs/lab/scenarios.md`)
+- [x] Scenarios S-01 (log and `mbpoll` part), S-04 and S-06 (`mbpoll` part) and S-05 run by hand (`docs/lab/scenarios.md`); also S-02 on the device side — all through `scripts/scenarios.sh`
 
 ## Week 2. Data acquisition in the SCADA server
 
