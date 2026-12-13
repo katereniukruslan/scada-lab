@@ -58,6 +58,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 
 | Task | Read |
 | --- | --- |
+| Run, build or check what exists | `COMMANDS.md` (commands with expected results, troubleshooting) |
 | Start a step, pick the next one | `docs/plan/stage-0.md`, `docs/plan/process.md` (step cycle), command `/next-step` |
 | Check whether a stage is done | `docs/concept/01-concept.md`, the stage section — acceptance criteria, the source of truth |
 | Name a class, type, event, endpoint | `docs/concept/02-ubiquitous-language.md` (glossary, trap words) |
@@ -106,6 +107,7 @@ docs/                              concept, plans, ADRs, research
 .devcontainer/                     development environment (VS Code Dev Containers)
 compose.yaml                       all services and networks (week 4)
 ScadaLab.slnx                      solution
+COMMANDS.md                        how to build, run and check what exists
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 
@@ -161,7 +163,7 @@ What to run at the end of a step. Per the step cycle (`docs/plan/process.md`) I 
 
 ## Commands
 
-Filled in as projects are created:
+The full list with expected results and troubleshooting is `COMMANDS.md`; a step that adds a service or a command updates it. Short version:
 
 ```bash
 dotnet build                      # build the solution

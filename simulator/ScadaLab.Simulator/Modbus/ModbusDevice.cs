@@ -9,10 +9,6 @@ namespace ScadaLab.Simulator.Modbus;
 /// The turbine controller's Modbus TCP interface: a server that serves the register map to any client.
 /// The only place in the simulator that knows the Modbus library (ADR-0003).
 /// </summary>
-/// <remarks>
-/// Design: information hiding. The library, the unit registration and the locking are private details of this class;
-/// the rest of the simulator sees only <see cref="ITurbineStateSink"/>, so replacing the library touches one file.
-/// </remarks>
 internal sealed class ModbusDevice : IHostedService, ITurbineStateSink, IDisposable
 {
     private readonly ModbusTcpServer _server = new(); // asynchronous mode: requests are answered immediately
