@@ -1,8 +1,12 @@
 <Solution>
+  <Folder Name="/scada/">
+    <Project Path="scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
+  </Folder>
   <Folder Name="/simulator/">
     <Project Path="simulator/ScadaLab.Simulator/ScadaLab.Simulator.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ScadaLab.Acquisition.Tests/ScadaLab.Acquisition.Tests.csproj" />
     <Project Path="tests/ScadaLab.Simulator.Tests/ScadaLab.Simulator.Tests.csproj" />
   </Folder>
 </Solution>

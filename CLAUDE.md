@@ -87,7 +87,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 ## Stack
 
 - **.NET 10 (LTS, supported until November 2028), C# 14.** ASP.NET Core, SignalR (strongly typed hub), `BackgroundService`, Options pattern, `TimeProvider` (testable time), ProblemDetails.
-- **Modbus:** FluentModbus or NModbus (both MIT) — chosen by ADR in week 1.
+- **Modbus:** FluentModbus 5.3.2 (MIT), ADR-0003.
 - **Tests:** xUnit; an integration test against the simulator's real Modbus server.
 - **Angular 22:** standalone components, signals, zoneless, `OnPush`, `@microsoft/signalr`.
 - **Environment:** dev container (`.devcontainer/`, see `docs/dev-environment.md`) — everything runs inside it; the host Docker (OrbStack) through docker-outside-of-docker; on the Mac only VS Code, OrbStack and GUI tools. CI — GitHub Actions.
@@ -112,7 +112,7 @@ scripts/                           helper scripts (scenarios.sh: run the lab sce
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 
-The repository now holds documentation, the dev container, `global.json`, `Directory.Build.props` and `ScadaLab.slnx`. No code projects yet: they are created in stage 0 following the plan.
+Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Acquisition` and their test projects. `scada/ScadaLab.Scada` and `frontend/` are created later in stage 0 following the plan.
 
 ## Architecture rules
 

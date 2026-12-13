@@ -40,7 +40,7 @@ Goal: registers become a tag with quality and time; a simulator failure shows as
 - [ ] `scada/ScadaLab.Scada`: ASP.NET Core host (`dotnet new web`) and `scada/ScadaLab.Acquisition`: acquisition module (`dotnet new classlib`), `internal` by default, `InternalsVisibleTo` for tests (ADR-0013)
 - [ ] `TagValue` model (name, value, unit, quality, source time, received time) — per the ubiquitous language
 - [ ] Tag configuration in `appsettings.json` through Options: address, type, word order, unit; poll period
-- [ ] Decoder "two registers → float32" for both word orders + unit tests on reference values
+- [x] Decoder "two registers → float32" for both word orders + unit tests on reference values
 - [ ] Polling `BackgroundService` once a second with `TimeProvider`
 - [ ] Quality rules + unit tests: timeout/disconnect → Bad within ≤ 5 s; heartbeat unchanged for 3 polls → Uncertain; recovery → Good; heartbeat 65535 → 0 counts as a change (ADR-0002)
 - [x] Simulator: extract the tick into a pure function (state + wind → next state), tested without a timer; `TurbineWorker` keeps only the timer, the sink and the log; `WindModel` separates the command (`Advance`) from the query (`CurrentMs`)

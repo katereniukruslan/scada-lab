@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props. -->
+  <!-- The acquisition module (ADR-0013): types are internal by default, only contracts become public. -->
+
+  <ItemGroup>
+    <!-- The test project may still see internal types. -->
+    <InternalsVisibleTo Include="ScadaLab.Acquisition.Tests" />
+  </ItemGroup>
+
+</Project>

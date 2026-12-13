@@ -2,7 +2,7 @@
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 0001 | Modbus float32 word order | Proposed — finish in stage 0 |
+| 0001 | Modbus float32 word order | Accepted |
 | 0002 | Tag value and quality model | Proposed — finish in stage 0 |
 | 0003 | Modbus library: FluentModbus | Accepted |
 | 0004 | Stack: C# / ASP.NET Core 10 + Angular | Accepted |

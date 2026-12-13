@@ -13,7 +13,6 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | When | How we decide |
 | --- | --- | --- |
-| Simulator float32 word order (ABCD / CDAB) | Week 2 | ADR-0001 |
 | Reason code next to quality (`CommFailure`, `Stale`) | Week 2 | ADR-0002 |
 
 ## Waiting for their stage
@@ -39,6 +38,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | Question | Decision | Date | Where |
 | --- | --- | --- | --- |
 | UI language | English | 2026-12-12 | Concept, NFR-09 |
+| float32 word order | Per point binding, `WordOrder: HighWordFirst \| LowWordFirst`; the simulator uses `HighWordFirst` (ABCD) | 2026-12-13 | ADR-0001 |
 | Who writes the code and how understanding is checked | Claude writes code and gives every decision with its reason and source; understanding is checked through scenarios (predict → run → explain), review questions optional, a journal | 2026-12-13 (was: review questions every step, 2026-12-12) | `CLAUDE.md` rule 6, `docs/plan/process.md`, `docs/lab/scenarios.md` |
 | Project scope | Not cut; the "showcase minimum" is a checkpoint | 2026-12-12 | Private notes |
 | Debug access to Modbus in compose | `debug` network in the dev override + `dotnet run` | 2026-12-12 | ADR-0005 |
