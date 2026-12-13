@@ -35,6 +35,7 @@ The physical model of the power facility and the field devices. Answers the ques
 | --- | --- | --- |
 | Power facility | `PowerFacility` | The renewable plant together with its substation; the root of the model |
 | Wind turbine (WTG) | `WindTurbine` | A generating unit of the wind farm with a rated power and an operating mode |
+| Power curve | `PowerCurve` | Active power of a turbine as a function of hub-height wind speed: zero below cut-in speed, growing up to rated power at rated speed, zero again from cut-out speed (protective stop) |
 | Bay | `Bay` | A part of the diagram connected to a busbar through its own breaker: a line, a transformer, a wind farm feeder |
 | Busbar | `Busbar` | A node of the diagram at one voltage level, to which bays are connected |
 | Switching device | `SwitchingDevice` | A device that closes and opens a circuit; common to breakers and disconnectors |

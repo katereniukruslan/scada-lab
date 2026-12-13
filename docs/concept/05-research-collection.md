@@ -36,11 +36,12 @@ Here we collect what the simulator's equipment model needs: signals, ranges, beh
 
 | Topic | What to understand | What to collect | Status |
 | --- | --- | --- | --- |
-| Wind turbine | Power curve, operating modes, typical faults and power limitation | Datasheets of 2–3 real models; a signal list from IEC 61400-25 overviews; screenshots of wind farm SCADA | Not started |
+| Wind turbine | Power curve, operating modes, typical faults and power limitation | Datasheets of 2–3 real models; a signal list from IEC 61400-25 overviews; screenshots of wind farm SCADA | Collecting (power curve) |
 | Inverters and meters | How real manufacturers lay data out in Modbus registers | Public register maps: SunSpec models, the Eastron SDM630 meter — a sample for our map | Not started |
 | 110/35 kV substation | Typical layouts, equipment, switching sequences, interlocks | Sample single-line diagrams; switching rules; a typical telecontrol signal list (measurements, status, commands) | Not started |
 | Protection relays | What a trip is, which signals and events reach the SCADA, SOE | Introductory material from protection relay vendors; sample event lists | Not started |
 | EU and Polish requirements | What the grid operator requires from a generator: data exchange, limitations, security | ENTSO-E network code RfG (EU Regulation 2016/631); PSE instruction IRiESP; an overview of NIS2 requirements for energy | Not started |
+| Public data | Which open data make the model realistic: wind, real wind farm SCADA signals and alarms, grid state and curtailment | Open-Meteo; Kelmarsh, Penmanshiel, Hill of Towie (Zenodo); PSE, ENTSO-E, Energy-Charts — see `docs/research/public-data/` | Collecting (sources listed, not verified) |
 
 ## UI and HMI
 

@@ -30,7 +30,7 @@ Goal: a real Modbus TCP server that a third-party client reads exactly as the lo
 - [ ] Log: power value and heartbeat once a second
 - [ ] Check: `mbpoll` reads the same values (difference ≤ 0.1 kW)
 - [ ] Capture the exchange in Wireshark (`docs/research/modbus/captures/`), dissect one request and response
-- [ ] Unit test for the power curve
+- [x] Unit test for the power curve
 - [ ] Scenarios S-01 (log and `mbpoll` part), S-04 and S-06 (`mbpoll` part) and S-05 run by hand (`docs/lab/scenarios.md`)
 
 ## Week 2. Data acquisition in the SCADA server

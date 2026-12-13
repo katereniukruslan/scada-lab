@@ -335,7 +335,7 @@ The main direction is chosen; the license, the name and how to implement IEC 104
 
 The model is for learning: it is correct in principle, but not for engineering calculations. The list grows at every stage and is published in the README.
 
-- The turbine power curve and the wind model are simplified; aerodynamics, turbulence and wake effects between turbines are not modelled.
+- The turbine power curve and the wind model are simplified; aerodynamics, turbulence and wake effects between turbines are not modelled. The curve is an ideal normalised cube between cut-in and rated speed, not a measured curve of a real model, and the turbine restarts right below cut-out speed, without the restart hysteresis of real turbines (`docs/research/wind-turbine/notes.md`).
 - The electrical network has no load-flow calculation: currents and voltages are derived from power in a simplified way.
 - Protection is represented by one overcurrent function with nominal settings; selectivity and auto-reclosing are not modelled.
 - Interlocks are implemented as rules in code, not computed from the diagram topology.

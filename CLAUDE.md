@@ -98,6 +98,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 simulator/ScadaLab.Simulator/      console service: turbine model + Modbus TCP server
 scada/ScadaLab.Scada/              ASP.NET Core host: wires modules, REST, SignalR
 scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus adapter (ADR-0013)
+tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, wind)
 tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
 tests/ScadaLab.IntegrationTests/   SCADA ↔ the simulator's real Modbus server
 frontend/                          Angular application
