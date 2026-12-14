@@ -6,6 +6,8 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | When | How we decide | Note |
 | --- | --- | --- | --- |
+| How unit tests run in Nx libraries | The app's Angular CLI unit-test builder runs library specs too (`include`), no `vitest-analog`; libraries are test inputs of the app | 2026-12-14 | ADR-0020, Deviations |
+| Which frontend code becomes an Nx library | Only pure domain logic (`libs/domain/<domain>`) and the generated client; the ADR-0014 layers stay folders of the app | 2026-12-14 | ADR-0021 |
 | Order after stage 0: mimic diagram before reports? | End of stage 0 | Concept update | Proposal: diagram + Modbus inspector is the "showcase minimum"; Excel report → stage 5 |
 | Commit scopes (`scada`, `simulator`, `frontend`, `docs`, `ci`) | Step 0 | A line in `CLAUDE.md` | |
 
@@ -25,8 +27,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | "Telecontrol unavailable" as a status separate from value quality | Stages 2–3 (`docs/research/ics-security/`) |
 | Where to host the demo | After stage 0 (`docs/deployment.md`) |
 | Does the European Accessibility Act apply to industrial B2B software (SCADA)? | Research, no deadline (ADR-0016) |
-| Nx migration (ADR-0020): how unit tests run in non-buildable libraries (Angular CLI unit-test builder of the app, else `vitest-analog`) | Now, before the next frontend step |
-| Shared types between frontend domains: when a second domain (alarms) needs `DataQuality`, is it the published language of `core/telemetry` or a shared kernel; does a per-context Nx/DDD layout (`domain` / `data-access`) pay off (ADR-0020, option 4; Steyer, "All about DDD for Angular & Frontend Architectures", 2025) | Stage 2, with the second domain |
+| Shared types between frontend domains: when a second domain (alarms) needs `DataQuality`, is it the published language of `domain/telemetry` or a shared kernel; does a per-context Nx/DDD layout (`domain` / `data-access`) pay off (ADR-0020, option 4; Steyer, "All about DDD for Angular & Frontend Architectures", 2025) | Stage 2, with the second domain |
 | Micro-frontends with Nx: what Nx and Angular recommend now (Module Federation generators are gone from `@nx/angular` 24.1.1; Native Federation claims unverified) | After stage 0, separate ADR |
 | Find a power-industry practitioner | Ongoing (`docs/questions-for-expert.md`) |
 | SCADA server redundancy (hot standby) and how real SCADA systems separate data acquisition (FEP, gateways, edge) | Research after stage 0 (ADR-0013, "Consequences") |

@@ -1,5 +1,5 @@
 // What the live data stream delivers: snapshot + sequence + deltas (ADR-0006).
-// Step F2c adds the TelemetryStream interface and its InjectionToken here.
+// The TelemetryStream interface and its InjectionToken are Angular: they live in the app's core/telemetry (ADR-0021).
 import type { TagValue } from './tag';
 
 /** One change of one tag. `sequence` numbers data changes; it is not a contract version (ADR-0018). */

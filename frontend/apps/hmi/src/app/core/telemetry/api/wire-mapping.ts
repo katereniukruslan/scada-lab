@@ -1,8 +1,7 @@
 // The only place that knows both shapes: the wire (REST DTO, hub message) and our model.
 // Design: anti-corruption layer — a change of the contract changes this file, not the store or the screens.
 import type { TagChangedWire, TagValueWire } from './hub-messages';
-import type { TagValue } from '../model/tag';
-import type { TagDelta } from '../model/telemetry-stream';
+import type { TagDelta, TagValue } from '@scadalab/domain/telemetry';
 
 /** Precondition: the input passed the schema (REST: the generated client) — timestamps are valid ISO 8601. */
 export function toTagValue(wire: TagValueWire): TagValue {

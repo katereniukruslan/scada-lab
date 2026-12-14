@@ -37,13 +37,17 @@
     "@nx/angular:library": {
       "linter": "eslint",
       "unitTestRunner": "none"
+    },
+    "@nx/angular:component": {
+      "style": "css"
     }
   },
   "plugins": [
     {
       "plugin": "@nx/eslint/plugin",
+      "include": ["apps/**/*", "libs/**/*"],
       "options": {
-        "targetName": "eslint:lint"
+        "targetName": "lint"
       }
     }
   ]

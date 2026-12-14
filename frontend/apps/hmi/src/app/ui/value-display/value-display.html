@@ -1,0 +1,11 @@
+@let current = value();
+@let currentMark = mark();
+<!-- Spaces live inside the text: Angular drops whitespace-only nodes between elements. -->
+@if (current === null) {
+  <span class="no-data">No data</span>
+} @else {
+  <span class="value">{{ current }}</span><span class="unit"> {{ unit() }}</span>
+}
+@if (currentMark !== null) {
+  <span class="mark"> ({{ currentMark }})</span>
+}

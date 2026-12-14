@@ -21,9 +21,10 @@
     "importHelpers": true,
     "target": "ES2022",
     "module": "preserve",
+    "rootDir": ".",
     "paths": {
       "@scadalab/api-client/*": ["./dist/api-client/*"],
-      "@scadalab/core/telemetry": ["./libs/core/telemetry/src/index.ts"]
+      "@scadalab/domain/telemetry": ["./libs/domain/telemetry/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

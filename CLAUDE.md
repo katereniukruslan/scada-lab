@@ -63,7 +63,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Check whether a stage is done | `docs/concept/01-concept.md`, the stage section — acceptance criteria, the source of truth |
 | Name a class, type, event, endpoint | `docs/concept/02-ubiquitous-language.md` (glossary, trap words) |
 | Backend code: module, boundary, dependency | ADR-0013, "Architecture rules" below |
-| Frontend code | `docs/frontend-architecture.md`, ADR-0014, ADR-0007, ADR-0016 |
+| Frontend code | `docs/frontend-architecture.md`, ADR-0014, ADR-0021, ADR-0007, ADR-0016 |
 | Endpoint or DTO | ADR-0015 (contract), ADR-0019 (Angular client), ADR-0018 (versioning, changelog), ADR-0006 (snapshot + deltas) |
 | Modbus: registers, types, word order | `docs/modbus-map.md`, ADR-0001, `docs/research/modbus/` |
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
@@ -132,7 +132,7 @@ Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Scada`, `scad
 
 The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (structure, dependencies, state, code style); library wrappers — ADR-0007; API contract — ADR-0015, generated client — ADR-0019; accessibility — ADR-0016. Only what must not be forgotten in any file:
 
-- Folders `core/<domain>/`, `layout/`, `ui/`, `pattern/`, `feature/`; dependencies point down only, domains in `core/` are independent and exposed through `index.ts`, features never import each other.
+- Folders `core/<domain>/`, `layout/`, `ui/`, `pattern/`, `feature/` in `apps/hmi`; pure domain logic in `libs/domain/<domain>` — no Angular, RxJS, Zod or transport there (ADR-0021); dependencies point down only, domains in `core/` are independent and exposed through `index.ts`, features never import each other.
 - `ui/` knows no domain types. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
 - Third-party libraries only in `ui/`, `layout/`, `core/realtime/`.
 - Accessibility — WCAG 2.2 AA (ADR-0016): `aria-live` only for changes of state, everything by keyboard, blinking ≤ 3 Hz.

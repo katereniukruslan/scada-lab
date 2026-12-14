@@ -2,22 +2,16 @@
   "name": "hmi",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "tags": [
-    "type:app"
-  ],
+  "tags": ["type:app"],
   "sourceRoot": "apps/hmi/src",
   "prefix": "hmi",
-  "implicitDependencies": [
-    "api-client"
-  ],
+  "implicitDependencies": ["api-client"],
   "generators": {},
   "targets": {
     "build": {
       "executor": "@angular/build:application",
       "defaultConfiguration": "production",
-      "outputs": [
-        "{options.outputPath}"
-      ],
+      "outputs": ["{options.outputPath}"],
       "options": {
         "browser": "apps/hmi/src/main.ts",
         "tsConfig": "apps/hmi/tsconfig.app.json",
@@ -27,9 +21,7 @@
             "input": "public"
           }
         ],
-        "styles": [
-          "apps/hmi/src/styles.css"
-        ],
+        "styles": ["apps/hmi/src/styles.css"],
         "outputPath": "dist/apps/hmi"
       },
       "configurations": {
@@ -71,19 +63,11 @@
       }
     },
     "test": {
-      "executor": "@angular/build:unit-test"
-    },
-    "lint": {
-      "executor": "@angular-eslint/builder:lint",
-      "outputs": [
-        "{options.outputFile}"
-      ],
+      "executor": "@angular/build:unit-test",
       "options": {
-        "lintFilePatterns": [
-          "apps/hmi/src/**/*.ts",
-          "apps/hmi/src/**/*.html"
-        ]
-      }
+        "include": ["**/*.spec.ts", "../../../libs/**/*.spec.ts"]
+      },
+      "inputs": ["default", "^production", "{workspaceRoot}/libs/**/*"]
     }
   }
 }

@@ -1,4 +1,4 @@
-// The tag as the screens see it: our own model, not the wire shape (the mapper in api/ builds it).
+// The tag as the screens see it: our own model, not the wire shape (the mapper in the app's core/telemetry/api/ builds it).
 // Missing data is null, never 0 (CLAUDE.md, rule 2).
 
 /** Data quality of a value (ADR-0002). Union instead of enum: the values are the strings the server sends. */

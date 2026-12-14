@@ -1,3 +1,4 @@
-// Public API of the telemetry domain: models only. api/ (wire shapes, schemas, mapping) stays inside (ADR-0014).
-export type { DataQuality, QualityReason, TagValue } from './model/tag';
-export type { TagDelta, TagSnapshot } from './model/telemetry-stream';
+// Public API of the telemetry folder of the app (ADR-0021): Angular and transport around the pure domain.
+// The model itself is in @scadalab/domain/telemetry; the store and TelemetryStream come here next.
+// api/ (wire shapes, Zod schemas, mapping) stays inside.
+export {};

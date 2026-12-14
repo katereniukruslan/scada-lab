@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Shell } from './layout';
 
 @Component({
   selector: 'hmi-root',
-  imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.css',
+  imports: [Shell],
+  template: '<hmi-shell />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {}

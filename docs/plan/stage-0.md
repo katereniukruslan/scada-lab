@@ -66,7 +66,9 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [ ] First harness: `ui/value-display` + `*.harness.ts` (`@angular/cdk` — with consent); the "unreliable" test goes through the harness, not the DOM
 - [x] Nx step 1 (ADR-0020): `nx init`, analytics and Nx Cloud off; `pnpm lint/test/build` green through Nx
 - [x] Nx step 2: app to `apps/hmi`, API client to `libs/api-client`
-- [ ] Nx step 3: ADR-0014 folders as tagged libraries (`core/telemetry` first); `@nx/enforce-module-boundaries` + `no-restricted-imports` (ADR-0007); check — a forbidden import breaks `pnpm lint`
+- [x] Nx step 3a–3b: layers with minimal code (`core/realtime`, `ui` value-display, `pattern/live-value`, `layout` shell, lazy `feature/tags`), library specs in `pnpm test`, one ESLint config
+- [x] ADR-0021: the layers are folders of `apps/hmi`; the telemetry model is the pure library `libs/domain/telemetry`
+- [x] Nx step 3c: tag rules and `bannedExternalImports` for `type:domain` (ADR-0021) + `no-restricted-imports` per app folder (ADR-0007, ADR-0014); check — a forbidden import breaks `pnpm lint`
 - [x] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
 - [ ] Scenarios S-01 and S-02 run end to end, up to the screen
 

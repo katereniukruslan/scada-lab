@@ -1,6 +1,6 @@
 # 0014. Frontend architecture: typed folders, domains in core, enforced boundaries
 
-- Status: Accepted; enforcement amended by ADR-0020 (the same folders as Nx libraries with tags, checked by `@nx/enforce-module-boundaries`)
+- Status: Accepted; enforcement amended by ADR-0020 (the same folders as Nx libraries with tags, checked by `@nx/enforce-module-boundaries`), then by ADR-0021 (the folders stay in the app; the domain model moves to a framework-free library `libs/domain/<domain>`)
 - Date: 2026-12-12
 
 ## Context

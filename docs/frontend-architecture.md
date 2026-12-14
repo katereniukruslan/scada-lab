@@ -2,26 +2,32 @@
 
 Angular 22: standalone, signals, zoneless, `OnPush`. Decisions: ADR-0014 (structure and boundaries), ADR-0007 (library wrappers by meaning), ADR-0006 (snapshot + deltas), ADR-0008 (mimic diagram), ADR-0016 (accessibility).
 
-One application in the standard `frontend/src/`. A workspace with `projects/` only if a second application with shared code appears.
+An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with the folders below, and pure domain logic in libraries under `libs/domain/`.
 
 ## Folder structure
 
 ```
-src/app/
-  core/              no UI: models, server contract, API, shared state; one folder per domain
+apps/hmi/src/app/
+  core/              no UI: state, server contract, API; one folder per domain
     realtime/        SignalR connection, connection state, later replay mode
-    telemetry/       tag values and quality (stage 0)
+    telemetry/       store (signals), api/ (Zod schemas, wire mapping, REST) (stage 0)
     station/         plant equipment and diagram (stage 2)
     operations/      commands, alarms (stages 2–4)
   layout/            the shell: header, navigation, connection indicator
   ui/                presentation: inputs/outputs only, no domain types
+    value-display/   a value with unit and quality mark (stage 0)
     charts/          chart wrappers (ECharts or uPlot)
     mimic/           SVG symbols of the mimic diagram: g[hmi-breaker], g[hmi-turbine]
   pattern/           embeddable use cases with their own data: live-value, tag-inspector, operate-device
-  feature/           screens by route, lazy
+  feature/           screens by route, lazy: tags (stage 0)
   app.routes.ts, app.config.ts
+libs/
+  domain/telemetry/  pure TypeScript: TagValue, DataQuality, snapshot + sequence + deltas  @scadalab/domain/telemetry
+  api-client/        generated REST client (ADR-0019), used only by core/<domain>/api/      @scadalab/api-client/<document>
 styles/tokens.css    --hmi-* variables and their mapping to the kit's tokens
 ```
+
+A domain library holds models and pure rules; never Angular, RxJS, signals, Zod, SignalR or the generated client (ADR-0021). The app's `core/<domain>/` wraps it in signals and talks to the server.
 
 ### Which type to choose
 
@@ -47,22 +53,9 @@ layout ──▶ ui, core
 - **Domains in `core/` are independent:** `telemetry` does not import `operations`. Shared infrastructure is `core/realtime/`. Domains meet only in `feature/` and `pattern/`.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
-- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `core/telemetry/lib/value-state.ts` and in `pattern/`.
+- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/live-value`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
 
-Enforced by `eslint-plugin-boundaries` (added in week 3, license to check). Libraries (UI kit, charts, `@microsoft/signalr`) are allowed only in `ui/`, `layout/`, `core/realtime/`. One exception: Zod, the schema library, is allowed only in `core/<domain>/api/`; schemas stay inside the domain and only models leave it (ADR-0007, ADR-0015):
-
-```js
-// eslint.config.js — sketch
-rules: {
-  'no-restricted-imports': ['error', {
-    patterns: [{
-      group: ['@siemens/ix-*', '@angular/material*', 'primeng*', 'echarts', 'uplot', '@microsoft/signalr'],
-      message: 'Third-party UI, charts and transport are used only in ui/, layout/ and core/realtime/ (ADR-0007).'
-    }]
-  }]
-}
-// overrides: the rule is off for src/app/ui/**, src/app/layout/**, src/app/core/realtime/**
-```
+Enforced in two ways (ADR-0021). Between projects, Nx `@nx/enforce-module-boundaries` checks the tags: the app depends on `type:domain` and `type:api-client`, a domain library only on its own scope, and `bannedExternalImports` keeps `@angular/*`, `rxjs`, `zod` and `@microsoft/signalr` out of `type:domain`. Between folders of the app, `no-restricted-imports` per folder in `frontend/eslint.config.mjs` checks the rules above. Libraries (UI kit, charts, `@microsoft/signalr`) are allowed only in `ui/`, `layout/`, `core/realtime/`. One exception: Zod, the schema library, is allowed only in `core/<domain>/api/`; schemas stay inside the domain and only models leave it (ADR-0007, ADR-0015).
 
 Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs come from the kit directly inside `ui/` and `layout/`.
 
@@ -96,7 +89,7 @@ feature/
 
 | What | Where |
 | --- | --- |
-| Domain models (`TagValue`, `DataQuality`) | `core/<domain>/model/`, a file per concept (`tag.ts`) |
+| Domain models and pure rules (`TagValue`, `DataQuality`, snapshot + deltas) | `libs/domain/<domain>`, a file per concept (`tag.ts`); no Angular, RxJS, Zod or transport (ADR-0021) |
 | Server contract and its validation | `core/<domain>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI into the library `@scadalab/api-client/<domain>` (ADR-0019), imported only by `api/`, + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
 | HTTP and hub calls | `core/<domain>/api/`; the connection is in `core/realtime/` |
 | Shared server state | A signal-based singleton store in `core/<domain>/`; one subscription per tag for the whole application |
@@ -107,27 +100,29 @@ feature/
 
 No state library: signals for state, RxJS for streams (hub messages), transformation in the store.
 
-**The model is always our own.** Wire types (the generated REST client, the hub schemas) stay inside the domain; `index.ts` exports only models. `api/` is the only folder that knows both shapes, and both transports go through its mapper: REST — generated client → `telemetry-api.ts` → mapper; SignalR — `unknown` → schema in `hub-messages.ts` → mapper. `model/` never imports `api/`. The model repeats much of the contract today; that duplication is the price of the boundary: a change of the contract changes the mapper, not the store or the screens.
+**The model is always our own.** Wire types (the generated REST client, the hub schemas) stay inside the app's `core/<domain>/`; its `index.ts` exports the store, never `api/`. `api/` is the only folder that knows both shapes, and both transports go through its mapper: REST — generated client → `telemetry-api.ts` → mapper; SignalR — `unknown` → schema in `hub-messages.ts` → mapper. The domain library cannot import `api/` at all: it is another project. The model repeats much of the contract today; that duplication is the price of the boundary: a change of the contract changes the mapper, not the store or the screens.
 
-### `core/telemetry` in stage 0
+### Telemetry in stage 0
 
 ```
-core/telemetry/
-  index.ts                       the domain's public API: models and the store, never api/
-  model/                         our language; knows nothing about the server
-    tag.ts                       TagValue, DataQuality, QualityReason
-    telemetry-stream.ts          TagSnapshot, TagDelta; TelemetryStream interface + InjectionToken
-    tag-store.ts                 snapshot + sequence + deltas; tag(name) → Signal<TagValue | null>
+libs/domain/telemetry/src/       @scadalab/domain/telemetry: our language, pure TypeScript (ADR-0021)
+  tag.ts                         TagValue, DataQuality, QualityReason
+  telemetry-stream.ts            TagSnapshot, TagDelta
+  (next) tag-merge.ts            snapshot + sequence + deltas as pure functions (ADR-0006)
+apps/hmi/src/app/core/telemetry/
+  index.ts                       public API of the folder: the store, never api/
+  telemetry-stream.ts            TelemetryStream interface + InjectionToken (Angular)
+  tag-store.ts                   signals over the domain's merge; tag(name) → Signal<TagValue | null>
   api/                           the only place that knows the server's shapes; Zod only here
     hub-messages.ts              Zod schemas of the hub messages, wire types; unknown → model; fails at the boundary
     wire-mapping.ts              wire → model for both transports (REST DTO, hub message)
     telemetry-api.ts             GET /api/v1/tags through @scadalab/api-client/telemetry (ADR-0019); DTO → model
     signalr-telemetry-stream.ts  SignalR implementation (connection from core/realtime)
-  lib/                           pure functions over the model
-    value-state.ts               DataQuality → reliable | questionable | unreliable
+apps/hmi/src/app/pattern/live-value/
+  value-state.ts                 DataQuality → reliable | questionable | unreliable (core may not import ui)
 ```
 
-Data flow: server → `api/hub-messages` → `model/tag-store` → `feature/tags` (`computed`: filter, rows) → `pattern/live-value` → `ui/value-display`.
+Data flow: server → `core/telemetry/api/hub-messages` → `core/telemetry/tag-store` → `feature/tags` (`computed`: filter, rows) → `pattern/live-value` → `ui/value-display`.
 
 ### Transport
 

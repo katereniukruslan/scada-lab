@@ -163,12 +163,12 @@ tshark -r docs/research/modbus/captures/first-read.pcapng -d tcp.port==5020,mbtc
 ```bash
 cd /workspaces/scada-lab/frontend
 pnpm install --frozen-lockfile   # restore the recorded dependencies; never edit pnpm-lock.yaml by hand
-pnpm lint      # expected: All files pass linting.
+pnpm lint      # nx run-many -t lint: every app and library; expected: "Successfully ran target lint"
 pnpm test      # expected: all tests passed (Vitest)
 pnpm build     # expected: Application bundle generation complete, no warnings
 pnpm start     # dev server on http://localhost:4200
 pnpm api:generate   # after a contract change in scada/openapi/: regenerate libs/api-client/ (needs Java 21)
-pnpm exec nx show projects                 # expected: api-client, hmi, scadalab (the root package.json; no targets)
+pnpm exec nx show projects                 # expected: domain-telemetry, api-client, hmi, scadalab (the root package.json; no targets)
 pnpm exec nx test hmi --output-style=static --skip-nx-cache   # full test log, no cache
 ```
 

@@ -1,6 +1,6 @@
 # 0020. Nx for the frontend: the ADR-0014 architecture as tagged libraries
 
-- Status: Accepted
+- Status: Accepted; layout and rules amended by ADR-0021 (the ADR-0014 layers are folders of the app; only pure domain code and the API client are libraries)
 - Date: 2026-12-14
 - Supersedes in part: ADR-0012 (no Nx for the frontend). Amends: ADR-0014 (boundaries enforced by Nx instead of `eslint-plugin-boundaries`; folders become libraries), ADR-0019 (the API client becomes an Nx library), ADR-0007 (how the third-party import rule is checked)
 
@@ -52,7 +52,7 @@ frontend/
     layout/                type:layout                    header, navigation, connection indicator
     ui/                    type:ui                        presentational components, --hmi-* tokens
     pattern/<name>/        type:pattern                   live-value first
-    feature/<name>/        type:feature                   tag-table first; lazy
+    feature/<name>/        type:feature                   tags first; lazy
     api-client/            type:api-client scope:shared   generated REST client (ADR-0019), buildable
 ```
 
@@ -95,3 +95,14 @@ A library is created when its first code appears.
 
 Add when the implementation departs from the decision; leave the sections above as written, so the reasoning stays visible.
 - 2026-12-14, **step 2 (layout), verified.** `nx g @nx/workspace:move` moved the app to `apps/hmi` (project `hmi`, output `dist/apps/hmi`) and turned the root `tsconfig.json` into `tsconfig.base.json`, but put the strictness flags into the app's `tsconfig.json` only and dropped the comments: all flags moved back into `tsconfig.base.json`, so every library of ours inherits them. `proxy.conf.json` moved to `apps/hmi/` by hand; the generator also added `apps/hmi` to `pnpm-workspace.yaml` packages, removed again. The generator refused to move `api-client` (its path alias points to `dist/`, ADR-0019), so it was moved to `libs/api-client` by hand; regeneration there gives identical files. Nx infers a project `scadalab` from the root `package.json` with the npm scripts as targets (`nx run-many -t test` would call `pnpm test` → `nx test hmi` again): `"nx": { "includedScripts": [] }` leaves it without targets. Tags so far: `hmi` `type:app`; `api-client` `type:api-client`, `scope:shared`.
+- 2026-12-14, **step 3a (`core/telemetry` as a library), verified.**
+  - **Dependencies.** `nx g @nx/angular:library` added four packages to `package.json` without asking (a break of the "dependencies only with consent" rule, noticed after the run: the dry run shows only `UPDATE package.json`). Kept: `@nx/js` (already a transitive dependency of the Nx packages), `eslint-config-prettier` (an optional peer of `@nx/eslint-plugin`). Removed: `@typescript-eslint/utils` (a second version next to `typescript-eslint` 8.72.2), `@swc/helpers` (no SWC builds). From now on: diff `package.json` before and after every Nx generator.
+  - **Tests.** Library specs run with the app's Angular CLI unit-test builder: `include` adds `../../../libs/**/*.spec.ts`, the app's `tsconfig.spec.json` includes them, each library has its own `tsconfig.spec.json` for the type-aware lint. No `vitest-analog`. The app's `test` target lists `{workspaceRoot}/libs/**/*` as an input: otherwise Nx returns a cached result after a library change while the app does not import the library.
+  - **ESLint.** One root `eslint.config.mjs` with all our rules (the generator wrote a permissive one and dropped the comments of ours); each project's `eslint.config.mjs` re-exports it; `projectService` finds the nearest tsconfig. One inferred `lint` target per project (`@nx/eslint/plugin`, only for `apps/**` and `libs/**`); `pnpm lint` is `nx run-many -t lint`. Checked: an `as` assertion in the library fails `pnpm lint`. `@nx/enforce-module-boundaries` is on, still with `*` → `*`; the tag rules come in step 3c.
+  - **Comments in `tsconfig.base.json` do not survive:** every Nx generator rewrites the file (it adds the path alias of a new library). Why the flags are there is written here and in `docs/frontend-architecture.md`, not in the file.
+- 2026-12-14, **step 3b (every layer as a library), verified.**
+  - **Layers before their planned code.** `core/realtime`, `ui`, `pattern/live-value`, `layout` and `feature/tags` were created now with minimal real code (`ConnectionState`, `ValueDisplay`, `LiveValue` + `toValueState`, `Shell`, a lazy `/tags` route with a "not implemented yet" page), so that the structure is visible in `nx graph` and step 3c can prove the rules on real imports. The feature is `feature/tags` (named after its route), not `feature/tag-table`.
+  - **`toValueState` lives in `pattern/`,** not in `core/telemetry/lib/` as `docs/frontend-architecture.md` said: `core` may not import `ui`, so a domain cannot return `ValueState`.
+  - **The generator again added `@typescript-eslint/utils` and `@swc/helpers`** (only on the first library of the run; the `package.json` diff caught it); removed again. Each library's placeholder component, per-library ESLint config and `inlineSources` (an error without `sourceMap` when a library is type-checked on its own) were replaced by our files.
+  - **`rootDir: "."` in `tsconfig.base.json`:** without it a library's tsconfig reports TS6059 in the editor (an imported library is outside the importing library's root). Path aliases point to sources, so one root for the workspace is honest.
+- 2026-12-14, **after step 3b: layout changed by ADR-0021.** The layers of 3b went back into `apps/hmi/src/app/` as folders; `libs/core/telemetry` became `libs/domain/telemetry` (`domain-telemetry`, tags `type:domain`, `scope:telemetry`) with the model only; `api/` (Zod, mapping) moved to the app's `core/telemetry/`. The tag rules of step 3c follow ADR-0021.

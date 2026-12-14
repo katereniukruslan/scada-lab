@@ -3,8 +3,7 @@
 // Contract: docs/api/telemetry-hub-changelog.md, telemetry hub 1.0.0.
 // Stage 1: the schema and the wire types come from generated/ (OpenAPI); the mapper and the tests stay.
 import { z } from 'zod';
-import { DATA_QUALITIES, QUALITY_REASONS } from '../model/tag';
-import type { TagDelta } from '../model/telemetry-stream';
+import { DATA_QUALITIES, QUALITY_REASONS, type TagDelta } from '@scadalab/domain/telemetry';
 import { toTagDelta } from './wire-mapping';
 
 export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
