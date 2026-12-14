@@ -215,8 +215,8 @@ Result: one thin thread through all layers — one turbine in the simulator serv
 - [ ] Polling once every 1 second; the period is set in `appsettings.json`
 - [ ] A tag holds a name, value, unit, quality (Good / Uncertain / Bad), source time and received time
 - [ ] A tag's register address, data type and word order are set by configuration; changing the address needs no code change
-- [ ] Every new value is broadcast to clients over SignalR; `GET /api/tags` returns the current values of all tags
-- [ ] `GET /health` reports the state of the server and of the source connection
+- [ ] Every new value is broadcast to clients over SignalR; `GET /api/v1/tags` returns the current values of all tags
+- [ ] `GET /health/ready` reports the state of the server and of the source connection (a lost source link is `Degraded`, not `Unhealthy`; `/health/live` — the process only)
 
 **Interface**
 

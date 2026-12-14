@@ -19,5 +19,6 @@
 | 0015 | API contract: code-first OpenAPI per module, generated Angular client | Accepted |
 | 0016 | Accessibility: WCAG 2.2 AA with HMI-specific rules | Accepted |
 | 0017 | Project as an engineering lab: four research tracks | Accepted |
+| 0018 | API versioning: fixed /api/v1, semver per module document, changelog | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

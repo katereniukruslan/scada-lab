@@ -71,6 +71,7 @@ Ports and adapters with a functional core. Folders and the dependencies each may
 | --- | --- | --- |
 | root | Public contract: `TagValue`, `DataQuality`, `QualityReason`, `AddAcquisition` | — |
 | `Quality/` | Core: data quality rules (ADR-0002), pure functions, time as an argument | root |
+| `Api/` (added 2026-12-14) | The module's REST API: `TelemetryApi.MapTelemetry` (public), response types and their mapping from `TagValue` (ADR-0015, ADR-0018) | `Polling` (the tag store) |
 | `Polling/` | Shell: poll loop, tag store, logs; owns the port `IDeviceReader` | `Quality` |
 | `Modbus/` | Adapter: its own settings, connection, decoding; implements `IDeviceReader` | `Polling` (the port), `Quality` |
 | `Configuration/` | The `Acquisition` section: shared rules plus one subsection per protocol; validator | `Modbus`, `Quality` |

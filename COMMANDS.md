@@ -20,6 +20,20 @@ dotnet test       # expected: all tests passed
 dotnet test --filter PowerCurveTests   # one test class
 ```
 
+`dotnet build` also writes the OpenAPI document `scada/openapi/ScadaLab.Scada_telemetry.json` (ADR-0015). It is generated: never edit it by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
+
+## In VS Code: tasks and the debugger
+
+The same commands, without typing them (`.vscode/tasks.json`, `.vscode/launch.json`):
+
+| Where | What | Result |
+| --- | --- | --- |
+| Ctrl+Shift+B | `build` | The solution builds; errors appear in Problems |
+| Terminal → Run Task… | `test`, `run: simulator`, `run: SCADA`, `run: simulator + SCADA` | Each run task in its own terminal panel; the last one opens both side by side |
+| Run and Debug (Ctrl+Shift+D) → F5 | `Debug: simulator`, `Debug: SCADA`, `Debug: simulator + SCADA` | The process runs under the debugger: breakpoints, stepping, variables. With both, the debug toolbar lists two processes; stop one of them (e.g. the simulator for S-02) from there |
+
+A breakpoint in `Quality/QualityRules.cs` (`Next`) during S-02 shows the step from `Good` to `Bad` value by value. While the SCADA stands on a breakpoint it does not poll, but the clock runs: if the first read after a long stop fails, the time on the breakpoint already counts towards `CommLossAfter`, and the value turns `Bad` at once.
+
 ## Simulator
 
 One simulator per terminal. To restart: Ctrl+C in the same terminal, then arrow up and Enter.
@@ -61,6 +75,14 @@ dotnet run --project scada/ScadaLab.Scada
 ```
 
 Expected log: `Polling WTG01 at Modbus TCP localhost:5020, unit 1, every 00:00:01`, then `WTG01.ActivePower: quality Bad → Good (None), 1026.46 kW from … UTC`, then one line per second: `WTG01.ActivePower = 1026.46 kW, Good`.
+
+Current values over REST (ADR-0015, ADR-0018), in another terminal:
+
+```bash
+curl -s localhost:5059/api/v1/tags | jq
+```
+
+Expected: `version` and one tag `WTG01.ActivePower` with `"quality": "Good"`, `"reason": "None"` and both timestamps. With the simulator stopped, within about 3 s: `"quality": "Bad"`, `"reason": "CommFailure"`, the last value and its timestamps unchanged.
 
 ### Scenarios against the SCADA (ADR-0002)
 

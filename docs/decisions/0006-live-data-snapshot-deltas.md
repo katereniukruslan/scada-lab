@@ -21,3 +21,7 @@ Stage 0: `GET /api/tags` + broadcast of each new value; the contract already res
 - Server keeps a monotonic version counter per update batch.
 - Enables conflation (coalescing many updates per frame) and replay mode later.
 - Station layout (static) is a separate cached endpoint with ETag.
+
+## Deviations
+
+- 2026-12-14 — routes are prefixed with `/api/v1` (ADR-0018): `GET /api/v1/tags` in stage 0, `GET /api/v1/tags/snapshot` later. The protocol is unchanged.

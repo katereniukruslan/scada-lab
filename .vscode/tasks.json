@@ -1,0 +1,68 @@
+{
+    // Terminal → Run Task… (or Ctrl+Shift+B for the default build). Each run task gets its own terminal panel.
+    // The same commands with expected output are in COMMANDS.md.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "detail": "dotnet build: the whole solution, also writes scada/openapi/",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "${workspaceFolder}/ScadaLab.slnx"],
+            "problemMatcher": "$msCompile",
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "label": "test",
+            "detail": "dotnet test: all tests",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["test", "${workspaceFolder}/ScadaLab.slnx"],
+            "problemMatcher": "$msCompile",
+            "group": { "kind": "test", "isDefault": true }
+        },
+        {
+            // Used by launch.json. One project per task, so the two can build at the same time without
+            // fighting over the same output files.
+            "label": "build: simulator",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "${workspaceFolder}/simulator/ScadaLab.Simulator"],
+            "problemMatcher": "$msCompile",
+            "presentation": { "reveal": "silent" }
+        },
+        {
+            "label": "build: SCADA",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "${workspaceFolder}/scada/ScadaLab.Scada"],
+            "problemMatcher": "$msCompile",
+            "presentation": { "reveal": "silent" }
+        },
+        {
+            "label": "run: simulator",
+            "detail": "Modbus TCP server on port 5020",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["run", "--project", "${workspaceFolder}/simulator/ScadaLab.Simulator"],
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "group": "run", "clear": true }
+        },
+        {
+            "label": "run: SCADA",
+            "detail": "HTTP on port 5059: GET /api/v1/tags",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["run", "--project", "${workspaceFolder}/scada/ScadaLab.Scada"],
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "group": "run", "clear": true }
+        },
+        {
+            "label": "run: simulator + SCADA",
+            "detail": "Both, side by side in one split terminal",
+            "dependsOn": ["run: simulator", "run: SCADA"],
+            "dependsOrder": "parallel",
+            "problemMatcher": []
+        }
+    ]
+}

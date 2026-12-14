@@ -53,3 +53,8 @@ Every package above is added only with approval at its step (name, license, purp
 - SignalR stays outside OpenAPI; its parser needs its own unit tests.
 - Generated types are DTOs, not domain models: mapping code is written once per domain and must be kept small.
 - Revisit for design-first when the API gets external consumers (third-party clients, a public API of the Lab) or a separate client team. Revisit the npm package at the same time.
+
+## Deviations
+
+- **2026-12-14, item 3, verified.** `Microsoft.Extensions.ApiDescription.Server` 10.0.16 writes the document at build time, with no server running. The format is **JSON**: the build-time tool has options for the document name, file name and OpenAPI version, but none for the format. The file is `scada/openapi/ScadaLab.Scada_telemetry.json`: the tool names it `<file name>_<document name>`, so a plain `telemetry.json` is not possible; the default file name (the host project) is kept. The document is OpenAPI 3.1.1.
+- **2026-12-14, item 2, routes.** "Routes stay as they are" no longer holds: every REST route of a module starts with `/api/v1` (`GET /api/v1/tags`), and each module document carries its own semantic version and changelog (ADR-0018). `/health` stays outside the prefix.

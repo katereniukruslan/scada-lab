@@ -115,7 +115,7 @@ core/telemetry/
   generated/                   client and DTOs from scada/openapi/telemetry (stage 1, ADR-0015); not exported
   telemetry.dto.ts             shape of hub messages (stage 0 — and REST, while the client is hand-written)
   telemetry.parse.ts           hub messages: unknown → model; fails at the boundary, not in a component
-  telemetry.api.ts             GET /api/tags (versioned snapshot); DTO → model
+  telemetry.api.ts             GET /api/v1/tags (versioned snapshot); DTO → model
   telemetry-stream.ts          TelemetryStream interface + InjectionToken
   signalr-telemetry-stream.ts  SignalR implementation (connection from core/realtime)
   tag.store.ts                 snapshot + version + deltas; tag(name) → Signal<TagValue | null>

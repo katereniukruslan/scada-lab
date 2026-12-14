@@ -1,0 +1,122 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "ScadaLab.Scada | telemetry",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/tags": {
+      "get": {
+        "tags": [
+          "Telemetry"
+        ],
+        "summary": "Current values of all tags with quality and timestamps.",
+        "operationId": "GetTags",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagSnapshotResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DataQuality": {
+        "enum": [
+          "Good",
+          "Uncertain",
+          "Bad"
+        ]
+      },
+      "QualityReason": {
+        "enum": [
+          "None",
+          "NoDataYet",
+          "CommFailure",
+          "ConfigError",
+          "InvalidValue",
+          "DeviceStale"
+        ]
+      },
+      "TagSnapshotResponse": {
+        "required": [
+          "version",
+          "tags"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagValueResponse"
+            }
+          }
+        }
+      },
+      "TagValueResponse": {
+        "required": [
+          "name",
+          "value",
+          "unit",
+          "quality",
+          "reason",
+          "sourceTimestamp",
+          "receivedTimestamp"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/DataQuality"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/QualityReason"
+          },
+          "sourceTimestamp": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "receivedTimestamp": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Telemetry"
+    }
+  ]
+}

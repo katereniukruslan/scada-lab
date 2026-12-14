@@ -64,7 +64,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Name a class, type, event, endpoint | `docs/concept/02-ubiquitous-language.md` (glossary, trap words) |
 | Backend code: module, boundary, dependency | ADR-0013, "Architecture rules" below |
 | Frontend code | `docs/frontend-architecture.md`, ADR-0014, ADR-0007, ADR-0016 |
-| Endpoint or DTO | ADR-0015 (contract), ADR-0006 (snapshot + deltas) |
+| Endpoint or DTO | ADR-0015 (contract), ADR-0018 (versioning, changelog), ADR-0006 (snapshot + deltas) |
 | Modbus: registers, types, word order | `docs/modbus-map.md`, ADR-0001, `docs/research/modbus/` |
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
 | Docker, networks, ports | ADR-0005, `docs/dev-environment.md`, `docs/deployment.md` |
@@ -122,7 +122,7 @@ Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Scada`, `scad
 3. **The simulator is a separate process** with its own Modbus server, like a real device, not a class inside the SCADA.
 4. **Configuration, not code:** register address, data type, word order, poll period — in `appsettings.json` / Options.
 5. **One subscription per tag:** ten browser tabs do not create ten device polls.
-6. **Live data: snapshot + version + deltas.** The client subscribes to SignalR, buffers deltas, requests a versioned snapshot, then applies deltas newer than the snapshot (like general interrogation in IEC 104). In stage 0 `GET /api/tags` + broadcasting each new value is enough, but the contract leaves room for the version without breaking.
+6. **Live data: snapshot + version + deltas.** The client subscribes to SignalR, buffers deltas, requests a versioned snapshot, then applies deltas newer than the snapshot (like general interrogation in IEC 104). In stage 0 `GET /api/v1/tags` + broadcasting each new value is enough, but the contract leaves room for the version without breaking.
 7. **Time through `TimeProvider`**, not `DateTime.Now` — otherwise timeout rules cannot be tested.
 8. **The browser never talks to equipment.** All commands (from stage 2) go through the SCADA server with role and interlock checks.
 9. **Network isolation in compose:** network `field` (`internal: true`) — simulator and SCADA; network `app` — SCADA and web; only web is published. Modbus port 5020 is published only in the dev override, only on `127.0.0.1` and through a separate `debug` network: an internal network does not publish ports (ADR-0005). Remember: published Docker ports bypass ufw.
