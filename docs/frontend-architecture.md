@@ -47,9 +47,9 @@ layout ──▶ ui, core
 - **Domains in `core/` are independent:** `telemetry` does not import `operations`. Shared infrastructure is `core/realtime/`. Domains meet only in `feature/` and `pattern/`.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
-- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `core/telemetry/value-state.ts` and in `pattern/`.
+- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `core/telemetry/lib/value-state.ts` and in `pattern/`.
 
-Enforced by `eslint-plugin-boundaries` (added in week 3, license to check). Libraries (UI kit, charts, `@microsoft/signalr`) are allowed only in `ui/`, `layout/`, `core/realtime/`:
+Enforced by `eslint-plugin-boundaries` (added in week 3, license to check). Libraries (UI kit, charts, `@microsoft/signalr`) are allowed only in `ui/`, `layout/`, `core/realtime/`. One exception: Zod, the schema library, is allowed only in `core/<domain>/api/`; schemas stay inside the domain and only models leave it (ADR-0007, ADR-0015):
 
 ```js
 // eslint.config.js — sketch
@@ -96,9 +96,9 @@ feature/
 
 | What | Where |
 | --- | --- |
-| Domain models (`TagValue`, `DataQuality`) | `core/<domain>/*.model.ts` |
-| Server contract and its validation | `core/<domain>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI in `generated/` (internal) + DTO → model mapping. SignalR: data arrives as `unknown`, a parser checks every field (`typeof`, small type guards with tests) and builds the model. No `as` |
-| HTTP and hub calls | `core/<domain>/*.api.ts`; the connection is in `core/realtime/` |
+| Domain models (`TagValue`, `DataQuality`) | `core/<domain>/model/`, a file per concept (`tag.ts`) |
+| Server contract and its validation | `core/<domain>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI in `generated/` (internal) + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
+| HTTP and hub calls | `core/<domain>/api/`; the connection is in `core/realtime/` |
 | Shared server state | A signal-based singleton store in `core/<domain>/`; one subscription per tag for the whole application |
 | Feature state (filter, sorting) | A service in the feature route's `providers`; dies with the feature |
 | Pattern instance state | A service in the component's own `providers` |
@@ -107,30 +107,35 @@ feature/
 
 No state library: signals for state, RxJS for streams (hub messages), transformation in the store.
 
+**The model is always our own.** Wire types (the generated REST client, the hub schemas) stay inside the domain; `index.ts` exports only models. `api/` is the only folder that knows both shapes, and both transports go through its mapper: REST — generated client → `telemetry-api.ts` → mapper; SignalR — `unknown` → schema in `hub-messages.ts` → mapper. `model/` never imports `api/`. The model repeats much of the contract today; that duplication is the price of the boundary: a change of the contract changes the mapper, not the store or the screens.
+
 ### `core/telemetry` in stage 0
 
 ```
 core/telemetry/
-  telemetry.model.ts           TagValue, DataQuality, TagSnapshot, TagDelta
-  generated/                   client and DTOs from scada/openapi/telemetry (stage 1, ADR-0015); not exported
-  telemetry.dto.ts             shape of hub messages (stage 0 — and REST, while the client is hand-written)
-  telemetry.parse.ts           hub messages: unknown → model; fails at the boundary, not in a component
-  telemetry.api.ts             GET /api/v1/tags (snapshot with its sequence); DTO → model
-  telemetry-stream.ts          TelemetryStream interface + InjectionToken
-  signalr-telemetry-stream.ts  SignalR implementation (connection from core/realtime)
-  tag.store.ts                 snapshot + sequence + deltas; tag(name) → Signal<TagValue | null>
-  value-state.ts               DataQuality → reliable | questionable | unreliable
-  index.ts                     the domain's public API
+  index.ts                       the domain's public API: models and the store, never api/
+  model/                         our language; knows nothing about the server
+    tag.ts                       TagValue, DataQuality, QualityReason
+    telemetry-stream.ts          TagSnapshot, TagDelta; TelemetryStream interface + InjectionToken
+    tag-store.ts                 snapshot + sequence + deltas; tag(name) → Signal<TagValue | null>
+  api/                           the only place that knows the server's shapes; Zod only here
+    hub-messages.ts              Zod schemas of the hub messages, wire types; unknown → model; fails at the boundary
+    wire-mapping.ts              wire → model for both transports (REST DTO, hub message)
+    telemetry-api.ts             GET /api/v1/tags (snapshot with its sequence); DTO → model
+    signalr-telemetry-stream.ts  SignalR implementation (connection from core/realtime)
+    generated/                   client and DTOs from scada/openapi/telemetry (stage 1, ADR-0015)
+  lib/                           pure functions over the model
+    value-state.ts               DataQuality → reliable | questionable | unreliable
 ```
 
-Data flow: server → `telemetry.parse` → `tag.store` → `feature/tags` (`computed`: filter, rows) → `pattern/live-value` → `ui/value-display`.
+Data flow: server → `api/hub-messages` → `model/tag-store` → `feature/tags` (`computed`: filter, rows) → `pattern/live-value` → `ui/value-display`.
 
 ### Transport
 
 ```ts
 export interface TelemetryStream {
   snapshot(): Promise<TagSnapshot>;          // values + sequence (ADR-0006)
-  deltas(): Observable<TagDelta[]>;
+  deltas(): Observable<TagDelta>;            // one change per hub message (TagChanged)
   connection: Signal<'connected' | 'reconnecting' | 'lost'>;
 }
 export const TELEMETRY_STREAM = new InjectionToken<TelemetryStream>('TelemetryStream');
@@ -147,6 +152,8 @@ Replay mode is for the static demo on GitHub Pages: the same interface, data fro
 ## Code style
 
 Format: "rule → why".
+
+- **File names say what is inside**, words separated by hyphens, no type suffix except `.spec.ts` (`tag.ts`, `tag-store.ts`, `hub-messages.ts`; Angular style guide, "Naming"). Inside a domain of `core/`, files sit in segments by role: `model/` (our types and state), `api/` (the server: contract, schemas, mapping), `lib/` (pure functions). Why: the folder says the role, so the name does not need to; the segments make the boundary "only `api/` knows the server" checkable by folder (ADR-0014).
 
 - **Prefix `hmi-`** for the whole client, including engineering and lab screens: `<hmi-live-value>`, `g[hmi-breaker]`, directives `[hmiTooltip]`. Matches the `--hmi-*` tokens and does not depend on the project name. Set in `angular.json` → `prefix`, ESLint `component-selector` / `directive-selector`.
 - **4-space indent** in `frontend/` (as in C#), Prettier.

@@ -25,3 +25,7 @@ UI kit (Siemens iX vs Angular Material/PrimeNG), chart library (ECharts/uPlot) a
 ## Amendment 2026-12-12
 
 The first version listed `ui/`, `charts/` and `core/transport/` as wrapper folders and let wrappers take `TagValue`. `docs/frontend-architecture.md` read that as one wrapper per kit component (`app-button`, `app-table`, `app-dialog`). Narrowed after the frontend architecture discussion: a wrapper must carry meaning, `ui/` knows no domain types, and folders follow the new layout.
+
+## Deviations
+
+- 2026-12-14 — **Zod is used without a wrapper**, only in `core/<domain>/api/`. It is a tool at the trust boundary, like RxJS, not a UI or transport library whose replacement we must keep cheap: a schema is the parser itself, and a wrapper would only repeat its API. Schemas stay inside the domain; only models leave it, so replacing Zod touches the `api/` folder of each domain and nothing else (ADR-0015, deviation of the same date).

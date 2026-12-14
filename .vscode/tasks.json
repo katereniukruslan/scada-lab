@@ -63,6 +63,31 @@
             "dependsOn": ["run: simulator", "run: SCADA"],
             "dependsOrder": "parallel",
             "problemMatcher": []
+        },
+        {
+            "label": "frontend: lint",
+            "detail": "pnpm lint: ESLint over TypeScript and templates",
+            "type": "shell",
+            "command": "pnpm lint",
+            "options": { "cwd": "${workspaceFolder}/frontend" },
+            "problemMatcher": "$eslint-stylish"
+        },
+        {
+            "label": "frontend: test",
+            "detail": "pnpm test: Vitest, once",
+            "type": "shell",
+            "command": "pnpm test --watch=false",
+            "options": { "cwd": "${workspaceFolder}/frontend" },
+            "problemMatcher": []
+        },
+        {
+            "label": "run: frontend",
+            "detail": "pnpm start: http://localhost:4200, /api and /hubs proxied to the SCADA",
+            "type": "shell",
+            "command": "pnpm start",
+            "options": { "cwd": "${workspaceFolder}/frontend" },
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "group": "run", "clear": true }
         }
     ]
 }

@@ -158,6 +158,19 @@ tshark -r docs/research/modbus/captures/first-read.pcapng -d tcp.port==5020,mbtc
 
 `-d tcp.port==5020,mbtcp` tells tshark that port 5020 carries Modbus TCP; it recognises only port 502 by itself. The capture file can also be opened in Wireshark on the Mac.
 
+## Frontend
+
+```bash
+cd /workspaces/scada-lab/frontend
+pnpm install --frozen-lockfile   # restore the recorded dependencies; never edit pnpm-lock.yaml by hand
+pnpm lint      # expected: All files pass linting.
+pnpm test      # expected: all tests passed (Vitest)
+pnpm build     # expected: Application bundle generation complete, no warnings
+pnpm start     # dev server on http://localhost:4200
+```
+
+`pnpm start` proxies `/api` and `/hubs` (WebSocket included) to the SCADA on `localhost:5059` (`frontend/proxy.conf.json`), so the browser talks to one origin. Start the SCADA first, or calls to `/api` fail with 504/ECONNREFUSED in the dev server log.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

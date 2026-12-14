@@ -99,3 +99,7 @@ No state library: signals for state, RxJS for streams (hub messages), converted 
 - For stage 0 the structure is small: `core/realtime/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`. Patterns and sub-features appear from stage 1.
 - Moving to an Angular workspace with `projects/` libraries is reconsidered only if a second application shares code (kiosk, separate replay demo) or a library is published.
 - Verify: a deliberate import from one feature into another, from `ui/` into `core/`, and into a domain's internal file must each fail `npm run lint`.
+
+## Deviations
+
+- 2026-12-14 — **segments inside a domain of `core/`:** `model/` (our types and state), `api/` (the server: contract, generated client, schemas, wire → model mapping), `lib/` (pure functions over the model); `index.ts` exports models and the store, never `api/`. Not the Feature-Sliced layers rejected above — only its segment idea, inside one domain. Why: the boundary "only `api/` knows the server's shapes; `model/` never imports `api/`; Zod only in `api/`" becomes checkable by folder with `eslint-plugin-boundaries`. File names follow the Angular style guide: hyphens, named for their content, no type suffix except `.spec.ts`.

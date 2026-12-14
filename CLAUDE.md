@@ -22,7 +22,7 @@ They hold without exception until I lift one for a specific case. Some are backe
 
 - **Commit, push, merge, rebase, tag, creating or switching a branch — only when I explicitly ask, this time.** Approval for one commit does not approve the next. Finished work stays in the working tree: report what was done and suggest a commit message.
 - **Never destroy uncommitted work:** `git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean` — only if I explicitly asked to throw changes away, and first name what will be lost. Fix a bad edit with a new edit, not by reverting the file.
-- **Dependencies only with consent.** Before adding a NuGet or npm package (or a tool in the dev container), name it, its license and why it is needed. `npm ci` and restoring already recorded dependencies are fine.
+- **Dependencies only with consent.** Before adding a NuGet or npm package (or a tool in the dev container), name it, its license and why it is needed. `pnpm install --frozen-lockfile` and restoring already recorded dependencies are fine.
 - **Never hand-edit generated files:** `scada/openapi/`, `frontend/src/app/core/*/generated/` (ADR-0015), lock files. Change the source, then run the generator.
 - **Third-party material — ideas only.** Books and other projects in the repository root (`*.pdf`, `web-ui/`, `.reference/`) are never committed and their code is never copied: they have their own licenses.
 - **Two conflicting instructions mean one of them is a bug.** Name both and ask; do not choose silently. If a rule was broken anyway, say which one and what it cost.
@@ -114,7 +114,7 @@ scripts/                           helper scripts: scenarios.sh runs the lab sce
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 
-Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition` and their test projects. `frontend/` is created in week 3 following the plan.
+Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
 
 ## Architecture rules
 
@@ -159,8 +159,8 @@ What to run at the end of a step. Per the step cycle (`docs/plan/process.md`) I 
 | `*.cs`, `*.csproj`, `Directory.Build.props`, `global.json` | `dotnet build`, `dotnet test` | No warnings (nullable are errors), tests green |
 | Register decoding, Modbus map | + `mbpoll` per `docs/modbus-map.md` | Value matches the test and the simulator model |
 | Endpoint or DTO | `dotnet build`, review the diff of `scada/openapi/` | Only the expected contract changes (from week 3) |
-| `frontend/src/**` | `npm run lint`, `npm test` | Lint clean, no `eslint-disable`, tests green (from week 3) |
-| API contract on the frontend | `npm run api:generate`, then lint and tests | Generated code updated and committed (from stage 1) |
+| `frontend/src/**` | `pnpm lint`, `pnpm test` | Lint clean, no `eslint-disable`, tests green (from week 3) |
+| API contract on the frontend | `pnpm api:generate`, then lint and tests | Generated code updated and committed (from stage 1) |
 | `compose.yaml`, Dockerfile | `docker compose config`, `docker compose up --build` | Services start, only web is published (from week 4) |
 | `docs/**`, ADR | — | ADR index, `docs/open-questions.md`, the table above and the Russian mirror updated in the same change |
 
@@ -173,7 +173,7 @@ dotnet build                      # build the solution
 dotnet test                       # all tests
 dotnet run --project simulator/ScadaLab.Simulator
 dotnet run --project scada/ScadaLab.Scada
-cd frontend && npm start          # Angular dev server with a proxy to the SCADA
+cd frontend && pnpm start         # Angular dev server with a proxy to the SCADA
 docker compose up --build         # the whole system
 mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B localhost   # read one float from HR 40001–40002; -B = ABCD (high word first), without it mbpoll reads CDAB
 ```

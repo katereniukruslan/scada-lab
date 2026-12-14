@@ -57,14 +57,14 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] `GET /health` — 200 while the server process answers; nothing else. Outside `/api/v1` and outside the OpenAPI documents (ADR-0018). The source connection is visible as quality in `GET /api/v1/tags`; what "healthy" means for a SCADA is an open question for stage 1
 - [x] OpenAPI (ADR-0015): Acquisition endpoints in a group tagged `Telemetry`, document `scada/openapi/ScadaLab.Scada_telemetry.json` generated at build time and committed (packages — with consent)
 - [ ] SignalR hub (strongly typed): broadcast every new value
-- [ ] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/realtime/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
+- [x] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/realtime/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
 - [ ] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there
 - [ ] Page: tag table — name, value, unit, quality, time; server connection indicator
 - [ ] "Unreliable" shown explicitly (not zero, not empty); reconnects to the server by itself
 - [ ] Accessibility (ADR-0016): connection indicator and "unreliable" announced through `aria-live` (changes of state only, not every value); tag table usable by keyboard; contrast of `--hmi-*` tokens checked; manual keyboard and VoiceOver pass
 - [ ] First harness: `ui/value-display` + `*.harness.ts` (`@angular/cdk` — with consent); the "unreliable" test goes through the harness, not the DOM
-- [ ] ESLint: `no-restricted-imports` for libraries + `eslint-plugin-boundaries` (check the license); check — a forbidden import breaks `npm run lint`
-- [ ] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
+- [ ] ESLint: `no-restricted-imports` for libraries + `eslint-plugin-boundaries` (check the license); check — a forbidden import breaks `pnpm lint`
+- [x] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
 - [ ] Scenarios S-01 and S-02 run end to end, up to the screen
 
 ## Week 4. Docker, CI, documentation

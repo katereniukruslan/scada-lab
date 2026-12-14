@@ -32,3 +32,7 @@ Option 3. The monorepo is plain folders: `simulator/`, `scada/`, `tests/`, `fron
 - CI builds everything on every push; caching is limited to NuGet and npm caches in GitHub Actions.
 - Frontend boundaries are enforced by ESLint (ADR-0014), backend boundaries by the compiler (ADR-0013), not by a monorepo tool.
 - Revisit when one of these appears: a second frontend application sharing libraries with the first (kiosk, separate replay demo), CI regularly slower than about ten minutes, or a need for "affected only" builds.
+
+## Deviations
+
+- 2026-12-14 — **pnpm instead of npm** for `frontend/`. Not a layer over the native tools: the same `package.json` scripts and the same Angular CLI, run by another package manager. Why: pnpm's `node_modules` is strict, so code can import only the packages declared in `package.json` (no phantom transitive dependencies), which backs the rule "dependencies only with consent" and the library wrappers of ADR-0007; it also does not run the install scripts of dependencies unless allowed in `pnpm-workspace.yaml` (`allowBuilds`). Here `pnpm-workspace.yaml` holds those settings only; it does not make the repository a JS workspace. The version is pinned in `package.json` (`packageManager`, via corepack). Commands written as `npm run <script>` in other ADRs run as `pnpm <script>`. CI and the `web` Dockerfile (week 4) install pnpm through corepack.

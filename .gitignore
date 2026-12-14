@@ -11,6 +11,8 @@ TestResults/
 
 # Node / Angular
 node_modules/
+# pnpm's content-addressable store: it must be on the same file system as the project, so it lands in the workspace
+.pnpm-store/
 dist/
 .angular/
 coverage/

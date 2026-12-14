@@ -54,7 +54,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | Backend architecture | Modular monolith; Acquisition is a separate project with a compiler-enforced boundary | 2026-12-12 | ADR-0013 |
 | Frontend architecture | Folder types by role (`core/layout/ui/pattern/feature`), domains in `core/`, sub-features, `eslint-plugin-boundaries`, prefix `hmi-` | 2026-12-12 | ADR-0014, `docs/frontend-architecture.md` |
 | Library wrappers | By meaning, not by component; `ui/` without domain types | 2026-12-12 | ADR-0007 (amended) |
-| API contract | Code-first OpenAPI per module, document in the repository, Angular client generated per domain; no Zod, no npm package | 2026-12-12 | ADR-0015 |
+| API contract | Code-first OpenAPI per module, document in the repository, Angular client generated per domain; no npm package; Zod only for hub messages (deviation 2026-12-14) | 2026-12-12 | ADR-0015 |
 | Monorepo tooling | No Nx or Turborepo, native tools only; revisit with a second frontend app or slow CI | 2026-12-12 | ADR-0012 |
 | Accessibility | WCAG 2.2 AA with HMI rules and a reflow exception for the diagram | 2026-12-13 | ADR-0016 |
 | Documentation languages | English in the repository; Russian mirror with the same paths in gitignored `private/ru/` | 2026-12-13 | `CLAUDE.md`, "Languages and the Russian mirror" |
