@@ -4,6 +4,12 @@ Changes of the `telemetry` OpenAPI document (`scada/openapi/ScadaLab.Scada_telem
 
 Newest first. An entry says what changes for a client, in terms of meaning.
 
+# [2.0.0] - 2026-12-14
+
+- **Breaking:** `version` in `GET /api/v1/tags` is renamed **`sequence`**. It numbers data changes; "version" is kept for contract versions like this one (ADR-0018). Read `sequence` instead of `version`.
+- Report by exception (ADR-0006): `sequence` grows by one only when a tag's value, quality or reason changes, not on every read. A tag read again with the same value and quality is not a change: its timestamps stay those of the read in which the value first appeared, so they say since when the value is what it is. Freshness is shown by `quality`: `Good` means the link is alive.
+- `sequence` is the same counter as in the messages of the telemetry hub (`docs/api/telemetry-hub-changelog.md`).
+
 # [1.0.0] - 2026-12-14
 
 - `GET /api/v1/tags` returns the current value of every configured tag (`TagSnapshotResponse`): `version`, then `tags` ordered by name.

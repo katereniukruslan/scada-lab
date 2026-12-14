@@ -1,5 +1,4 @@
 using ScadaLab.Acquisition.Api;
-using ScadaLab.Acquisition.Polling;
 
 namespace ScadaLab.Acquisition.Tests.Api;
 
@@ -33,7 +32,7 @@ public class TagResponsesTests
     }
 
     [Fact]
-    public void A_snapshot_keeps_its_version_and_the_order_of_its_tags()
+    public void A_snapshot_keeps_its_sequence_and_the_order_of_its_tags()
     {
         var snapshot = new TagSnapshot(42,
         [
@@ -43,7 +42,7 @@ public class TagResponsesTests
 
         var response = TagSnapshotResponse.From(snapshot);
 
-        Assert.Equal(42, response.Version);
+        Assert.Equal(42, response.Sequence);
         Assert.Equal(["WTG01.ActivePower", "WTG01.WindSpeed"], response.Tags.Select(t => t.Name));
     }
 }

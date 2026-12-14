@@ -6,7 +6,7 @@ A summary of decisions and techniques from discussions that did not fit into the
 
 ```
 Simulator (Modbus server) → adapter (polling, decoding) → TagValue (value, quality, time)
-  → current value store (version) → SignalR deltas + REST snapshot → Angular (signals)
+  → current value store (sequence) → SignalR deltas + REST snapshot → Angular (signals)
 ```
 
 - The adapter is the only place that knows about registers, functions and word order (the anti-corruption layer of the Acquisition context).
@@ -18,7 +18,7 @@ Simulator (Modbus server) → adapter (polling, decoding) → TagValue (value, q
 | Data | How it changes | How we serve it |
 | --- | --- | --- |
 | Plant layout (station-layout) | Almost never | REST, cache + ETag |
-| Current values | Constantly | Versioned snapshot + SignalR deltas (ADR-0006) |
+| Current values | Constantly | Snapshot with a sequence number + SignalR deltas (ADR-0006) |
 | Alarms | On events | Snapshot of active alarms + events |
 | Energy production, reports | Aggregates | REST with period parameters |
 

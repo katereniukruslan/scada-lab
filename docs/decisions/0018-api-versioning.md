@@ -44,3 +44,5 @@ Option 3.
 ## Deviations
 
 Add when the implementation departs from the decision; leave the sections above as written, so the reasoning stays visible.
+
+- 2026-12-14 — **SignalR hub, decided at the hub step.** The hub is a contract of its own, not part of the OpenAPI document: `telemetry hub`, version `TelemetryHub.Version` (from 1.0.0), changelog `docs/api/telemetry-hub-changelog.md`, which also describes the messages, since no document is generated for them. Route `/hubs/telemetry`, without `v1`. Same semver rules; a change of a shape both use (`TagValueResponse`) raises both versions. A standard description of message APIs (AsyncAPI) — when MQTT arrives.

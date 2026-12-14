@@ -18,11 +18,11 @@ public partial class ArchitectureTests
 
     // Which folders each folder may depend on. Everything may use the public contract in the root folder.
     // Arrows point one way: composition → configuration → adapter → polling (port) → quality (core) → contract.
-    // The REST API reads the store and maps domain values to response types; it knows no protocol.
+    // Delivery adapters (REST, SignalR) see only the public port ITagValues in the root: no store, no protocol.
     private static readonly Dictionary<string, string[]> Allowed = new()
     {
         [Root] = [],
-        ["Api"] = ["Polling"],
+        ["Api"] = [],
         ["Quality"] = [],
         ["Polling"] = ["Quality"],
         ["Modbus"] = ["Polling", "Quality"],

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using ScadaLab.Acquisition.Api;
 using ScadaLab.Acquisition.Configuration;
 using ScadaLab.Acquisition.Modbus;
 using ScadaLab.Acquisition.Polling;
@@ -15,7 +16,10 @@ namespace ScadaLab.Acquisition;
 /// </remarks>
 public static class AcquisitionServiceCollectionExtensions
 {
-    /// <summary>Registers polling of the devices configured in the <c>Acquisition</c> section.</summary>
+    /// <summary>
+    /// Registers polling of the devices configured in the <c>Acquisition</c> section and the broadcasting of tag changes
+    /// to <see cref="TelemetryHub"/>. The host must call <c>AddSignalR()</c> as well.
+    /// </summary>
     public static IServiceCollection AddAcquisition(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -41,7 +45,10 @@ public static class AcquisitionServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TagStore>();
+        // The same instance behind the public port, like useExisting in Angular: polling writes, adapters read.
+        services.AddSingleton<ITagValues>(sp => sp.GetRequiredService<TagStore>());
         services.AddHostedService<PollingWorker>();
+        services.AddHostedService<TelemetryBroadcaster>();
         return services;
     }
 }

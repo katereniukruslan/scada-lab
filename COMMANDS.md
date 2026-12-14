@@ -82,7 +82,21 @@ Current values over REST (ADR-0015, ADR-0018), in another terminal:
 curl -s localhost:5059/api/v1/tags | jq
 ```
 
-Expected: `version` and one tag `WTG01.ActivePower` with `"quality": "Good"`, `"reason": "None"` and both timestamps. With the simulator stopped, within about 3 s: `"quality": "Bad"`, `"reason": "CommFailure"`, the last value and its timestamps unchanged.
+Expected: `sequence` and one tag `WTG01.ActivePower` with `"quality": "Good"`, `"reason": "None"` and both timestamps. With the simulator stopped, within about 3 s: `"quality": "Bad"`, `"reason": "CommFailure"`, the last value and its timestamps unchanged.
+
+Live changes over SignalR (the telemetry hub, `/hubs/telemetry`), printed with the SignalR protocol underneath:
+
+```bash
+node scripts/hub-watch.mjs          # add --raw to see the frames as they arrive
+```
+
+Expected: `handshake ok`, then one line per change: `#12  WTG01.ActivePower = 964.37 kW, Good (None), source …`. A reading with the same value and quality prints nothing (report by exception, ADR-0006). Stop the simulator: within about 3 s one line `… Bad (CommFailure)` with the last value, then silence until the link is back. The SCADA log shows `Broadcasting tag changes on /hubs/telemetry, telemetry hub 1.0.0` at start.
+
+Is the server process up (for Docker and monitoring; it says nothing about the devices):
+
+```bash
+curl -i localhost:5059/health   # expected: HTTP/1.1 200 OK, with or without the simulator
+```
 
 ### Scenarios against the SCADA (ADR-0002)
 

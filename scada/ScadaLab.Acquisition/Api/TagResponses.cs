@@ -1,22 +1,21 @@
-using ScadaLab.Acquisition.Polling;
-
 namespace ScadaLab.Acquisition.Api;
 
 /// <summary>The current value of every configured tag: the response of <c>GET /api/v1/tags</c>.</summary>
-/// <param name="Version">
-/// Grows with every stored tag value. A live update with a version not greater than this one is already in the
-/// snapshot (ADR-0006). Starts again when the server restarts.
+/// <param name="Sequence">
+/// The number of the last change in the snapshot: grows by one with every change of a value, quality or reason. A live
+/// change with a sequence not greater than this one is already in the snapshot (ADR-0006). Starts again when the
+/// server restarts. Not the contract version.
 /// </param>
 /// <param name="Tags">All tags, ordered by name.</param>
 /// <remarks>
 /// Design: a separate response type, not <see cref="TagValue"/> itself. The domain type and the JSON shape change
 /// for different reasons, and the mapping below is the only place where they meet (ADR-0015, decisions D1 and D5
-/// in <c>docs/lab/api-contract-predictions.md</c>).
+/// in <c>docs/lab/api-contract-predictions.md</c>). Public: the module's delivery contract, shared by REST and the hub.
 /// </remarks>
-internal sealed record TagSnapshotResponse(long Version, IReadOnlyList<TagValueResponse> Tags)
+public sealed record TagSnapshotResponse(long Sequence, IReadOnlyList<TagValueResponse> Tags)
 {
     public static TagSnapshotResponse From(TagSnapshot snapshot) =>
-        new(snapshot.Version, snapshot.Tags.Select(TagValueResponse.From).ToArray());
+        new(snapshot.Sequence, snapshot.Tags.Select(TagValueResponse.From).ToArray());
 }
 
 /// <summary>A tag value with its quality and timestamps (ADR-0002).</summary>
@@ -29,10 +28,14 @@ internal sealed record TagSnapshotResponse(long Version, IReadOnlyList<TagValueR
 /// <param name="Quality">How far the value can be trusted.</param>
 /// <param name="Reason">Why the value is not Good; <c>None</c> exactly when quality is Good.</param>
 /// <param name="SourceTimestamp">
-/// When the device measured the value; for Modbus, when the response arrived. UTC; <c>null</c> exactly when value is.
+/// When the device measured the value; for Modbus, when the response arrived. For a value that has not changed, the
+/// read in which it first appeared (report by exception, ADR-0006). UTC; <c>null</c> exactly when value is.
 /// </param>
-/// <param name="ReceivedTimestamp">When the server received the value. UTC; <c>null</c> exactly when value is.</param>
-internal sealed record TagValueResponse(
+/// <param name="ReceivedTimestamp">
+/// When the server received the value; for a value that has not changed, the first time. UTC; <c>null</c> exactly when
+/// value is.
+/// </param>
+public sealed record TagValueResponse(
     string Name,
     double? Value,
     string Unit,

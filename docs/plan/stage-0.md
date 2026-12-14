@@ -54,8 +54,8 @@ Goal: registers become a tag with quality and time; a simulator failure shows as
 Goal: the value on screen updates live, the connection to the server is visible.
 
 - [x] `GET /api/v1/tags` — current values of all tags (contract predicted in `docs/lab/api-contract-predictions.md`; versioning — ADR-0018)
-- [ ] Health checks, one per process (not per module), outside `/api/v1` and outside the OpenAPI documents: `/health/live` — the process answers, no checks; `/health/ready` — checks contributed by modules, worst status wins. Acquisition contributes the device link check: a lost device link is at most `Degraded`, never `Unhealthy` — the SCADA showing `Bad` is working correctly, and a restart would not bring the link back. `/health` is for Docker and monitoring; the UI learns the server connection from SignalR and a device link state from the telemetry API (a later item)
-- [ ] OpenAPI (ADR-0015): Acquisition endpoints in a group tagged `Telemetry`, document `scada/openapi/ScadaLab.Scada_telemetry.json` generated at build time and committed (packages — with consent)
+- [x] `GET /health` — 200 while the server process answers; nothing else. Outside `/api/v1` and outside the OpenAPI documents (ADR-0018). The source connection is visible as quality in `GET /api/v1/tags`; what "healthy" means for a SCADA is an open question for stage 1
+- [x] OpenAPI (ADR-0015): Acquisition endpoints in a group tagged `Telemetry`, document `scada/openapi/ScadaLab.Scada_telemetry.json` generated at build time and committed (packages — with consent)
 - [ ] SignalR hub (strongly typed): broadcast every new value
 - [ ] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/realtime/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
 - [ ] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there

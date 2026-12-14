@@ -25,10 +25,18 @@ builder.Services.AddOpenApi(TelemetryApi.DocumentName, options => options.AddDoc
     return Task.CompletedTask;
 }));
 
+// SignalR for the live data hubs, with the same JSON convention as the REST APIs: enums travel as their names.
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// Health of the process only: 200 while the server answers. What "healthy" means for a SCADA (device links,
+// Degraded vs Unhealthy, who reads it) is an open question for stage 1 (docs/open-questions.md).
+// Outside /api/v1 and outside the OpenAPI documents: it is for Docker and monitoring, not a module contract (ADR-0018).
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 
+app.MapHealthChecks("/health");
 app.MapTelemetry();
-
-// SignalR comes later in week 3.
 
 app.Run();

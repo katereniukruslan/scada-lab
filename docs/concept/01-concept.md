@@ -216,7 +216,7 @@ Result: one thin thread through all layers — one turbine in the simulator serv
 - [ ] A tag holds a name, value, unit, quality (Good / Uncertain / Bad), source time and received time
 - [ ] A tag's register address, data type and word order are set by configuration; changing the address needs no code change
 - [ ] Every new value is broadcast to clients over SignalR; `GET /api/v1/tags` returns the current values of all tags
-- [ ] `GET /health/ready` reports the state of the server and of the source connection (a lost source link is `Degraded`, not `Unhealthy`; `/health/live` — the process only)
+- [ ] `GET /health` answers 200 while the server runs; the state of the source connection is the quality of the tags in `GET /api/v1/tags`
 
 **Interface**
 

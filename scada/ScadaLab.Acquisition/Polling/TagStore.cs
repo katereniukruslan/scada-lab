@@ -1,39 +1,84 @@
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
+
 namespace ScadaLab.Acquisition.Polling;
 
 /// <summary>
-/// Current values of all tags with a version that grows on every write: Acquisition owns them (ADR-0013, ADR-0006).
+/// Current values of all tags with a sequence number that grows on every change: Acquisition owns them (ADR-0013, ADR-0006).
 /// </summary>
 /// <remarks>
-/// Design: a consistent snapshot under one lock. A snapshot's version must match exactly the values in it: a client
-/// drops every update whose version is not greater than the snapshot's (ADR-0006), so a version counted ahead of its
-/// values would lose an update. Pollers write about once a second per tag, so a plain lock costs nothing here.
+/// Design: a consistent snapshot under one lock. A snapshot's sequence number must match exactly the values in it, and the
+/// changes must reach every subscriber in sequence order: a client drops every change whose sequence is not greater
+/// than its snapshot's (ADR-0006). Writing the value, raising the sequence and queueing the change happen under the
+/// same lock, so neither can drift. Pollers write about once a second per tag, so a plain lock costs nothing here.
+/// The queues are unbounded in stage 0; a bounded queue with a policy per subscriber is stage 1 (backpressure).
 /// </remarks>
-internal sealed class TagStore
+internal sealed class TagStore : ITagValues
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<string, TagValue> _values = new(StringComparer.Ordinal);
-    private long _version;
+    private readonly List<Channel<TagChange>> _subscribers = [];
+    private long _sequence;
 
+    /// <summary>Stores a value and publishes it, unless it is no change (report by exception).</summary>
     public void Set(TagValue value)
     {
         ArgumentNullException.ThrowIfNull(value);
 
         lock (_lock)
         {
+            if (_values.TryGetValue(value.Name, out var current) && !IsChange(current, value))
+            {
+                return;
+            }
+
             _values[value.Name] = value;
-            _version++;
+            _sequence++;
+
+            var change = new TagChange(_sequence, value);
+            foreach (var subscriber in _subscribers)
+            {
+                subscriber.Writer.TryWrite(change); // An unbounded channel always accepts.
+            }
         }
     }
 
-    /// <summary>All current values, ordered by tag name, and the version they belong to.</summary>
+    /// <summary>
+    /// A new value, quality or reason is a change; new timestamps alone are not. The stored value keeps the timestamps
+    /// of the read in which it first appeared (ADR-0006, Deviations 2026-12-14).
+    /// </summary>
+    internal static bool IsChange(TagValue current, TagValue next) =>
+        current.Value != next.Value || current.Quality != next.Quality || current.Reason != next.Reason;
+
     public TagSnapshot Snapshot()
     {
         lock (_lock)
         {
-            return new TagSnapshot(_version, _values.Values.OrderBy(v => v.Name, StringComparer.Ordinal).ToArray());
+            return new TagSnapshot(_sequence, _values.Values.OrderBy(v => v.Name, StringComparer.Ordinal).ToArray());
+        }
+    }
+
+    public async IAsyncEnumerable<TagChange> Changes([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var queue = Channel.CreateUnbounded<TagChange>(new UnboundedChannelOptions { SingleReader = true });
+        lock (_lock)
+        {
+            _subscribers.Add(queue);
+        }
+
+        try
+        {
+            await foreach (var change in queue.Reader.ReadAllAsync(cancellationToken))
+            {
+                yield return change;
+            }
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _subscribers.Remove(queue);
+            }
         }
     }
 }
-
-/// <summary>The values of all tags at one version of the <see cref="TagStore"/>.</summary>
-internal sealed record TagSnapshot(long Version, IReadOnlyList<TagValue> Tags);
