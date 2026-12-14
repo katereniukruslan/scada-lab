@@ -203,6 +203,15 @@ importers:
       '@angular/router':
         specifier: ^22.3.0
         version: 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@siemens/ix':
+        specifier: 6.1.0
+        version: 6.1.0(@siemens/ix-icons@4.0.1)
+      '@siemens/ix-angular':
+        specifier: 6.1.0
+        version: 6.1.0(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/forms@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@siemens/ix-icons@4.0.1)
+      '@siemens/ix-icons':
+        specifier: 4.0.1
+        version: 4.0.1
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
@@ -2376,6 +2385,31 @@ packages:
   '@schematics/angular@22.3.1':
     resolution: {integrity: sha512-HGOsi3ymbp3Dzc/8YrKl547uK1VAa8EPj1hzd9FFS2lnVU12dtFqaGONC00aOXxfiLU+veFJfgTxMwT8nbNP5A==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0, npm: ^6.11.0 || ^7.5.6 || >=8.0.0, yarn: '>= 1.13.0'}
+
+  '@siemens/ix-angular@6.1.0':
+    resolution: {integrity: sha512-q0tdjDZ7/V1JFQ+vUgLfVWfTogI3U/9ULx3tPjrxREHSxgHxSReZZxquNFuFhQZu5Gq0EWlJcCImIFnufrF1wg==}
+    peerDependencies:
+      '@angular/core': '>=21.2.25'
+      '@angular/forms': '>=21.2.25'
+      '@siemens/ix-icons': ^4.0.0
+
+  '@siemens/ix-icons@4.0.1':
+    resolution: {integrity: sha512-CTJf1qMvcRRGn8WWzRT4ggYUqhoSl38mEBmF3Tn+t03MW8q0To+Gc9hddaSOAERrK7QmK2d/ADSsSAeRaE3F9w==}
+
+  '@siemens/ix@6.1.0':
+    resolution: {integrity: sha512-I6rTjvHXL0C9Z2T8zdYr0IxjBLFcy5oaybg30p0J2zZ5sq5gku5bW44nzH0j1ai55c3RG0FpoXFqEcn574OXoA==}
+    peerDependencies:
+      '@floating-ui/dom': ^1.7.6
+      '@siemens/ix-icons': ^4.0.0
+      '@stencil/core': ^4.43.5
+      luxon: ^3.4.4
+    peerDependenciesMeta:
+      '@floating-ui/dom':
+        optional: true
+      '@stencil/core':
+        optional: true
+      luxon:
+        optional: true
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -6721,6 +6755,24 @@ snapshots:
       typescript: 6.0.3
     transitivePeerDependencies:
       - chokidar
+
+  '@siemens/ix-angular@6.1.0(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/forms@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@siemens/ix-icons@4.0.1)':
+    dependencies:
+      '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
+      '@angular/forms': 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@siemens/ix': 6.1.0(@siemens/ix-icons@4.0.1)
+      '@siemens/ix-icons': 4.0.1
+      tslib: 2.9.1
+    transitivePeerDependencies:
+      - '@floating-ui/dom'
+      - '@stencil/core'
+      - luxon
+
+  '@siemens/ix-icons@4.0.1': {}
+
+  '@siemens/ix@6.1.0(@siemens/ix-icons@4.0.1)':
+    dependencies:
+      '@siemens/ix-icons': 4.0.1
 
   '@standard-schema/spec@1.1.0': {}
 

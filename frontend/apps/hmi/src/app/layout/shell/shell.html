@@ -1,6 +1,20 @@
-<header>
-  <h1>ScadaLab HMI</h1>
-</header>
-<main>
-  <router-outlet />
-</main>
+<ix-application>
+  <ix-application-header name="ScadaLab HMI" nameSuffix="Wind farm">
+    <hmi-utc-clock />
+  </ix-application-header>
+  <ix-menu startExpanded>
+    <ix-menu-category label="Diagnostics" icon="analysis">
+      <ix-menu-item
+        icon="table"
+        label="Tags"
+        routerLink="/tags"
+        routerLinkActive
+        #tagsLink="routerLinkActive"
+        [active]="tagsLink.isActive"
+      />
+    </ix-menu-category>
+  </ix-menu>
+  <ix-content>
+    <router-outlet />
+  </ix-content>
+</ix-application>

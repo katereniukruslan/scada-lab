@@ -46,7 +46,7 @@ From the Ignition review we take six decisions into the project; we start buildi
 | 1. Area overview | Is everything fine | Wind farm and substation overview | After the mimic diagram |
 | 2. Unit control | Topology and control | Single-line diagram | After the skeleton |
 | 3. Equipment detail | One piece of equipment | Turbine or breaker faceplate | Together with the diagram |
-| 4. Diagnostics | Raw data and its quality | Tag table (Lab layer) | Stage 0, walking skeleton |
+| 4. Diagnostics | Raw data and its quality | Tag table (Diagnostics, part of the product; ADR-0023) | Stage 0, walking skeleton |
 
 ## Candidates for review
 

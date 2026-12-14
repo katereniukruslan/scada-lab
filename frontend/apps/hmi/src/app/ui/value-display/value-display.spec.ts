@@ -18,7 +18,7 @@ async function render(value: number | null, state: 'reliable' | 'questionable' |
 
 describe('ValueDisplay', () => {
   it('shows a reliable value with its unit and no mark', async () => {
-    expect(await render(2150, 'reliable')).toBe('2150 kW');
+    expect(await render(2150, 'reliable')).toBe('2,150 kW');
   });
 
   it('shows "No data" for a missing value, never 0', async () => {
@@ -26,6 +26,6 @@ describe('ValueDisplay', () => {
   });
 
   it('keeps the last value of an unreliable tag and marks it in text', async () => {
-    expect(await render(2150, 'unreliable')).toBe('2150 kW (unreliable)');
+    expect(await render(2150, 'unreliable')).toBe('2,150 kW (unreliable)');
   });
 });

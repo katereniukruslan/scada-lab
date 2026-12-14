@@ -44,8 +44,8 @@ const notTransport = {
   message: 'The SignalR connection lives in core/realtime/ (ADR-0007, ADR-0014).',
 };
 const notThirdPartyUi = {
-  group: ['@siemens/ix*', '@angular/material*', 'primeng*', 'echarts*', 'uplot*'],
-  message: 'Third-party UI and charts only in ui/ and layout/, behind our wrappers (ADR-0007).',
+  group: ['@scadalab/ui-kit', '@angular/material*', 'primeng*', 'echarts*', 'uplot*'],
+  message: 'The UI kit and charts only in ui/ and layout/; features use ui/ components (ADR-0007, ADR-0022).',
 };
 
 /**
@@ -195,7 +195,13 @@ export default defineConfig([
           // "imports of apps". Who may import the client is checked by no-restricted-imports above.
           allow: ['^.*/eslint\\.config\\.mjs$', '^@scadalab/api-client/.*$'],
           depConstraints: [
-            { sourceTag: 'type:app', onlyDependOnLibsWithTags: ['type:domain', 'type:api-client'] },
+            {
+              // The kit is reached only through libs/ui-kit (ADR-0022).
+              sourceTag: 'type:app',
+              onlyDependOnLibsWithTags: ['type:domain', 'type:api-client', 'type:ui-kit'],
+              bannedExternalImports: ['@siemens/ix*'],
+            },
+            { sourceTag: 'type:ui-kit', onlyDependOnLibsWithTags: [] },
             {
               // A domain library is pure TypeScript: no framework, no streams, no schemas, no transport.
               sourceTag: 'type:domain',

@@ -20,9 +20,9 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | When |
 | --- | --- |
+| Time on screens: is UTC (ADR-0023) the practice in EU power control rooms, or local time with UTC in logs? Check against sources (ENTSO-E, PSE, IEC 61850 timestamps) into `docs/research/hmi-isa101/` | Stage 1, before the alarm list |
 | Project name | Before the repository goes public |
 | License: MIT for code (GPL if we use lib60870/libiec61850); documentation MIT or CC BY 4.0. Without a LICENSE file, "all rights reserved" applies | Before the repository goes public; revisit at stage 3 |
-| UI kit: Siemens iX or Angular Material / PrimeNG | After stage 0 |
 | IEC 104: lib60870.NET (GPL) or our own parser (MIT) | Stage 3 |
 | "Telecontrol unavailable" as a status separate from value quality | Stages 2–3 (`docs/research/ics-security/`) |
 | Where to host the demo | After stage 0 (`docs/deployment.md`) |
@@ -47,6 +47,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | Decision | Date | Where |
 | --- | --- | --- | --- |
+| UI kit and how it is wrapped | Siemens iX 6.1.0 (light `community` theme) behind the adapter library `libs/ui-kit`; narrow `ui/` wrappers only when a feature needs a control; brought into stage 0 as an exception | 2026-12-14 | ADR-0022 |
 | Angular client generator and where the client lives | `openapi-generator` (`typescript-angular`), for its maturity; generated into the workspace library `frontend/libs/api-client`, one entry point per document; decided in stage 0 together with the frontend structure | 2026-12-14 | ADR-0019 |
 | Can .NET 10 emit OpenAPI as YAML at build time? | No: the build-time tool writes JSON only; `scada/openapi/ScadaLab.Scada_telemetry.json` | 2026-12-14 | ADR-0015, Deviations |
 | UI language | English | 2026-12-12 | Concept, NFR-09 |

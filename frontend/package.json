@@ -22,6 +22,9 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@siemens/ix": "6.1.0",
+    "@siemens/ix-angular": "6.1.0",
+    "@siemens/ix-icons": "4.0.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zod": "4.6.7"

@@ -8,7 +8,7 @@
 | 0004 | Stack: C# / ASP.NET Core 10 + Angular | Accepted |
 | 0005 | Network isolation in docker compose | Accepted |
 | 0006 | Live data: snapshot + version + deltas | Accepted |
-| 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12) |
+| 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12, amended by 0022) |
 | 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2) |
 | 0009 | Storage: none → SQLite → TimescaleDB | Accepted |
 | 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 3) |
@@ -22,6 +22,8 @@
 | 0018 | API versioning: fixed /api/v1, semver per module document, changelog | Accepted |
 | 0019 | Angular API client: openapi-generator, built as a workspace library | Accepted |
 | 0020 | Nx for the frontend: the ADR-0014 architecture as tagged libraries | Accepted (layout amended by 0021) |
-| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted |
+| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022) |
+| 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Accepted |
+| 0023 | HMI shell: header, navigation by category, screen header; the tag table is Diagnostics | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

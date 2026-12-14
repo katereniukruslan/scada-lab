@@ -48,7 +48,7 @@ They hold without exception until I lift one for a specific case. Some are backe
 **A learning lab for industrial automation in energy**, built like a real product. One system, two layers:
 
 - **Operations** — SCADA for monitoring and control of a renewable plant: dashboard, single-line diagram, alarms, trends, reports.
-- **Lab** — a transparent layer over the same product: protocol inspectors, scenarios, fault injection, tag table.
+- **Lab** — a transparent layer over the same product: protocol inspectors, scenarios, fault injection. The tag table is Diagnostics, part of the product (ADR-0023).
 
 Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) + a 110/35 kV substation, later PV and storage. Data comes from a **virtual plant over real industrial protocols** (Modbus TCP, then IEC 60870-5-104, later OPC UA, MQTT/Sparkplug B, IEC 61850). The SCADA does not know its source is a simulator.
 
@@ -82,7 +82,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 
 - Acceptance criteria — `docs/concept/01-concept.md`, section "Stage 0. Walking skeleton". This is the source of truth.
 - Weekly plan — `docs/plan/stage-0.md`.
-- **Not in stage 0:** several turbines, database and history, authentication, protocol inspector, mimic diagram, UI design, IEC 104.
+- **Not in stage 0:** several turbines, database and history, authentication, protocol inspector, mimic diagram, UI design beyond the kit and the shell (exception: ADR-0022), IEC 104.
 
 ## Stack
 
@@ -134,7 +134,7 @@ The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (stru
 
 - Folders `core/<domain>/`, `layout/`, `ui/`, `pattern/`, `feature/` in `apps/hmi`; pure domain logic in `libs/domain/<domain>` — no Angular, RxJS, Zod or transport there (ADR-0021); dependencies point down only, domains in `core/` are independent and exposed through `index.ts`, features never import each other.
 - `ui/` knows no domain types. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
-- Third-party libraries only in `ui/`, `layout/`, `core/realtime/`.
+- Third-party libraries only in `ui/`, `layout/`, `core/realtime/`; the UI kit (Siemens iX) only through `libs/ui-kit`, used by `ui/` and `layout/`; a `ui/` wrapper appears when a feature needs a control, with a narrow API (ADR-0022).
 - Accessibility — WCAG 2.2 AA (ADR-0016): `aria-live` only for changes of state, everything by keyboard, blinking ≤ 3 Hz.
 - Prefix `hmi-`, signals, `OnPush`, zoneless. Colours — `--hmi-*`, ISA-101: colour only for deviations, quality as a separate cue, not by colour alone.
 

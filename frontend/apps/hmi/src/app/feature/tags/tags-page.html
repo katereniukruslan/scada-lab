@@ -1,0 +1,46 @@
+<hmi-page-header heading="Tags" description="Diagnostics: every tag with its quality and source time (UTC)" />
+@let state = store.state();
+@switch (state.status) {
+  @case ('loading') {
+    <div class="panel"><p class="message" role="status">Loading tags…</p></div>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p class="message" role="status">{{ state.message }}</p>
+    </div>
+  }
+  @case ('ready') {
+    <div class="panel">
+      <table>
+        <caption>
+          Snapshot, sequence
+          {{
+            state.sequence
+          }}. Reload the page for newer values.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="fit">Tag</th>
+            <th scope="col" class="fit number">Value</th>
+            <th scope="col" class="reason">Reason</th>
+            <th scope="col" class="fit">Source time (UTC)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tag of store.tags(); track tag.name) {
+            <tr>
+              <th scope="row">{{ tag.name }}</th>
+              <td class="number"><hmi-live-value [tag]="tag" /></td>
+              <td class="reason">{{ reasonText(tag.reason) }}</td>
+              <td class="time">{{ tag.sourceTimestamp | date: 'HH:mm:ss' : 'UTC' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4">The SCADA has no tags configured.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

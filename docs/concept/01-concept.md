@@ -132,7 +132,7 @@ The Operations layer is what a plant operator or engineer sees. Each feature has
 
 ## Features: the Lab layer
 
-The Lab layer is switched on by the "Learning mode" toggle and adds explanations and access to the internals on the same screens. When off, it is invisible and does not get in the way of evaluating the product.
+The Lab layer is switched on by the "Learning mode" toggle and adds explanations and access to the internals on the same screens. When off, it is invisible and does not get in the way of evaluating the product. The tag table is not part of the Lab layer: it is ISA-101 level 4, Diagnostics, and stays visible; Lab adds its own views to it (ADR-0023).
 
 | Code | Feature | Content | Stage |
 | --- | --- | --- | --- |

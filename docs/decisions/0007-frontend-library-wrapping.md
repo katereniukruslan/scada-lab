@@ -1,6 +1,6 @@
 # 0007. Third-party UI libraries behind own wrappers
 
-- Status: Accepted (amended 2026-12-12)
+- Status: Accepted (amended 2026-12-12); kit, import places and "used directly" amended by ADR-0022
 - Date: 2026-12-12
 
 ## Context

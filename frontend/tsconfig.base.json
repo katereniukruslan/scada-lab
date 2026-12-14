@@ -24,7 +24,8 @@
     "rootDir": ".",
     "paths": {
       "@scadalab/api-client/*": ["./dist/api-client/*"],
-      "@scadalab/domain/telemetry": ["./libs/domain/telemetry/src/index.ts"]
+      "@scadalab/domain/telemetry": ["./libs/domain/telemetry/src/index.ts"],
+      "@scadalab/ui-kit": ["./libs/ui-kit/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

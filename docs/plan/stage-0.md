@@ -69,6 +69,9 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] Nx step 3a–3b: layers with minimal code (`core/realtime`, `ui` value-display, `pattern/live-value`, `layout` shell, lazy `feature/tags`), library specs in `pnpm test`, one ESLint config
 - [x] ADR-0021: the layers are folders of `apps/hmi`; the telemetry model is the pure library `libs/domain/telemetry`
 - [x] Nx step 3c: tag rules and `bannedExternalImports` for `type:domain` (ADR-0021) + `no-restricted-imports` per app folder (ADR-0007, ADR-0014); check — a forbidden import breaks `pnpm lint`
+- [x] **Exception to the stage scope** (ADR-0022): UI kit Siemens iX behind `libs/ui-kit`, shell on `ix-application` with the light theme
+- [x] Tag table with data: `GET /api/v1/tags` through the generated client, `TagStore`, `feature/tags` with `hmi-live-value` (snapshot only: new values on reload)
+- [x] Shell layout (ADR-0023): header with plant name and UTC clock, menu by category (Diagnostics → Tags), `hmi-page-header`, Reason column
 - [x] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
 - [ ] Scenarios S-01 and S-02 run end to end, up to the screen
 

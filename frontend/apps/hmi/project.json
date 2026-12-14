@@ -21,7 +21,7 @@
             "input": "public"
           }
         ],
-        "styles": ["apps/hmi/src/styles.css"],
+        "styles": ["libs/ui-kit/src/ui-kit.css", "apps/hmi/src/styles.css"],
         "outputPath": "dist/apps/hmi"
       },
       "configurations": {
@@ -29,8 +29,8 @@
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "500kB",
-              "maximumError": "1MB"
+              "maximumWarning": "1MB",
+              "maximumError": "1.5MB"
             },
             {
               "type": "anyComponentStyle",
@@ -51,6 +51,7 @@
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
       "options": {
+        "host": "127.0.0.1",
         "proxyConfig": "apps/hmi/proxy.conf.json"
       },
       "configurations": {

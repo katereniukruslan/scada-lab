@@ -4,7 +4,7 @@
 @if (current === null) {
   <span class="no-data">No data</span>
 } @else {
-  <span class="value">{{ current }}</span><span class="unit"> {{ unit() }}</span>
+  <span class="value">{{ current | number: '1.0-2' }}</span><span class="unit"> {{ unit() }}</span>
 }
 @if (currentMark !== null) {
   <span class="mark"> ({{ currentMark }})</span>

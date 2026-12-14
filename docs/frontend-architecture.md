@@ -24,6 +24,7 @@ apps/hmi/src/app/
 libs/
   domain/telemetry/  pure TypeScript: TagValue, DataQuality, snapshot + sequence + deltas  @scadalab/domain/telemetry
   api-client/        generated REST client (ADR-0019), used only by core/<domain>/api/      @scadalab/api-client/<document>
+  ui-kit/            Siemens iX adapter (ADR-0022): approved components, theme, --hmi-*    @scadalab/ui-kit (ui/, layout/ only)
 styles/tokens.css    --hmi-* variables and their mapping to the kit's tokens
 ```
 
