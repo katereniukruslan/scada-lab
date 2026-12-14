@@ -63,6 +63,24 @@ tests/ScadaLab.Acquisition.Tests/   unit tests (decoder, quality rules) via Inte
 tests/ScadaLab.IntegrationTests/    SCADA ↔ real simulator Modbus server
 ```
 
+### Inside Acquisition (added 2026-12-13)
+
+Ports and adapters with a functional core. Folders and the dependencies each may have:
+
+| Folder | Role | May depend on |
+| --- | --- | --- |
+| root | Public contract: `TagValue`, `DataQuality`, `QualityReason`, `AddAcquisition` | — |
+| `Quality/` | Core: data quality rules (ADR-0002), pure functions, time as an argument | root |
+| `Polling/` | Shell: poll loop, tag store, logs; owns the port `IDeviceReader` | `Quality` |
+| `Modbus/` | Adapter: its own settings, connection, decoding; implements `IDeviceReader` | `Polling` (the port), `Quality` |
+| `Configuration/` | The `Acquisition` section: shared rules plus one subsection per protocol; validator | `Modbus`, `Quality` |
+
+- **A protocol owns its settings.** Host, port, Unit ID, register address and word order live in `Modbus/` (`Acquisition:Modbus:Devices`), not in a shared configuration: an IEC 104 device has none of them. A first version kept them in `Configuration/` and created a `Modbus ↔ Configuration` cycle.
+- **The port belongs to its consumer** (dependency inversion): `Polling/IDeviceReader` speaks the core's language (`ReadOutcome`, tag names), never registers. Polling does not know which protocol it reads. IEC 104 (stage 3) is a new folder `Iec104/` with its own reader.
+- **Only the composition root** `AcquisitionServiceCollectionExtensions` knows every folder: it creates one reader per configured device.
+- **Only `Modbus/ModbusDeviceConnection.cs`** references FluentModbus.
+- **Checked by a test, without packages:** `tests/ScadaLab.Acquisition.Tests/ArchitectureTests.cs` reads `ScadaLab.Acquisition.<Folder>` references in the sources and compares them with the table above. A new folder fails the test until it gets a rule. Verified: adding `using ScadaLab.Acquisition.Modbus;` to `Quality/QualityRules.cs` fails with "Quality/QualityRules.cs uses Modbus". A text check does not see short qualified names written inside the module; a package such as ArchUnitNET (Apache-2.0) would check compiled types — to decide when a second protocol arrives.
+
 Not used now, with reasons: MediatR / CQRS libraries (indirection for three endpoints), AutoMapper (manual mapping is clearer and compiler-checked), repositories (no database in stage 0), Clean Architecture layers (split by technique, not by domain), third-party loggers (built-in `ILogger` is enough).
 
 ## Consequences

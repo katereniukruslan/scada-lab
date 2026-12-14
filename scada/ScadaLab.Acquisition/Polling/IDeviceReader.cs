@@ -1,0 +1,50 @@
+using ScadaLab.Acquisition.Quality;
+
+namespace ScadaLab.Acquisition.Polling;
+
+/// <summary>
+/// The port between polling and a protocol: one device that can be read, described without any protocol terms.
+/// Modbus implements it now (<c>Modbus/ModbusDeviceReader</c>), IEC 104 in stage 3.
+/// </summary>
+/// <remarks>
+/// Design: ports and adapters with dependency inversion. The interface belongs to its consumer (polling), the
+/// adapters depend on it, and polling never depends on an adapter. Only the module's composition root
+/// (<c>AddAcquisition</c>) knows both sides.
+/// </remarks>
+internal interface IDeviceReader : IDisposable
+{
+    string Name { get; }
+
+    /// <summary>Where the device is, in the adapter's own words, for logs (e.g. <c>localhost:5020, unit 1</c>).</summary>
+    string Endpoint { get; }
+
+    TimeSpan PollPeriod { get; }
+
+    IReadOnlyList<TagDefinition> Tags { get; }
+
+    /// <summary>Reads the device heartbeat, if the device has one.</summary>
+    Task<HeartbeatReading> ReadHeartbeatAsync(CancellationToken cancellationToken);
+
+    /// <summary>Reads one tag of this device; <paramref name="tag"/> is one of <see cref="Tags"/>.</summary>
+    Task<ReadOutcome> ReadAsync(TagDefinition tag, CancellationToken cancellationToken);
+}
+
+/// <summary>A tag as polling sees it: a name and a unit, nothing about where it lives in a protocol.</summary>
+internal sealed record TagDefinition(string Name, string Unit);
+
+/// <summary>How a heartbeat read ended.</summary>
+internal abstract record HeartbeatReading
+{
+    private HeartbeatReading() { }
+
+    /// <summary>The device has no heartbeat configured.</summary>
+    public sealed record NotConfigured : HeartbeatReading;
+
+    public sealed record Value(ushort Counter) : HeartbeatReading;
+
+    /// <summary>No answer: the link is down for this poll.</summary>
+    public sealed record NoAnswer : HeartbeatReading;
+
+    /// <summary>The device rejected the request, e.g. a wrong heartbeat address.</summary>
+    public sealed record Rejected : HeartbeatReading;
+}

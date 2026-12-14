@@ -26,6 +26,7 @@ Settings live in `appsettings.json`, section `Simulator`. Any of them can be ove
 | `Simulator:Wind:Seed` | random | Fixed seed for a repeatable run |
 | `Simulator:Modbus:Port` | 5020 | TCP port (502 is the standard Modbus port; below 1024 needs root) |
 | `Simulator:Modbus:UnitId` | 1 | The Unit Identifier the device answers to |
+| `Simulator:Faults:FreezeAfter` | off | Fault for scenario S-03: after this time the logic hangs — the registers stop changing, the Modbus server keeps answering |
 
 ```bash
 dotnet run --project simulator/ScadaLab.Simulator -- --Simulator:Wind:StdDevMs=0   # command line
@@ -88,6 +89,7 @@ Simplifications are listed in the concept, "Model simplifications", and sources 
 | `Turbine/TurbineWorker.cs` | Timer loop, publishing, logging | Functional core, imperative shell |
 | `Modbus/RegisterMap.cs` | Addresses, request rules, register encoding | Symbolic constants; device "firmware" |
 | `Modbus/ModbusDevice.cs` | Modbus TCP server | Information hiding |
+| `Faults/FaultOptions.cs` | Injected faults (frozen logic) | Configuration, not code; runtime switching is LAB-05 |
 
 ## C# and .NET notes
 

@@ -108,11 +108,12 @@ docs/                              concept, plans, ADRs, research
 compose.yaml                       all services and networks (week 4)
 ScadaLab.slnx                      solution
 COMMANDS.md                        how to build, run and check what exists
-scripts/                           helper scripts (scenarios.sh: run the lab scenarios against the simulator)
+scripts/                           helper scripts: scenarios.sh runs the lab scenarios;
+                                   scenarios/ holds lib.sh (shared) and one file per side (device.sh, scada.sh)
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 
-Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Acquisition` and their test projects. `scada/ScadaLab.Scada` and `frontend/` are created later in stage 0 following the plan.
+Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition` and their test projects. `frontend/` is created in week 3 following the plan.
 
 ## Architecture rules
 

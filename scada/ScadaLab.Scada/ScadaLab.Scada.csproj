@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props. -->
+  <!-- The host only wires modules together (ADR-0013); it cannot see the Modbus library (PrivateAssets in Acquisition). -->
+
+  <ItemGroup>
+    <ProjectReference Include="../ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
+  </ItemGroup>
+
+</Project>

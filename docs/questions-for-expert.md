@@ -10,3 +10,4 @@ What could not be established reliably from open sources. When we find an expert
 | 4 | Is there, in practice, a separate "telecontrol unavailable" indication for a switching device, apart from the unreliability of measurements? | `docs/research/ics-security/` | |
 | 5 | How do large wind turbine controllers expose data to the plant SCADA in practice: vendor protocols, OPC, IEC 61400-25, or Modbus as an extra interface? | `docs/research/modbus/notes.md` | |
 | 6 | Where Modbus TCP is used at a wind farm, does each turbine or meter have its own IP, or do several devices sit behind a gateway with different Unit IDs? Which Unit ID do devices usually expect? | ADR-0003, scenario S-06 | |
+| 7 | How long does a SCADA wait after a failed poll before marking values as unreliable, and is this set per device or per system? What does it show when a device sends NaN for a measurement? | ADR-0002 (D1, D4) | |

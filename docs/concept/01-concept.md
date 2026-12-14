@@ -136,11 +136,11 @@ The Lab layer is switched on by the "Learning mode" toggle and adds explanations
 
 | Code | Feature | Content | Stage |
 | --- | --- | --- | --- |
-| LAB-01 | Learning mode | A "What is happening here" panel on every screen; any value can show which frame or ASDU it came in | 1 |
+| LAB-01 | Learning mode | A "What is happening here" panel on every screen; any value can show which frame or ASDU it came in, as a **value trace**: raw bytes → registers → decoded number → the data quality rule that set its quality. Lab only observes Acquisition, it never takes part in the poll loop | 1 |
 | LAB-02 | Modbus inspector | Sending a request (function, address, quantity); the raw frame in hex dissected by field; float from two registers and byte order | 1 |
 | LAB-03 | IEC 104 inspector | A stream of APDUs and ASDUs dissected: type (M\_ME\_NC\_1, M\_SP\_NA\_1, C\_SC\_NA\_1…), cause of transmission, object address; general interrogation; "select → execute" | 3 |
 | LAB-04 | Lesson scenarios | Step-by-step scenarios with a goal, actions and "why" questions; completion marks. Cards in `docs/lab/scenarios.md` from stage 0, run by hand; in the UI from stage 1 | 0–4 |
-| LAB-05 | Fault injection | Lost communication, stuck sensor, noise, short circuit on a line, storm (wind above 25 m/s), network delay | 1, 4 |
+| LAB-05 | Fault injection | Lost communication, stuck sensor, noise, short circuit on a line, storm (wind above 25 m/s), network delay. A fault happens in the field, never inside the SCADA: it is injected into the simulator through its own control interface, and the SCADA has to detect it as it would from a real device | 1, 4 |
 | LAB-06 | Glossary | Terms with links between levels: measured point = M\_ME\_NC\_1 in IEC 104 = holding register in Modbus | 1 |
 | LAB-07 | OPC UA browser | Node tree, attributes, subscriptions, method calls (a mini UaExpert in the browser) | 7 |
 | LAB-08 | Mapping table | Which product tag is represented by which address in each protocol | 3 |

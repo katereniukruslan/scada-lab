@@ -1,0 +1,118 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using ScadaLab.Acquisition.Modbus;
+using ScadaLab.Acquisition.Quality;
+using ScadaLab.Simulator.Modbus;
+using ScadaLab.Simulator.Turbine;
+
+namespace ScadaLab.IntegrationTests;
+
+/// <summary>
+/// The SCADA's Modbus adapter against the simulator's Modbus server: real frames over TCP on loopback.
+/// Checks what unit tests cannot: the library's behaviour on the wire, timeouts and reconnects (scenarios S-01, S-02, S-04, S-06).
+/// </summary>
+public sealed class ModbusLinkTests : IAsyncLifetime
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(500);
+
+    private readonly int _port = FreePort();
+    private ModbusDevice? _device;
+
+    public Task InitializeAsync() => StartDeviceAsync();
+
+    public async Task DisposeAsync() => await StopDeviceAsync();
+
+    [Fact]
+    public async Task S01_the_SCADA_reads_the_power_the_simulator_wrote()
+    {
+        _device!.Publish(new TurbineState(WindSpeedMs: 12, ActivePowerKw: 3600, Heartbeat: 7));
+        using var connection = Connection();
+
+        var power = await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None);
+        var heartbeat = await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None);
+
+        Assert.Equal(new ushort[] { 0x4561, 0x0000 }, Assert.IsType<RegisterRead.Registers>(power).Values);
+        Assert.Equal(new ReadOutcome.Read(3600), PointDecoder.ToOutcome(power, Binding()));
+        Assert.Equal(new ushort[] { 7 }, Assert.IsType<RegisterRead.Registers>(heartbeat).Values);
+    }
+
+    [Fact]
+    public async Task S04_an_address_outside_the_map_is_exception_02_not_zeros()
+    {
+        using var connection = Connection();
+
+        var read = await connection.ReadHoldingRegistersAsync(100, 2, CancellationToken.None);
+
+        Assert.Equal(2, Assert.IsType<RegisterRead.Exception>(read).Code);
+    }
+
+    [Fact]
+    public async Task S06_a_wrong_unit_id_gets_no_answer_within_the_timeout()
+    {
+        using var connection = Connection(unitId: 0);
+        var watch = Stopwatch.StartNew();
+
+        var read = await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None);
+
+        Assert.IsType<RegisterRead.NoAnswer>(read);
+        Assert.InRange(watch.Elapsed, Timeout * 0.8, Timeout * 4);   // not forever: the timeout is set
+    }
+
+    [Fact]
+    public async Task S02_no_answer_while_the_device_is_down_then_reconnects_by_itself()
+    {
+        _device!.Publish(new TurbineState(12, 3600, 1));
+        using var connection = Connection();
+        Assert.IsType<RegisterRead.Registers>(await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None));
+
+        await StopDeviceAsync();
+        Assert.IsType<RegisterRead.NoAnswer>(await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None));
+        Assert.IsType<RegisterRead.NoAnswer>(await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None));
+
+        await StartDeviceAsync();
+        _device!.Publish(new TurbineState(12, 3600, 0));
+        var read = await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None);
+
+        Assert.Equal(new ushort[] { 0 }, Assert.IsType<RegisterRead.Registers>(read).Values);   // restart: heartbeat from 0
+    }
+
+    private ModbusDeviceConnection Connection(byte unitId = 1) => new(new ModbusDeviceOptions
+    {
+        Name = "WTG01",
+        Host = "localhost",
+        Port = _port,
+        UnitId = unitId,
+        RequestTimeout = Timeout,
+        Tags = [Binding()],
+    });
+
+    private static ModbusPointBinding Binding() => new() { Name = "WTG01.ActivePower", Unit = "kW", Address = 0 };
+
+    private async Task StartDeviceAsync()
+    {
+        _device = new ModbusDevice(Options.Create(new ScadaLab.Simulator.Modbus.ModbusOptions { Port = _port, UnitId = 1 }), NullLogger<ModbusDevice>.Instance);
+        await _device.StartAsync(CancellationToken.None);
+    }
+
+    private async Task StopDeviceAsync()
+    {
+        if (_device is null)
+        {
+            return;
+        }
+
+        await _device.StopAsync(CancellationToken.None);
+        _device.Dispose();
+        _device = null;
+    }
+
+    private static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+}

@@ -7,7 +7,7 @@ Only working commands are listed. A new service adds its section here in the sam
 | Service | Status |
 | --- | --- |
 | Simulator (`simulator/ScadaLab.Simulator`) | Available |
-| SCADA server (`scada/ScadaLab.Scada`) | Not yet (week 2–3) |
+| SCADA server (`scada/ScadaLab.Scada`) | Polling and data quality in the log; no API yet (week 3) |
 | Frontend (`frontend/`) | Not yet (week 3) |
 | `docker compose` | Not yet (week 4) |
 
@@ -52,6 +52,29 @@ The same through environment variables (the form Docker will use): `Simulator__W
 | Ctrl+C | Clean stop: the port closes, the process exits |
 | Ctrl+Z | **Pause**, not stop: the process stays in memory and keeps port 5020. Continue with `fg`, list paused jobs with `jobs` |
 
+## SCADA server
+
+Polls the devices from the `Acquisition:Modbus` section of `scada/ScadaLab.Scada/appsettings.json` and logs each tag with its quality. Start the simulator first, in another terminal; the order does not matter for correctness — a SCADA started first shows `Bad (CommFailure)` until the simulator is up.
+
+```bash
+dotnet run --project scada/ScadaLab.Scada
+```
+
+Expected log: `Polling WTG01 at Modbus TCP localhost:5020, unit 1, every 00:00:01`, then `WTG01.ActivePower: quality Bad → Good (None), 1026.46 kW from … UTC`, then one line per second: `WTG01.ActivePower = 1026.46 kW, Good`.
+
+### Scenarios against the SCADA (ADR-0002)
+
+Change one setting on the command line after `--`; everything else stays as in `appsettings.json`.
+
+| Scenario | How | Expected in the SCADA log |
+| --- | --- | --- |
+| S-02 Lost communication | Ctrl+C in the simulator's terminal, wait, start it again | About 3 s more of `Good` with the old value, then `Good → Bad (CommFailure)`, the value 1026.46 kW stays; after the restart `Bad → Good` by itself |
+| S-03 The device hangs | Start the simulator with `-- --Simulator:Wind:StdDevMs=0 --Simulator:Faults:FreezeAfter=00:00:05` | After the simulator logs `Fault injected`, three polls later `Good → Uncertain (DeviceStale)`; the value still looks fine |
+| S-04 Wrong address | `dotnet run --project scada/ScadaLab.Scada -- --Acquisition:Modbus:Devices:0:Tags:0:Address=100` | `Bad (ConfigError)` at once, `no data` |
+| S-05 Wrong word order | `... -- --Acquisition:Modbus:Devices:0:Tags:0:WordOrder=LowWordFirst` | `1210204160 kW, Good` — data quality is about the link, not about the meaning of the number |
+| S-06 Wrong Unit ID | `... -- --Acquisition:Modbus:Devices:0:UnitId=0` | `Bad (CommFailure)`, the same as a cut cable |
+| Invalid configuration | `... -- --Acquisition:Modbus:Devices:0:Port=70000` | Does not start: `OptionsValidationException: Device 'WTG01': Port must be 1–65535.` |
+
 ## Read the simulator with mbpoll
 
 Run in a second terminal while the simulator runs. Flags: `-m tcp` Modbus TCP, `-p` port, `-a` Unit ID, `-r` first register counted from 1 (`-r 1` is protocol address 0), `-c` number of values (for `float` one value = two registers), `-t 4` holding registers (function 03), `-B` high word first (ABCD; without it mbpoll reads CDAB), `-1` poll once. Without `-1` mbpoll polls every second until Ctrl+C.
@@ -79,6 +102,8 @@ Run in a second terminal while the simulator runs. Flags: `-m tcp` Modbus TCP, `
 scripts/scenarios.sh              # all week 1 scenarios: S-01, S-02, S-04, S-05, S-06 and a read-only check
 scripts/scenarios.sh S-05 S-06    # only these
 scripts/scenarios.sh --no-pause   # without waiting for Enter
+scripts/scenarios.sh --scada      # SCADA side: S-01–S-06 through data quality, [scada] log next to [sim]
+scripts/scenarios.sh --scada S-03 # one SCADA-side scenario
 ```
 
 The script builds and starts its own simulator (wind frozen at 8 m/s) and shows both sides in one terminal: `[sim]` is the simulator log, `[client]` is what `mbpoll` received. Each scenario prints the Predict questions and waits for Enter, then runs, then prints the expected result to compare with. On exit it stops only its own simulator. It refuses to start if port 5020 is busy.

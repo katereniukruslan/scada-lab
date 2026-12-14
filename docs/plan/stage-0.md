@@ -37,16 +37,16 @@ Goal: a real Modbus TCP server that a third-party client reads exactly as the lo
 
 Goal: registers become a tag with quality and time; a simulator failure shows as Bad, not as zero.
 
-- [ ] `scada/ScadaLab.Scada`: ASP.NET Core host (`dotnet new web`) and `scada/ScadaLab.Acquisition`: acquisition module (`dotnet new classlib`), `internal` by default, `InternalsVisibleTo` for tests (ADR-0013)
-- [ ] `TagValue` model (name, value, unit, quality, source time, received time) — per the ubiquitous language
-- [ ] Tag configuration in `appsettings.json` through Options: address, type, word order, unit; poll period
+- [x] `scada/ScadaLab.Scada`: ASP.NET Core host (`dotnet new web`) and `scada/ScadaLab.Acquisition`: acquisition module (`dotnet new classlib`), `internal` by default, `InternalsVisibleTo` for tests (ADR-0013)
+- [x] `TagValue` model (name, value, unit, quality, source time, received time) — per the ubiquitous language
+- [x] Tag configuration in `appsettings.json` through Options: address, type, word order, unit; poll period
 - [x] Decoder "two registers → float32" for both word orders + unit tests on reference values
-- [ ] Polling `BackgroundService` once a second with `TimeProvider`
-- [ ] Quality rules + unit tests: timeout/disconnect → Bad within ≤ 5 s; heartbeat unchanged for 3 polls → Uncertain; recovery → Good; heartbeat 65535 → 0 counts as a change (ADR-0002)
+- [x] Polling `BackgroundService` once a second with `TimeProvider`
+- [x] Quality rules + unit tests: timeout/disconnect → Bad within ≤ 5 s; heartbeat unchanged for 3 polls → Uncertain; recovery → Good; heartbeat 65535 → 0 counts as a change (ADR-0002)
 - [x] Simulator: extract the tick into a pure function (state + wind → next state), tested without a timer; `TurbineWorker` keeps only the timer, the sink and the log; `WindModel` separates the command (`Advance`) from the query (`CurrentMs`)
-- [ ] Automatic reconnect after a simulator restart without restarting the SCADA
-- [ ] Integration test: the SCADA receives a value from the simulator's real Modbus server
-- [ ] ADR `0001-modbus-float-word-order.md` and `0002-tag-quality-model.md` (drafts are already in `docs/decisions/`)
+- [x] Automatic reconnect after a simulator restart without restarting the SCADA
+- [x] Integration test: the SCADA receives a value from the simulator's real Modbus server
+- [x] ADR `0001-modbus-float-word-order.md` and `0002-tag-quality-model.md` (drafts are already in `docs/decisions/`)
 - [ ] Scenarios S-02, S-03, S-04 and S-06 run against the SCADA log; S-03 needs a heartbeat freeze switch in the simulator
 
 ## Week 3. API and screen

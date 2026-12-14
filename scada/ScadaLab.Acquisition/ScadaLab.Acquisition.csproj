@@ -4,8 +4,19 @@
   <!-- The acquisition module (ADR-0013): types are internal by default, only contracts become public. -->
 
   <ItemGroup>
+    <!-- Hosting, Options and Logging: part of the installed .NET shared framework, not a NuGet package. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PrivateAssets="compile": the host cannot use FluentModbus types, but its DLL is still copied (ADR-0013). -->
+    <PackageReference Include="FluentModbus" Version="5.3.2" PrivateAssets="compile" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The test project may still see internal types. -->
     <InternalsVisibleTo Include="ScadaLab.Acquisition.Tests" />
+    <InternalsVisibleTo Include="ScadaLab.IntegrationTests" />
   </ItemGroup>
 
 </Project>

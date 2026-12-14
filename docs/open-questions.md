@@ -13,7 +13,6 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | When | How we decide |
 | --- | --- | --- |
-| Reason code next to quality (`CommFailure`, `Stale`) | Week 2 | ADR-0002 |
 
 ## Waiting for their stage
 
@@ -33,12 +32,16 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | EU and PSE requirements for wind farms (NC RfG, IRiESP) | Before stage 3 (research) |
 | Check the Operations features against 5–10 job postings | Private notes |
 | LAB-09 session recording and replay: file format (a SQLite file is the first candidate: one file, SQL inside, ADR-0009), what exactly is recorded, how replay feeds the same screens without touching live data, size of a recording | Start of stage 1, before the History module (ADR needed) |
+| Acquisition port for a protocol that reports by itself: `IDeviceReader` is built around polling (`ReadAsync` on a period). IEC 104 sends spontaneous changes plus general interrogation — extend the port to a stream of `ReadOutcome` events, or add a second port? Check against IEC 60870-5-104 before deciding (ADR-0013, "Inside Acquisition") | Start of stage 3, before the IEC 104 adapter (ADR needed) |
+| Each protocol validates its own settings: the Modbus checks (host, port, Unit ID, tags) still live in `Configuration/AcquisitionOptionsValidator`; move them to `Modbus/ModbusOptionsValidator` so an adapter owns both its settings and their checks | Together with the IEC 104 adapter, stage 3 |
+| Simulator control interface for Lab fault injection. **Decided direction (2026-12-14):** a separate control interface of the simulator, not a path through Acquisition — a fault happens in the field and the SCADA detects it (LAB-05). Open: transport (HTTP is the first candidate); who calls it — the browser through a SCADA Lab endpoint (rule 8) or a separate lab tool; which compose network it lives on, so it is never reachable from `field`; which faults switch at runtime (the startup switch `Simulator:Faults:FreezeAfter` exists) | Start of stage 1, before LAB-05 (ADR needed) |
 
 ## Resolved
 
 | Question | Decision | Date | Where |
 | --- | --- | --- | --- |
 | UI language | English | 2026-12-12 | Concept, NFR-09 |
+| Quality rules and reason code | `CommLossAfter` 3 s, exception → `Bad` at once, NaN → `Bad`, `QualityReason`, heartbeat threshold 3 | 2026-12-13 | ADR-0002 |
 | float32 word order | Per point binding, `WordOrder: HighWordFirst \| LowWordFirst`; the simulator uses `HighWordFirst` (ABCD) | 2026-12-13 | ADR-0001 |
 | Who writes the code and how understanding is checked | Claude writes code and gives every decision with its reason and source; understanding is checked through scenarios (predict → run → explain), review questions optional, a journal | 2026-12-13 (was: review questions every step, 2026-12-12) | `CLAUDE.md` rule 6, `docs/plan/process.md`, `docs/lab/scenarios.md` |
 | Project scope | Not cut; the "showcase minimum" is a checkpoint | 2026-12-12 | Private notes |

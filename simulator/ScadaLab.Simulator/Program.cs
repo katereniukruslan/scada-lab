@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using ScadaLab.Simulator.Faults;
 using ScadaLab.Simulator.Modbus;
 using ScadaLab.Simulator.Turbine;
 using ScadaLab.Simulator.Weather;
@@ -15,6 +16,10 @@ builder.Services.AddOptions<WindOptions>()
 builder.Services.AddOptions<TurbineOptions>()
     .Bind(builder.Configuration.GetSection(TurbineOptions.SectionName))
     .Validate(o => o.IsValid(), "Simulator:Turbine has an invalid value.")
+    .ValidateOnStart();
+builder.Services.AddOptions<FaultOptions>()
+    .Bind(builder.Configuration.GetSection(FaultOptions.SectionName))
+    .Validate(o => o.IsValid(), "Simulator:Faults has an invalid value.")
     .ValidateOnStart();
 builder.Services.AddOptions<ModbusOptions>()
     .Bind(builder.Configuration.GetSection(ModbusOptions.SectionName))

@@ -8,7 +8,7 @@ The same scenarios run in two ways (ADR-0017): by hand, from the card below, and
 
 Source keys such as `[APP 7]` and `[TCP 4.2]` are spec sections listed in `docs/research/modbus/sources.md`.
 
-The week 1 parts (simulator log and `mbpoll`) run with one script: `scripts/scenarios.sh` (`COMMANDS.md`).
+The week 1 parts (simulator log and `mbpoll`) run with one script: `scripts/scenarios.sh`; the SCADA parts (week 2) with `scripts/scenarios.sh --scada` (`COMMANDS.md`).
 
 ## Card format
 
@@ -54,7 +54,7 @@ The week 1 parts (simulator log and `mbpoll`) run with one script: `scripts/scen
 | --- | --- |
 | Situation | The turbine controller still answers but its program is stuck and keeps returning old numbers |
 | Predict | Can the SCADA tell this apart from a healthy device using only the power value? What does it use instead? |
-| Run | Freeze the heartbeat in the simulator (a fault switch, added together with the scenario) |
+| Run | Start the simulator with `--Simulator:Faults:FreezeAfter=00:00:05`: after 5 s its logic stops and the registers stop changing, while the Modbus server keeps answering. Or `scripts/scenarios.sh --scada S-03` |
 | Expected | The heartbeat does not change for 3 polls → quality `Uncertain`; the connection itself stays fine |
 | Why | Architecture rule 2; ADR-0002; Modbus carries no quality or timestamps, so the SCADA derives them |
 | Automated by | Quality rule unit test "frozen heartbeat → Uncertain" |

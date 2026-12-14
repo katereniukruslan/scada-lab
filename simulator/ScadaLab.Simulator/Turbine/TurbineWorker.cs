@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using ScadaLab.Simulator.Faults;
 using ScadaLab.Simulator.Weather;
 
 namespace ScadaLab.Simulator.Turbine;
@@ -16,6 +17,7 @@ internal sealed class TurbineWorker(
     PowerCurve powerCurve,
     ITurbineStateSink sink,
     IOptions<TurbineOptions> options,
+    IOptions<FaultOptions> faults,
     TimeProvider timeProvider,
     ILogger<TurbineWorker> logger) : BackgroundService
 {
@@ -37,8 +39,22 @@ internal sealed class TurbineWorker(
 
         // The timer takes its time from TimeProvider, so tests can drive it with a fake clock (architecture rule 7).
         using var timer = new PeriodicTimer(period, timeProvider);
+        var startedAt = timeProvider.GetTimestamp();
+        var frozenLogged = false;
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
+            // Fault S-03: the logic stops, the registers keep their last values, the server keeps answering.
+            if (faults.Value.IsFrozen(timeProvider.GetElapsedTime(startedAt)))
+            {
+                if (!frozenLogged)
+                {
+                    logger.LogWarning("Fault injected: controller logic frozen at heartbeat {Heartbeat}; the Modbus server still answers", state.Heartbeat);
+                    frozenLogged = true;
+                }
+
+                continue;
+            }
+
             wind.Advance(period);
             state = state.Next(wind.CurrentMs, powerCurve);
             Publish(state);
