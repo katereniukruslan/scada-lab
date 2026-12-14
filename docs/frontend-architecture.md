@@ -97,7 +97,7 @@ feature/
 | What | Where |
 | --- | --- |
 | Domain models (`TagValue`, `DataQuality`) | `core/<domain>/model/`, a file per concept (`tag.ts`) |
-| Server contract and its validation | `core/<domain>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI in `generated/` (internal) + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
+| Server contract and its validation | `core/<domain>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI into the library `@scadalab/api-client/<domain>` (ADR-0019), imported only by `api/`, + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
 | HTTP and hub calls | `core/<domain>/api/`; the connection is in `core/realtime/` |
 | Shared server state | A signal-based singleton store in `core/<domain>/`; one subscription per tag for the whole application |
 | Feature state (filter, sorting) | A service in the feature route's `providers`; dies with the feature |
@@ -121,9 +121,8 @@ core/telemetry/
   api/                           the only place that knows the server's shapes; Zod only here
     hub-messages.ts              Zod schemas of the hub messages, wire types; unknown → model; fails at the boundary
     wire-mapping.ts              wire → model for both transports (REST DTO, hub message)
-    telemetry-api.ts             GET /api/v1/tags (snapshot with its sequence); DTO → model
+    telemetry-api.ts             GET /api/v1/tags through @scadalab/api-client/telemetry (ADR-0019); DTO → model
     signalr-telemetry-stream.ts  SignalR implementation (connection from core/realtime)
-    generated/                   client and DTOs from scada/openapi/telemetry (stage 1, ADR-0015)
   lib/                           pure functions over the model
     value-state.ts               DataQuality → reliable | questionable | unreliable
 ```

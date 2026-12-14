@@ -1,6 +1,6 @@
 # 0012. Monorepo without Nx or Turborepo
 
-- Status: Accepted
+- Status: Accepted; the frontend part superseded by ADR-0020 (Nx for the frontend, 2026-12-14). The backend stays on native tools
 - Date: 2026-12-12
 
 ## Context

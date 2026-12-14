@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+  "spaces": 2,
+  "generator-cli": {
+    "version": "7.28.0",
+    "generators": {
+      "telemetry": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../scada/openapi/ScadaLab.Scada_telemetry.json",
+        "output": "libs/api-client/telemetry",
+        "openapiGeneratorIgnoreList": ["README.md", "git_push.sh", ".gitignore"],
+        "additionalProperties": {
+          "fileNaming": "kebab-case",
+          "supportsES6": true
+        }
+      }
+    }
+  }
+}

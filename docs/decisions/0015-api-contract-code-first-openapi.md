@@ -1,6 +1,6 @@
 # 0015. API contract: code-first OpenAPI per module, generated Angular client
 
-- Status: Accepted
+- Status: Accepted; items 4, 5 (where the client lives) and the phasing amended by ADR-0019
 - Date: 2026-12-12
 
 ## Context
@@ -59,3 +59,4 @@ Every package above is added only with approval at its step (name, license, purp
 - **2026-12-14, item 3, verified.** `Microsoft.Extensions.ApiDescription.Server` 10.0.16 writes the document at build time, with no server running. The format is **JSON**: the build-time tool has options for the document name, file name and OpenAPI version, but none for the format. The file is `scada/openapi/ScadaLab.Scada_telemetry.json`: the tool names it `<file name>_<document name>`, so a plain `telemetry.json` is not possible; the default file name (the host project) is kept. The document is OpenAPI 3.1.1.
 - **2026-12-14, item 2, routes.** "Routes stay as they are" no longer holds: every REST route of a module starts with `/api/v1` (`GET /api/v1/tags`), and each module document carries its own semantic version and changelog (ADR-0018). `/health` stays outside the prefix.
 - **2026-12-14, item 5, SignalR runtime check with Zod.** The runtime check of hub messages stays, but it is written as a Zod schema (`zod` 4, MIT) instead of hand-written type guards. Why: a schema states the table of examples almost line by line (unknown enum value → error, extra field → dropped, number not a string), reports the path of the failing field, and gives the type through `z.infer` without `as`; the number of hub messages grows from stage 2 (alarms, commands). Option 4 stays rejected for REST: no runtime validation of the generated client. Zod is used only in `core/<domain>/api/` (ADR-0007, deviation of the same date).
+- **2026-12-14, items 4 and 5, phasing — ADR-0019.** The generator is chosen in stage 0, not stage 1: `openapi-generator` (`typescript-angular`), for its maturity. The client is generated into the workspace library `frontend/projects/api-client` (entry point per document, `@scadalab/api-client/telemetry`), not into `core/<domain>/generated/`; only `core/<domain>/api/` imports it.

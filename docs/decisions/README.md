@@ -13,12 +13,14 @@
 | 0009 | Storage: none → SQLite → TimescaleDB | Accepted |
 | 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 3) |
 | 0011 | Development inside a dev container | Accepted |
-| 0012 | Monorepo without Nx or Turborepo | Accepted |
+| 0012 | Monorepo without Nx or Turborepo | Accepted (frontend part superseded by 0020) |
 | 0013 | Backend: modular monolith, compiler-enforced acquisition boundary | Accepted |
-| 0014 | Frontend architecture: typed folders, domains in core, enforced boundaries | Accepted |
-| 0015 | API contract: code-first OpenAPI per module, generated Angular client | Accepted |
+| 0014 | Frontend architecture: typed folders, domains in core, enforced boundaries | Accepted (amended by 0020) |
+| 0015 | API contract: code-first OpenAPI per module, generated Angular client | Accepted (amended by 0019) |
 | 0016 | Accessibility: WCAG 2.2 AA with HMI-specific rules | Accepted |
 | 0017 | Project as an engineering lab: four research tracks | Accepted |
 | 0018 | API versioning: fixed /api/v1, semver per module document, changelog | Accepted |
+| 0019 | Angular API client: openapi-generator, built as a workspace library | Accepted |
+| 0020 | Nx for the frontend: the ADR-0014 architecture as tagged libraries | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

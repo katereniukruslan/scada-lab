@@ -23,7 +23,7 @@ They hold without exception until I lift one for a specific case. Some are backe
 - **Commit, push, merge, rebase, tag, creating or switching a branch — only when I explicitly ask, this time.** Approval for one commit does not approve the next. Finished work stays in the working tree: report what was done and suggest a commit message.
 - **Never destroy uncommitted work:** `git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean` — only if I explicitly asked to throw changes away, and first name what will be lost. Fix a bad edit with a new edit, not by reverting the file.
 - **Dependencies only with consent.** Before adding a NuGet or npm package (or a tool in the dev container), name it, its license and why it is needed. `pnpm install --frozen-lockfile` and restoring already recorded dependencies are fine.
-- **Never hand-edit generated files:** `scada/openapi/`, `frontend/src/app/core/*/generated/` (ADR-0015), lock files. Change the source, then run the generator.
+- **Never hand-edit generated files:** `scada/openapi/`, `frontend/libs/api-client/*/` (ADR-0015, ADR-0019), lock files. Change the source, then run the generator.
 - **Third-party material — ideas only.** Books and other projects in the repository root (`*.pdf`, `web-ui/`, `.reference/`) are never committed and their code is never copied: they have their own licenses.
 - **Two conflicting instructions mean one of them is a bug.** Name both and ask; do not choose silently. If a rule was broken anyway, say which one and what it cost.
 - **Do not truncate build and test output** with `head`/`tail`: save long output to a file in the scratchpad, check the exit code, read what matters.
@@ -64,7 +64,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Name a class, type, event, endpoint | `docs/concept/02-ubiquitous-language.md` (glossary, trap words) |
 | Backend code: module, boundary, dependency | ADR-0013, "Architecture rules" below |
 | Frontend code | `docs/frontend-architecture.md`, ADR-0014, ADR-0007, ADR-0016 |
-| Endpoint or DTO | ADR-0015 (contract), ADR-0018 (versioning, changelog), ADR-0006 (snapshot + deltas) |
+| Endpoint or DTO | ADR-0015 (contract), ADR-0019 (Angular client), ADR-0018 (versioning, changelog), ADR-0006 (snapshot + deltas) |
 | Modbus: registers, types, word order | `docs/modbus-map.md`, ADR-0001, `docs/research/modbus/` |
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
 | Docker, networks, ports | ADR-0005, `docs/dev-environment.md`, `docs/deployment.md` |
@@ -130,7 +130,7 @@ Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Scada`, `scad
 
 ## Frontend rules
 
-The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (structure, dependencies, state, code style); library wrappers — ADR-0007; API contract — ADR-0015; accessibility — ADR-0016. Only what must not be forgotten in any file:
+The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (structure, dependencies, state, code style); library wrappers — ADR-0007; API contract — ADR-0015, generated client — ADR-0019; accessibility — ADR-0016. Only what must not be forgotten in any file:
 
 - Folders `core/<domain>/`, `layout/`, `ui/`, `pattern/`, `feature/`; dependencies point down only, domains in `core/` are independent and exposed through `index.ts`, features never import each other.
 - `ui/` knows no domain types. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
@@ -160,7 +160,7 @@ What to run at the end of a step. Per the step cycle (`docs/plan/process.md`) I 
 | Register decoding, Modbus map | + `mbpoll` per `docs/modbus-map.md` | Value matches the test and the simulator model |
 | Endpoint or DTO | `dotnet build`, review the diff of `scada/openapi/` | Only the expected contract changes (from week 3) |
 | `frontend/src/**` | `pnpm lint`, `pnpm test` | Lint clean, no `eslint-disable`, tests green (from week 3) |
-| API contract on the frontend | `pnpm api:generate`, then lint and tests | Generated code updated and committed (from stage 1) |
+| API contract on the frontend | `pnpm api:generate`, then lint and tests | Generated code updated and committed (ADR-0019) |
 | `compose.yaml`, Dockerfile | `docker compose config`, `docker compose up --build` | Services start, only web is published (from week 4) |
 | `docs/**`, ADR | — | ADR index, `docs/open-questions.md`, the table above and the Russian mirror updated in the same change |
 

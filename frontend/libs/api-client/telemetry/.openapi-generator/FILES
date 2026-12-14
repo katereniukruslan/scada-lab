@@ -1,0 +1,16 @@
+api.base.service.ts
+api.module.ts
+api/api.ts
+api/telemetry.service.ts
+configuration.ts
+encoder.ts
+index.ts
+model/data-quality.ts
+model/models.ts
+model/quality-reason.ts
+model/tag-snapshot-response.ts
+model/tag-value-response.ts
+param.ts
+provide-api.ts
+query.params.ts
+variables.ts

@@ -1,0 +1,10 @@
+{
+  "name": "core-telemetry",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/core/telemetry/src",
+  "prefix": "lib",
+  "projectType": "library",
+  "tags": ["type:core", "scope:telemetry"],
+  "// targets": "to see all targets run: nx show project core-telemetry --web",
+  "targets": {}
+}

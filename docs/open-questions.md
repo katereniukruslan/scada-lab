@@ -25,7 +25,9 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | "Telecontrol unavailable" as a status separate from value quality | Stages 2–3 (`docs/research/ics-security/`) |
 | Where to host the demo | After stage 0 (`docs/deployment.md`) |
 | Does the European Accessibility Act apply to industrial B2B software (SCADA)? | Research, no deadline (ADR-0016) |
-| Angular client generator from OpenAPI (`ng-openapi-gen`, `@hey-api/openapi-ts`, `orval`), `api:generate`, CI check | Stage 1 (ADR-0015) |
+| Nx migration (ADR-0020): how unit tests run in non-buildable libraries (Angular CLI unit-test builder of the app, else `vitest-analog`) | Now, before the next frontend step |
+| Shared types between frontend domains: when a second domain (alarms) needs `DataQuality`, is it the published language of `core/telemetry` or a shared kernel; does a per-context Nx/DDD layout (`domain` / `data-access`) pay off (ADR-0020, option 4; Steyer, "All about DDD for Angular & Frontend Architectures", 2025) | Stage 2, with the second domain |
+| Micro-frontends with Nx: what Nx and Angular recommend now (Module Federation generators are gone from `@nx/angular` 24.1.1; Native Federation claims unverified) | After stage 0, separate ADR |
 | Find a power-industry practitioner | Ongoing (`docs/questions-for-expert.md`) |
 | SCADA server redundancy (hot standby) and how real SCADA systems separate data acquisition (FEP, gateways, edge) | Research after stage 0 (ADR-0013, "Consequences") |
 | EU and PSE requirements for wind farms (NC RfG, IRiESP) | Before stage 3 (research) |
@@ -44,6 +46,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | Decision | Date | Where |
 | --- | --- | --- | --- |
+| Angular client generator and where the client lives | `openapi-generator` (`typescript-angular`), for its maturity; generated into the workspace library `frontend/libs/api-client`, one entry point per document; decided in stage 0 together with the frontend structure | 2026-12-14 | ADR-0019 |
 | Can .NET 10 emit OpenAPI as YAML at build time? | No: the build-time tool writes JSON only; `scada/openapi/ScadaLab.Scada_telemetry.json` | 2026-12-14 | ADR-0015, Deviations |
 | UI language | English | 2026-12-12 | Concept, NFR-09 |
 | Quality rules and reason code | `CommLossAfter` 3 s, exception → `Bad` at once, NaN → `Bad`, `QualityReason`, heartbeat threshold 3 | 2026-12-13 | ADR-0002 |

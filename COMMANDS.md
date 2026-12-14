@@ -167,7 +167,14 @@ pnpm lint      # expected: All files pass linting.
 pnpm test      # expected: all tests passed (Vitest)
 pnpm build     # expected: Application bundle generation complete, no warnings
 pnpm start     # dev server on http://localhost:4200
+pnpm api:generate   # after a contract change in scada/openapi/: regenerate libs/api-client/ (needs Java 21)
+pnpm exec nx show projects                 # expected: api-client, hmi, scadalab (the root package.json; no targets)
+pnpm exec nx test hmi --output-style=static --skip-nx-cache   # full test log, no cache
 ```
+
+The scripts run through Nx (ADR-0020). Nx caches results and by default prints only a summary: a repeated `pnpm test` reports "cached" without running Vitest. Add `--output-style=static` to see the log and `--skip-nx-cache` to force a run. Nx analytics and Nx Cloud are off in `nx.json`.
+
+`pnpm start`, `build`, `test` and `lint` first build the API client library into `dist/api-client` ("nx run api-client:build", "Library bundle generation complete"): the app declares `implicitDependencies: ["api-client"]` and the targets have `dependsOn: ["^build"]` in `nx.json`; from cache when nothing changed. No Java needed. `pnpm api:generate` (ADR-0019) deletes every folder under `libs/api-client/` and generates one per document listed in `openapitools.json`. Expected: exit code 0, one warning "OpenAPI 3.1 support is still in beta", and `git diff libs/api-client/` shows only what the contract change explains. The first run downloads the generator jar (version pinned in `openapitools.json`) from Maven Central.
 
 `pnpm start` proxies `/api` and `/hubs` (WebSocket included) to the SCADA on `localhost:5059` (`frontend/proxy.conf.json`), so the browser talks to one origin. Start the SCADA first, or calls to `/api` fail with 504/ECONNREFUSED in the dev server log.
 

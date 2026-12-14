@@ -1,6 +1,6 @@
 # 0014. Frontend architecture: typed folders, domains in core, enforced boundaries
 
-- Status: Accepted
+- Status: Accepted; enforcement amended by ADR-0020 (the same folders as Nx libraries with tags, checked by `@nx/enforce-module-boundaries`)
 - Date: 2026-12-12
 
 ## Context
@@ -103,3 +103,4 @@ No state library: signals for state, RxJS for streams (hub messages), converted 
 ## Deviations
 
 - 2026-12-14 — **segments inside a domain of `core/`:** `model/` (our types and state), `api/` (the server: contract, generated client, schemas, wire → model mapping), `lib/` (pure functions over the model); `index.ts` exports models and the store, never `api/`. Not the Feature-Sliced layers rejected above — only its segment idea, inside one domain. Why: the boundary "only `api/` knows the server's shapes; `model/` never imports `api/`; Zod only in `api/`" becomes checkable by folder with `eslint-plugin-boundaries`. File names follow the Angular style guide: hyphens, named for their content, no type suffix except `.spec.ts`.
+- 2026-12-14 — **the generated REST client is not in the domain folder:** it lives in the workspace library `frontend/projects/api-client` (ADR-0019); `core/<domain>/api/` is the only importer of `@scadalab/api-client/<domain>`. There is no `generated/` folder in `core/`.

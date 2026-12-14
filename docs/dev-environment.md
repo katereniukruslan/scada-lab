@@ -13,7 +13,7 @@ All development happens inside the dev container: .NET, Node, Angular CLI, proto
 1. Open the project folder in VS Code.
 2. `Cmd+Shift+P` → **Dev Containers: Reopen in Container**. The first build takes a few minutes.
 3. When the build finishes, run `claude` in the VS Code terminal (it is already inside the container) and sign in.
-4. Check: `dotnet --version` (10.0.x), `node --version` (v22), `ng version`, `mbpoll -V`, `docker ps`.
+4. Check: `dotnet --version` (10.0.x), `node --version` (v22), `ng version`, `java -version` (21), `mbpoll -V`, `docker ps`.
 
 After changing `.devcontainer/` — **Dev Containers: Rebuild Container**.
 
@@ -24,6 +24,7 @@ After changing `.devcontainer/` — **Dev Containers: Rebuild Container**.
 | Ubuntu 24.04 (`devcontainers/base:noble`) | image | Base; user `vscode` (not root) |
 | .NET 10 SDK | feature `dotnet:2` | Simulator, SCADA server, tests |
 | Node 22 + Angular CLI 22 | feature `node:1` + post-create | Frontend |
+| Java 21 (Microsoft Build of OpenJDK) | feature `java:1` | Only `pnpm api:generate`: openapi-generator is a Java program (ADR-0019). Building and running do not need it |
 | Docker CLI (docker-outside-of-docker) | feature | `docker compose` through the host Docker (OrbStack) |
 | GitHub CLI | feature | PRs, issues, Actions |
 | Claude Code (CLI + VS Code extension) | feature `anthropics/.../claude-code:1.0` | Working with Claude right in the container |

@@ -1,0 +1,20 @@
+/* The generated API clients (ADR-0015): third-party code, compiled on its own with plain strict TypeScript.
+   The app's extra flags (erasableSyntaxOnly, exactOptionalPropertyTypes, noUnused…) are not applied here;
+   the app consumes only the built .d.ts, and its own code stays fully strict against them. */
+{
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "declaration": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "types": []
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": true
+  },
+  "include": ["**/*.ts"]
+}

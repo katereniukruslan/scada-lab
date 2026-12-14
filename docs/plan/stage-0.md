@@ -56,14 +56,17 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] `GET /api/v1/tags` — current values of all tags (contract predicted in `docs/lab/api-contract-predictions.md`; versioning — ADR-0018)
 - [x] `GET /health` — 200 while the server process answers; nothing else. Outside `/api/v1` and outside the OpenAPI documents (ADR-0018). The source connection is visible as quality in `GET /api/v1/tags`; what "healthy" means for a SCADA is an open question for stage 1
 - [x] OpenAPI (ADR-0015): Acquisition endpoints in a group tagged `Telemetry`, document `scada/openapi/ScadaLab.Scada_telemetry.json` generated at build time and committed (packages — with consent)
-- [ ] SignalR hub (strongly typed): broadcast every new value
+- [x] SignalR hub (strongly typed): broadcast every new value
 - [x] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/realtime/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
+- [ ] Generated REST client (ADR-0019): library `frontend/libs/api-client`, `pnpm api:generate` with openapi-generator (package — with consent), `telemetry-api.ts` calls it
 - [ ] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there
 - [ ] Page: tag table — name, value, unit, quality, time; server connection indicator
 - [ ] "Unreliable" shown explicitly (not zero, not empty); reconnects to the server by itself
 - [ ] Accessibility (ADR-0016): connection indicator and "unreliable" announced through `aria-live` (changes of state only, not every value); tag table usable by keyboard; contrast of `--hmi-*` tokens checked; manual keyboard and VoiceOver pass
 - [ ] First harness: `ui/value-display` + `*.harness.ts` (`@angular/cdk` — with consent); the "unreliable" test goes through the harness, not the DOM
-- [ ] ESLint: `no-restricted-imports` for libraries + `eslint-plugin-boundaries` (check the license); check — a forbidden import breaks `pnpm lint`
+- [x] Nx step 1 (ADR-0020): `nx init`, analytics and Nx Cloud off; `pnpm lint/test/build` green through Nx
+- [x] Nx step 2: app to `apps/hmi`, API client to `libs/api-client`
+- [ ] Nx step 3: ADR-0014 folders as tagged libraries (`core/telemetry` first); `@nx/enforce-module-boundaries` + `no-restricted-imports` (ADR-0007); check — a forbidden import breaks `pnpm lint`
 - [x] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
 - [ ] Scenarios S-01 and S-02 run end to end, up to the screen
 
@@ -74,7 +77,7 @@ Goal: `docker compose up` on a clean machine → within ≤ 2 minutes a live val
 - [ ] Dockerfiles for the simulator, SCADA and web (nginx serves Angular and proxies `/api`, `/hubs`)
 - [ ] `compose.yaml`: networks `field` (internal) and `app`, only web:8080 published; `compose.override.yaml`: the simulator also joins the `debug` network with `127.0.0.1:5020:502` for debugging (an internal network does not publish ports — ADR-0005)
 - [ ] Live failure check (scenario S-02 in compose): `docker compose stop simulator` → Bad ≤ 5 s; `start` → Good ≤ 5 s; restart scada → UI shows "no connection" and reconnects by itself
-- [ ] GitHub Actions: build .NET and Angular, tests; badge in the README
+- [ ] GitHub Actions: build .NET and Angular, tests; contract drift check (`pnpm api:generate`, `git diff --exit-code`, ADR-0019); badge in the README
 - [ ] README: two sentences about the project, the start command, the skeleton diagram, a screenshot
 - [ ] 30–60 s video: stop the simulator → Bad → start it → recovered
 - [ ] Release tag `v0.1`

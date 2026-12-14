@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Nx (ADR-0020)
+.nx/cache
+.nx/workspace-data
+.nx/migrate-runs
+
+.angular

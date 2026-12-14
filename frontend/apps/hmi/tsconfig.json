@@ -1,0 +1,13 @@
+/* The app's compiler options come from ../../tsconfig.base.json (ADR-0020). */
+{
+  "extends": "../../tsconfig.base.json",
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
+}

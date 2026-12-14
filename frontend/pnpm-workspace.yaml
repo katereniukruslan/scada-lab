@@ -2,7 +2,9 @@ packages:
   - '.'
 
 allowBuilds:
+  '@openapitools/openapi-generator-cli': false
   '@parcel/watcher': false
   esbuild: false
   lmdb: false
   msgpackr-extract: false
+  nx: false

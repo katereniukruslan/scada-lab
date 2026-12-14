@@ -21,3 +21,7 @@ Dev container based on `mcr.microsoft.com/devcontainers/base:noble` with feature
 - `docker compose` inside the container drives the host Docker (OrbStack): services run next to the dev container; reach them via `host.docker.internal` from inside.
 - GUI tools (Wireshark) run on the Mac and use forwarded ports (5020, 5080, 4200). The third-party Modbus client is `mbpoll` inside the container: QModMaster has no official macOS build.
 - Claude Code runs as non-root user `vscode`; the workspace is bind-mounted, so its edits appear on the Mac immediately.
+
+## Deviations
+
+- 2026-12-14 — **Java 21** (feature `java:1`, Microsoft Build of OpenJDK, GPLv2 with Classpath Exception) for one task: generating the Angular API clients with openapi-generator, a Java program (ADR-0019). Nothing else in the build or at run time needs Java; the generated code is committed, so CI and the `web` image need Java only for the contract drift check.
