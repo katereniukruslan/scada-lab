@@ -19,3 +19,9 @@ What we chose, in one or two sentences.
 ## Consequences
 
 What becomes easier, what becomes harder, what we must remember. How to verify (test, tool, capture).
+
+## Deviations
+
+Add when the implementation departs from the decision; leave the sections above as written, so the reasoning stays visible.
+
+- YYYY-MM-DD — what was done differently, why, and what it was checked against (test, experiment, spec section).

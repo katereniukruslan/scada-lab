@@ -127,7 +127,7 @@ tshark -r docs/research/modbus/captures/first-read.pcapng -d tcp.port==5020,mbtc
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `dotnet run` stays at `Building...` | Another simulator runs or is paused (Ctrl+Z) and holds the program file | Find it: `ps -eo pid,stat,args \| grep ScadaLab.Simulator`. `T` in `STAT` means paused: `fg` in its terminal, then Ctrl+C |
-| `Address already in use` at start | Port 5020 is taken | `ss -ltnp \| grep 5020` shows who holds it; stop that simulator in its own terminal |
+| `Address already in use` at start | Port 5020 is taken | `ss -ltnp \| grep 5020` shows who holds it; stop that simulator in its own terminal. Claude's commands are checked before start by the hook `.claude/hooks/guard_ports.sh` (ports 5020 and 5059), which names the PID |
 | `Connection refused` in mbpoll | The simulator is not running or still starting | Start it, wait for `listening` |
 | `Connection timed out` in mbpoll | Wrong Unit ID (`-a`), or the simulator is paused | Check `-a 1`; check `jobs` in the simulator's terminal |
 | `mbpoll: command not found` | The terminal is on the Mac, not in the container | Open a terminal in VS Code connected to the dev container |

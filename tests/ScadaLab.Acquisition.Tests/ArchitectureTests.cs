@@ -52,12 +52,12 @@ public partial class ArchitectureTests
     }
 
     [Fact]
-    public void Only_the_Modbus_connection_knows_the_Modbus_library()
+    public void Only_the_Modbus_adapter_knows_the_Modbus_library()
     {
         var violations = SourceFiles()
             .Where(f => f.Text.Contains("using FluentModbus", StringComparison.Ordinal))
             .Select(f => $"{f.Folder}/{f.Name}")
-            .Where(path => path != "Modbus/ModbusDeviceConnection.cs");
+            .Where(path => !path.StartsWith("Modbus/", StringComparison.Ordinal));
 
         Assert.Empty(violations);
     }

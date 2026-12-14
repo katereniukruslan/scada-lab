@@ -12,6 +12,7 @@ namespace ScadaLab.Acquisition.Modbus;
 /// <remarks>
 /// Design: a recovery point. Library and network exceptions are caught here and turned into
 /// <see cref="RegisterRead"/> values; nothing above has to know which exceptions a socket throws.
+/// Which exceptions count as a failure is decided by <see cref="ModbusFailures"/>.
 /// </remarks>
 internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisposable
 {
@@ -36,7 +37,7 @@ internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisp
             // An exception response: the device is reachable and the link stays usable [APP 7].
             return new RegisterRead.Exception((int)e.ExceptionCode);
         }
-        catch (Exception e) when (IsCommunicationFailure(e, cancellationToken))
+        catch (Exception e) when (ModbusFailures.IsCommunicationFailure(e, cancellationToken))
         {
             // After a timeout a late answer could still arrive and be taken for the next request:
             // start the next poll on a fresh connection.
@@ -94,17 +95,4 @@ internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisp
 
         return registers;
     }
-
-    // Shutdown of the application is not a communication failure: let that cancellation propagate.
-    // InvalidOperationException: FluentModbus 5.3.2 throws it with "The TCP connection closed unexpectedly"
-    // when the device closes the connection (own experiment, 2026-12-13; docs/research/modbus/notes.md).
-    private static bool IsCommunicationFailure(Exception e, CancellationToken cancellationToken) => e switch
-    {
-        OperationCanceledException => !cancellationToken.IsCancellationRequested,
-        IOException or SocketException or TimeoutException or ModbusException or ObjectDisposedException => true,
-        InvalidOperationException => true,
-        // Connect in FluentModbus 5.3.2 wraps a refused connection in AggregateException (own experiment, 2026-12-13).
-        AggregateException aggregate => aggregate.InnerExceptions.All(inner => IsCommunicationFailure(inner, cancellationToken)),
-        _ => false,
-    };
 }
