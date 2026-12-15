@@ -1,21 +1,11 @@
-/* The kit's global styles and theme (ADR-0022). The theme is chosen on ix-application in layout/. */
 @import '@siemens/ix/css/default.css';
 @import '@siemens/ix/css/theme/community-light.css';
 
-/*
- * Our tokens (ADR-0007): components use --hmi-*, never the kit's tokens, so a theme change happens here.
- * Declared where the theme attributes are, because the iX tokens are defined there.
- * ISA-101: colour only for deviations; the quality marks use text first, colour second (ADR-0016).
- */
-/* ix-application is exactly 100vw × 100vh and scrolls its content inside ix-content. The page itself must not
-   scroll: iX keeps the browser's 8px body margin, and 100vw does not subtract a visible vertical scrollbar. */
 body {
   margin: 0;
   overflow: hidden;
 }
 
-/* iX 6.1.0: ix-content has width: 100% and padding but no border-box on the host itself (only on :host *), so its
-   content scrolls sideways by the width of the padding. Page styles override :host. */
 ix-content {
   box-sizing: border-box;
 }
@@ -26,6 +16,7 @@ ix-content {
   --hmi-color-surface: var(--si-sys-color-background-1);
   --hmi-color-border: var(--si-sys-color-border-1);
   --hmi-color-row-hover: var(--si-sys-color-background-hover);
+  --hmi-font-screen-title: var(--si-sys-typography-h3);
   --hmi-font-body: var(--si-sys-typography-body);
   --hmi-font-body-sm: var(--si-sys-typography-body-sm);
   --hmi-font-label: var(--si-sys-typography-body-sbold);

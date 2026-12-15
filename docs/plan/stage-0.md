@@ -58,8 +58,8 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] OpenAPI (ADR-0015): Acquisition endpoints in a group tagged `Telemetry`, document `scada/openapi/ScadaLab.Scada_telemetry.json` generated at build time and committed (packages — with consent)
 - [x] SignalR hub (strongly typed): broadcast every new value
 - [x] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/realtime/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
-- [ ] Generated REST client (ADR-0019): library `frontend/libs/api-client`, `pnpm api:generate` with openapi-generator (package — with consent), `telemetry-api.ts` calls it
-- [ ] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there
+- [x] Generated REST client (ADR-0019): library `frontend/libs/api-client`, `pnpm api:generate` with openapi-generator (package — with consent), `telemetry-api.ts` calls it
+- [x] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there
 - [ ] Page: tag table — name, value, unit, quality, time; server connection indicator
 - [ ] "Unreliable" shown explicitly (not zero, not empty); reconnects to the server by itself
 - [ ] Accessibility (ADR-0016): connection indicator and "unreliable" announced through `aria-live` (changes of state only, not every value); tag table usable by keyboard; contrast of `--hmi-*` tokens checked; manual keyboard and VoiceOver pass
@@ -81,6 +81,7 @@ Goal: `docker compose up` on a clean machine → within ≤ 2 minutes a live val
 
 - [ ] Dockerfiles for the simulator, SCADA and web (nginx serves Angular and proxies `/api`, `/hubs`)
 - [ ] `compose.yaml`: networks `field` (internal) and `app`, only web:8080 published; `compose.override.yaml`: the simulator also joins the `debug` network with `127.0.0.1:5020:502` for debugging (an internal network does not publish ports — ADR-0005)
+- [ ] Security headers in nginx (`docs/research/ics-security/notes.md`, 3a): `frame-ancestors 'none'`, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; experiment: a strict CSP with Siemens iX (does it need `style-src 'unsafe-inline'`?); `docker compose exec web nc -zv simulator 502` fails
 - [ ] Live failure check (scenario S-02 in compose): `docker compose stop simulator` → Bad ≤ 5 s; `start` → Good ≤ 5 s; restart scada → UI shows "no connection" and reconnects by itself
 - [ ] GitHub Actions: build .NET and Angular, tests; contract drift check (`pnpm api:generate`, `git diff --exit-code`, ADR-0019); badge in the README
 - [ ] README: two sentences about the project, the start command, the skeleton diagram, a screenshot

@@ -25,5 +25,6 @@
 | 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022) |
 | 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Accepted |
 | 0023 | HMI shell: header, navigation by category, screen header; the tag table is Diagnostics | Accepted |
+| 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

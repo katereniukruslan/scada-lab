@@ -58,6 +58,28 @@ Quotes checked against the text version of the report on 2026-12-12.
 
 Simplification: web access without an industrial DMZ — recorded in the concept's "Model simplifications" section.
 
+## 3a. Web HMI: the browser layer
+
+Added 2026-12-15. The layers above protect the network, identity, authorisation and the audit trail; this one is the browser, where the operator's session lives. The rule for all of them: the interface hides a button, the server decides — any request the browser can send, an attacker can send too.
+
+| Threat | Defence | Why it matters for an HMI | Stage |
+| --- | --- | --- | --- |
+| XSS: foreign script acts as the operator | Angular escapes template bindings; never `innerHTML` with data, never `bypassSecurityTrust*`; a strict CSP (`script-src 'self'`, no inline scripts) and Trusted Types | Tag names, alarm texts, operator comments come from the server: never rendered as HTML | CSP at week 4; the rest now |
+| Clickjacking: the HMI in an invisible frame, the operator clicks "the wrong button" | `Content-Security-Policy: frame-ancestors 'none'` | A direct path to "open breaker" by someone else's hands | Week 4 (nginx) |
+| CSRF: a foreign page sends a request with the operator's cookie | `SameSite` cookie + antiforgery token (ADR-0010); Angular `HttpClient` sends `X-XSRF-TOKEN` from the `XSRF-TOKEN` cookie, ASP.NET Core antiforgery is configured to the same pair | Every command | 3 |
+| Cross-site WebSocket hijacking | Check the `Origin` header on the hub: CORS does not apply to WebSockets | Protecting REST does not protect SignalR; matters once the hub carries commands | 3 |
+| Third-party resources | Fonts, icons and scripts self-hosted, no CDN | Control rooms are often offline; a simpler CSP | Now (iX assets are bundled) |
+| Malformed or forged data | Hub messages checked at the boundary (Zod Mini) | A broken message does not break the screen or show as truth | Done |
+| Missing headers | HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` | — | Week 4 (nginx) |
+| Supply chain | Dependencies with consent, `--frozen-lockfile`; `pnpm audit` and an SBOM (CycloneDX) in CI, with consent for the tool | NIS2 covers energy; IEC 62443-4-1 is secure development | CI |
+
+**Specific to an HMI, not to the web in general:**
+
+- **No logout in the middle of an incident.** An idle timeout that logs the operator out is itself a hazard. Usual answer: viewing stays open, a command needs re-authentication (a short elevation of rights). Decide at stage 3.
+- **Shift handover** on a shared workstation: an explicit handover of who is responsible from when, or the audit trail lies.
+- **Honest display is part of security.** In 2015 the operators saw the cursor open breakers by itself; that the actions were visible was what was left. Lost telemetry is never shown as current (ADR-0002).
+- **Kiosk workstation:** a locked-down browser without extensions on a dedicated machine — workstation configuration, not code.
+
 ## 4. How to verify
 
 - Stage 0: `docker compose stop simulator` → tag `Bad` within ≤ 5 s, the screen shows the last value with a mark (stage 0 criteria).
@@ -70,3 +92,5 @@ Simplification: web access without an industrial DMZ — recorded in the concept
 - [ ] How to model "telecontrol unavailable": a device property in the Acquisition context or a separate channel status? Decide by ADR at stages 2–3.
 - [ ] IEC 62351 (IEC 104 security): what exactly it adds and whether it is used in the Polish power sector — for stage 3.
 - [ ] Check the Purdue description against the primary source.
+- [ ] Angular's build option for an automatic CSP (`autoCsp`): what it covers in Angular 22 — check the Angular security guide before week 4.
+- [ ] Does Siemens iX work under a CSP without `style-src 'unsafe-inline'` (web components often inject styles)? An experiment at week 4.

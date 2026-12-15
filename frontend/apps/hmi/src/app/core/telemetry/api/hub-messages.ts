@@ -2,19 +2,21 @@
 // builds the model. Zod is used only in api/ (ADR-0007, ADR-0015 deviations 2026-12-14).
 // Contract: docs/api/telemetry-hub-changelog.md, telemetry hub 1.0.0.
 // Stage 1: the schema and the wire types come from generated/ (OpenAPI); the mapper and the tests stay.
-import { z } from 'zod';
+// zod/mini, not zod: the same schemas in a form the build can tree-shake — 7 kB instead of 93 kB compressed in the
+// main bundle (ADR-0015, Deviations 2026-12-14).
+import * as z from 'zod/mini';
 import { DATA_QUALITIES, QUALITY_REASONS, type TagDelta } from '@scadalab/domain/telemetry';
 import { toTagDelta } from './wire-mapping';
 
 export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
 
 // The server writes ISO 8601 with an offset ("2026-12-14T11:53:53.2706636+00:00"), null before the first read.
-const timestamp = z.iso.datetime({ offset: true }).nullable();
+const timestamp = z.nullable(z.iso.datetime({ offset: true }));
 
 // Unknown keys are dropped: a new field is a minor change, and an older client must keep working (ADR-0018).
 const tagValue = z.object({
   name: z.string(),
-  value: z.number().nullable(),
+  value: z.nullable(z.number()),
   unit: z.string(),
   quality: z.enum(DATA_QUALITIES),
   reason: z.enum(QUALITY_REASONS),
@@ -23,7 +25,7 @@ const tagValue = z.object({
 });
 
 const tagChanged = z.object({
-  sequence: z.int().nonnegative(),
+  sequence: z.int().check(z.nonnegative()),
   tag: tagValue,
 });
 

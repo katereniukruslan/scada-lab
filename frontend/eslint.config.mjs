@@ -41,7 +41,7 @@ const notZod = {
 };
 const notTransport = {
   group: ['@microsoft/signalr'],
-  message: 'The SignalR connection lives in core/realtime/ (ADR-0007, ADR-0014).',
+  message: 'SignalR lives only in core/realtime/signalr/: everything else uses RealtimeChannels (ADR-0007, ADR-0014).',
 };
 const notThirdPartyUi = {
   group: ['@scadalab/ui-kit', '@angular/material*', 'primeng*', 'echarts*', 'uplot*'],
@@ -71,7 +71,8 @@ const appBoundaries = [
       notClient,
       notZod,
       notTransport,
-      notThirdPartyUi,
+      // The composition root wires the kit's providers (theme, icons) and nothing else from it (ADR-0022).
+      { ...notThirdPartyUi, allowImportNames: ['provideUiKit'] },
     ],
   ),
   restrict(
@@ -123,15 +124,20 @@ const appBoundaries = [
       ],
     ),
   ),
-  restrict(
-    [`${APP}/core/realtime/**/*.ts`],
-    [
-      ...['ui', 'layout', 'pattern', 'feature'].map((name) => layer(name, `core does not import ${name}`)),
-      ...domains.map((name) => viaFolder(name, 'core/realtime knows no domain (ADR-0014).')),
-      notClient,
-      notZod,
-      notThirdPartyUi,
-    ],
+  // core/realtime: the transport every domain uses; it knows no domain, and only its signalr/ folder knows SignalR.
+  ...[[], [notTransport]].map((transport) =>
+    restrict(
+      [transport.length === 0 ? `${APP}/core/realtime/signalr/**/*.ts` : `${APP}/core/realtime/**/*.ts`],
+      [
+        ...['ui', 'layout', 'pattern', 'feature'].map((name) => layer(name, `core does not import ${name}`)),
+        ...domains.map((name) => viaFolder(name, 'core/realtime knows no domain (ADR-0014).')),
+        notClient,
+        notZod,
+        notThirdPartyUi,
+        ...transport,
+      ],
+      transport.length === 0 ? [] : [`${APP}/core/realtime/signalr/**`],
+    ),
   ),
   // Domains are independent; each meets only core/realtime. Zod and the client only in api/.
   ...domains.flatMap((name) => {
@@ -222,6 +228,8 @@ export default defineConfig([
     rules: {
       '@angular-eslint/template/no-any': 'error',
       '@angular-eslint/template/prefer-control-flow': 'error',
+      // Past ten branches a template is several components in one: move a branch's markup into a child component.
+      '@angular-eslint/template/cyclomatic-complexity': ['error', { maxComplexity: 10 }],
     },
   },
 ]);

@@ -1,8 +1,17 @@
-<hmi-page-header heading="Tags" description="Diagnostics: every tag with its quality and source time (UTC)" />
 @let state = store.state();
+@let live = store.liveness() === 'live';
 @switch (state.status) {
   @case ('loading') {
-    <div class="panel"><p class="message" role="status">Loading tags…</p></div>
+    <!-- No role="status": the connection status in the header already announces the change. -->
+    <div class="panel">
+      <p class="message">
+        {{
+          store.liveness() === 'interrupted'
+            ? 'The SCADA server does not answer.'
+            : 'Connecting to the SCADA server…'
+        }}
+      </p>
+    </div>
   }
   @case ('error') {
     <div class="panel">
@@ -10,13 +19,21 @@
     </div>
   }
   @case ('ready') {
+    @if (!live) {
+      <!-- The last values stay (rule 2), but their quality was set by the server before the link broke. -->
+      <hmi-status-text
+        class="notice"
+        level="warning"
+        text="Not live: these are the last values received before the connection to the SCADA was lost."
+      />
+    }
     <div class="panel">
       <table>
         <caption>
-          Snapshot, sequence
+          Sequence
           {{
             state.sequence
-          }}. Reload the page for newer values.
+          }}
         </caption>
         <thead>
           <tr>
@@ -32,7 +49,7 @@
               <th scope="row">{{ tag.name }}</th>
               <td class="number"><hmi-live-value [tag]="tag" /></td>
               <td class="reason">{{ reasonText(tag.reason) }}</td>
-              <td class="time">{{ tag.sourceTimestamp | date: 'HH:mm:ss' : 'UTC' }}</td>
+              <td><hmi-utc-time [time]="tag.sourceTimestamp" /></td>
             </tr>
           } @empty {
             <tr>

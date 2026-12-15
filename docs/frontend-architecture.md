@@ -9,13 +9,18 @@ An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with th
 ```
 apps/hmi/src/app/
   core/              no UI: state, server contract, API; one folder per domain
-    realtime/        SignalR connection, connection state, later replay mode
+    realtime/        live channels to the SCADA server, the transport every domain uses; SignalR only in signalr/
+    scada-link/      the browser's link to the SCADA server as the operator sees it: the worst open channel (no session: auth, stage 3)
+    screen/          the screen the router shows: tab title, title and description for the shell (CurrentScreen)
     telemetry/       store (signals), api/ (Zod schemas, wire mapping, REST) (stage 0)
     station/         plant equipment and diagram (stage 2)
     operations/      commands, alarms (stages 2–4)
-  layout/            the shell: header, navigation, connection indicator
-  ui/                presentation: inputs/outputs only, no domain types
+  layout/            frames around <router-outlet />, only frames: shell now; auth (stage 3), wall screen later
+    shell/           header, navigation, content; its parts inside: header/scada-link-status, header/utc-clock, screen-title
+  ui/                standalone components only: inputs/outputs, no domain types, no services or providers
     value-display/   a value with unit and quality mark (stage 0)
+    status-text/     a status in words with a level: normal, warning, critical (stage 0)
+    utc-time/        a time of day in UTC, "No data" for a missing one (stage 0)
     charts/          chart wrappers (ECharts or uPlot)
     mimic/           SVG symbols of the mimic diagram: g[hmi-breaker], g[hmi-turbine]
   pattern/           embeddable use cases with their own data: live-value, tag-inspector, operate-device
@@ -38,8 +43,10 @@ A domain library holds models and pure rules; never Angular, RxJS, signals, Zod,
 | Embedded in different screens and gets its own data from `core/`? | `pattern/` |
 | Embedded in different screens, data only through inputs? | `ui/` |
 | No UI: data, logic, server communication? | `core/<domain>/` |
-| Part of the shell, visible on every screen? | `layout/` |
+| A frame around the screens (header, navigation)? | `layout/`; a part only that frame uses lives inside it (`layout/shell/header/`) |
 | Needed by one screen only? | Inside that feature |
+
+**Place it as precisely as possible.** A component goes to `ui/` only when it is generic **and** actually used in more than one place: one used only by a frame lives in that frame, one used only by one feature lives in that feature; it moves to `ui/` when a second user appears, not when one is expected. `ui/` and `layout/` hold standalone components, directives and pipes only; providers are wired in `app.config.ts`, the composition root (the kit's `provideUiKit()`, ADR-0022). `layout/` may know app state from `core/` (the connection state, later the user): it says what that state means and shows it with `ui/` components.
 
 ## Dependency rules
 
@@ -51,12 +58,12 @@ layout ──▶ ui, core
 ```
 
 - Dependencies point down only. `core/` does not import `feature/`, `pattern/`, `layout/`, `ui/`: data goes up as signals (read-only), calls go down as methods.
-- **Domains in `core/` are independent:** `telemetry` does not import `operations`. Shared infrastructure is `core/realtime/`. Domains meet only in `feature/` and `pattern/`.
+- **Domains in `core/` are independent:** `telemetry` does not import `operations`. Shared infrastructure is `core/realtime/`; `core/scada-link/` is a domain that reads it. Domains meet only in `feature/` and `pattern/`.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
 - `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/live-value`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
 
-Enforced in two ways (ADR-0021). Between projects, Nx `@nx/enforce-module-boundaries` checks the tags: the app depends on `type:domain` and `type:api-client`, a domain library only on its own scope, and `bannedExternalImports` keeps `@angular/*`, `rxjs`, `zod` and `@microsoft/signalr` out of `type:domain`. Between folders of the app, `no-restricted-imports` per folder in `frontend/eslint.config.mjs` checks the rules above. Libraries (UI kit, charts, `@microsoft/signalr`) are allowed only in `ui/`, `layout/`, `core/realtime/`. One exception: Zod, the schema library, is allowed only in `core/<domain>/api/`; schemas stay inside the domain and only models leave it (ADR-0007, ADR-0015).
+Enforced in two ways (ADR-0021). Between projects, Nx `@nx/enforce-module-boundaries` checks the tags: the app depends on `type:domain` and `type:api-client`, a domain library only on its own scope, and `bannedExternalImports` keeps `@angular/*`, `rxjs`, `zod` and `@microsoft/signalr` out of `type:domain`. Between folders of the app, `no-restricted-imports` per folder in `frontend/eslint.config.mjs` checks the rules above. Libraries (UI kit, charts, `@microsoft/signalr`) are allowed only in `ui/`, `layout/`, `core/scada-link/`; the app root may import only `provideUiKit` from the kit (`allowImportNames`). One exception: Zod, the schema library, is allowed only in `core/<domain>/api/`; schemas stay inside the domain and only models leave it (ADR-0007, ADR-0015).
 
 Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs come from the kit directly inside `ui/` and `layout/`.
 
@@ -92,7 +99,7 @@ feature/
 | --- | --- |
 | Domain models and pure rules (`TagValue`, `DataQuality`, snapshot + deltas) | `libs/domain/<domain>`, a file per concept (`tag.ts`); no Angular, RxJS, Zod or transport (ADR-0021) |
 | Server contract and its validation | `core/<domain>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI into the library `@scadalab/api-client/<domain>` (ADR-0019), imported only by `api/`, + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
-| HTTP and hub calls | `core/<domain>/api/`; the connection is in `core/realtime/` |
+| HTTP and live calls | `core/<domain>/api/`; live channels come from `core/realtime/` (`RealtimeChannels`) |
 | Shared server state | A signal-based singleton store in `core/<domain>/`; one subscription per tag for the whole application |
 | Feature state (filter, sorting) | A service in the feature route's `providers`; dies with the feature |
 | Pattern instance state | A service in the component's own `providers` |
@@ -109,16 +116,25 @@ No state library: signals for state, RxJS for streams (hub messages), transforma
 libs/domain/telemetry/src/       @scadalab/domain/telemetry: our language, pure TypeScript (ADR-0021)
   tag.ts                         TagValue, DataQuality, QualityReason
   telemetry-stream.ts            TagSnapshot, TagDelta
-  (next) tag-merge.ts            snapshot + sequence + deltas as pure functions (ADR-0006)
+  telemetry-sync.ts              snapshot + sequence + deltas as pure functions: startSync, receiveDeltas, receiveSnapshot (ADR-0006)
 apps/hmi/src/app/core/telemetry/
   index.ts                       public API of the folder: the store, never api/
-  telemetry-stream.ts            TelemetryStream interface + InjectionToken (Angular)
-  tag-store.ts                   signals over the domain's merge; tag(name) → Signal<TagValue | null>
+  telemetry-stream.ts            TelemetryStream = LiveFeed<ParseResult<TagDelta>> + InjectionToken (Angular)
+  tag-store.ts                   feeds the domain's sync, requests snapshots it asks for; signals for the screens
   api/                           the only place that knows the server's shapes; Zod only here
-    hub-messages.ts              Zod schemas of the hub messages, wire types; unknown → model; fails at the boundary
+    hub-messages.ts              Zod Mini schemas of the hub messages, wire types; unknown → model; fails at the boundary
     wire-mapping.ts              wire → model for both transports (REST DTO, hub message)
     telemetry-api.ts             GET /api/v1/tags through @scadalab/api-client/telemetry (ADR-0019); DTO → model
-    signalr-telemetry-stream.ts  SignalR implementation (connection from core/realtime)
+    live-telemetry-stream.ts     the stream over its realtime channel: open('/hubs/telemetry').feed('TagChanged', parse)
+    provide-telemetry-api.ts      both transports for app.config.ts
+apps/hmi/src/app/core/realtime/
+  realtime-channels.ts           abstract RealtimeChannels (the port and DI token): open(path), opened; ChannelState, Liveness, LiveFeed<T>
+  signalr/signalr-channels.ts    SignalRChannels: one hub connection per channel, retries forever; the only SignalR import
+  provide-realtime.ts            { provide: RealtimeChannels, useClass: SignalRChannels } — replace the transport here
+  testing/fake-channels.ts       channels without a network, for specs
+apps/hmi/src/app/core/scada-link/
+  scada-link.ts                  ScadaLink: `state` = the worst open channel, null while none is open; reads, opens nothing
+  scada-link-state.ts            ScadaLinkState, worstOf()
 apps/hmi/src/app/pattern/live-value/
   value-state.ts                 DataQuality → reliable | questionable | unreliable (core may not import ui)
 ```
@@ -128,21 +144,24 @@ Data flow: server → `core/telemetry/api/hub-messages` → `core/telemetry/tag-
 ### Transport
 
 ```ts
-export interface TelemetryStream {
-  snapshot(): Promise<TagSnapshot>;          // values + sequence (ADR-0006)
-  deltas(): Observable<TagDelta>;            // one change per hub message (TagChanged)
-  connection: Signal<'connected' | 'reconnecting' | 'lost'>;
+// core/realtime: one shape for every live stream, no transport type in it
+export interface LiveFeed<T> {
+  readonly liveness: Signal<Liveness>;                   // waiting | live | interrupted (later: replay)
+  readonly connected: Observable<void>;                  // each (re)connect: the reader starts over (ADR-0006, step 4)
+  readonly messages: Observable<T>;
 }
+
+// core/telemetry: the live half; the snapshot half is TelemetryApi (REST). TagStore depends on both, never on SignalR.
+export type TelemetryStream = LiveFeed<ParseResult<TagDelta>>;   // a malformed message is a failed parse
 export const TELEMETRY_STREAM = new InjectionToken<TelemetryStream>('TelemetryStream');
 
-// app.config.ts
-providers: [
-  { provide: TELEMETRY_STREAM,
-    useClass: environment.replay ? ReplayTelemetryStream : SignalRTelemetryStream }
-]
+// provideTelemetryApi(); provideRealtime() picks the transport behind RealtimeChannels
+{ provide: TELEMETRY_STREAM, useFactory: liveTelemetryStream }
 ```
 
-Replay mode is for the static demo on GitHub Pages: the same interface, data from a recorded file.
+Reconnecting: SignalR retries at once, after 2 s and 5 s (`reconnecting`); then the connection closes and `SignalRChannels` tries every 10 s for ever (`disconnected`). While the store resynchronises, the screens keep the last values.
+
+Replay mode is for the static demo on GitHub Pages: the same two ports (`TELEMETRY_STREAM` and the snapshot) served from a recorded file.
 
 ## Code style
 
@@ -161,6 +180,8 @@ Format: "rule → why".
 - **Guard against repeated actions:** a button whose result arrives later (a command, stage 2+) stays disabled until the whole chain ends; it is re-enabled in `finalize`. A double click does not send two commands.
 - **Tests — Vitest.** Mocks without `as`, so a stale field breaks compilation; observables are checked with `firstValueFrom`, not `expect` inside `subscribe`.
 - **All component tests go through a harness** (`@angular/cdk/testing`, `ComponentHarness`). Every component that is tested or embedded in other tests has a `*.harness.ts` next to it: methods in the language of the screen (`getValue()`, `isUnreliable()`, `clickSelect()`), not selectors. Why: the test does not know the component's DOM — when the template changes, one harness is updated, not every test; a feature test reuses the harness of a nested `ui/` component; for UI kit components we use the library's own harnesses. Inside a harness, elements are found by `data-testid` (lowercase: that is how the browser stores it and what Playwright looks for by default; SVG preserves case, so other spellings are a trap), not by CSS classes. Pure functions, stores and parsers are tested directly, without a harness.
+- **An Angular runtime report fails the test.** `apps/hmi/src/test-setup.ts` turns a `console.warn`/`console.error` carrying an Angular code (`NG0100`, `NG0956`, `NG04002`…) into a failure: Vitest does not print the console when its output is not a terminal, so in CI such a report would pass unseen. A test that provokes one on purpose stubs the console method.
+- **A template has at most ten branches** (`@angular-eslint/template/cyclomatic-complexity`). Past that it is several components in one: a branch's markup moves into a child component.
 - **Comments explain "why":** not a retelling of the code, not change history, not references to line numbers.
 - **No `eslint-disable`:** if a rule is in the way, we discuss the rule.
 

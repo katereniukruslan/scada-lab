@@ -20,6 +20,10 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | When |
 | --- | --- |
+| SCADA link beyond up/down: a silent link (connected, no messages; like a device heartbeat, ADR-0002) and the browser clock's offset to the server (for "value age" and alarm times in UTC) | Stage 1 |
+| Accept ADR-0024 (scenario engine): simulator control API, runner, JSON scenario files, Toxiproxy and Playwright with consent; how LAB-04 runs from the UI without the SCADA calling the simulator | Start of stage 1 |
+| Commands (OPS-03, select → execute): the button stays busy from the click until the result is confirmed — on success, error, timeout and cancel alike — so a second click never repeats a command against a stale label. One observable chain with `finalize` ending the busy state, rather than a flag cleared in each callback | Stage 2, with switching |
+| Live data at scale (NFR-04: 1,000 tags once a second): the hub sends one `TagChanged` per change, while ADR-0006 speaks of a version per update batch. Batch messages on the server (a contract change of the hub), apply deltas once per frame on the client, a signal per tag, subscriptions per screen? Measure first with 8 turbines | Stage 1, after the first measurements |
 | Time on screens: is UTC (ADR-0023) the practice in EU power control rooms, or local time with UTC in logs? Check against sources (ENTSO-E, PSE, IEC 61850 timestamps) into `docs/research/hmi-isa101/` | Stage 1, before the alarm list |
 | Project name | Before the repository goes public |
 | License: MIT for code (GPL if we use lib60870/libiec61850); documentation MIT or CC BY 4.0. Without a LICENSE file, "all rights reserved" applies | Before the repository goes public; revisit at stage 3 |

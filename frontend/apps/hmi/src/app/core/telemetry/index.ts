@@ -4,3 +4,5 @@
 export { provideTelemetryApi } from './api/provide-telemetry-api';
 export { TagStore } from './tag-store';
 export type { TagsState } from './tag-store';
+export { TELEMETRY_STREAM } from './telemetry-stream';
+export type { TelemetryStream } from './telemetry-stream';

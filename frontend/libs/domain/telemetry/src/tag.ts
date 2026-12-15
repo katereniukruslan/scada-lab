@@ -3,6 +3,7 @@
 
 /** Data quality of a value (ADR-0002). Union instead of enum: the values are the strings the server sends. */
 export const DATA_QUALITIES = ['Good', 'Uncertain', 'Bad'] as const;
+
 export type DataQuality = (typeof DATA_QUALITIES)[number];
 
 /** Why the quality is what it is. A new value is a major change of the contract (ADR-0018). */
@@ -14,6 +15,7 @@ export const QUALITY_REASONS = [
   'InvalidValue',
   'DeviceStale',
 ] as const;
+
 export type QualityReason = (typeof QUALITY_REASONS)[number];
 
 export interface TagValue {

@@ -134,7 +134,7 @@ The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (stru
 
 - Folders `core/<domain>/`, `layout/`, `ui/`, `pattern/`, `feature/` in `apps/hmi`; pure domain logic in `libs/domain/<domain>` — no Angular, RxJS, Zod or transport there (ADR-0021); dependencies point down only, domains in `core/` are independent and exposed through `index.ts`, features never import each other.
 - `ui/` knows no domain types. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
-- Third-party libraries only in `ui/`, `layout/`, `core/realtime/`; the UI kit (Siemens iX) only through `libs/ui-kit`, used by `ui/` and `layout/`; a `ui/` wrapper appears when a feature needs a control, with a narrow API (ADR-0022).
+- Third-party libraries only in `ui/`, `layout/`, `core/realtime/` (SignalR only in `core/realtime/signalr/`); the UI kit (Siemens iX) only through `libs/ui-kit`, used by `ui/` and `layout/`; a `ui/` wrapper appears when a feature needs a control, with a narrow API (ADR-0022).
 - Accessibility — WCAG 2.2 AA (ADR-0016): `aria-live` only for changes of state, everything by keyboard, blinking ≤ 3 Hz.
 - Prefix `hmi-`, signals, `OnPush`, zoneless. Colours — `--hmi-*`, ISA-101: colour only for deviations, quality as a separate cue, not by colour alone.
 
@@ -160,6 +160,7 @@ What to run at the end of a step. Per the step cycle (`docs/plan/process.md`) I 
 | Register decoding, Modbus map | + `mbpoll` per `docs/modbus-map.md` | Value matches the test and the simulator model |
 | Endpoint or DTO | `dotnet build`, review the diff of `scada/openapi/` | Only the expected contract changes (from week 3) |
 | `frontend/src/**` | `pnpm lint`, `pnpm test` | Lint clean, no `eslint-disable`, tests green (from week 3) |
+| Frontend dependencies, lazy routes, a new import reachable from `app.config.ts` | + `pnpm build`, read `Initial total` and the chunk table | Within the budget; no library in the initial bundle that a screen could load lazily. With `pnpm start` running, save a source file afterwards (COMMANDS.md, Troubleshooting) |
 | API contract on the frontend | `pnpm api:generate`, then lint and tests | Generated code updated and committed (ADR-0019) |
 | `compose.yaml`, Dockerfile | `docker compose config`, `docker compose up --build` | Services start, only web is published (from week 4) |
 | `docs/**`, ADR | — | ADR index, `docs/open-questions.md`, the table above and the Russian mirror updated in the same change |

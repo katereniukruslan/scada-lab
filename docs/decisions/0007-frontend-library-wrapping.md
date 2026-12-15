@@ -29,3 +29,5 @@ The first version listed `ui/`, `charts/` and `core/transport/` as wrapper folde
 ## Deviations
 
 - 2026-12-14 — **Zod is used without a wrapper**, only in `core/<domain>/api/`. It is a tool at the trust boundary, like RxJS, not a UI or transport library whose replacement we must keep cheap: a schema is the parser itself, and a wrapper would only repeat its API. Schemas stay inside the domain; only models leave it, so replacing Zod touches the `api/` folder of each domain and nothing else (ADR-0015, deviation of the same date).
+- 2026-12-15 — `core/realtime/` is now `core/scada-link/` (ADR-0014, Deviations); `@microsoft/signalr` is allowed only there.
+- 2026-12-15 — the transport is wrapped as a port: `RealtimeChannels` (abstract class, DI token) in `core/realtime/`; SignalR only in `core/realtime/signalr/`. Replacing it is a new subclass and one line in `provideRealtime()`; the server's hub changes too, since SignalR is a protocol on both sides (ADR-0014, Deviations).
