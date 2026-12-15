@@ -22,6 +22,27 @@ dotnet test --filter PowerCurveTests   # one test class
 
 `dotnet build` also writes the OpenAPI document `scada/openapi/ScadaLab.Scada_telemetry.json` (ADR-0015). It is generated: never edit it by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
 
+## Everything at once
+
+```bash
+scripts/dev.sh
+```
+
+Run it from a terminal on the Mac (Terminal, iTerm, Ghostty) for a window separate from VS Code, or from a terminal inside the dev container. On the Mac it finds the running dev container and opens the window inside it.
+
+Expected: one Zellij window with three panes, `sim`, `scada` and `web`; after `Application bundle generation complete` in `web` the HMI is at http://localhost:4200 with live values.
+
+| In the window | What happens |
+| --- | --- |
+| Click a pane | Focus that pane (the bar at the bottom shows the other keys) |
+| Ctrl+C in a pane | Stops that process only (scenario S-02: the simulator) |
+| Enter in a stopped pane | Starts the process again |
+| Mouse wheel | Scrolls that pane's log |
+| Close the window | The processes keep running; `scripts/dev.sh` returns to them |
+| Ctrl+Q | Quits Zellij (it asks first): stops every process |
+
+The layout is `scripts/dev-layout.kdl`: a new process is a new `pane` block there. The Mac browser reaches the ports through VS Code's port forwarding, so keep VS Code open with the dev container. `The dev container … is not running` — open the folder in VS Code (Reopen in Container) first. `zellij is not installed` — rebuild the dev container. A port already in use (an earlier `pnpm start` or SCADA still running in another terminal) fails that pane: stop the old process, then press Enter in the pane.
+
 ## In VS Code: tasks and the debugger
 
 The same commands, without typing them (`.vscode/tasks.json`, `.vscode/launch.json`):

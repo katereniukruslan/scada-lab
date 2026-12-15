@@ -1,0 +1,28 @@
+// Zellij layout for development: one window, every process of the system in its own pane.
+// Start it with scripts/dev-window.sh (inside the dev container) or scripts/host/dev-window.sh (from a Mac terminal).
+//
+// In a pane: Ctrl+C stops that process only (scenario S-02 stops the simulator this way), Enter starts it again.
+// A new process is a new `pane` block below.
+layout {
+    cwd "/workspaces/scada-lab"
+
+    pane size=1 borderless=true {
+        plugin location="tab-bar"
+    }
+
+    pane split_direction="horizontal" {
+        pane name="sim: Modbus TCP :5020" command="dotnet" {
+            args "run" "--project" "simulator/ScadaLab.Simulator"
+        }
+        pane name="scada: http://localhost:5059" command="dotnet" {
+            args "run" "--project" "scada/ScadaLab.Scada"
+        }
+        pane name="web: http://localhost:4200" command="pnpm" cwd="frontend" {
+            args "start"
+        }
+    }
+
+    pane size=2 borderless=true {
+        plugin location="status-bar"
+    }
+}

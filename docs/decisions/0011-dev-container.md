@@ -19,7 +19,7 @@ Dev container based on `mcr.microsoft.com/devcontainers/base:noble` with feature
 ## Consequences
 
 - `docker compose` inside the container drives the host Docker (OrbStack): services run next to the dev container; reach them via `host.docker.internal` from inside.
-- GUI tools (Wireshark) run on the Mac and use forwarded ports (5020, 5080, 4200). The third-party Modbus client is `mbpoll` inside the container: QModMaster has no official macOS build.
+- GUI tools (Wireshark) run on the Mac and use forwarded ports (5020, 5059, 4200). The third-party Modbus client is `mbpoll` inside the container: QModMaster has no official macOS build.
 - Claude Code runs as non-root user `vscode`; the workspace is bind-mounted, so its edits appear on the Mac immediately.
 
 ## Deviations

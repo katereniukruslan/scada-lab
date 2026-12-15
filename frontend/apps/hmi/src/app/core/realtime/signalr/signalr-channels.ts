@@ -19,6 +19,7 @@ export class SignalRChannels extends RealtimeChannels {
       .withAutomaticReconnect(QUICK_RETRIES_MS)
       .configureLogging(LogLevel.Warning)
       .build();
+
     const state = signal<ChannelState>('connecting');
     const connected = new ReplaySubject<void>(1);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -42,12 +43,15 @@ export class SignalRChannels extends RealtimeChannels {
     connection.onreconnecting(() => {
       state.set('reconnecting');
     });
+
     connection.onreconnected(() => {
       state.set('connected');
       connected.next();
     });
+
     connection.onclose(() => {
       state.set('disconnected');
+
       if (!stopped) {
         timer = setTimeout(start, SLOW_RETRY_MS);
       }
@@ -73,7 +77,9 @@ function listen(connection: HubConnection, method: string): Observable<unknown> 
     const handler = (message: unknown): void => {
       subscriber.next(message);
     };
+
     connection.on(method, handler);
+
     return () => {
       connection.off(method, handler);
     };

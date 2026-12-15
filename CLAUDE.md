@@ -108,7 +108,8 @@ docs/                              concept, plans, ADRs, research
 compose.yaml                       all services and networks (week 4)
 ScadaLab.slnx                      solution
 COMMANDS.md                        how to build, run and check what exists
-scripts/                           helper scripts: scenarios.sh runs the lab scenarios;
+scripts/                           helper scripts: dev.sh opens one Zellij window, every process in its own pane (layout dev-layout.kdl);
+                                   scenarios.sh runs the lab scenarios;
                                    scenarios/ holds lib.sh (shared) and one file per side (device.sh, scada.sh);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages)
 private/                           gitignored: Russian mirror, journal, personal notes

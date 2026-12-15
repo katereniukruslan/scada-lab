@@ -31,6 +31,7 @@ After changing `.devcontainer/` — **Dev Containers: Rebuild Container**.
 | mbpoll | apt | Third-party Modbus client to check the simulator |
 | tshark | apt | Command-line Wireshark: capture traffic to pcap |
 | netcat, jq | apt | Debugging ports and JSON |
+| Zellij 0.46.1 (MIT) | post-create, pinned release + checksum | One window with every process in its own pane: `scripts/dev.sh` |
 
 VS Code extensions are installed into the container automatically: C# Dev Kit, Angular Language Service, ESLint, Prettier, Docker, REST Client (for `.http`), Mermaid in markdown, EditorConfig.
 
@@ -38,6 +39,7 @@ VS Code extensions are installed into the container automatically: C# Dev Kit, A
 
 - `~/.claude` — named volume `claude-code-config-<id>` + `CLAUDE_CONFIG_DIR`: the Claude Code sign-in and settings survive a container rebuild.
 - `~/.nuget/packages` — volume `scadalab-nuget`: NuGet packages are not downloaded again after a rebuild.
+- `~/.config/zellij` — volume `scadalab-zellij-config`: your personal Zellij settings (`config.kdl`: theme, keys) survive a rebuild and stay out of git. Zellij writes a default `config.kdl` there on its first start.
 - The project code lives on the Mac and is mounted into the container: edits are visible on both sides at once.
 
 ## Ports
@@ -45,7 +47,7 @@ VS Code extensions are installed into the container automatically: C# Dev Kit, A
 | Port | What | Note |
 | --- | --- | --- |
 | 4200 | Angular dev server (`ng serve`) | open in the Mac browser |
-| 5080 | SCADA server (HTTP + SignalR) | a chosen port, set in `launchSettings.json` |
+| 5059 | SCADA server (HTTP + SignalR) | a chosen port, set in `launchSettings.json` |
 | 5020 | Simulator Modbus TCP | for tools on the Mac (Wireshark); the simulator listens on `0.0.0.0:5020` when started with `dotnet run` |
 
 ## Docker inside the container

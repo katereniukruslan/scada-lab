@@ -21,7 +21,8 @@
 
   "mounts": [
     "source=claude-code-config-${devcontainerId},target=/home/vscode/.claude,type=volume",
-    "source=scadalab-nuget,target=/home/vscode/.nuget/packages,type=volume"
+    "source=scadalab-nuget,target=/home/vscode/.nuget/packages,type=volume",
+    "source=scadalab-zellij-config,target=/home/vscode/.config/zellij,type=volume"
   ],
 
   "containerEnv": {
@@ -31,10 +32,10 @@
     "NG_CLI_ANALYTICS": "false"
   },
 
-  "forwardPorts": [4200, 5080, 5020],
+  "forwardPorts": [4200, 5059, 5020],
   "portsAttributes": {
     "4200": { "label": "Angular dev server", "onAutoForward": "notify" },
-    "5080": { "label": "SCADA server (HTTP + SignalR)", "onAutoForward": "silent" },
+    "5059": { "label": "SCADA server (HTTP + SignalR)", "onAutoForward": "silent" },
     "5020": { "label": "Simulator Modbus TCP", "onAutoForward": "silent" }
   },
 
