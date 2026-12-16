@@ -30,7 +30,7 @@ apps/hmi/src/app/
   app.routes.ts, app.config.ts
 libs/
   api-client/        generated REST client (ADR-0019), used only by domain/<name>/api/      @scadalab/api-client/<document>
-  ui-kit/            Siemens iX adapter (ADR-0022): approved components, theme, --hmi-*    @scadalab/ui-kit (ui/, layout/ only)
+  ui-kit/            Siemens iX adapter (ADR-0022): approved components, theme, --hmi-*    @scadalab/ui-kit (app/ui/index.ts only)
 styles/tokens.css    --hmi-* variables and their mapping to the kit's tokens
 ```
 
@@ -99,10 +99,11 @@ domain  → core
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
 - `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/telemetry`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
+- Import shared UI components and utilities through `app/ui/index.ts`. That index is the app's public access point for `@scadalab/ui-kit`; templates keep the kit's `ix-*` tags and API. The root imports `provideUiKit` through the same index and registers it in `app.config.ts`.
 
-Nx checks project imports. ESLint checks static imports within the app, including domain public entry points, HTTP clients and NgRx placement. Only domain API adapters import the generated client and Zod. SignalR stays in core/channels/signalr. The shell and UI use the UI kit. The root registers providers.
+Nx checks project imports. ESLint checks static imports within the app, including domain and UI public entry points, HTTP clients, the UI kit boundary and NgRx placement. Only domain API adapters import the generated client and Zod. SignalR stays in core/channels/signalr.
 
-Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs come from the kit directly inside `ui/` and `layout/`.
+Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs keep the kit's tags and API, imported into TypeScript through `app/ui/index.ts`.
 
 ## Sub-features (the "fractal" structure)
 
@@ -242,7 +243,7 @@ Format: "rule → why".
 - **File conventions.** Use `*-texts.ts` for UI copy (`TAGS_TEXTS`, exposed as `texts`), `*-messages.ts` for network messages and `*.routes.ts` for routes.
 
 - **Prefix `hmi-`** for the whole client, including engineering and lab screens: `<hmi-live-value>`, `g[hmi-breaker]`, directives `[hmiTooltip]`. Matches the `--hmi-*` tokens and does not depend on the project name. Set in `angular.json` → `prefix`, ESLint `component-selector` / `directive-selector`.
-- **4-space indent** in `frontend/` (as in C#), Prettier.
+- Use four spaces for TS, HTML and CSS under apps/*/src and libs/*/src. Run `pnpm format` in frontend/ and verify with `pnpm lint`. Prettier groups imports by origin. Keep side-effect imports in execution order. ESLint separates adjacent groups of injected dependencies, bindings, state and computed values and methods. Separate sibling @if and @for blocks from adjacent elements with a blank line. Keep consecutive @let declarations together with the following block or element. Keep related fields together. Add a blank line manually where a change of purpose is only clear from the content.
 - **Strictness:** `strict` in TypeScript; `strictTemplates`, `strictStandalone`, `strictInputAccessModifiers`, `typeCheckHostBindings`, extended diagnostics as errors; `typescript-eslint` `strict` and type-checked sets; `explicit-member-accessibility` (like access modifiers in C#).
 - **No `as`, parsers included:** `as` means "trust me", and a parser trusts nothing — it narrows the type with checks. Otherwise the contract can be "fooled", and the error surfaces far from its cause. `as const` is not a cast and is allowed.
 - **A `switch` over a union names every member, without `default`** (lint: `switch-exhaustiveness-check`): when the server adds a member (a new `QualityReason`), the lint fails at every place that does not handle it yet. A `default` would hide it; a `switch` over an open type (`string`, `number`) must have one.

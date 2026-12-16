@@ -43,7 +43,7 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
-# Nx (ADR-0020)
+# Nx
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs

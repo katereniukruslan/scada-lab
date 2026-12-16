@@ -6,7 +6,6 @@ import { readdirSync } from 'node:fs';
 import eslint from '@eslint/js';
 import nx from '@nx/eslint-plugin';
 import stylistic from '@stylistic/eslint-plugin';
-import logicalSpacing from './scripts/lint/logical-spacing.mjs';
 import angular from 'angular-eslint';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
@@ -47,7 +46,15 @@ const notStateLibrary = {
 };
 const notThirdPartyUi = {
   group: ['@scadalab/ui-kit', '@angular/material*', 'primeng*', 'echarts*', 'uplot*'],
-  message: 'The UI kit and charts only in ui/ and layout/; features use ui/ components (ADR-0007, ADR-0022).',
+  message: 'UI kits and chart libraries belong in ui/ or layout/; app code imports the kit through app/ui (ADR-0022).',
+};
+const notUiKit = {
+  group: ['@scadalab/ui-kit'],
+  message: 'Import the UI kit through app/ui/index.ts (ADR-0022).',
+};
+const publicUiOnly = {
+  regex: '(?:^|/)ui/(?!index$).+',
+  message: 'Import UI components and utilities through app/ui/index.ts (ADR-0022).',
 };
 
 /**
@@ -98,8 +105,8 @@ const appBoundaries = [
       notZod,
       notTransport,
       notStateLibrary,
-      // The composition root wires the kit's providers (theme, icons) and nothing else from it (ADR-0022).
-      { ...notThirdPartyUi, allowImportNames: ['provideUiKit'] },
+      notThirdPartyUi,
+      publicUiOnly,
     ],
   ),
   restrict(
@@ -112,13 +119,17 @@ const appBoundaries = [
       notZod,
       notTransport,
       notStateLibrary,
+      notUiKit,
     ],
+    [`${APP}/ui/index.ts`],
   ),
   restrict(
     [`${APP}/layout/**/*.ts`],
     [
       layer('pattern', 'layout depends on ui, domain and core only'),
       layer('feature', 'layout depends on ui, domain and core only'),
+      publicUiOnly,
+      notUiKit,
       notClient,
       notZod,
       notTransport,
@@ -130,6 +141,7 @@ const appBoundaries = [
     [
       layer('layout', 'pattern depends on ui, domain and core only'),
       layer('feature', 'pattern depends on ui, domain and core only'),
+      publicUiOnly,
       notClient,
       notZod,
       notTransport,
@@ -143,6 +155,7 @@ const appBoundaries = [
       [`${APP}/feature/${name}/**/*.ts`],
       [
         layer('layout', 'A feature depends on pattern, ui, domain and core'),
+        publicUiOnly,
         ...features
           .filter((other) => other !== name)
           .map((other) => viaFolder(other, `Features never import each other: move shared code down (ADR-0014).`)),
@@ -224,11 +237,6 @@ export default defineConfig([
   {
     // Generated code (ADR-0015, ADR-0019) and build output are never linted.
     ignores: ['**/dist', '**/out-tsc', '**/.angular', 'libs/api-client/**'],
-  },
-  {
-    files: ['**/*.{ts,html}'],
-    plugins: { hmi: { rules: { 'logical-spacing': logicalSpacing } } },
-    rules: { 'hmi/logical-spacing': 'error' },
   },
   {
     files: ['**/*.ts'],

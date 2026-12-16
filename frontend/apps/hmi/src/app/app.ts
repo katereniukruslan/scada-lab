@@ -6,7 +6,6 @@ import { Shell } from './layout';
     selector: 'hmi-root',
     imports: [Shell],
     template: '<hmi-shell />',
-    // A custom element is inline by default; the line box under ix-application makes the page taller than the window.
     styleUrl: './app.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })

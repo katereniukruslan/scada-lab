@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { ConnectionStore } from '../../../core/channels';
+import { CurrentScreen, PRODUCT_NAME, screenMenu, type ScreenCategory } from '../../../core/navigation';
 import {
     IxApplication,
     IxApplicationHeader,
@@ -9,10 +11,7 @@ import {
     IxMenuCategory,
     IxMenuItem,
     type HmiIcon,
-} from '@scadalab/ui-kit';
-
-import { ConnectionStore } from '../../../core/channels';
-import { CurrentScreen, PRODUCT_NAME, screenMenu, type ScreenCategory } from '../../../core/navigation';
+} from '../../../ui';
 import { ConnectionStatus } from '../connection-status/connection-status';
 import { MAIN_TEXTS } from '../main-texts';
 import { ScreenTitle } from '../screen-title/screen-title';
@@ -31,11 +30,9 @@ const CATEGORY_ICONS: Record<ScreenCategory, HmiIcon> = {
         RouterLink,
         RouterLinkActive,
         RouterOutlet,
-
         ConnectionStatus,
         ScreenTitle,
         UtcClock,
-
         IxApplication,
         IxApplicationHeader,
         IxContent,

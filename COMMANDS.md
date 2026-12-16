@@ -184,10 +184,12 @@ tshark -r docs/research/modbus/captures/first-read.pcapng -d tcp.port==5020,mbtc
 ```bash
 cd /workspaces/scada-lab/frontend
 pnpm install --frozen-lockfile   # restore the recorded dependencies; never edit pnpm-lock.yaml by hand
+pnpm format               # Fix logical spacing and format TS, Angular HTML and CSS
+pnpm format:check         # Check Prettier output without writing
 pnpm format:styles        # Format CSS in apps and libraries
 pnpm format:styles:check  # Check CSS formatting without writing
 pnpm lint:styles          # Check CSS rules with Stylelint
-pnpm lint                 # Stylelint, Prettier CSS check and Nx lint
+pnpm lint                 # Stylelint, Prettier (TS, HTML, CSS) and Nx lint
 pnpm check:agents         # Hook tests, skills, lint and HMI unit tests
 pnpm check:agents --build # Also build HMI and inspect chunks
 pnpm test      # expected: all tests passed (Vitest)

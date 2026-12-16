@@ -14,7 +14,6 @@ async function navigate(url: string): Promise<CurrentScreen> {
     TestBed.configureTestingModule({
         providers: [
             provideRouter([
-                // Like a lazy feature: the screen is described on the parent, the feature's own '' route renders it.
                 {
                     path: 'tags',
                     ...describeScreen({ title: 'Tags', description: 'Every tag', category: 'Diagnostics' }),

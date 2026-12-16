@@ -1,9 +1,9 @@
 {
-  "/api": {
+  "/api/**": {
     "target": "http://localhost:5059",
     "secure": false
   },
-  "/hubs": {
+  "/hubs/**": {
     "target": "http://localhost:5059",
     "secure": false,
     "ws": true

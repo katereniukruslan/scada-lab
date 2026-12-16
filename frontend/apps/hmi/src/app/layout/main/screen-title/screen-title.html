@@ -4,11 +4,14 @@
             @for (step of path(); track $index) {
                 <li>{{ step }}</li>
             }
+
             <li aria-current="page">{{ heading() }}</li>
         </ol>
     </nav>
 }
+
 <h1>{{ heading() }}</h1>
+
 @let text = description();
 @if (text !== null) {
     <p>{{ text }}</p>
