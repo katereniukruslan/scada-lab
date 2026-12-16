@@ -7,6 +7,6 @@ export {
     IxMenuItem,
 } from '@siemens/ix-angular/standalone';
 
-export { HMI_ICONS } from './icons';
-export type { HmiIcon } from './icons';
-export { provideUiKit } from './provide-ui-kit';
+export { HMI_ICONS } from './icons.constants';
+export type { HmiIcon } from './icons.constants';
+export { provideUiKit } from './ui-kit.provider';

@@ -3,7 +3,7 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Observable, ReplaySubject } from 'rxjs';
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr';
 
-import { CHANNEL_CONFIG } from '../channel-config';
+import { CHANNEL_CONFIG } from '../channel.config';
 import type { ChannelConnection } from '../model/channel';
 import type { ChannelState } from '../model/channel-state';
 import { ChannelRegistry } from '../state/channel-registry';

@@ -21,7 +21,7 @@
             "input": "public"
           }
         ],
-        "styles": ["libs/ui-kit/src/ui-kit.css", "apps/hmi/src/styles.css"],
+        "styles": ["libs/ui-kit/src/ui-kit.style.css", "apps/hmi/src/hmi.style.css"],
         "outputPath": "dist/apps/hmi"
       },
       "configurations": {

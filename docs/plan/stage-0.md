@@ -58,7 +58,7 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] OpenAPI (ADR-0015): Acquisition endpoints in a group tagged `Telemetry`, document `scada/openapi/ScadaLab.Scada_telemetry.json` generated at build time and committed (packages — with consent)
 - [x] SignalR hub (strongly typed): broadcast every new value
 - [x] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/channels/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
-- [x] Generated REST client (ADR-0019): library `frontend/libs/api-client`, `pnpm api:generate` with openapi-generator (package — with consent), `telemetry-api.ts` calls it
+- [x] Generated REST client (ADR-0019): library `frontend/libs/api-client`, `pnpm api:generate` with openapi-generator (package — with consent), `telemetry.api.ts` calls it
 - [x] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there
 - [x] Page: tag table — name, value, unit, quality, time; server connection indicator
 - [x] "Unreliable" shown explicitly (not zero, not empty); reconnects to the server by itself

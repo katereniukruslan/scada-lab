@@ -1,5 +1,4 @@
-import type { TagValue } from '../model/tag';
-import type { TagDelta, TagSnapshot } from '../model/tag-messages';
+import type { TagDelta, TagSnapshot, TagValue } from '../model/tag';
 import { receiveDeltas, receiveSnapshot, startSync, type TelemetrySync } from './telemetry-sync';
 
 // Two devices, as in stage 1: a change of one tag must not touch the others.

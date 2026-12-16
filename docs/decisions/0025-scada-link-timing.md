@@ -34,7 +34,7 @@ Option 2, the same numbers on both sides:
 | Client ping (`withKeepAliveInterval`) | `signalr-channels.ts` | 3 s |
 | Client gives up on a silent server (`withServerTimeout`) | `signalr-channels.ts` | 10 s |
 | SignalR HTTP requests, negotiate (`withUrl(…, { timeout })`) | `signalr-channels.ts` | 5 s |
-| Snapshot `GET /api/v1/tags` (`timeout` in RxJS) | `telemetry-api.ts` | 5 s |
+| Snapshot `GET /api/v1/tags` (`timeout` in RxJS) | `telemetry.api.ts` | 5 s |
 
 The server checks its pair at start (`ValidateOnStart`): `ClientTimeoutInterval ≥ 2 × KeepAliveInterval`.
 
@@ -45,7 +45,7 @@ The server checks its pair at start (`ValidateOnStart`): `ClientTimeoutInterval 
 - The two sides are configured in two places and two languages. Changing one means checking the other against the 2× rule; both carry a comment pointing to this ADR.
 - The WebSocket handshake after a successful negotiate has no timeout of its own in the JavaScript client, as far as we could see in its code; not handled, to observe.
 - Not covered: the hub is live but the snapshot after a reconnect fails while old tags are on screen — the header says `Live` over frozen values (`docs/open-questions.md`, the next step).
-- How to verify: scenario S-07 with a stopwatch, S-02 B as a regression; `telemetry-api.spec.ts` (gives up after 5 s and not before), `tag-store.spec.ts` (a timed-out snapshot reads "does not answer").
+- How to verify: scenario S-07 with a stopwatch, S-02 B as a regression; `telemetry.api.spec.ts` (gives up after 5 s and not before), `tag-store.spec.ts` (a timed-out snapshot reads "does not answer").
 
 ## Deviations
 

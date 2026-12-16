@@ -2,8 +2,7 @@
 // Zod schemas, mapping, REST) stays inside; only its provider leaves, for app.config.ts.
 export { deviceOf, groupByDevice } from './model/device';
 export type { DeviceTags } from './model/device';
-export { provideTelemetryApi } from './api/provide-telemetry-api';
-export type { TagDelta, TagSnapshot } from './model/tag-messages';
+export { provideTelemetryApi } from './api/telemetry.provider';
 export { DATA_QUALITIES, QUALITY_REASONS } from './model/tag';
-export type { DataQuality, QualityReason, TagValue } from './model/tag';
-export { TagStore } from './state/tag-store';
+export type { DataQuality, QualityReason, TagDelta, TagSnapshot, TagValue } from './model/tag';
+export { TagStore } from './state/tag.store';

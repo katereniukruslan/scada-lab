@@ -8,7 +8,7 @@
 
 ADR-0015 chose code-first OpenAPI and a generated Angular client, but left the generator and its place for stage 1: generated code in `frontend/src/app/core/<domain>/generated/`, candidates `ng-openapi-gen`, `@hey-api/openapi-ts`, `orval`, and `openapi-generator` only if they fail, because it needs Java.
 
-The frontend structure (ADR-0014, segments `model/`, `api/`, `lib/`) is being laid out now, in stage 0. How a domain talks to the REST API is part of that structure: what `api/` imports, what is generated, what is hand-written. Deciding it in stage 1 would mean writing `telemetry-api.ts` by hand now and rewriting it then.
+The frontend structure (ADR-0014, segments `model/`, `api/`, `lib/`) is being laid out now, in stage 0. How a domain talks to the REST API is part of that structure: what `api/` imports, what is generated, what is hand-written. Deciding it in stage 1 would mean writing `telemetry.api.ts` by hand now and rewriting it then.
 
 Generated code is third-party code. The app compiles with flags stricter than `strict` (`exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `noUnused…`); a generator's output is not written for them, and it must never be edited by hand to pass them.
 

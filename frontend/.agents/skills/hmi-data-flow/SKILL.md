@@ -7,6 +7,6 @@ description: Screen routes, domain boundaries, data flow and API changes.
 
 - Layers: `core/`, `domain/`, `layout/`, `ui/`, `pattern/`, `feature/`. Independent domains expose `index.ts`. Keep pure types and behavior in `domain/<name>/model/`, stores and sync in `state/`, adapters in `api/` (ADR-0027). Features never import each other.
 - ADR-0028: NgRx only in `core/*/state/` and `domain/*/state/`. Features consume domain stores or resources via index.ts. Use local signals or a component service for orchestration. Only domain API adapters access server contracts. Keep SignalR under core/channels/signalr and Siemens iX behind libs/ui-kit (ADR-0022).
-- For screens read docs/frontend-screens.md. Register metadata via describeScreen and route-texts.ts. Lazy-load features via their public entry points from app.routes.ts.
+- For screens read docs/frontend-screens.md. Register metadata via describeScreen and route.texts.ts. Lazy-load features via their public entry points from app.routes.ts.
 - For server search and pagination derive query parameters in the feature and pass them to the domain query. Keep Router out of domain code and use rxResource for parameterized reads.
 - Regenerate libs/api-client/*/ from the contract with pnpm api:generate. Inspect the diff and run lint and tests.

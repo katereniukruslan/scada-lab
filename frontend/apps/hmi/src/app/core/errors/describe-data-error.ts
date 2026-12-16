@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { TimeoutError } from 'rxjs';
 
-import { ERROR_TEXTS } from './error-texts';
+import { ERROR_TEXTS } from './error.texts';
 
 export const NO_RESPONSE = ERROR_TEXTS.noResponse;
 

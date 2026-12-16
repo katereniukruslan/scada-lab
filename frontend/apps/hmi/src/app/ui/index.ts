@@ -11,12 +11,12 @@ export {
 
 export type { HmiIcon } from '@scadalab/ui-kit';
 
-export { EmptyState } from './empty-state/empty-state';
-export { ErrorMessage } from './error-message/error-message';
-export { Loading } from './loading/loading';
-export { StatusText } from './status-text/status-text';
-export type { StatusLevel } from './status-text/status-text';
-export { Table } from './table/table';
-export { UtcTime } from './utc-time/utc-time';
-export { ValueDisplay } from './value-display/value-display';
-export type { ValueState } from './value-display/value-display';
+export { EmptyState } from './empty-state/empty-state.component';
+export { ErrorMessage } from './error-message/error-message.component';
+export { Loading } from './loading/loading.component';
+export { StatusText } from './status-text/status-text.component';
+export type { StatusLevel } from './status-text/status-text.component';
+export { Table } from './table/table.directive';
+export { UtcTime } from './utc-time/utc-time.component';
+export { ValueDisplay } from './value-display/value-display.component';
+export type { ValueState } from './value-display/value-display.component';

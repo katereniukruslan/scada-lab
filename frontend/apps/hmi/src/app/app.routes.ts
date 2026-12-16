@@ -1,7 +1,7 @@
 import type { Routes } from '@angular/router';
 
 import { describeScreen } from './core/navigation';
-import { ROUTE_TEXTS } from './route-texts';
+import { ROUTE_TEXTS } from './route.texts';
 
 // Features are loaded lazily; a static import of a feature fails lint (ADR-0021). A screen's title and description
 // live here, next to its path; the shell renders them (ADR-0023).

@@ -18,7 +18,7 @@ apps/hmi/src/app/
     station/         plant equipment and diagram (stage 2)
     operations/      commands, alarms (stages 2–4)
   layout/            frames around <router-outlet />, only frames: shell now; auth (stage 3), wall screen later
-    main/            shell/, connection-status/, utc-clock/, screen-title/, main-texts.ts
+    main/            shell/, connection-status/, utc-clock/, screen-title/, main.texts.ts
   ui/                standalone components only: inputs/outputs, no domain types, no services or providers
     value-display/   a value with unit and quality mark (stage 0)
     status-text/     a status in words with a level: normal, warning, critical (stage 0)
@@ -45,10 +45,10 @@ A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. I
 | `model/` | Types and pure functions | Domain models use plain TypeScript |
 | `state/` | Reactive owners and sync in core and domain | NgRx only here |
 | `api/` | the server: contract, schemas, wire → model mapping | only `api/` imports the generated client and Zod (lint) |
-| `*-config.ts` | settings and timings | In the module root |
+| `*.config.ts` | settings and timings | In the module root |
 | `testing/` | fakes for specs | |
-| a component's folder | its `.ts`, `.html`, `.css`, `.spec.ts` | in the slice's root, not in a `ui/` segment |
-| the slice's root | `index.ts`, `*.routes.ts`, `provide-*.ts` and small functions with their tests | Respect import boundaries |
+| a component's folder | its `.component.ts`, `.template.html`, `.style.css`, `.component.spec.ts` | in the slice's root, not in a `ui/` segment |
+| the slice's root | `index.ts`, `*.routes.ts`, `*.provider.ts` and small functions with their tests | Respect import boundaries |
 
 - **Segments are optional.** Small modules such as `core/errors/` and `core/navigation/` keep functions, types, services and tests together at the root. A service can use a signal without a separate `state/` folder. Keep segments where they enforce import boundaries, especially in `domain/`.
 - **No `ui/` segment**: `ui/` is a layer that knows no domain, and a slice's components know it; one word must not have two rules. Angular's style guide also advises against folders by type (`components/`).
@@ -65,7 +65,7 @@ A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. I
 
 In `pattern/`, `feature/`, `layout/` and `ui/`, keep helpers and their tests beside the component that uses them. Place shared helpers at the nearest common module root. Avoid a separate `model/` folder in these layers.
 
-Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*-texts.ts` catalog. Keep component styles local and place shared application classes in `apps/hmi/src/styles.css`.
+Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*.texts.ts` catalog. Keep component styles local and place shared application classes in `apps/hmi/src/hmi.style.css`.
 
 The domain owns `DataQuality` and the UI owns `ValueState`. Only the presentation adapter needs both. In `pattern/telemetry/live-value/`, `toValueState` maps Good → reliable, Uncertain → questionable and Bad → unreliable. Only LiveValue uses it, so it stays private. TagsScreen and TurbineTile both use `qualityReasonText`. Keep it at the pattern root and export it through `index.ts`. Import public names from the pattern entry point across module boundaries. Keep the underlying text lookup private.
 
@@ -153,34 +153,34 @@ Use SignalStore for event-driven state and recovery. Expose read-only signals an
 ```
 apps/hmi/src/app/domain/telemetry/
   index.ts                       public types, functions, store and provider
-  model/tag.ts                   TagValue, DataQuality, QualityReason
-  model/tag-messages.ts          TagSnapshot, TagDelta
+  model/tag.ts                   TagValue, TagSnapshot, TagDelta, DataQuality, QualityReason
   state/telemetry-sync.ts          snapshot + sequence + deltas as pure functions: startSync, receiveDeltas, receiveSnapshot (ADR-0006)
   model/device.ts                  deviceOf, groupByDevice: the device from a tag's name
-  api/telemetry-stream.ts      TelemetryStream = LiveFeed<ParseResult<TagDelta>> + InjectionToken (Angular)
-  state/tag-store.ts             feeds the domain's sync, requests snapshots it asks for; signals for the screens
+  api/telemetry-stream.ts      TelemetryStream = LiveFeed<ParseResult<TagDelta>>
+  api/telemetry.token.ts       InjectionToken for the live stream
+  state/tag.store.ts             feeds the domain's sync, requests snapshots it asks for; signals for the screens
   api/                           the only place that knows the server's shapes; Zod only here
-    hub-messages.ts              Zod Mini schemas of the hub messages, wire types; unknown → model; fails at the boundary
-    wire-mapping.ts              wire → model for both transports (REST DTO, hub message)
-    telemetry-api.ts             GET /api/v1/tags through @scadalab/api-client/telemetry (ADR-0019); DTO → model
+    tag.schema.ts                Zod Mini schema for the hub message, wire types; unknown → model; fails at the boundary
+    telemetry.mapper.ts          wire → model for both transports (REST DTO, hub message)
+    telemetry.api.ts             GET /api/v1/tags through @scadalab/api-client/telemetry (ADR-0019); DTO → model
     live-telemetry-stream.ts     the stream over its live channel: open('/hubs/telemetry').feed('TagChanged', parse)
-    provide-telemetry-api.ts      both transports for app.config.ts
+    telemetry.provider.ts        both transports for app.config.ts
 apps/hmi/src/app/core/channels/
   state/channel-registry.ts     channel registry and reactive feeds
   signalr/signalr-channels.ts    SignalRChannels: one hub connection per channel, retries forever; the only SignalR import
-  channel-config.ts             ChannelConfig (ping, silence limit, request limit, retries), ADR-0025 defaults, CHANNEL_CONFIG token
-  provide-channels.ts            provideChannels(overrides?): the config + { provide: ChannelRegistry, useClass: SignalRChannels } — replace the transport here
+  channel.config.ts             ChannelConfig (ping, silence limit, request limit, retries), ADR-0025 defaults, CHANNEL_CONFIG token
+  channels.provider.ts           provideChannels(overrides?): the config + { provide: ChannelRegistry, useClass: SignalRChannels } — replace the transport here
   testing/fake-channels.ts       channels without a network, for specs
   model/channel.ts               channel and feed contracts
-  state/connection-store.ts            ConnectionStore: `state` = the worst open channel, null while none is open; reads, opens nothing
+  state/connection.store.ts      ConnectionStore: `state` = the worst open channel, null while none is open; reads, opens nothing
   model/channel-state.ts         ChannelState, CHANNEL_STATES
   model/worst-of.ts                worstOf(): the worst of the channel states
 apps/hmi/src/app/pattern/telemetry/
   index.ts                         LiveValue, qualityReasonText, TELEMETRY_TEXTS
-  telemetry-texts.ts               operator text and quality reason labels
+  telemetry.texts.ts               operator text and quality reason labels
   quality-reason-text.ts           QualityReason → operator text
   live-value/
-    live-value.ts                  TagValue → ValueDisplay inputs
+    live-value.component.ts                  TagValue → ValueDisplay inputs
     value-state.ts                 DataQuality → ValueState
     value-state.spec.ts
 ```
@@ -236,11 +236,12 @@ A **state** is shown where it lives and stays while it lasts; only an **event** 
 
 Format: "rule → why".
 
-- **File names say what is inside**, words separated by hyphens, no type suffix except `.spec.ts` (`tag.ts`, `tag-store.ts`, `hub-messages.ts`; Angular style guide, "Naming"). Inside a slice, files sit in segments by role ("Segments inside a slice"). Why: the folder says the role, so the name does not need to; the segments make boundaries checkable by folder: only `api/` knows the server, `model/` holds no state (ADR-0014).
+- **File naming uses `<name>.<role>.<extension>` when the role adds useful meaning.** Hyphens separate words in the name; a dot separates the name from a meaningful framework or architecture role. Examples: `.component.ts`, `.directive.ts`, `.pipe.ts`, `.guard.ts`, `.interceptor.ts`, `.provider.ts`, `.token.ts`, `.api.ts`, `.schema.ts`, `.mapper.ts`, `.store.ts`, `.config.ts`, `.constants.ts`, `.texts.ts`, `.routes.ts`. Keep descriptive names without generic role suffixes when they communicate the responsibility better (`telemetry-stream.ts`, `retry-policy.ts`). Do not add generic `.service.ts`, `.type.ts`, `.interface.ts`, `.class.ts`, `.utils.ts`, `.helpers.ts` or `.model.ts`. Why: role suffixes help locate framework and boundary files, while subject names keep domain responsibilities clear.
+- **Component assets use explicit suffixes.** Use `.component.ts`, `.template.html`, `.style.css`, and append `.spec.ts` to the full source name for tests (for example `telemetry.api.spec.ts` or `shell.component.spec.ts`). `.template.html` and `.style.css` are naming conventions; the extensions already identify their formats. Generated files keep the generator's names and are changed only by regenerating them.
 - **Component files.** Use `templateUrl` for markup and `styleUrl` for CSS. One or two lines of markup may stay inline. Keep even short styles in CSS files so `pnpm format:styles` and `pnpm lint` cover them.
 - **One folder per component.** Give the entry screen and each child component their own folder, such as `feature/overview/overview-screen/` and `feature/overview/turbine-tile/`. Keep component code, template, styles and tests together. The feature root holds routes, index.ts and feature-level functions with their tests. This also applies to layout and pattern components. The root App and test fixtures are exceptions.
-- **UI text.** Keep English copy and accessible labels in a local `*-texts.ts` catalog. Only route metadata belongs in `route-texts.ts`. Shared telemetry copy lives in `pattern/telemetry`. Format a complete message with a function when it has parameters. Keep category keys, URLs and tag identifiers stable across languages. Check future catalogs against their English counterparts with e.g. `satisfies typeof TAGS_TEXTS`. Language selection is pending.
-- **File conventions.** Use `*-texts.ts` for UI copy (`TAGS_TEXTS`, exposed as `texts`), `*-messages.ts` for network messages and `*.routes.ts` for routes.
+- **UI text.** Keep English copy and accessible labels in a local `*.texts.ts` catalog. Only route metadata belongs in `route.texts.ts`. Shared telemetry copy lives in `pattern/telemetry`. Format a complete message with a function when it has parameters. Keep category keys, URLs and tag identifiers stable across languages. Check future catalogs against their English counterparts with e.g. `satisfies typeof TAGS_TEXTS`. Language selection is pending.
+- **Other file conventions.** Use `*.texts.ts` for UI copy (`TAGS_TEXTS`, exposed as `texts`) and `*.routes.ts` for route definitions. Directory names and role suffixes may coexist when each adds useful context. Generated files keep the generator's names and are changed only by regenerating them.
 
 - **Prefix `hmi-`** for the whole client, including engineering and lab screens: `<hmi-live-value>`, `g[hmi-breaker]`, directives `[hmiTooltip]`. Matches the `--hmi-*` tokens and does not depend on the project name. Set in `angular.json` → `prefix`, ESLint `component-selector` / `directive-selector`.
 - Use four spaces for TS, HTML and CSS under apps/*/src and libs/*/src. Run `pnpm format` in frontend/ and verify with `pnpm lint`. Prettier groups imports by origin. Keep side-effect imports in execution order. ESLint separates adjacent groups of injected dependencies, bindings, state and computed values and methods. Separate sibling @if and @for blocks from adjacent elements with a blank line. Keep consecutive @let declarations together with the following block or element. Keep related fields together. Add a blank line manually where a change of purpose is only clear from the content.

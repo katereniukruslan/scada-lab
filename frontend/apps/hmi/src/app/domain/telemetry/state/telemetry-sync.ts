@@ -1,7 +1,6 @@
 // Snapshot + sequence + deltas (ADR-0006): the client's half of general interrogation followed by spontaneous
 // transmission. Pure: it never loads anything, it says when a snapshot is needed; domain/telemetry does the I/O.
-import type { TagValue } from '../model/tag';
-import type { TagDelta, TagSnapshot } from '../model/tag-messages';
+import type { TagDelta, TagSnapshot, TagValue } from '../model/tag';
 
 /**
  * Where the client is in the protocol.
