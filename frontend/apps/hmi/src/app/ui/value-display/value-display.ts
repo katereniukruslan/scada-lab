@@ -1,37 +1,28 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-/**
- * How far the operator may trust a value. A view type of ui: it knows no domain (ADR-0014);
- * the pattern that renders a tag maps the tag's quality to it.
- */
+import { VALUE_DISPLAY_TEXTS } from './value-display-texts';
+
 export type ValueState = 'reliable' | 'questionable' | 'unreliable';
 
-/**
- * One measured value with its unit. Missing data is shown as "No data", never as 0 (CLAUDE.md, rule 2);
- * a doubtful value keeps its number and gets a text mark, so quality is not shown by colour alone (ADR-0016).
- * Two decimals at most until the tag configuration carries a precision per tag.
- * Skeleton: styles, the accessibility pass and the harness test come with the tag table step.
- */
+const MARKS: Record<ValueState, string | null> = {
+    reliable: null,
+    questionable: VALUE_DISPLAY_TEXTS.questionable,
+    unreliable: VALUE_DISPLAY_TEXTS.unreliable,
+};
+
 @Component({
-  selector: 'hmi-value-display',
-  imports: [DecimalPipe],
-  templateUrl: './value-display.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'hmi-value-display',
+    imports: [DecimalPipe],
+    templateUrl: './value-display.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ValueDisplay {
-  public readonly value = input.required<number | null>();
-  public readonly unit = input.required<string>();
-  public readonly state = input.required<ValueState>();
+    protected readonly texts = VALUE_DISPLAY_TEXTS;
 
-  protected readonly mark = computed(() => {
-    switch (this.state()) {
-      case 'reliable':
-        return null;
-      case 'questionable':
-        return 'questionable';
-      case 'unreliable':
-        return 'unreliable';
-    }
-  });
+    public readonly value = input.required<number | null>();
+    public readonly unit = input.required<string>();
+    public readonly state = input.required<ValueState>();
+
+    protected readonly mark = computed(() => MARKS[this.state()]);
 }

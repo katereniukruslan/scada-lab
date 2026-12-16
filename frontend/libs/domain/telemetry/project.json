@@ -1,8 +1,0 @@
-{
-  "name": "domain-telemetry",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/domain/telemetry/src",
-  "projectType": "library",
-  "tags": ["type:domain", "scope:telemetry"],
-  "targets": {}
-}

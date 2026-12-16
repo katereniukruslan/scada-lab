@@ -7,20 +7,25 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | Question | When | How we decide | Note |
 | --- | --- | --- | --- |
 | How unit tests run in Nx libraries | The app's Angular CLI unit-test builder runs library specs too (`include`), no `vitest-analog`; libraries are test inputs of the app | 2026-12-14 | ADR-0020, Deviations |
-| Which frontend code becomes an Nx library | Only pure domain logic (`libs/domain/<domain>`) and the generated client; the ADR-0014 layers stay folders of the app | 2026-12-14 | ADR-0021 |
+| Which frontend code becomes an Nx library | Only pure domain logic (`libs/domain/<domain>`) and the generated client; the ADR-0014 layers stay folders of the app. Revised 2026-12-15: the domain moved into `domain/<name>/` (one domain split across two places was harder to read) | 2026-12-14 | ADR-0021 |
 | Order after stage 0: mimic diagram before reports? | End of stage 0 | Concept update | Proposal: diagram + Modbus inspector is the "showcase minimum"; Excel report → stage 5 |
-| Commit scopes (`scada`, `simulator`, `frontend`, `docs`, `ci`) | Step 0 | A line in `CLAUDE.md` | |
+| Commit scopes (`scada`, `simulator`, `frontend`, `docs`, `ci`) | Step 0 | A line in `AGENTS.md` | |
 
 ## Stage 0 plan
 
 | Question | When | How we decide |
 | --- | --- | --- |
+| Screens, routes and client state: is a screen a route, which state is app / feature / screen scope, when a channel opens and closes, faceplates, several monitors, what a screen subscribes to. Inventory and draft rules in `docs/frontend-screens.md` | Before the first new screen of stage 1 (overview, alarms or the Modbus inspector) | Review the inventory → ADR |
+| Limit buffered deltas during a prolonged snapshot outage. TagStore now exposes stale values and the retry error (ADR-0028). | Before scaling up | Test a bounded buffer and safe restart without losing changes. |
+| Plant summary on the overview (output of the plant, energy of the day): a calculated tag on the server, or a sum in the browser? A sum in the browser has no quality of its own (one Bad turbine?) and differs per tab; a server tag has a quality rule and history | With the second turbine | ADR, when the overview gets its summary |
+| A tag's device is read from its name (`WTG01.ActivePower` → `WTG01`, `deviceOf` in `domain/telemetry/model/device.ts`). Enough while names follow the glossary; or the server sends the device with the tag (a contract change, ADR-0018)? | When a tag name breaks the rule, or stage 1 | Decide with the second device type (substation meter) |
 
 ## Waiting for their stage
 
 | Question | When |
 | --- | --- |
-| SCADA link beyond up/down: a silent link (connected, no messages; like a device heartbeat, ADR-0002) and the browser clock's offset to the server (for "value age" and alarm times in UTC) | Stage 1 |
+| SCADA link beyond up/down: a silent link (connected, no messages; like a device heartbeat, ADR-0002) and the browser clock's offset to the server (for "value age" and alarm times in UTC). Confirmed by S-07 (2026-12-15); the link part is solved by ADR-0025 (a silent server is lost after 10 s). Open: our own heartbeat in the data, to tell "the server is alive but its data is stuck" (ADR-0025, option 3) | Stage 1 |
+| A contract break turns into a snapshot storm: every malformed hub message makes `TagStore` start over and request `GET /api/v1/tags`; with a server that always sends a newer shape, that is one request per message while the header says `Connected`. Tell a lasting failure from a single one, limit the rate, and say "incompatible server version" (ADR-0018) | Stage 1, before the first breaking change of a hub |
 | Accept ADR-0024 (scenario engine): simulator control API, runner, JSON scenario files, Toxiproxy and Playwright with consent; how LAB-04 runs from the UI without the SCADA calling the simulator | Start of stage 1 |
 | Commands (OPS-03, select → execute): the button stays busy from the click until the result is confirmed — on success, error, timeout and cancel alike — so a second click never repeats a command against a stale label. One observable chain with `finalize` ending the busy state, rather than a flag cleared in each callback | Stage 2, with switching |
 | Live data at scale (NFR-04: 1,000 tags once a second): the hub sends one `TagChanged` per change, while ADR-0006 speaks of a version per update batch. Batch messages on the server (a contract change of the hub), apply deltas once per frame on the client, a signal per tag, subscriptions per screen? Measure first with 8 turbines | Stage 1, after the first measurements |
@@ -51,13 +56,16 @@ One list of everything unresolved. The "When" column shows whether a question bl
 
 | Question | Decision | Date | Where |
 | --- | --- | --- | --- |
+| Screen loading and errors | Domain-owned state, core/errors and simple UI components replace DataState | 2026-12-16 | ADR-0028 |
+| A hung SCADA shows a promise instead of the truth (`Live` for 30 s, `Reconnecting…` for minutes, endless `Connecting…`; S-07) | Keep-alive 3 s and timeout 10 s on both sides, 5 s for SignalR's HTTP requests and for the snapshot | 2026-12-15 | ADR-0025 |
+| One SignalR hub for everything or one per module | One hub per server module (Acquisition → `/hubs/telemetry`, later alarms their own); several messages inside one hub. Why: a contract and its version per module (ADR-0018), access per hub (ADR-0010), a channel opens only where a screen needs it. Cost: no common order across hubs — events (SOE, stage 4) are ordered by their source timestamps, not by arrival; partial failures are shown per channel. `ChannelRegistry` already opens one connection per path. Revisit if measurements with 8 turbines show a problem | 2026-12-15 | This table; into an ADR with the second hub |
 | UI kit and how it is wrapped | Siemens iX 6.1.0 (light `community` theme) behind the adapter library `libs/ui-kit`; narrow `ui/` wrappers only when a feature needs a control; brought into stage 0 as an exception | 2026-12-14 | ADR-0022 |
 | Angular client generator and where the client lives | `openapi-generator` (`typescript-angular`), for its maturity; generated into the workspace library `frontend/libs/api-client`, one entry point per document; decided in stage 0 together with the frontend structure | 2026-12-14 | ADR-0019 |
 | Can .NET 10 emit OpenAPI as YAML at build time? | No: the build-time tool writes JSON only; `scada/openapi/ScadaLab.Scada_telemetry.json` | 2026-12-14 | ADR-0015, Deviations |
 | UI language | English | 2026-12-12 | Concept, NFR-09 |
 | Quality rules and reason code | `CommLossAfter` 3 s, exception → `Bad` at once, NaN → `Bad`, `QualityReason`, heartbeat threshold 3 | 2026-12-13 | ADR-0002 |
 | float32 word order | Per point binding, `WordOrder: HighWordFirst \| LowWordFirst`; the simulator uses `HighWordFirst` (ABCD) | 2026-12-13 | ADR-0001 |
-| Who writes the code and how understanding is checked | Claude writes code and gives every decision with its reason and source; understanding is checked through scenarios (predict → run → explain), review questions optional, a journal | 2026-12-13 (was: review questions every step, 2026-12-12) | `CLAUDE.md` rule 6, `docs/plan/process.md`, `docs/lab/scenarios.md` |
+| Who writes the code and how understanding is checked | Claude writes code and gives every decision with its reason and source; understanding is checked through scenarios (predict → run → explain), review questions optional, a journal | 2026-12-13 (was: review questions every step, 2026-12-12) | `AGENTS.md` rule 6, `docs/plan/process.md`, `docs/lab/scenarios.md` |
 | Project scope | Not cut; the "showcase minimum" is a checkpoint | 2026-12-12 | Private notes |
 | Debug access to Modbus in compose | `debug` network in the dev override + `dotnet run` | 2026-12-12 | ADR-0005 |
 | Backend architecture | Modular monolith; Acquisition is a separate project with a compiler-enforced boundary | 2026-12-12 | ADR-0013 |
@@ -66,6 +74,6 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | API contract | Code-first OpenAPI per module, document in the repository, Angular client generated per domain; no npm package; Zod only for hub messages (deviation 2026-12-14) | 2026-12-12 | ADR-0015 |
 | Monorepo tooling | No Nx or Turborepo, native tools only; revisit with a second frontend app or slow CI | 2026-12-12 | ADR-0012 |
 | Accessibility | WCAG 2.2 AA with HMI rules and a reflow exception for the diagram | 2026-12-13 | ADR-0016 |
-| Documentation languages | English in the repository; Russian mirror with the same paths in gitignored `private/ru/` | 2026-12-13 | `CLAUDE.md`, "Languages and the Russian mirror" |
+| Documentation languages | English in the repository; Russian mirror with the same paths in gitignored `private/ru/` | 2026-12-13 | `AGENTS.md`, "Languages and the Russian mirror" |
 | Project framing | An engineering lab with four research tracks: architecture, AI-assisted development, AI-assisted verification, domain learning | 2026-12-13 | ADR-0017 |
 | Modbus library | FluentModbus: cancellation, honest timeouts, exception 02 through `RequestValidator`; reconnect is the adapter's job | 2026-12-13 | ADR-0003 |

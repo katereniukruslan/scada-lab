@@ -1,0 +1,9 @@
+{
+  "hmi-architecture": ["apps/*/src/app/**/*.{ts,html}", "libs/*/src/**/*.ts"],
+  "hmi-angular": ["apps/*/src/app/**/*.{ts,html}"],
+  "hmi-styles": ["{apps,libs}/*/src/**/*.css", ".stylelintrc.json"],
+  "hmi-data-flow": ["apps/*/src/app/{domain,feature,pattern}/**/*.ts"],
+  "hmi-routing": ["apps/*/src/app/**/*.routes.ts", "apps/*/src/app/route-texts.ts"],
+  "hmi-adding-screen": ["apps/*/src/app/feature/*/*-screen/*-screen.ts"],
+  "hmi-unit-tests": ["{apps,libs}/**/*.{spec,harness}.ts"]
+}

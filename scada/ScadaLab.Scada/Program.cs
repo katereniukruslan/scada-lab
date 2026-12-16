@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.SignalR;
 using ScadaLab.Acquisition;
 
 // Design: composition root. The host knows the modules, not their insides: Acquisition is wired by one call,
@@ -28,6 +29,16 @@ builder.Services.AddOpenApi(TelemetryApi.DocumentName, options => options.AddDoc
 // SignalR for the live data hubs, with the same JSON convention as the REST APIs: enums travel as their names.
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// How fast a dead browser link is noticed (ADR-0025): the server pings every KeepAliveInterval and drops a client
+// silent for ClientTimeoutInterval. The browser's side is in signalr-channels.ts. Each side's timeout must be at least
+// twice the other side's ping, so one lost ping is not a lost link (Microsoft Learn, "ASP.NET Core SignalR configuration").
+builder.Services.AddOptions<HubOptions>()
+    .Bind(builder.Configuration.GetSection("SignalR"))
+    .Validate(
+        options => options.ClientTimeoutInterval >= 2 * options.KeepAliveInterval,
+        "SignalR:ClientTimeoutInterval must be at least twice SignalR:KeepAliveInterval (ADR-0025).")
+    .ValidateOnStart();
 
 // Health of the process only: 200 while the server answers. What "healthy" means for a SCADA (device links,
 // Degraded vs Unhealthy, who reads it) is an open question for stage 1 (docs/open-questions.md).

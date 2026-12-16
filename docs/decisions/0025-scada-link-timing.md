@@ -1,0 +1,53 @@
+# 0025. SCADA link timing: the browser notices a lost or hung server within 10 s
+
+- Status: Accepted
+- Date: 2026-12-15
+
+## Context
+
+The header shows the browser's link to the SCADA server (ADR-0023). Live data is reported by exception (ADR-0006), so silence on the hub is normal and only a keep-alive tells a dead link from a quiet one.
+
+Scenario S-07 (2026-12-15) froze the SCADA process with `kill -STOP`: its sockets stayed open, nothing answered.
+
+- The header said `Live` for about 30 s: the SignalR client's server timeout is 30 s, the server pings every 15 s (`@microsoft/signalr` 10.0.11, `HubConnection.js`).
+- Then `Reconnecting…` for minutes: every reconnect attempt starts with an HTTP request (negotiate) that waits 100 s by default (`HttpConnection.js`), and the attempts run one after another.
+- After a page reload, `Connecting…`: the snapshot request `GET /api/v1/tags` had no time limit at all.
+
+The concept asks that a lost source is marked unreliable within 10 s (NFR-02). To the operator the SCADA server is such a source: while the link is down, the values on screen are no longer live.
+
+Constraint: each side's timeout must be at least twice the other side's ping interval, so a single lost ping is not a lost link (Microsoft Learn, "ASP.NET Core SignalR configuration").
+
+## Options considered
+
+1. Keep the library defaults (ping 15 s, timeout 30 s, HTTP 100 s) — no code; the header claims `Live` for 30 s and a hung server keeps attempts waiting for minutes.
+2. Shorter keep-alive and timeouts on both sides — a few lines of configuration; more pings (one every 3 s per browser, negligible at our scale), a network blip over 10 s now shows as `Reconnecting…`.
+3. Our own heartbeat in the data (a server time tag pushed every second, like a device heartbeat in ADR-0002) — also tells "the server is alive but its data is stuck"; a contract change and more code. Not needed to meet NFR-02; stays in `docs/open-questions.md` (a silent link).
+
+## Decision
+
+Option 2, the same numbers on both sides:
+
+| Setting | Where | Value |
+| --- | --- | --- |
+| Server ping (`KeepAliveInterval`) | `appsettings.json`, section `SignalR` | 3 s |
+| Server drops a silent client (`ClientTimeoutInterval`) | `appsettings.json`, section `SignalR` | 10 s |
+| Client ping (`withKeepAliveInterval`) | `signalr-channels.ts` | 3 s |
+| Client gives up on a silent server (`withServerTimeout`) | `signalr-channels.ts` | 10 s |
+| SignalR HTTP requests, negotiate (`withUrl(…, { timeout })`) | `signalr-channels.ts` | 5 s |
+| Snapshot `GET /api/v1/tags` (`timeout` in RxJS) | `telemetry-api.ts` | 5 s |
+
+The server checks its pair at start (`ValidateOnStart`): `ClientTimeoutInterval ≥ 2 × KeepAliveInterval`.
+
+## Consequences
+
+- A hung server: `Live` for at most 10 s after its last message, then `Reconnecting…`, `No connection` after about 30 s (three attempts of at most 5 s plus the 0/2/5 s pauses). A reload during the hang: `Connecting…` for at most 5 s, then `No connection` and "The SCADA server does not answer."
+- These numbers are for the browser's link to the SCADA only, the same for every hub. A request of a domain has its own limit in its `api/`: the 5 s of the telemetry snapshot is not a rule for alarms, reports or commands — a command that times out has an unknown outcome and is never simply repeated (stage 2).
+- The two sides are configured in two places and two languages. Changing one means checking the other against the 2× rule; both carry a comment pointing to this ADR.
+- The WebSocket handshake after a successful negotiate has no timeout of its own in the JavaScript client, as far as we could see in its code; not handled, to observe.
+- Not covered: the hub is live but the snapshot after a reconnect fails while old tags are on screen — the header says `Live` over frozen values (`docs/open-questions.md`, the next step).
+- How to verify: scenario S-07 with a stopwatch, S-02 B as a regression; `telemetry-api.spec.ts` (gives up after 5 s and not before), `tag-store.spec.ts` (a timed-out snapshot reads "does not answer").
+
+## Deviations
+
+- 2026-12-15 — the client values live in `RealtimeConfig` (`core/realtime/realtime-config.ts`): an `InjectionToken` with the defaults above, `provideRealtime(overrides)` replaces single values; the names are transport-neutral, so the config stays if the transport changes. Checked by `provide-realtime.spec.ts`.
+- 2026-12-15 — values per environment (e.g. long timeouts while the SCADA stops on a debugger breakpoint) are not built in yet. Direction for week 4, with Docker: a runtime config the SCADA serves to the browser at start-up, so the server's `appsettings.{Environment}.json` is the one source of both sides and the 2× rule cannot drift; not `environment.ts` file replacements, which would bind one image to one environment.

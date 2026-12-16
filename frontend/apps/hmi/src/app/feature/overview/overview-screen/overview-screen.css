@@ -1,0 +1,23 @@
+:host {
+    display: block;
+    min-width: 0;
+    padding-bottom: 1.5rem;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tiles > li {
+    display: grid;
+}
+
+.notice {
+    display: block;
+    margin-block: 0.5rem;
+}

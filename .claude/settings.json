@@ -38,6 +38,50 @@
             "statusMessage": "Checking that the simulator and SCADA ports are free"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/frontend/scripts/agents/hook.mjs\"",
+            "timeout": 30
+          }
+        ],
+        "matcher": "^(Bash|Write|Edit)$"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/frontend/scripts/agents/hook.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/frontend/scripts/agents/hook.mjs\"",
+            "timeout": 30
+          }
+        ],
+        "matcher": "^(Bash|Write|Edit|Read|Skill)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/frontend/scripts/agents/hook.mjs\"",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }

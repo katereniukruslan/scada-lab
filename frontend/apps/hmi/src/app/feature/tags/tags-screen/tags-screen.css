@@ -1,0 +1,67 @@
+/*
+ * The tag table (ADR-0023). Spacing, type and row separators come from the kit (`hmiTable`, ADR-0022); here only what
+ * the kit does not do, on --hmi-* tokens (ADR-0007). Calm when normal (ISA-101): no stripes or colour; numbers and
+ * times line up by digit.
+ */
+:host {
+    display: block;
+    min-width: 0; /* a flex child of ix-content: never wider than the window */
+    padding-bottom: 1.5rem; /* ix-content already pads the sides */
+}
+
+.panel {
+    background: var(--hmi-color-surface);
+    border: 1px solid var(--hmi-color-border);
+    border-radius: 4px;
+    overflow-x: auto;
+}
+
+table {
+    margin: 0; /* the panel frames it */
+}
+
+caption {
+    caption-side: bottom;
+    padding: 0.5rem 1rem;
+    text-align: start;
+    font: var(--hmi-font-body-sm);
+    color: var(--hmi-color-text-secondary);
+}
+
+th,
+td {
+    white-space: nowrap;
+}
+
+thead th {
+    font: var(--hmi-font-label);
+    color: var(--hmi-color-text-secondary);
+}
+
+tbody th {
+    font: var(--hmi-font-code);
+    font-weight: normal;
+}
+
+tbody tr:hover {
+    background: var(--hmi-color-row-hover);
+}
+
+.number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tag, value and time shrink to their content; the reason takes what is left and wraps. */
+.fit {
+    width: 1%;
+}
+
+.reason {
+    white-space: normal;
+}
+
+.notice {
+    display: block;
+    margin-block: 0.5rem;
+}

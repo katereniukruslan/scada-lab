@@ -39,7 +39,7 @@ VS Code extensions are installed into the container automatically: C# Dev Kit, A
 
 - `~/.claude` — named volume `claude-code-config-<id>` + `CLAUDE_CONFIG_DIR`: the Claude Code sign-in and settings survive a container rebuild.
 - `~/.nuget/packages` — volume `scadalab-nuget`: NuGet packages are not downloaded again after a rebuild.
-- `~/.config/zellij` — volume `scadalab-zellij-config`: your personal Zellij settings (`config.kdl`: theme, keys) survive a rebuild and stay out of git. Zellij writes a default `config.kdl` there on its first start.
+- `~/.config/zellij` — the folder `private/zellij/` of the project on the Mac (gitignored), mounted into the container: your personal Zellij settings (`config.kdl`: theme, keys) survive a rebuild, can be edited from either side and stay out of git. `initializeCommand` creates the folder on the Mac before the container starts; Zellij writes a default `config.kdl` there on its first start.
 - The project code lives on the Mac and is mounted into the container: edits are visible on both sides at once.
 
 ## Ports

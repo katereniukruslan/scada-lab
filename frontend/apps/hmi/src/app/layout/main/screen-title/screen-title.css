@@ -1,0 +1,33 @@
+:host {
+    display: block;
+    padding-block: 0.75rem 1rem;
+    margin-block-end: 1rem;
+    border-block-end: 1px solid var(--hmi-color-border);
+}
+
+ol {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 0 0.25rem;
+    padding: 0;
+    list-style: none;
+    font: var(--hmi-font-body-sm);
+    color: var(--hmi-color-text-secondary);
+}
+
+li + li::before {
+    content: '›';
+    padding-inline: 0.5rem;
+}
+
+h1 {
+    margin: 0;
+    font: var(--hmi-font-screen-title);
+    color: var(--hmi-color-text);
+}
+
+p {
+    margin: 0.25rem 0 0;
+    font: var(--hmi-font-body);
+    color: var(--hmi-color-text-secondary);
+}

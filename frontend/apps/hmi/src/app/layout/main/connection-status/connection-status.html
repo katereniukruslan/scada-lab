@@ -1,0 +1,5 @@
+@let current = shown();
+
+@if (current !== null) {
+    <hmi-status-text [text]="current.text" [level]="current.level" announce />
+}

@@ -88,8 +88,8 @@ The operator's work: monitoring, commands, alarms. Knows nothing about protocols
 | Role | `Role` | A set of permissions: viewer, operator, engineer |
 | Area of responsibility | `AreaOfResponsibility` | The part of the plant (devices, bays) an operator may control; a command outside the area is rejected by the server (AoR) |
 | Screen | `…Screen` | One HMI display the operator navigates to: a route with a title and one line about it (ISA-101: display); never "page" |
-| SCADA link | `ScadaLink` | The browser's (HMI's) link to the SCADA server as the worst of its channels, shown in the header; not the SCADA's link to a device, which is the data quality of its tags (`CommFailure`) |
-| Channel | `RealtimeChannel` | One live channel from the browser to the SCADA server that pushes changes (telemetry, later alarms); a technical term, the transport behind it is replaceable |
+| SCADA link | `ConnectionStore` | The browser's (HMI's) link to the SCADA server as the worst of its channels, shown in the header; not the SCADA's link to a device, which is the data quality of its tags (`CommFailure`) |
+| Channel | `Channel` | One live channel from the browser to the SCADA server that pushes changes (telemetry, later alarms); a technical term, the transport behind it is replaceable |
 
 ### History
 
@@ -132,7 +132,7 @@ These words mean different things in the industry and in programming. In the pro
 | Failure, emergency | In the power industry, a disturbance with serious consequences; in everyday speech, any breakdown | Turbine mode — "fault" (`Fault`); a training event — "incident"; "emergency" is not a model term |
 | Object | Power facility, IEC 104 information object, or an object in code | "Power facility" and "information object (IOA)"; never a bare "object" |
 | Point and tag | Often synonyms in the industry, sometimes also "signal" or "parameter" | A point is an address in a protocol, a tag is a product quantity; one tag can be bound to points in several protocols |
-| State, status | Switch position, turbine mode, data quality, alarm state | "Position" for switching devices, "mode" for turbines, "quality" for data, "state" only for alarms. Outside the plant domain: "state" for a technical connection (`ChannelState` of a channel, `ScadaLinkState` of the SCADA link), "status" only for display (`StatusText`, `StatusLevel` in `ui/`) |
+| State, status | Switch position, turbine mode, data quality, alarm state | "Position" for switching devices, "mode" for turbines, "quality" for data, "state" only for alarms. Outside the plant domain: "state" for a technical connection (`ChannelState` for one channel or the aggregate connection), "status" only for display (`StatusText`, `StatusLevel` in `ui/`) |
 | Event | SOE record, DDD domain event or `event` in C# | Log record — `EventRecord`; domain events end in `…Occurred` (`BreakerTripOccurred`) |
 | Command | Telecontrol of a device or a command in CQRS | `Command` only for controlling equipment; application use cases are `…Request` and `…Handler` |
 | Alarm and incident | In IT an "incident" is a service outage | An alarm is a message to the operator in Operations; an incident is only a training scenario in the Lab |

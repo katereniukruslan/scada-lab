@@ -1,0 +1,36 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    background: var(--hmi-color-surface);
+    border: 1px solid var(--hmi-color-border);
+    border-radius: 4px;
+    font: var(--hmi-font-body);
+    color: var(--hmi-color-text);
+}
+
+:host(.warning) {
+    border: 2px solid var(--hmi-color-questionable);
+}
+
+:host(.critical) {
+    border: 2px solid var(--hmi-color-unreliable);
+}
+
+h2 {
+    margin: 0;
+    font: var(--hmi-font-label);
+}
+
+p {
+    margin: 0;
+}
+
+.power {
+    font-variant-numeric: tabular-nums;
+}
+
+.secondary {
+    color: var(--hmi-color-text-secondary);
+}

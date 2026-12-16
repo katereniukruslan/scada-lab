@@ -22,9 +22,13 @@
 | 0018 | API versioning: fixed /api/v1, semver per module document, changelog | Accepted |
 | 0019 | Angular API client: openapi-generator, built as a workspace library | Accepted |
 | 0020 | Nx for the frontend: the ADR-0014 architecture as tagged libraries | Accepted (layout amended by 0021) |
-| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022) |
+| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022; the domain library moved into the app 2026-12-15) |
 | 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Accepted |
 | 0023 | HMI shell: header, navigation by category, screen header; the tag table is Diagnostics | Accepted |
 | 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed |
+| 0025 | SCADA link timing: a lost or hung server is noticed within 10 s | Accepted |
+| 0026 | State in core: NgRx SignalStore | Accepted |
+| 0027 | Frontend domain modules | Accepted |
+| 0028 | Frontend data flow and state ownership | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

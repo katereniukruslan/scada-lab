@@ -5,9 +5,9 @@ How work on the project runs: the step cycle, the weekly rhythm, where things ar
 ## The cycle of one step (1–3 hours)
 
 1. **Understand.** A new C#/.NET or domain concept — briefly, through an analogy with TypeScript/Angular.
-2. **Plan.** Claude proposes one step: what we do, why, what it teaches, how to check it. Code comes after "ok". For a step with logic (decoding, quality rules, interlocks, alarms) the plan includes a **table of examples first**: input → expected result, with every boundary of every range and one value inside it. The developer reviews the table, which is easier than reviewing code; the examples then become the tests.
-3. **Code.** Claude writes a small piece; every decision comes with the reason and a source (documentation, a spec section or our own experiment). Protocol and domain code cites its source in a comment (`CLAUDE.md`, "Conventions").
-3a. **Verify in layers** (ADR-0017): build, lint and tests → AI review in a clean context (diff + `CLAUDE.md` + relevant ADRs) → findings logged in `docs/lab/ai-review-findings.md`.
+2. **Plan.** The agent proposes one step: what we do, why, what it teaches, how to check it. Code comes after "ok". For a step with logic (decoding, quality rules, interlocks, alarms) the plan includes a **table of examples first**: input → expected result, with every boundary of every range and one value inside it. The developer reviews the table, which is easier than reviewing code; the examples then become the tests.
+3. **Code.** The agent writes a small piece; every decision comes with the reason and a source (documentation, a spec section or our own experiment). Protocol and domain code cites its source in a comment (`AGENTS.md`, "Conventions").
+3a. **Verify in layers** (ADR-0017): build, lint and tests → AI review in a clean context (diff + `AGENTS.md` + relevant ADRs) → findings logged in `docs/lab/ai-review-findings.md`.
 4. **Check.** The developer runs it: a test, `mbpoll`, Wireshark, the browser.
 5. **Scenario.** A step that adds behaviour adds or extends a card in `docs/lab/scenarios.md`. The developer runs it: predict → run → explain. A wrong prediction is not a failure, it is what we go through next. "What and why" questions are optional, only for concepts that matter in later steps.
 6. **Journal.** 2–3 lines in your own words in `private/ru/docs/journal/YYYY-MM-DD.md` (gitignored): what was unclear and how it became clear.

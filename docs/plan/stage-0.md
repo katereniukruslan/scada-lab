@@ -15,7 +15,7 @@ Alongside the code: modules 1–3 of `docs/concept/03-domain-learning-plan.md` (
 - License deferred: the repository is private; chosen before it goes public (`docs/open-questions.md`)
 - [x] ADR-0012: monorepo without Nx/Turborepo
 - [x] Working process: `docs/plan/process.md`, `docs/open-questions.md`, `docs/journal/`, `docs/questions-for-expert.md`
-- [x] Documentation languages: English in the repository, Russian mirror in `private/ru/` (`CLAUDE.md`)
+- [x] Documentation languages: English in the repository, Russian mirror in `private/ru/` (`AGENTS.md`)
 
 ## Week 1. Simulator of one turbine
 
@@ -57,16 +57,16 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] `GET /health` — 200 while the server process answers; nothing else. Outside `/api/v1` and outside the OpenAPI documents (ADR-0018). The source connection is visible as quality in `GET /api/v1/tags`; what "healthy" means for a SCADA is an open question for stage 1
 - [x] OpenAPI (ADR-0015): Acquisition endpoints in a group tagged `Telemetry`, document `scada/openapi/ScadaLab.Scada_telemetry.json` generated at build time and committed (packages — with consent)
 - [x] SignalR hub (strongly typed): broadcast every new value
-- [x] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/realtime/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
+- [x] Angular application (`prefix: hmi`, Vitest, indent 4): structure per ADR-0014 — `core/channels/`, `core/telemetry/`, `layout/`, `ui/value-display`, `feature/tags/`
 - [x] Generated REST client (ADR-0019): library `frontend/libs/api-client`, `pnpm api:generate` with openapi-generator (package — with consent), `telemetry-api.ts` calls it
 - [x] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there
-- [ ] Page: tag table — name, value, unit, quality, time; server connection indicator
-- [ ] "Unreliable" shown explicitly (not zero, not empty); reconnects to the server by itself
+- [x] Page: tag table — name, value, unit, quality, time; server connection indicator
+- [x] "Unreliable" shown explicitly (not zero, not empty); reconnects to the server by itself
 - [ ] Accessibility (ADR-0016): connection indicator and "unreliable" announced through `aria-live` (changes of state only, not every value); tag table usable by keyboard; contrast of `--hmi-*` tokens checked; manual keyboard and VoiceOver pass
 - [ ] First harness: `ui/value-display` + `*.harness.ts` (`@angular/cdk` — with consent); the "unreliable" test goes through the harness, not the DOM
 - [x] Nx step 1 (ADR-0020): `nx init`, analytics and Nx Cloud off; `pnpm lint/test/build` green through Nx
 - [x] Nx step 2: app to `apps/hmi`, API client to `libs/api-client`
-- [x] Nx step 3a–3b: layers with minimal code (`core/realtime`, `ui` value-display, `pattern/live-value`, `layout` shell, lazy `feature/tags`), library specs in `pnpm test`, one ESLint config
+- [x] Nx step 3a–3b: layers with minimal code (`core/channels`, `ui` value-display, `pattern/live-value`, `layout` shell, lazy `feature/tags`), library specs in `pnpm test`, one ESLint config
 - [x] ADR-0021: the layers are folders of `apps/hmi`; the telemetry model is the pure library `libs/domain/telemetry`
 - [x] Nx step 3c: tag rules and `bannedExternalImports` for `type:domain` (ADR-0021) + `no-restricted-imports` per app folder (ADR-0007, ADR-0014); check — a forbidden import breaks `pnpm lint`
 - [x] **Exception to the stage scope** (ADR-0022): UI kit Siemens iX behind `libs/ui-kit`, shell on `ix-application` with the light theme
@@ -74,6 +74,7 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] Shell layout (ADR-0023): header with plant name and UTC clock, menu by category (Diagnostics → Tags), `hmi-page-header`, Reason column
 - [x] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
 - [ ] Scenarios S-01 and S-02 run end to end, up to the screen
+- [ ] **Moved from stage 1** (developer's decision, 2026-12-15): Overview screen (OPS-01, ISA-101 level 1) — one tile per device from the tags the SCADA reports, active power with its quality, the reason in words for a deviation; menu built from the route config (category Operations), the start screen. No plant total, wind or mode yet: they need tags the SCADA does not collect
 
 ## Week 4. Docker, CI, documentation
 

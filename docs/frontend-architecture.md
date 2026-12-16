@@ -2,68 +2,105 @@
 
 Angular 22: standalone, signals, zoneless, `OnPush`. Decisions: ADR-0014 (structure and boundaries), ADR-0007 (library wrappers by meaning), ADR-0006 (snapshot + deltas), ADR-0008 (mimic diagram), ADR-0016 (accessibility).
 
-An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with the folders below, and pure domain logic in libraries under `libs/domain/`.
+An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with the folders below; libraries only for the generated client and the UI kit adapter.
 
 ## Folder structure
 
 ```
 apps/hmi/src/app/
-  core/              no UI: state, server contract, API; one folder per domain
-    realtime/        live channels to the SCADA server, the transport every domain uses; SignalR only in signalr/
-    scada-link/      the browser's link to the SCADA server as the operator sees it: the worst open channel (no session: auth, stage 3)
-    screen/          the screen the router shows: tab title, title and description for the shell (CurrentScreen)
-    telemetry/       store (signals), api/ (Zod schemas, wire mapping, REST) (stage 0)
+  core/              shared application infrastructure
+    channels/        live channels to the SCADA server, the transport every domain uses; SignalR only in signalr/
+      state/         includes ConnectionStore, the worst state of all open channels
+    errors/          shared messages for HTTP and timeout failures
+    navigation/      the screen the router shows: tab title, title and description for the shell (CurrentScreen)
+  domain/            headless domain modules (ADR-0027)
+    telemetry/       model/ (TagValue, DataQuality, device), state/ (TagStore, sync), api/ (REST, SignalR adapters)
     station/         plant equipment and diagram (stage 2)
     operations/      commands, alarms (stages 2–4)
   layout/            frames around <router-outlet />, only frames: shell now; auth (stage 3), wall screen later
-    shell/           header, navigation, content; its parts inside: header/scada-link-status, header/utc-clock, screen-title
+    main/            shell/, connection-status/, utc-clock/, screen-title/, main-texts.ts
   ui/                standalone components only: inputs/outputs, no domain types, no services or providers
     value-display/   a value with unit and quality mark (stage 0)
     status-text/     a status in words with a level: normal, warning, critical (stage 0)
     utc-time/        a time of day in UTC, "No data" for a missing one (stage 0)
     charts/          chart wrappers (ECharts or uPlot)
     mimic/           SVG symbols of the mimic diagram: g[hmi-breaker], g[hmi-turbine]
-  pattern/           embeddable use cases with their own data: live-value, tag-inspector, operate-device
-  feature/           screens by route, lazy: tags (stage 0)
+  pattern/           shared presentation of application data (live-value)
+  feature/           lazy screens for overview and tags (stage 0)
   app.routes.ts, app.config.ts
 libs/
-  domain/telemetry/  pure TypeScript: TagValue, DataQuality, snapshot + sequence + deltas  @scadalab/domain/telemetry
-  api-client/        generated REST client (ADR-0019), used only by core/<domain>/api/      @scadalab/api-client/<document>
+  api-client/        generated REST client (ADR-0019), used only by domain/<name>/api/      @scadalab/api-client/<document>
   ui-kit/            Siemens iX adapter (ADR-0022): approved components, theme, --hmi-*    @scadalab/ui-kit (ui/, layout/ only)
 styles/tokens.css    --hmi-* variables and their mapping to the kit's tokens
 ```
 
-A domain library holds models and pure rules; never Angular, RxJS, signals, Zod, SignalR or the generated client (ADR-0021). The app's `core/<domain>/` wraps it in signals and talks to the server.
+Each domain keeps its model, state and API together. See ADR-0027 for the boundaries.
+
+### Segments inside a slice
+
+A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. Its files sit in **segments by role**, the idea of Feature-Sliced Design's segments, not its layers (ADR-0014):
+
+| Segment | What is in it | Rule |
+| --- | --- | --- |
+| `model/` | Types and pure functions | Domain models use plain TypeScript |
+| `state/` | Reactive owners and sync in core and domain | NgRx only here |
+| `api/` | the server: contract, schemas, wire → model mapping | only `api/` imports the generated client and Zod (lint) |
+| `*-config.ts` | settings and timings | In the module root |
+| `testing/` | fakes for specs | |
+| a component's folder | its `.ts`, `.html`, `.css`, `.spec.ts` | in the slice's root, not in a `ui/` segment |
+| the slice's root | `index.ts`, `*.routes.ts`, `provide-*.ts` and small functions with their tests | Respect import boundaries |
+
+- **Segments are optional.** Small modules such as `core/errors/` and `core/navigation/` keep functions, types, services and tests together at the root. A service can use a signal without a separate `state/` folder. Keep segments where they enforce import boundaries, especially in `domain/`.
+- **No `ui/` segment**: `ui/` is a layer that knows no domain, and a slice's components know it; one word must not have two rules. Angular's style guide also advises against folders by type (`components/`).
+- A library adapter keeps its library's name (`core/channels/signalr/`): lint checks it by that path.
+- [ADR-0028](decisions/0028-frontend-data-flow.md) defines state ownership. Keep transport ports inside domain API adapters.
+
+### Where types and helpers belong
+
+| Layer | Placement |
+| --- | --- |
+| `domain/<name>/` | Keep business types and pure rules in `model/`. They must work without Angular, transport or UI types. |
+| `core/<name>/` | Use `model/` when infrastructure contracts and pure rules form a distinct group, as in `core/channels/model/`. Keep small modules such as navigation and errors flat. |
+| `pattern/`, `feature/`, `layout/`, `ui/` | Keep presentation helpers with their consumers. |
+
+In `pattern/`, `feature/`, `layout/` and `ui/`, keep helpers and their tests beside the component that uses them. Place shared helpers at the nearest common module root. Avoid a separate `model/` folder in these layers.
+
+Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*-texts.ts` catalog. Keep component styles local and place shared application classes in `apps/hmi/src/styles.css`.
+
+The domain owns `DataQuality` and the UI owns `ValueState`. Only the presentation adapter needs both. In `pattern/telemetry/live-value/`, `toValueState` maps Good → reliable, Uncertain → questionable and Bad → unreliable. Only LiveValue uses it, so it stays private. TagsScreen and TurbineTile both use `qualityReasonText`. Keep it at the pattern root and export it through `index.ts`. Import public names from the pattern entry point across module boundaries. Keep the underlying text lookup private.
 
 ### Which type to choose
 
 | Question | Type |
 | --- | --- |
 | Can you navigate to it by URL? | `feature/` |
-| Embedded in different screens and gets its own data from `core/`? | `pattern/` |
+| Embedded in different screens and gets its own data from `domain/`? | `pattern/` |
 | Embedded in different screens, data only through inputs? | `ui/` |
-| No UI: data, logic, server communication? | `core/<domain>/` |
-| A frame around the screens (header, navigation)? | `layout/`; a part only that frame uses lives inside it (`layout/shell/header/`) |
+| No UI: data, logic, server communication? | `domain/<name>/` |
+| A frame around the screens (header, navigation)? | `layout/`; a part only that frame uses lives inside it (`layout/<name>/`) |
 | Needed by one screen only? | Inside that feature |
 
 **Place it as precisely as possible.** A component goes to `ui/` only when it is generic **and** actually used in more than one place: one used only by a frame lives in that frame, one used only by one feature lives in that feature; it moves to `ui/` when a second user appears, not when one is expected. `ui/` and `layout/` hold standalone components, directives and pipes only; providers are wired in `app.config.ts`, the composition root (the kit's `provideUiKit()`, ADR-0022). `layout/` may know app state from `core/` (the connection state, later the user): it says what that state means and shows it with `ui/` components.
 
+A layout loads with its consumer. Today App imports the main Shell statically, so it loads at startup. A feature or route group can have its own frame in `layout/<name>/`. To keep it lazy, load the frame through `loadComponent` in the parent route and render child routes through `<router-outlet />`. Keep the frame out of startup imports.
+
 ## Dependency rules
 
-```
-feature ──▶ pattern ──▶ ui
-   │           │         ▲
-   └───────────┴──▶ core (through the domain's index.ts)
-layout ──▶ ui, core
+```text
+feature → pattern, ui, domain, core
+pattern → ui, domain, core
+layout  → ui, domain, core
+domain  → core
 ```
 
 - Dependencies point down only. `core/` does not import `feature/`, `pattern/`, `layout/`, `ui/`: data goes up as signals (read-only), calls go down as methods.
-- **Domains in `core/` are independent:** `telemetry` does not import `operations`. Shared infrastructure is `core/realtime/`; `core/scada-link/` is a domain that reads it. Domains meet only in `feature/` and `pattern/`.
+- Domains are independent. Compose them in `feature/` and `pattern/`. Infrastructure in `core/` cannot import domains.
+- **`index.ts` only at a boundary with a public API:** each `domain/<name>/`, `core/<folder>/`, `feature/<name>/` (its routes only), `pattern/<name>/`, and one for the whole `ui/`. Not in a component's folder inside a feature: nothing outside imports it, so a barrel there hides nothing and invites import cycles.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
-- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/live-value`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
+- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/telemetry`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
 
-Enforced in two ways (ADR-0021). Between projects, Nx `@nx/enforce-module-boundaries` checks the tags: the app depends on `type:domain` and `type:api-client`, a domain library only on its own scope, and `bannedExternalImports` keeps `@angular/*`, `rxjs`, `zod` and `@microsoft/signalr` out of `type:domain`. Between folders of the app, `no-restricted-imports` per folder in `frontend/eslint.config.mjs` checks the rules above. Libraries (UI kit, charts, `@microsoft/signalr`) are allowed only in `ui/`, `layout/`, `core/scada-link/`; the app root may import only `provideUiKit` from the kit (`allowImportNames`). One exception: Zod, the schema library, is allowed only in `core/<domain>/api/`; schemas stay inside the domain and only models leave it (ADR-0007, ADR-0015).
+Nx checks project imports. ESLint checks static imports within the app, including domain public entry points, HTTP clients and NgRx placement. Only domain API adapters import the generated client and Zod. SignalR stays in core/channels/signalr. The shell and UI use the UI kit. The root registers providers.
 
 Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs come from the kit directly inside `ui/` and `layout/`.
 
@@ -75,7 +112,7 @@ A large feature is split into lazy sub-features in its own folder, usually by na
 | --- | --- |
 | One feature or sub-feature | Stays inside |
 | Several sub-features of one parent | `feature/<parent>/` |
-| Several top-level features | `ui/`, `pattern/` or `core/<domain>/` |
+| Several top-level features | `ui/`, `pattern/` or `domain/<name>/` |
 
 Extract only when there is a second consumer. Isolation matters more than DRY.
 
@@ -97,83 +134,119 @@ feature/
 
 | What | Where |
 | --- | --- |
-| Domain models and pure rules (`TagValue`, `DataQuality`, snapshot + deltas) | `libs/domain/<domain>`, a file per concept (`tag.ts`); no Angular, RxJS, Zod or transport (ADR-0021) |
-| Server contract and its validation | `core/<domain>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI into the library `@scadalab/api-client/<domain>` (ADR-0019), imported only by `api/`, + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
-| HTTP and live calls | `core/<domain>/api/`; live channels come from `core/realtime/` (`RealtimeChannels`) |
-| Shared server state | A signal-based singleton store in `core/<domain>/`; one subscription per tag for the whole application |
-| Feature state (filter, sorting) | A service in the feature route's `providers`; dies with the feature |
+| Domain types and behavior | `domain/<name>/model/` (plain TypeScript). Synchronization lives in `state/`. |
+| Server contract and its validation | `domain/<name>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI into the library `@scadalab/api-client/<domain>` (ADR-0019), imported only by `api/`, + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
+| HTTP and live calls | `domain/<name>/api/`; live channels come from `core/channels/` (`ChannelRegistry`) |
+| Shared server state | A root `signalStore` in `domain/<name>/state/`; one subscription per tag for the whole application |
+| Feature state | Applied filters, sort order and page in the URL. Local signals for drafts. Optional component service for coordination. |
 | Pattern instance state | A service in the component's own `providers` |
 | State for a link (tab, filter) | Route query parameters |
 | View models (`ValueState`, a table row) | Next to whoever renders them |
 
-No state library: signals for state, RxJS for streams (hub messages), transformation in the store.
+Use SignalStore for event-driven state and recovery. Expose read-only signals and methods. Features use a component or component service for orchestration (ADR-0028).
 
-**The model is always our own.** Wire types (the generated REST client, the hub schemas) stay inside the app's `core/<domain>/`; its `index.ts` exports the store, never `api/`. `api/` is the only folder that knows both shapes, and both transports go through its mapper: REST — generated client → `telemetry-api.ts` → mapper; SignalR — `unknown` → schema in `hub-messages.ts` → mapper. The domain library cannot import `api/` at all: it is another project. The model repeats much of the contract today; that duplication is the price of the boundary: a change of the contract changes the mapper, not the store or the screens.
+**Wire contracts** stay in domain API adapters. Screens import the domain index. The app root registers providers.
 
 ### Telemetry in stage 0
 
 ```
-libs/domain/telemetry/src/       @scadalab/domain/telemetry: our language, pure TypeScript (ADR-0021)
-  tag.ts                         TagValue, DataQuality, QualityReason
-  telemetry-stream.ts            TagSnapshot, TagDelta
-  telemetry-sync.ts              snapshot + sequence + deltas as pure functions: startSync, receiveDeltas, receiveSnapshot (ADR-0006)
-apps/hmi/src/app/core/telemetry/
-  index.ts                       public API of the folder: the store, never api/
-  telemetry-stream.ts            TelemetryStream = LiveFeed<ParseResult<TagDelta>> + InjectionToken (Angular)
-  tag-store.ts                   feeds the domain's sync, requests snapshots it asks for; signals for the screens
+apps/hmi/src/app/domain/telemetry/
+  index.ts                       public types, functions, store and provider
+  model/tag.ts                   TagValue, DataQuality, QualityReason
+  model/tag-messages.ts          TagSnapshot, TagDelta
+  state/telemetry-sync.ts          snapshot + sequence + deltas as pure functions: startSync, receiveDeltas, receiveSnapshot (ADR-0006)
+  model/device.ts                  deviceOf, groupByDevice: the device from a tag's name
+  api/telemetry-stream.ts      TelemetryStream = LiveFeed<ParseResult<TagDelta>> + InjectionToken (Angular)
+  state/tag-store.ts             feeds the domain's sync, requests snapshots it asks for; signals for the screens
   api/                           the only place that knows the server's shapes; Zod only here
     hub-messages.ts              Zod Mini schemas of the hub messages, wire types; unknown → model; fails at the boundary
     wire-mapping.ts              wire → model for both transports (REST DTO, hub message)
     telemetry-api.ts             GET /api/v1/tags through @scadalab/api-client/telemetry (ADR-0019); DTO → model
-    live-telemetry-stream.ts     the stream over its realtime channel: open('/hubs/telemetry').feed('TagChanged', parse)
+    live-telemetry-stream.ts     the stream over its live channel: open('/hubs/telemetry').feed('TagChanged', parse)
     provide-telemetry-api.ts      both transports for app.config.ts
-apps/hmi/src/app/core/realtime/
-  realtime-channels.ts           abstract RealtimeChannels (the port and DI token): open(path), opened; ChannelState, Liveness, LiveFeed<T>
+apps/hmi/src/app/core/channels/
+  state/channel-registry.ts     channel registry and reactive feeds
   signalr/signalr-channels.ts    SignalRChannels: one hub connection per channel, retries forever; the only SignalR import
-  provide-realtime.ts            { provide: RealtimeChannels, useClass: SignalRChannels } — replace the transport here
+  channel-config.ts             ChannelConfig (ping, silence limit, request limit, retries), ADR-0025 defaults, CHANNEL_CONFIG token
+  provide-channels.ts            provideChannels(overrides?): the config + { provide: ChannelRegistry, useClass: SignalRChannels } — replace the transport here
   testing/fake-channels.ts       channels without a network, for specs
-apps/hmi/src/app/core/scada-link/
-  scada-link.ts                  ScadaLink: `state` = the worst open channel, null while none is open; reads, opens nothing
-  scada-link-state.ts            ScadaLinkState, worstOf()
-apps/hmi/src/app/pattern/live-value/
-  value-state.ts                 DataQuality → reliable | questionable | unreliable (core may not import ui)
+  model/channel.ts               channel and feed contracts
+  state/connection-store.ts            ConnectionStore: `state` = the worst open channel, null while none is open; reads, opens nothing
+  model/channel-state.ts         ChannelState, CHANNEL_STATES
+  model/worst-of.ts                worstOf(): the worst of the channel states
+apps/hmi/src/app/pattern/telemetry/
+  index.ts                         LiveValue, qualityReasonText, TELEMETRY_TEXTS
+  telemetry-texts.ts               operator text and quality reason labels
+  quality-reason-text.ts           QualityReason → operator text
+  live-value/
+    live-value.ts                  TagValue → ValueDisplay inputs
+    value-state.ts                 DataQuality → ValueState
+    value-state.spec.ts
 ```
 
-Data flow: server → `core/telemetry/api/hub-messages` → `core/telemetry/tag-store` → `feature/tags` (`computed`: filter, rows) → `pattern/live-value` → `ui/value-display`.
+Live flow: server → domain API → TagStore → TagsScreen → LiveValue → ValueDisplay.
 
 ### Transport
 
 ```ts
-// core/realtime: one shape for every live stream, no transport type in it
+// core/channels: one shape for every live stream, no transport type in it
 export interface LiveFeed<T> {
   readonly liveness: Signal<Liveness>;                   // waiting | live | interrupted (later: replay)
   readonly connected: Observable<void>;                  // each (re)connect: the reader starts over (ADR-0006, step 4)
   readonly messages: Observable<T>;
 }
 
-// core/telemetry: the live half; the snapshot half is TelemetryApi (REST). TagStore depends on both, never on SignalR.
+// domain/telemetry: the live half; the snapshot half is TelemetryApi (REST). TagStore depends on both, never on SignalR.
 export type TelemetryStream = LiveFeed<ParseResult<TagDelta>>;   // a malformed message is a failed parse
 export const TELEMETRY_STREAM = new InjectionToken<TelemetryStream>('TelemetryStream');
 
-// provideTelemetryApi(); provideRealtime() picks the transport behind RealtimeChannels
+// provideTelemetryApi(); provideChannels() picks the transport behind ChannelRegistry
 { provide: TELEMETRY_STREAM, useFactory: liveTelemetryStream }
 ```
 
-Reconnecting: SignalR retries at once, after 2 s and 5 s (`reconnecting`); then the connection closes and `SignalRChannels` tries every 10 s for ever (`disconnected`). While the store resynchronises, the screens keep the last values.
+Reconnecting: SignalR retries at once, after 2 s and 5 s (`reconnecting`); then the connection closes and `SignalRChannels` tries every 10 s for ever (`disconnected`). While the store resynchronises, the screens keep the last values. A silent server counts as lost after 10 s, an HTTP request (negotiate, snapshot) gives up after 5 s, so a hung server is not shown as `Connected` or `Connecting…` (ADR-0025).
 
 Replay mode is for the static demo on GitHub Pages: the same two ports (`TELEMETRY_STREAM` and the snapshot) served from a recorded file.
+
+## Errors and loading
+
+A **state** is shown where it lives and stays while it lasts; only an **event** may be a toast. An operator who looked away must still see that data is missing: a toast that faded is a missed "no data".
+
+| What happened | State or event | Where it is shown |
+| --- | --- | --- |
+| No link from the browser to the SCADA | state | the header (`ConnectionStore`), always |
+| A screen's data not loaded yet, or failed | state | in the place of the data, until it loads (`ui/loading`, `ui/error-message`) |
+| Data here but not live | state | above the data; the last values stay (AGENTS.md, rule 2) |
+| Bad quality of a value | state of the value, not an error | at the value (`pattern/telemetry`) |
+| Result of an operator action (command, acknowledgement) | event and state | in the action's dialog and the event log; a toast only in addition (stage 2) |
+| A small confirmation (copied, exported) | event | a toast (iX `ToastService`, when the first one is needed) |
+| A programming error | event | the global `ErrorHandler`: log, a general message |
+| A process alarm | neither: the alarm system (ISA-18.2) | the alarm list and the counts in the header (stage 4) |
+
+**Telemetry (ADR-0028).** TagStore owns the sync phase, previous snapshot and error. The header reports transport connectivity. A screen reads computed signals and chooses the presentation.
+
+- While `isLoading()` is true, show Loading. Show ErrorMessage for `error()`, including during recovery.
+- `hasData()` means a snapshot exists. An empty successful snapshot shows EmptyState.
+- When data exists but `isLive()` is false, keep the last values and warn above them. Only a connected stream and a synchronized sequence make the values live. The server still owns tag quality.
+- `core/errors` translates HTTP failures and timeouts into messages. UI components accept a message and have no dependency on the store.
+- For a parameterized read, the domain exposes an rxResource factory in state/. The feature passes a typed query signal from validated URL parameters. The server handles search, filters, sorting and pagination.
 
 ## Code style
 
 Format: "rule → why".
 
-- **File names say what is inside**, words separated by hyphens, no type suffix except `.spec.ts` (`tag.ts`, `tag-store.ts`, `hub-messages.ts`; Angular style guide, "Naming"). Inside a domain of `core/`, files sit in segments by role: `model/` (our types and state), `api/` (the server: contract, schemas, mapping), `lib/` (pure functions). Why: the folder says the role, so the name does not need to; the segments make the boundary "only `api/` knows the server" checkable by folder (ADR-0014).
+- **File names say what is inside**, words separated by hyphens, no type suffix except `.spec.ts` (`tag.ts`, `tag-store.ts`, `hub-messages.ts`; Angular style guide, "Naming"). Inside a slice, files sit in segments by role ("Segments inside a slice"). Why: the folder says the role, so the name does not need to; the segments make boundaries checkable by folder: only `api/` knows the server, `model/` holds no state (ADR-0014).
+- **Component files.** Use `templateUrl` for markup and `styleUrl` for CSS. One or two lines of markup may stay inline. Keep even short styles in CSS files so `pnpm format:styles` and `pnpm lint` cover them.
+- **One folder per component.** Give the entry screen and each child component their own folder, such as `feature/overview/overview-screen/` and `feature/overview/turbine-tile/`. Keep component code, template, styles and tests together. The feature root holds routes, index.ts and feature-level functions with their tests. This also applies to layout and pattern components. The root App and test fixtures are exceptions.
+- **UI text.** Keep English copy and accessible labels in a local `*-texts.ts` catalog. Only route metadata belongs in `route-texts.ts`. Shared telemetry copy lives in `pattern/telemetry`. Format a complete message with a function when it has parameters. Keep category keys, URLs and tag identifiers stable across languages. Check future catalogs against their English counterparts with e.g. `satisfies typeof TAGS_TEXTS`. Language selection is pending.
+- **File conventions.** Use `*-texts.ts` for UI copy (`TAGS_TEXTS`, exposed as `texts`), `*-messages.ts` for network messages and `*.routes.ts` for routes.
 
 - **Prefix `hmi-`** for the whole client, including engineering and lab screens: `<hmi-live-value>`, `g[hmi-breaker]`, directives `[hmiTooltip]`. Matches the `--hmi-*` tokens and does not depend on the project name. Set in `angular.json` → `prefix`, ESLint `component-selector` / `directive-selector`.
 - **4-space indent** in `frontend/` (as in C#), Prettier.
 - **Strictness:** `strict` in TypeScript; `strictTemplates`, `strictStandalone`, `strictInputAccessModifiers`, `typeCheckHostBindings`, extended diagnostics as errors; `typescript-eslint` `strict` and type-checked sets; `explicit-member-accessibility` (like access modifiers in C#).
 - **No `as`, parsers included:** `as` means "trust me", and a parser trusts nothing — it narrows the type with checks. Otherwise the contract can be "fooled", and the error surfaces far from its cause. `as const` is not a cast and is allowed.
-- **Missing data is `null` and an explicit "no data"**, not `?? 0` and not an empty string (rule 2 in `CLAUDE.md`).
+- **A `switch` over a union names every member, without `default`** (lint: `switch-exhaustiveness-check`): when the server adds a member (a new `QualityReason`), the lint fails at every place that does not handle it yet. A `default` would hide it; a `switch` over an open type (`string`, `number`) must have one.
+- **Missing data is `null` and an explicit "no data"**, not `?? 0` and not an empty string (rule 2 in `AGENTS.md`).
 - **Signals:** `input()`, `output()`, `computed()`; `inject()` instead of constructor parameters; `OnPush` everywhere.
 - **No zone.js:** `afterNextRender` instead of `setTimeout` for DOM work; timers through RxJS with `takeUntilDestroyed`; DOM queries only from the component's own element.
 - **Templates:** `@if`/`@for`/`@switch`; `@for` with a meaningful `track` (tag name, id); no `!` and no `$any()`; angular-eslint accessibility rules.

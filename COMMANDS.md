@@ -184,7 +184,12 @@ tshark -r docs/research/modbus/captures/first-read.pcapng -d tcp.port==5020,mbtc
 ```bash
 cd /workspaces/scada-lab/frontend
 pnpm install --frozen-lockfile   # restore the recorded dependencies; never edit pnpm-lock.yaml by hand
-pnpm lint      # nx run-many -t lint: every app and library; expected: "Successfully ran target lint"
+pnpm format:styles        # Format CSS in apps and libraries
+pnpm format:styles:check  # Check CSS formatting without writing
+pnpm lint:styles          # Check CSS rules with Stylelint
+pnpm lint                 # Stylelint, Prettier CSS check and Nx lint
+pnpm check:agents         # Hook tests, skills, lint and HMI unit tests
+pnpm check:agents --build # Also build HMI and inspect chunks
 pnpm test      # expected: all tests passed (Vitest)
 pnpm build     # expected: Application bundle generation complete, no warnings
 pnpm start     # dev server on http://127.0.0.1:4200 (IPv4: VS Code forwards it; inside the container localhost is ::1)

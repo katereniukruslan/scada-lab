@@ -8,8 +8,8 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-# Frontend source: 4 spaces like C# (ADR-0014); package.json and configs keep npm's 2
-[frontend/src/**]
+# Frontend source follows ADR-0014.
+[frontend/{apps,libs}/*/src/**.{ts,html,css}]
 indent_size = 4
 
 [*.cs]

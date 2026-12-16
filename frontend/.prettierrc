@@ -3,9 +3,35 @@
   "singleQuote": true,
   "overrides": [
     {
-      "files": ["src/**", "eslint.config.js"],
+      "files": "*.{ts,html,css}",
       "options": {
-        "tabWidth": 4
+        "tabWidth": 4,
+        "useTabs": false
+      }
+    },
+    {
+      "files": "*.ts",
+      "options": {
+        "plugins": [
+          "@ianvs/prettier-plugin-sort-imports"
+        ],
+        "importOrder": [
+          "<BUILTIN_MODULES>",
+          "",
+          "^@angular/",
+          "",
+          "^rxjs(/|$)",
+          "<THIRD_PARTY_MODULES>",
+          "",
+          "^@scadalab/",
+          "",
+          "^[.]"
+        ],
+        "importOrderParserPlugins": [
+          "typescript",
+          "decorators-legacy"
+        ],
+        "importOrderTypeScriptVersion": "6.0.0"
       }
     },
     {

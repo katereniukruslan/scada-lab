@@ -1,0 +1,45 @@
+@if (store.isLoading()) {
+    <hmi-loading [message]="telemetryTexts.connecting" />
+}
+
+@if (store.error(); as error) {
+    <hmi-error-message [message]="error" />
+}
+
+@if (store.hasData()) {
+    @if (!store.isLive()) {
+        <hmi-status-text class="notice" level="warning" [text]="telemetryTexts.stale" announce />
+    }
+
+    @if (store.tags().length === 0) {
+        <hmi-empty-state [message]="texts.empty" />
+    } @else {
+        <div class="panel">
+            <table hmiTable>
+                <caption>
+                    {{
+                        texts.sequence(store.sequence())
+                    }}
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="fit">{{ texts.tag }}</th>
+                        <th scope="col" class="fit number">{{ texts.value }}</th>
+                        <th scope="col" class="reason">{{ texts.reason }}</th>
+                        <th scope="col" class="fit">{{ texts.sourceTime }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (tag of store.tags(); track tag.name) {
+                        <tr>
+                            <th scope="row">{{ tag.name }}</th>
+                            <td class="number"><hmi-live-value [tag]="tag" /></td>
+                            <td class="reason">{{ reasonText(tag.reason) }}</td>
+                            <td><hmi-utc-time [time]="tag.sourceTimestamp" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

@@ -1,6 +1,6 @@
 # Lab scenarios
 
-A scenario is a situation from a real plant that you cause on purpose and watch through the system. It is the main way to learn the domain and the protocols in this project: understanding comes from seeing behaviour, not from explaining every line of code (`CLAUDE.md`, rule 6).
+A scenario is a situation from a real plant that you cause on purpose and watch through the system. It is the main way to learn the domain and the protocols in this project: understanding comes from seeing behaviour, not from explaining every line of code (`AGENTS.md`, rule 6).
 
 Each scenario follows **predict → run → explain**: write down what you expect before running it, run it, then compare. A difference between the prediction and the result is the point of the exercise; note it in the journal.
 
@@ -38,15 +38,17 @@ The week 1 parts (simulator log and `mbpoll`) run with one script: `scripts/scen
 
 ### S-02. Lost communication
 
+Two different links can break, and the operator must be able to tell them apart: the SCADA's link to the device (A) and the browser's link to the SCADA (B). C combines them.
+
 | Field | Content |
 | --- | --- |
-| Situation | The cable to the turbine is cut, or the turbine controller is powered off |
-| Predict | What does the operator see after 3 s and after 10 s? What value stays on the screen? What happens when the link is back? |
-| Run | `docker compose stop simulator`, wait, `docker compose start simulator` (before week 4 — stop and start the simulator process) |
-| Expected | Quality `Bad` within ≤ 5 s; the last value stays, marked "unreliable", never zero; after the start — `Good` within ≤ 5 s without restarting the SCADA |
-| Why | Architecture rule 2; ADR-0002; neither library reconnects by itself (experiment of 2026-12-13, ADR-0003) — reconnecting is the adapter's job; [TCP 4.2] |
-| Automated by | Quality rule unit tests (timeout → Bad, recovery → Good) with `TimeProvider` |
-| Available | Week 2 (log), week 3 (screen), week 4 (compose) |
+| Situation | A: the cable to the turbine is cut, or the turbine controller is powered off. B: the SCADA server stops or restarts while the operator watches the screen. C: during B the turbine link breaks as well |
+| Predict | A: what does the operator see after 3 s and after 10 s? What value stays on the screen? Does anything change in the header? What happens when the link is back? B: what do the header and the table show? Do the values stay? What does the table show right after the SCADA is back? C: can the screen show that the turbine is lost while the SCADA is down? What does the table show when the SCADA is back? |
+| Run | A: `docker compose stop simulator`, wait, `docker compose start simulator`; before week 4 — `Ctrl+C` in the `sim` pane of `scripts/dev.sh`, wait, `Enter` in the pane. B: the same with the `scada` pane, browser on `http://localhost:4200/tags`. C: stop `scada`, then `sim`; start `scada` first, `sim` later |
+| Expected | A: quality `Bad` within ≤ 5 s; the last value stays with the mark "(unreliable)" and the reason "No communication with the device", never zero; the header stays `Connected`; after the start — `Good` within ≤ 5 s without restarting the SCADA. B: the header leaves `Connected` at once: `Reconnecting…` for about 7 s (quick retries at 0, 2, 5 s), then `No connection` (observed 2026-12-15, also after `Ctrl+C`, a graceful stop); the table keeps the last values under the notice "Not live"; after the start — `Live` within ≤ 10 s by itself, without reloading the page, and the table is replaced by a fresh snapshot. C: while the SCADA is down the table cannot know: the values keep the quality they had, which is why the notice says "Not live"; after the start the snapshot shows the tag `Bad` |
+| Why | Architecture rules 2 and 6; ADR-0002; ADR-0006 (a reconnect starts over from a snapshot); ADR-0023 (the SCADA link in the header, device links as tag quality); neither Modbus library reconnects by itself (experiment of 2026-12-13, ADR-0003) — reconnecting is the adapter's job; [TCP 4.2]; browser reconnect timing — `signalr-channels.ts` (quick retries 0, 2, 5 s, then every 10 s) |
+| Automated by | A: quality rule unit tests (timeout → Bad, recovery → Good) with `TimeProvider`. B: `tag-store.spec.ts` (starts over on every reconnect, keeps the last values meanwhile), `connection-status.spec.ts` |
+| Available | A: week 2 (log), week 3 (screen), week 4 (compose). B and C: week 3 |
 
 ### S-03. The device hangs
 
@@ -95,3 +97,15 @@ The week 1 parts (simulator log and `mbpoll`) run with one script: `scripts/scen
 | Why | [TCP 4.4.1.2] (Unit Identifier); ADR-0003; a hint for diagnostics: TCP connected + every request times out → check the Unit ID |
 | Automated by | Integration test against the simulator: wrong Unit ID → `Bad` |
 | Available | `mbpoll` — week 1; tag — week 2 |
+
+### S-07. The SCADA hangs
+
+| Field | Content |
+| --- | --- |
+| Situation | The SCADA server process hangs: its sockets stay open, but nothing answers (a deadlock, a frozen VM, a cable cut far from both ends). Unlike S-02 B, no one closes the connection |
+| Predict | What does the header show after 5 s, 20 s and 40 s? Does the quality of the tags change? What does a page reload show while the server hangs? What happens when it resumes? |
+| Run | `pgrep -af ScadaLab.Scada` — take the PID of `…/bin/Debug/net10.0/ScadaLab.Scada`, not of `dotnet run`; `kill -STOP <PID>`, watch the header (DevTools → Network → WS → `/hubs/telemetry` → Messages: the server's pings stop); reload the page; `kill -CONT <PID>` |
+| Expected | ADR-0025: `Connected` for at most 10 s after the last message, the tags keep their last quality; then `Reconnecting…` and `No connection` after about 30 s; after a reload `Connecting…` for at most 5 s, then `No connection` and "The SCADA server does not answer."; after `kill -CONT` `Connected` within about 15 s without a reload. Before ADR-0025 (observed 2026-12-15): `Live` for about 30 s, `Reconnecting…` for minutes (every attempt waited 100 s for negotiate), `Connecting…` after a reload until the process resumed |
+| Why | ADR-0006 (report by exception: silence is normal, so only a keep-alive tells a dead link from a quiet one); ADR-0025; NFR-02; `signalr-channels.ts` (the slow loop starts only after `start()` fails) |
+| Automated by | `telemetry-api.spec.ts` (a snapshot gives up after 5 s), `tag-store.spec.ts` (a timed-out snapshot reads "does not answer"); the SignalR timeouts only by this scenario |
+| Available | Week 3; in compose — `docker compose pause scada` (week 4) |

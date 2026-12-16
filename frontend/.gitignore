@@ -49,3 +49,6 @@ Thumbs.db
 .nx/migrate-runs
 
 .angular
+
+# Local agent verification and per-session edit state
+.agent-state/

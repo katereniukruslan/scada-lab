@@ -1,0 +1,36 @@
+<ix-application>
+    <ix-application-header [name]="product" [nameSuffix]="texts.plant">
+        <div class="header-status">
+            <hmi-connection-status [state]="connectionState()" />
+            <hmi-utc-clock />
+        </div>
+    </ix-application-header>
+
+    <ix-menu startExpanded>
+        @for (section of menu; track section.category) {
+            <ix-menu-category [label]="texts.categories[section.category]" [icon]="icons[section.category]">
+                @for (item of section.items; track item.link) {
+                    <ix-menu-item
+                        [label]="item.title"
+                        [routerLink]="item.link"
+                        routerLinkActive
+                        #itemLink="routerLinkActive"
+                        [active]="itemLink.isActive"
+                    />
+                }
+            </ix-menu-category>
+        }
+    </ix-menu>
+
+    <ix-content>
+        @let current = screen();
+        @if (current !== null) {
+            <hmi-screen-title
+                [heading]="current.title"
+                [description]="current.description"
+                [path]="current.category === null ? [] : [texts.categories[current.category]]"
+            />
+        }
+        <router-outlet />
+    </ix-content>
+</ix-application>

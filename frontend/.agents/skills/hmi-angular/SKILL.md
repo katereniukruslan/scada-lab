@@ -1,0 +1,14 @@
+---
+name: hmi-angular
+description: Angular components, templates, CSS and HMI accessibility.
+---
+
+# hmi-angular
+
+- **Angular 22:** standalone components, signals, zoneless, `OnPush`, `@microsoft/signalr`, NgRx SignalStore (ADR-0026).
+- `ui/` knows no domain types. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
+- Accessibility — WCAG 2.2 AA (ADR-0016): `aria-live` only for changes of state, everything by keyboard, blinking ≤ 3 Hz.
+- Prefix `hmi-`, signals, `OnPush`, zoneless. Colours — `--hmi-*`, ISA-101: colour only for deviations, quality as a separate cue, not by colour alone.
+- Give each component its own folder except the root App. Use styleUrl for CSS and keep shared telemetry presentation in pattern/telemetry.
+- Use *-texts.ts for English labels and accessible names, *-messages.ts for network messages and *-config.ts for configuration beside its consumer.
+- ADR-0008, `docs/concept/04-hmi-references.md`, `docs/assets/hmi-mnemonic-demo.html`

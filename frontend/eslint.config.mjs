@@ -5,17 +5,18 @@
 import { readdirSync } from 'node:fs';
 import eslint from '@eslint/js';
 import nx from '@nx/eslint-plugin';
+import stylistic from '@stylistic/eslint-plugin';
+import logicalSpacing from './scripts/lint/logical-spacing.mjs';
 import angular from 'angular-eslint';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Boundaries between the folders of the app (ADR-0014, ADR-0021). Nx tags see projects, not folders, so these are
-// import-path rules. A relative import is matched by its path segments: `../../core/telemetry` names `core`.
-// ESLint applies one `no-restricted-imports` setting per file, so every file falls into exactly one group below.
+// import-path rules. A relative import is matched by its path segments: `../../domain/telemetry` names `domain`.
+// ESLint applies one `@typescript-eslint/no-restricted-imports` setting per file, so every file falls into exactly one group below.
 // ---------------------------------------------------------------------------------------------------------------
 const APP = 'apps/hmi/src/app';
-const LAYERS = ['core', 'layout', 'ui', 'pattern', 'feature'];
 
 /** Sub-folders of an app folder, read when lint starts: a new feature or domain is covered without editing this file. */
 const foldersOf = (path) =>
@@ -27,21 +28,22 @@ const foldersOf = (path) =>
 const viaFolder = (name, message) => ({ regex: `^\\.{1,2}/(?:.+/)?${name}(?:/|$)`, message });
 
 const layer = (name, why) => viaFolder(name, `${why} (ADR-0014).`);
-const notDomain = {
-  group: ['@scadalab/domain/*'],
-  message: 'ui knows no domain types: it gets view types (ADR-0014).',
-};
 const notClient = {
   group: ['@scadalab/api-client/*'],
-  message: 'Only core/<domain>/api/ calls the generated client; the rest uses our models (ADR-0015, ADR-0019).',
+  message: 'Only domain/<name>/api/ calls the generated client; the rest uses our models (ADR-0015, ADR-0019).',
 };
 const notZod = {
   group: ['zod'],
-  message: 'Zod only in core/<domain>/api/: schemas stay inside the domain (ADR-0015).',
+  message: 'Zod only in domain/<name>/api/: schemas stay inside the domain (ADR-0015).',
 };
 const notTransport = {
   group: ['@microsoft/signalr'],
-  message: 'SignalR lives only in core/realtime/signalr/: everything else uses RealtimeChannels (ADR-0007, ADR-0014).',
+  message: 'SignalR lives only in core/channels/signalr/: everything else uses ChannelRegistry (ADR-0007, ADR-0014).',
+};
+const notStateLibrary = {
+  group: ['@ngrx/*'],
+  message:
+    'Stores are built only in core/*/state/ and domain/*/state/ (NgRx SignalStore); the other layers read them (ADR-0026).',
 };
 const notThirdPartyUi = {
   group: ['@scadalab/ui-kit', '@angular/material*', 'primeng*', 'echarts*', 'uplot*'],
@@ -56,11 +58,35 @@ const restrict = (files, patterns, ignores = []) => ({
   basePath: import.meta.dirname,
   files,
   ignores,
-  rules: { 'no-restricted-imports': ['error', { patterns }] },
+  rules: {
+    '@typescript-eslint/no-restricted-imports': [
+      'error',
+      { patterns: [publicDomainOnly, ...(files[0].includes('/api/') ? [] : [noHttpClient]), ...patterns] },
+    ],
+  },
 });
 
+const publicDomainOnly = {
+  regex: '(?:^|/)domain/[^/]+/(?!index$).+',
+  message: 'Import the domain public API through its index.ts (ADR-0028).',
+};
+const noHttpClient = {
+  group: ['@angular/common/http'],
+  importNames: ['HttpClient', 'httpResource'],
+  message: 'Use a domain store or resource. Only domain API adapters make HTTP requests.',
+};
+const noModelState = {
+  group: ['@angular/core'],
+  allowTypeImports: true,
+  message: 'Keep reactive state and DI outside model/.',
+};
+
 const features = foldersOf('feature');
-const domains = foldersOf('core').filter((name) => name !== 'realtime');
+const domains = foldersOf('domain');
+const coreSlices = foldersOf('core');
+const noPresentation = ['ui', 'layout', 'pattern', 'feature'].map((name) =>
+  layer(name, 'Headless code cannot import presentation code'),
+);
 
 const appBoundaries = [
   // The app root: wires everything; features only lazily (a dynamic import() is not checked by this rule).
@@ -71,6 +97,7 @@ const appBoundaries = [
       notClient,
       notZod,
       notTransport,
+      notStateLibrary,
       // The composition root wires the kit's providers (theme, icons) and nothing else from it (ADR-0022).
       { ...notThirdPartyUi, allowImportNames: ['provideUiKit'] },
     ],
@@ -78,34 +105,36 @@ const appBoundaries = [
   restrict(
     [`${APP}/ui/**/*.ts`],
     [
-      ...['core', 'layout', 'pattern', 'feature'].map((name) =>
+      ...['core', 'domain', 'layout', 'pattern', 'feature'].map((name) =>
         layer(name, `ui depends on nothing but ui, not ${name}`),
       ),
-      notDomain,
       notClient,
       notZod,
       notTransport,
+      notStateLibrary,
     ],
   ),
   restrict(
     [`${APP}/layout/**/*.ts`],
     [
-      layer('pattern', 'layout depends on ui and core only'),
-      layer('feature', 'layout depends on ui and core only'),
+      layer('pattern', 'layout depends on ui, domain and core only'),
+      layer('feature', 'layout depends on ui, domain and core only'),
       notClient,
       notZod,
       notTransport,
+      notStateLibrary,
     ],
   ),
   restrict(
     [`${APP}/pattern/**/*.ts`],
     [
-      layer('layout', 'pattern depends on ui and core only'),
-      layer('feature', 'pattern depends on ui and core only'),
+      layer('layout', 'pattern depends on ui, domain and core only'),
+      layer('feature', 'pattern depends on ui, domain and core only'),
       notClient,
       notZod,
       notTransport,
       notThirdPartyUi,
+      notStateLibrary,
     ],
   ),
   // Features never import each other: each feature folder gets its own group.
@@ -113,7 +142,7 @@ const appBoundaries = [
     restrict(
       [`${APP}/feature/${name}/**/*.ts`],
       [
-        layer('layout', 'A feature depends on pattern, ui and core'),
+        layer('layout', 'A feature depends on pattern, ui, domain and core'),
         ...features
           .filter((other) => other !== name)
           .map((other) => viaFolder(other, `Features never import each other: move shared code down (ADR-0014).`)),
@@ -121,45 +150,74 @@ const appBoundaries = [
         notZod,
         notTransport,
         notThirdPartyUi,
+        notStateLibrary,
       ],
     ),
   ),
-  // core/realtime: the transport every domain uses; it knows no domain, and only its signalr/ folder knows SignalR.
-  ...[[], [notTransport]].map((transport) =>
-    restrict(
-      [transport.length === 0 ? `${APP}/core/realtime/signalr/**/*.ts` : `${APP}/core/realtime/**/*.ts`],
-      [
-        ...['ui', 'layout', 'pattern', 'feature'].map((name) => layer(name, `core does not import ${name}`)),
-        ...domains.map((name) => viaFolder(name, 'core/realtime knows no domain (ADR-0014).')),
-        notClient,
-        notZod,
-        notThirdPartyUi,
-        ...transport,
-      ],
-      transport.length === 0 ? [] : [`${APP}/core/realtime/signalr/**`],
-    ),
-  ),
-  // Domains are independent; each meets only core/realtime. Zod and the client only in api/.
-  ...domains.flatMap((name) => {
+  ...coreSlices.flatMap((name) => {
+    const path = `${APP}/core/${name}`;
     const base = [
-      ...['ui', 'layout', 'pattern', 'feature'].map((layerName) =>
-        layer(layerName, `core does not import ${layerName}`),
+      ...noPresentation,
+      layer('domain', 'Core is independent of domain modules'),
+      ...coreSlices.filter((other) => other !== name).map((other) => viaFolder(other, 'Core slices are independent.')),
+      notClient,
+      notZod,
+      notThirdPartyUi,
+    ];
+    return [
+      restrict([`${path}/state/**/*.ts`], [...base, notTransport]),
+      restrict(
+        [`${path}/**/*.ts`],
+        [...base, notTransport, notStateLibrary],
+        [`${path}/state/**`, ...(name === 'channels' ? [`${path}/signalr/**`] : [])],
       ),
+      ...(name === 'channels' ? [restrict([`${path}/signalr/**/*.ts`], [...base, notStateLibrary])] : []),
+    ];
+  }),
+  ...domains.flatMap((name) => {
+    const path = `${APP}/domain/${name}`;
+    const base = [
+      ...noPresentation,
       ...domains
         .filter((other) => other !== name)
-        .map((other) =>
-          viaFolder(other, 'Domains in core are independent; they meet in feature and pattern (ADR-0014).'),
-        ),
+        .map((other) => viaFolder(other, 'Compose independent domains in feature or pattern.')),
       notTransport,
       notThirdPartyUi,
     ];
     return [
-      restrict([`${APP}/core/${name}/**/*.ts`], [...base, notClient, notZod], [`${APP}/core/${name}/api/**`]),
-      restrict([`${APP}/core/${name}/api/**/*.ts`], base),
+      restrict([`${path}/api/**/*.ts`], [...base, notStateLibrary, layer('state', 'API cannot import state')]),
+      restrict([`${path}/state/**/*.ts`], [...base, notClient, notZod]),
+      restrict([`${path}/**/*.ts`], [...base, notClient, notZod, notStateLibrary], [`${path}/{api,state,model}/**`]),
     ];
   }),
-  // A domain library never calls the server (ADR-0021). Nx cannot see this import: see `allow` below.
-  restrict(['libs/domain/**/*.ts'], [notClient]),
+  // Model files use only local imports. Parent traversal would allow dependencies on adapters or state.
+  restrict(
+    [`${APP}/domain/*/model/**/*.ts`],
+    [{ regex: '^(?!\\./)|/\\.\\.(?:/|$)', message: 'Only local model imports are allowed.' }],
+    [`${APP}/domain/*/model/**/*.spec.ts`],
+  ),
+  restrict(
+    [`${APP}/domain/*/model/**/*.spec.ts`],
+    [{ regex: '^(?!\\./|vitest$)|/\\.\\.(?:/|$)', message: 'Model tests may also import Vitest.' }],
+  ),
+  {
+    basePath: import.meta.dirname,
+    files: [`${APP}/domain/*/model/**/*.ts`],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        'window',
+        'document',
+        'localStorage',
+        'sessionStorage',
+        'fetch',
+        'navigator',
+        'XMLHttpRequest',
+        'WebSocket',
+      ],
+      'no-restricted-syntax': ['error', 'ImportExpression', 'TSImportType', 'TSImportEqualsDeclaration'],
+    },
+  },
 ];
 
 export default defineConfig([
@@ -168,8 +226,13 @@ export default defineConfig([
     ignores: ['**/dist', '**/out-tsc', '**/.angular', 'libs/api-client/**'],
   },
   {
+    files: ['**/*.{ts,html}'],
+    plugins: { hmi: { rules: { 'logical-spacing': logicalSpacing } } },
+    rules: { 'hmi/logical-spacing': 'error' },
+  },
+  {
     files: ['**/*.ts'],
-    plugins: { '@nx': nx },
+    plugins: { '@nx': nx, '@stylistic': stylistic },
     extends: [
       eslint.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -182,6 +245,18 @@ export default defineConfig([
     },
     processor: angular.createProcessor(),
     rules: {
+      '@stylistic/lines-between-class-members': [
+        'error',
+        { enforce: [
+          { blankLine: 'always', prev: '*', next: 'method' },
+          { blankLine: 'always', prev: 'method', next: 'field' },
+        ] },
+      ],
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: '*', next: 'return' },
+        { blankLine: 'always', prev: ['const', 'let'], next: ['if', 'switch', 'for'] },
+      ],
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'hmi', style: 'camelCase' }],
       '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'hmi', style: 'kebab-case' }],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
@@ -192,6 +267,13 @@ export default defineConfig([
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       // Like access modifiers in C#: every member says who may use it.
       '@typescript-eslint/explicit-member-accessibility': ['error', { accessibility: 'explicit' }],
+      // A switch over a union (DataQuality, QualityReason, ChannelState) names every member: a new member added on the
+      // server fails the lint where it is not handled. No `default` in such a switch, it would hide the new member;
+      // a switch over an open type (string, number) must have one.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true },
+      ],
       // Boundaries between projects (ADR-0020, ADR-0021): tags in each project.json.
       '@nx/enforce-module-boundaries': [
         'error',
@@ -204,24 +286,67 @@ export default defineConfig([
             {
               // The kit is reached only through libs/ui-kit (ADR-0022).
               sourceTag: 'type:app',
-              onlyDependOnLibsWithTags: ['type:domain', 'type:api-client', 'type:ui-kit'],
+              onlyDependOnLibsWithTags: ['type:api-client', 'type:ui-kit'],
               bannedExternalImports: ['@siemens/ix*'],
             },
             { sourceTag: 'type:ui-kit', onlyDependOnLibsWithTags: [] },
-            {
-              // A domain library is pure TypeScript: no framework, no streams, no schemas, no transport.
-              sourceTag: 'type:domain',
-              onlyDependOnLibsWithTags: ['type:domain'],
-              bannedExternalImports: ['@angular/*', 'rxjs', 'rxjs/*', 'zod', '@microsoft/signalr'],
-            },
             { sourceTag: 'type:api-client', onlyDependOnLibsWithTags: [] },
-            { sourceTag: 'scope:telemetry', onlyDependOnLibsWithTags: ['scope:telemetry', 'scope:shared'] },
           ],
         },
       ],
     },
   },
-  ...appBoundaries,
+  ...appBoundaries.flatMap((config) => {
+    const glob = config.files[0];
+    if (!/\/(core|pattern|feature)\//.test(glob) || /\/(state|signalr)\//.test(glob)) return [config];
+    const model = glob.replace('/**/*.ts', '/**/model/**/*.ts');
+    const [, { patterns }] = config.rules['@typescript-eslint/no-restricted-imports'];
+    return [
+      { ...config, ignores: [...config.ignores, model] },
+      {
+        ...config,
+        files: [model],
+        rules: {
+          '@typescript-eslint/no-restricted-imports': ['error', { patterns: [...patterns, noModelState] }],
+        },
+      },
+    ];
+  }),
+  {
+    basePath: import.meta.dirname,
+    files: [`${APP}/{core,domain}/*/state/**/*.ts`],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Property[key.name="protectedState"][value.value=false]',
+          message: 'Only the store may update its state (ADR-0028).',
+        },
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: [`${APP}/feature/**/api/**/*.ts`],
+    rules: {
+      'no-restricted-syntax': ['error', { selector: 'Program', message: 'Keep API adapters in domain/ (ADR-0028).' }],
+    },
+  },
+  {
+    files: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...['it', 'test', 'describe', 'suite'].flatMap((object) =>
+          ['only', 'skip'].map((property) => ({
+            object,
+            property,
+            message: 'Run the full suite. Remove focused or skipped tests.',
+          })),
+        ),
+      ],
+    },
+  },
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],

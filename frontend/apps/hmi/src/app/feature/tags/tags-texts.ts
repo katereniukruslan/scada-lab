@@ -1,0 +1,8 @@
+export const TAGS_TEXTS = {
+    empty: 'The SCADA has no tags configured.',
+    sequence: (value: number | null): string => `Sequence ${value === null ? '' : String(value)}`,
+    tag: 'Tag',
+    value: 'Value',
+    reason: 'Reason',
+    sourceTime: 'Source time (UTC)',
+};

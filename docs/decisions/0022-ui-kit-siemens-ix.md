@@ -24,7 +24,7 @@ Siemens iX is a design system made for industrial interfaces (`docs/concept/04-h
 | The open-source theme is `community`; `ix-application` takes `theme` and `colorSchema` (`light`, `dark`, `system`) | `dist/siemens-ix/siemens-ix.css`, `dist/types/components.d.ts` |
 | Icons: `addIcons({ iconX })` registers only the icons used; no asset copy | `@siemens/ix-icons` README |
 | `ix-menu-item` has `href` and `active`, no router integration | `components.d.ts` |
-| No table component and no table CSS class in v6 | `siemens-ix.css` |
+| No table component in v6; a CSS class `.ix-table` (and `.ix-table-striped`) exists (corrected 2026-12-15: it was recorded as missing) | `siemens-ix.css`, `scss/utilities/_table.scss` |
 | The wrappers inject `NgZone`; zoneless is not mentioned | `fesm2022` |
 
 ## Options considered (for wrappers)
@@ -56,7 +56,7 @@ apps/hmi/src/app/
 
 - Features never see the kit; ADR-0007's contradiction is resolved: "used directly" holds for `ui/` and `layout/` only.
 - Angular 22 and zoneless are not stated as supported by iX: verified by our build, tests and a run of the app; a failure is recorded under Deviations.
-- The tag table is plain HTML with our styles (no iX table).
+- The tag table is a native `<table>` with the kit's `.ix-table` through `ui/table` (`hmiTable`, 2026-12-15) and our styles for what the kit lacks.
 - ISA-101: the light theme is a starting point; colours for deviations come from `--hmi-*`, not from iX defaults. Contrast is checked against ADR-0016 when screens are styled.
 - Stage 0 scope gets an exception (kit and shell); `docs/plan/stage-0.md` and `CLAUDE.md` say so.
 
@@ -81,3 +81,5 @@ apps/hmi/src/app/
   Three measures keep it so: icons are named by meaning (`icon="tags"`), and only `HMI_ICONS` maps them to the kit's pictures; the kit's tokens (`--si-sys-*`) appear only in `ui-kit.css`, checked by the CSS variable check (next step); the `ui/` wrappers are tested through harnesses that describe behaviour, not the kit's DOM, so the same tests verify a replacement. The fallback kit is Siemens Element (measured above). Not done on purpose: our own components for the application frame — one template, cheaper to rewrite than to wrap; revisit if `layout/` grows kit-based parts (an alarm banner, a user menu).
 - 2026-12-15, **the kit's providers are wired in `app.config.ts`, not in `ui/`.** `ui/provide-ui.ts` is gone: `ui/` holds standalone components only, no providers or headless logic (the "UI" type of the enterprise Angular architecture the folders follow, ADR-0014). Theme and icons belong to the whole document, so the composition root calls `provideUiKit()`. ESLint lets the app root import only `provideUiKit` from the kit (`allowImportNames`); a probe importing `IxContent` in the root fails lint. Replacing the kit still touches one call.
 - 2026-12-15, **`IxContentHeader` dropped.** The first narrow wrapper (`ui/page-header`) is gone: the screen title is our own `<h1>` in the shell (ADR-0023), on `--hmi-font-screen-title` (mapped to the kit's `h3` typography, the size the content header used). The kit no longer re-exports `IxContentHeader`.
+- 2026-12-15, **light scheme kept, compact density added.** The dark `community` scheme was tried on the shell and turned back by the developer; `ui-kit.css` loads one scheme only (both together cost the initial bundle about 48 kB and broke the 1.10 MB budget). `provideUiKit()` also sets compact density (`data-ix-density="compact"`, in the same CSS): smaller sizing and type tokens, more rows on a screen. The Siemens AG Corporate Brand Theme is not an option: it is only for official Siemens AG products, not on the public npm registry (ix.siemens.io, theming). Our components use `--hmi-*`, mapped to `--si-sys-*`, so a scheme or density change touches only `libs/ui-kit`. `--hmi-color-border` maps to `border-3` (cool grey 400), not `border-1` (cool grey 900, near black): frames and separators stay calm (ISA-101); a deviation has its own border colour. Contrast of the separators checked with the accessibility pass.
+- 2026-12-15, **the tag table uses the kit's `.ix-table`.** It was recorded as missing in v6 (facts table, corrected). `ui/table` is a directive, `<table hmiTable>`, that adds the class: features never write the kit's class names, and a wrapper component would put an element of ours between `<table>` and `<tr>` and break the table semantics (WCAG 1.3.1). The kit gives cell spacing and type from its tokens (so compact density applies) and light row separators (`border-4`); it lacks hover, numeric alignment and column widths, which stay in `tags-screen.css`. A kit gap fixed in `ui-kit.css`: `.ix-table` sets the cells' bottom border width and colour but no border style, so no line was drawn.

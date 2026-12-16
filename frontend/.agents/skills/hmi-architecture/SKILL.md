@@ -1,0 +1,28 @@
+---
+name: hmi-architecture
+description: Choose where frontend code belongs and check eager and lazy imports before adding or moving files.
+---
+
+# hmi-architecture
+
+Read docs/frontend-architecture.md and ADRs 0027 and 0028 from the repository root. Start in apps/hmi/src/app.
+
+## Placement
+
+- Keep application wiring in app.config.ts and top-level route metadata in app.routes.ts.
+- Put infrastructure shared across domains in core/ and route frames in layout/<name>/.
+- Keep domain rules in domain/<name>/model/, transport in api/ and shared domain state in state/. Import the domain through its index.ts.
+- Keep a screen and its private components, signals and orchestration in feature/<name>/. Features cannot import each other.
+- When a second consumer appears, move generic presentation to ui/ and reusable domain-aware presentation to pattern/<name>/. Keep frame-only components in layout/.
+- In `pattern/`, `feature/`, `layout/` and `ui/`, keep helpers and their tests beside the component that uses them. Place shared helpers at the nearest common module root. Avoid a separate `model/` folder in these layers.
+- Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*-texts.ts` catalog. Keep component styles local and place shared application classes in `apps/hmi/src/styles.css`.
+- Use model/ in core only for a distinct group of infrastructure contracts and pure rules, as in core/channels. Keep small modules flat.
+- Keep domain-to-UI conversions in the consuming presentation code. In pattern/telemetry, LiveValue owns toValueState privately. Export qualityReasonText via index.ts because TagsScreen and TurbineTile both need it. See “Where types and helpers belong” in docs/frontend-architecture.md.
+
+## Loading
+
+A layout loads with its consumer. Today App imports the main Shell statically, so it loads at startup. A feature or route group can have its own frame in `layout/<name>/`. To keep it lazy, load the frame through `loadComponent` in the parent route and render child routes through `<router-outlet />`. Keep the frame out of startup imports.
+
+Trace runtime imports from app.ts, app.config.ts and app.routes.ts. Static dependencies retained by the build are eager on these paths. Keep feature entry points lazy via loadChildren. Static imports inside a lazy route can stay lazy. Check for other paths through the shell, providers and public exports. A root service lifetime alone does not determine bundle placement.
+
+For example, provideTelemetryApi is wired at startup. Check individual dependencies before generalizing to all telemetry code. Do not introduce eager/ or lazy/ directories. Run pnpm check:agents --build after changing loading boundaries and inspect initial and lazy chunks.

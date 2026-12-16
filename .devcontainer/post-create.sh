@@ -3,7 +3,7 @@
 set -euo pipefail
 
 echo "==> Fixing ownership of named volumes"
-sudo chown -R vscode:vscode /home/vscode/.claude /home/vscode/.nuget /home/vscode/.config/zellij
+sudo chown -R vscode:vscode /home/vscode/.claude /home/vscode/.nuget
 
 echo "==> Installing protocol tools: mbpoll (Modbus client), tshark (Wireshark CLI), netcat, jq"
 sudo apt-get update -qq
