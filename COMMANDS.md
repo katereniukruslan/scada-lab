@@ -190,7 +190,8 @@ pnpm format:styles        # Format CSS in apps and libraries
 pnpm format:styles:check  # Check CSS formatting without writing
 pnpm lint:styles          # Check CSS rules with Stylelint
 pnpm lint                 # Stylelint, Prettier (TS, HTML, CSS) and Nx lint
-pnpm check:agents         # Hook tests, skills, lint and HMI unit tests
+pnpm check:cycles         # Madge: check TypeScript module cycles
+pnpm check:agents         # Skills, Madge cycle scan, ESLint dependency direction, lint and HMI unit tests
 pnpm check:agents --build # Also build HMI and inspect chunks
 pnpm test      # expected: all tests passed (Vitest)
 pnpm build     # expected: Application bundle generation complete, no warnings

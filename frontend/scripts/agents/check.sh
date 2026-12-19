@@ -19,6 +19,7 @@ for file in .agents/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 done
 
 inputs=$(node scripts/agents/hook.mjs fingerprint)
+pnpm check:cycles
 pnpm lint
 pnpm test
 if [ "$#" -gt 0 ]; then

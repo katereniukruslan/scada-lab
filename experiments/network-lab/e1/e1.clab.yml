@@ -1,0 +1,25 @@
+# E1 — two hosts on one Ethernet link.
+# A turbine controller and a SCADA server, wired directly (no switch yet).
+# Goal: IP addressing, ARP, packet capture, and how link delay and loss look from a host.
+name: e1
+
+topology:
+  nodes:
+    wtg01:
+      kind: linux
+      image: alpine:3
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - ip addr add 10.10.1.11/24 dev eth1
+        - ip link set eth1 up
+    scada:
+      kind: linux
+      image: alpine:3
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - ip addr add 10.10.1.2/24 dev eth1
+        - ip link set eth1 up
+
+  links:
+    # One cable: eth1 of the turbine to eth1 of the SCADA server.
+    - endpoints: ["wtg01:eth1", "scada:eth1"]

@@ -14,7 +14,7 @@ The owners of these rules are ADR-0014 and `docs/frontend-architecture.md` (stru
 
 ## Verification
 
-Run `pnpm check:agents` to validate the shared skill files, lint and run unit tests. Use `pnpm check:agents --build` for dependencies, lazy routes or startup imports. Inspect the initial bundle and lazy chunks. See COMMANDS.md for dev server troubleshooting.
+Run `pnpm check:agents` to validate the shared skill files, dependency cycles, lint and unit tests. ESLint checks dependency direction. Use `pnpm check:agents --build` for dependencies, lazy routes or startup imports. Inspect the initial bundle and lazy chunks. See COMMANDS.md for dev server troubleshooting.
 
 Keep component CSS in separate files. Run `pnpm format` after TS or template edits and `pnpm format:styles` for CSS alone. Fix lint findings without eslint-disable. Start HMI with `pnpm start`.
 
