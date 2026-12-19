@@ -28,6 +28,20 @@ Remove the machine and everything in it: `orb delete plant` (on the Mac).
 | # | Topology | Topic |
 | --- | --- | --- |
 | E1 | `e1/` — two hosts, one link | IP, ARP, capture, delay and loss |
+| E2 | `e2/` — three switches in a triangle, a host on each | MAC learning, flooding, broadcast storm, STP |
+
+Lab rules learned in E1:
+
+- Experiments use data addresses (`10.10.x.x`) only.
+- Nodes drop `eth0` as the last setup step: single-homed, managed through `docker exec`.
+- `containerlab tools netem` fails on OrbStack while reading statistics; set impairments with `tc` inside the node instead (`tc qdisc add|change|del dev eth1 root netem …`). `change` replaces every parameter.
+- Capture through `docker exec` with `tcpdump -l`, or the output is buffered.
+
+Learned in E2:
+
+- Kernel STP works inside the containers: with `stp_state 1` the bridges agree on one `root_id`.
+- Enabling STP leaves ports that already forward in `forwarding`; only a port that comes up afterwards goes through `listening` and `learning` (about 2 × `forward_delay` = 30 s).
+- Watch port states with timestamps (a loop over `bridge link show dev …`), not by eye: a late look reads as "forwarding at once".
 
 ### E1 — two hosts on one link
 
@@ -51,3 +65,19 @@ sudo containerlab deploy -t e1.clab.yml
 6. Clean up: `sudo containerlab destroy -t e1.clab.yml --cleanup`.
 
 Check impairments at any time: `sudo containerlab tools netem show -n clab-e1-wtg01`.
+
+### E2 — three switches in a triangle
+
+The loop starts open (`sw1:eth2` down). `sw1` limits its switch-facing ports to 1 Mbit/s as a fuse against the storm.
+
+```bash
+cd /lab/e2
+containerlab deploy -t e2.clab.yml
+```
+
+1. Bridges: `docker exec clab-e2-sw2 bridge link` and `docker exec clab-e2-sw2 cat /sys/class/net/br0/bridge/stp_state`.
+2. MAC learning: `docker exec clab-e2-wtg01 ping -c 2 10.10.1.2`, then `docker exec clab-e2-sw2 bridge fdb show br br0 dynamic`.
+3. Flooding: capture on `wtg02` (`tcpdump -l -eni eth1`), flush ARP on `wtg01`, ping `scada` once.
+4. Storm: watch packet counters on `sw2`, close the loop (`ip link set eth2 up` on `sw1`), send one broadcast, open the loop again.
+5. STP: `stp_state 1` on every bridge, close the loop, watch port states for 40 s, send a broadcast.
+6. Clean up: `containerlab destroy -t e2.clab.yml --cleanup`.

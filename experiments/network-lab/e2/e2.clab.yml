@@ -1,0 +1,99 @@
+# E2 — three switches in a triangle, one host on each.
+# Goal: MAC learning, flooding, a broadcast storm in a loop without STP, and STP breaking the loop.
+#
+#            wtg01 (10.10.1.11)
+#              | eth1
+#             sw1
+#      eth3 /     \ eth2   <- sw1:eth2 starts DOWN: the loop is open until you close it
+#     eth2 /       \ eth3
+#        sw2 ----- sw3
+#         | eth3 eth2 |
+#       wtg02       scada
+#    (10.10.1.12) (10.10.1.2)
+#
+# Safety fuse: sw1 limits its two switch-facing ports to 1 Mbit/s (tbf, built into the kernel).
+# Every loop in this triangle passes sw1, so a storm stays visible but cannot eat the machine's CPU.
+#
+# Every node drops its management interface (eth0) as the last step: single-homed, managed through
+# `docker exec` only (the console, not the network).
+name: e2
+
+topology:
+  defaults:
+    kind: linux
+    image: alpine:3
+
+  nodes:
+    sw1:
+      exec:
+        - ip link set eth2 down
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 0
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - tc qdisc add dev eth2 root tbf rate 1mbit burst 32kbit latency 50ms
+        - tc qdisc add dev eth3 root tbf rate 1mbit burst 32kbit latency 50ms
+        - ip link set eth1 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+    sw2:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 0
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+    sw3:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 0
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+
+    wtg01:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.11/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg02:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.12/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    scada:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.2/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+
+  links:
+    # Hosts to their switches (eth1 = the port down to the device)
+    - endpoints: ["wtg01:eth1", "sw1:eth1"]
+    - endpoints: ["wtg02:eth1", "sw2:eth1"]
+    - endpoints: ["scada:eth1", "sw3:eth1"]
+    # The triangle (eth2 = left neighbour, eth3 = right neighbour)
+    - endpoints: ["sw1:eth3", "sw2:eth2"]
+    - endpoints: ["sw2:eth3", "sw3:eth2"]
+    - endpoints: ["sw3:eth3", "sw1:eth2"]   # the loop-closing link, down at sw1 on start
