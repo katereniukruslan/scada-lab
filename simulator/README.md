@@ -2,13 +2,13 @@
 
 A virtual wind turbine that behaves like a real field device: a separate process with its own Modbus TCP server (architecture rule 3). The SCADA reads it over the network and does not know it is a simulator.
 
-Stage 0: one 3,600 kW turbine; wind, active power and a heartbeat recalculated once a second; power and heartbeat served in holding registers per `docs/modbus-map.md`.
+Stage 0: one turbine per process, of a type from configuration (`3.6MW` by default, or `4.2MW`); wind, active power and a heartbeat recalculated once a second; power and heartbeat served in holding registers per `docs/modbus-map.md`.
 
 ## Run
 
 ```bash
 dotnet run --project simulator/ScadaLab.Simulator
-# once a second: "Wind 8.2 m/s, active power 1096.8 kW, heartbeat 2"; Ctrl+C stops cleanly
+# first "Turbine WTG01, type 3.6MW: rated 3600 kW, ...", then once a second: "Wind 8.2 m/s, active power 2116.5 kW, heartbeat 2"; Ctrl+C stops cleanly
 
 mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost   # active power, HR 40001–40002
 mbpoll -m tcp -p 5020 -a 1 -r 10 -c 1 -t 4 -1 localhost          # heartbeat, HR 40010
@@ -19,6 +19,9 @@ Settings live in `appsettings.json`, section `Simulator`. Any of them can be ove
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `Simulator:Turbine:TickPeriod` | `00:00:01` | How often the state is recalculated |
+| `Simulator:Turbine:Id` | `WTG01` | Name of this turbine in the farm, in the first log line; letters, digits, '-' (ADR-0029) |
+| `Simulator:Turbine:Type` | `3.6MW` | Which entry of `Simulator:Turbine:Types` this process plays (ADR-0030) |
+| `Simulator:Turbine:Types:<name>` | `3.6MW`, `4.2MW` | A turbine type: `RatedPowerKw`, `CutInMs`, `CutOutMs`, `ReCutInMs` (used from the operating modes step), `PowerTable` (a CSV in `Turbine/PowerTables/`) |
 | `Simulator:Wind:MeanMs` | 8 | Long-run average wind speed, m/s |
 | `Simulator:Wind:StdDevMs` | 2 | Spread around the mean, m/s; 0 freezes the wind (useful for exact checks) |
 | `Simulator:Wind:CorrelationTime` | `00:01:00` | How long a gust "remembers" itself |
@@ -34,6 +37,8 @@ Simulator__Wind__MeanMs=14 dotnet run --project simulator/ScadaLab.Simulator    
 ```
 
 An invalid value (for example a negative spread) stops the process at start with `OptionsValidationException`.
+
+A farm of several turbines, one process each, from a list in `farms/` (ADR-0029): `scripts/farm.sh`, see `COMMANDS.md`, "Wind farm".
 
 More checks, wrong requests and troubleshooting: `COMMANDS.md`.
 
@@ -71,7 +76,7 @@ appsettings.json ─► Options, validated at start
 
 ## Domain model
 
-- **Power curve** (`Turbine/PowerCurve.cs`): 0 below cut-in (3 m/s); a normalised cube between cut-in and rated speed (12 m/s); rated power 3,600 kW up to cut-out; 0 from cut-out (25 m/s, protective stop).
+- **Power curve** (`Turbine/PowerCurve.cs`, `Turbine/PowerTable.cs`, ADR-0030): 0 below cut-in (3 m/s); between cut-in and cut-out the type's rated power times the fraction from the IEA 3.4 MW reference table (`Turbine/PowerTables/iea-3.4-130-rwt.csv`, Apache-2.0, licence file next to it), linear interpolation between rows, rated power from 9.81 m/s; 0 from cut-out (25 m/s, protective stop).
 - **Wind** (`Weather/WindModel.cs`): an Ornstein–Uhlenbeck process, a random signal pulled back to its mean. The exact update over a step is used, so the statistics do not depend on the tick period.
 - **Heartbeat**: +1 every tick, one uint16 register, wraps 65535 → 0. The SCADA uses it to tell a live device from a hung one.
 

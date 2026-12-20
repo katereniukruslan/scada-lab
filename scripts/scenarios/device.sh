@@ -11,8 +11,8 @@ s01() {
     sleep 2.2
     client -m tcp -p $PORT -a 1 -r 10 -c 1 -t 4 -1 localhost
     unwatch_sim
-    expected "Power 1026.46 in mbpoll, 1026.5 kW in the log (float32 vs one decimal in the log)" \
-             "Raw registers 0x4480 0x4E90 — the float32 of 1026.455, high word first" \
+    expected "Power 1965.12 in mbpoll, 1965.1 kW in the log (float32 vs one decimal in the log)" \
+             "Raw registers 0x44F5 0xA3E3 — the float32 of 1965.121, high word first" \
              "Heartbeat in mbpoll equals the last heartbeat in the log" \
              "On the wire: function 03, address 0, quantity 2 (see the capture in docs/research/modbus/captures/)"
 }
@@ -56,8 +56,8 @@ s05() {
     client -m tcp -p $PORT -a 1 -r 1 -c 1 -t 4:float -1 localhost
     client -m tcp -p $PORT -a 1 -r 1 -c 1 -t 4:float -B -1 localhost
     unwatch_sim
-    expected "Without -B (CDAB): no error, a meaningless 1.2102e+09" \
-             "With -B (ABCD): 1026.46 — the protocol does not carry the word order, only the register map does"
+    expected "Without -B (CDAB): no error, -2.46406e-17 — almost zero, which looks like a calm, not like an error" \
+             "With -B (ABCD): 1965.12 — the protocol does not carry the word order, only the register map does"
 }
 
 s06() {

@@ -15,7 +15,11 @@ builder.Services.AddOptions<WindOptions>()
     .ValidateOnStart();
 builder.Services.AddOptions<TurbineOptions>()
     .Bind(builder.Configuration.GetSection(TurbineOptions.SectionName))
-    .Validate(o => o.IsValid(), "Simulator:Turbine has an invalid value.")
+    .Validate(o => o.IsValid(), "Simulator:Turbine has an invalid value: TickPeriod above 0, "
+        + "Id of 1-32 letters, digits or '-'.")
+    .Validate(o => o.HasValidTypes(), "Simulator:Turbine:Types needs at least one type, each with rated power above 0, "
+        + "0 <= cut-in < re cut-in < cut-out and a power table name of letters, digits, '.', '-' or '_'.")
+    .Validate(o => o.HasSelectedType(), "Simulator:Turbine:Type does not name an entry of Simulator:Turbine:Types.")
     .ValidateOnStart();
 builder.Services.AddOptions<FaultOptions>()
     .Bind(builder.Configuration.GetSection(FaultOptions.SectionName))
@@ -27,7 +31,14 @@ builder.Services.AddOptions<ModbusOptions>()
     .ValidateOnStart();
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton(PowerCurve.Default);
+// The power curve of the type this process plays (ADR-0030): the type from configuration, the table from its file.
+// A missing or broken table file stops the process at start, like an invalid setting.
+builder.Services.AddSingleton(sp =>
+{
+    var type = sp.GetRequiredService<IOptions<TurbineOptions>>().Value.SelectedType;
+    var table = PowerTable.Parse(File.ReadAllText(PowerTable.PathOf(type.PowerTable)));
+    return PowerCurve.For(type, table);
+});
 builder.Services.AddSingleton(sp =>
 {
     var wind = sp.GetRequiredService<IOptions<WindOptions>>().Value;

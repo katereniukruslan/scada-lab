@@ -22,7 +22,6 @@ They hold without exception until I lift one for a specific case. Some are backe
 - **Never destroy uncommitted work:** `git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean` — only if I explicitly asked to throw changes away, and first name what will be lost. Fix a bad edit with a new edit, not by reverting the file.
 - **Dependencies only with consent.** Before adding a NuGet or npm package (or a tool in the dev container), name it, its license and why it is needed. `pnpm install --frozen-lockfile` and restoring already recorded dependencies are fine.
 - **Never hand-edit generated files:** `scada/openapi/`, `frontend/libs/api-client/*/` (ADR-0015, ADR-0019), lock files. Change the source, then run the generator.
-- **Third-party material — ideas only.** Books and other projects in the repository root (`*.pdf`, `web-ui/`, `.reference/`) are never committed and their code is never copied: they have their own licenses.
 - **Two conflicting instructions mean one of them is a bug.** Name both and ask; do not choose silently. If a rule was broken anyway, say which one and what it cost.
 - **Do not truncate build and test output** with `head`/`tail`: save long output to a file in the scratchpad, check the exit code, read what matters.
 - **Agent memory is for external context only** (people, environment, external systems). A rule about code, process or documentation goes into the repository (this file, an ADR, `docs/`), not into memory: there everyone sees it and it is in git history.
@@ -107,6 +106,7 @@ COMMANDS.md                        how to build, run and check what exists
 scripts/                           helper scripts: dev.sh opens one Zellij window, every process in its own pane (layout dev-layout.kdl);
                                    scenarios.sh runs the lab scenarios;
                                    scenarios/ holds lib.sh (shared) and one file per side (device.sh, scada.sh);
+                                   farm.sh starts a wind farm, one simulator process per turbine of a farm list (simulator/farms/*.yaml);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages)
 private/                           gitignored: Russian mirror, journal, personal notes
 ```

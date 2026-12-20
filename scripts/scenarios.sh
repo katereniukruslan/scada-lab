@@ -12,7 +12,7 @@
 #   scripts/scenarios.sh --no-pause      do not wait for Enter (for a quick check)
 #   scripts/scenarios.sh --list          list scenarios
 #
-# The script starts its own simulator (wind frozen at 8 m/s, 1026.455 kW) and SCADA, and stops only them on exit.
+# The script starts its own simulator (wind frozen at 8 m/s, 1965.121 kW) and SCADA, and stops only them on exit.
 #
 # Layout: scenarios/lib.sh (shared helpers), scenarios/device.sh (simulator + mbpoll), scenarios/scada.sh (simulator + SCADA).
 # A new side (e.g. the browser in week 3) is a new file there plus one mode below.

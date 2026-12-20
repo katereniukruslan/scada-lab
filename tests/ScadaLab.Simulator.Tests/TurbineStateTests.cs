@@ -4,7 +4,7 @@ namespace ScadaLab.Simulator.Tests;
 
 public class TurbineStateTests
 {
-    private readonly PowerCurve _curve = PowerCurve.Default;
+    private readonly PowerCurve _curve = TestTurbines.Curve(3600);
 
     [Fact]
     public void Start_has_heartbeat_zero_and_power_from_the_curve()

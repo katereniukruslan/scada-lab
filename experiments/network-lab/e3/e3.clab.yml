@@ -1,0 +1,154 @@
+# E3 — a ring of five switches with classic STP, one host on each.
+# Goal: what a link failure costs. A clean cut (the port goes dark) against a silent failure
+# (the port stays up, frames vanish), measured as seconds without replies at the SCADA server.
+#
+#                 scada (10.10.1.2)
+#                   | eth1
+#                  sw1            <- root bridge (priority 4096), like the control room
+#           eth3 /     \ eth2
+#          eth2 /       \ eth3
+#             sw2       sw5 -- wtg04 (10.10.1.14)
+#  wtg01 --   |  eth3     | eth2
+#  (.11)      |  eth2     | eth3
+#             sw3 ---x--- sw4 -- wtg03 (10.10.1.13)
+#              |  eth3 eth2
+#           wtg02 (10.10.1.12)
+#
+# x = the standby port: sw4:eth2 blocks. sw3 and sw4 are both two hops from the root, so the
+# lower bridge id wins the sw3–sw4 link; sw4 gets priority 40960 to make that sw3 every time.
+#
+# Ports: eth1 = the host, eth2 = left neighbour, eth3 = right neighbour (clockwise from sw1).
+# STP is on from the start: every new port listens and learns before it forwards, so the ring
+# never loops while it forms.
+#
+# Safety fuse: sw4 limits its ring ports to 1 Mbit/s (tbf). Every loop in a ring passes every
+# switch, so one fused switch bounds any storm. The fuse sits on sw4 and not on sw1, because
+# the silent failure puts netem on sw1:eth3 and a port holds one root qdisc.
+#
+# Every node drops its management interface (eth0) as the last step (lab rule from E1).
+name: e3
+
+topology:
+  defaults:
+    kind: linux
+    image: alpine:3
+
+  nodes:
+    sw1:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 1 priority 4096
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+    sw2:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 1
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+    sw3:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 1
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+    sw4:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 1 priority 40960
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - tc qdisc add dev eth2 root tbf rate 1mbit burst 32kbit latency 50ms
+        - tc qdisc add dev eth3 root tbf rate 1mbit burst 32kbit latency 50ms
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+    sw5:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip link add br0 type bridge stp_state 1
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set br0 up
+        - ip link set eth0 down
+
+    scada:
+      exec:
+        # iputils: ping with timestamps (-D) and a line for every missed reply (-O)
+        - apk add --no-cache iproute2 tcpdump iputils
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.2/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg01:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.11/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg02:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.12/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg03:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.13/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg04:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.14/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+
+  links:
+    # Hosts to their switches
+    - endpoints: ["scada:eth1", "sw1:eth1"]
+    - endpoints: ["wtg01:eth1", "sw2:eth1"]
+    - endpoints: ["wtg02:eth1", "sw3:eth1"]
+    - endpoints: ["wtg03:eth1", "sw4:eth1"]
+    - endpoints: ["wtg04:eth1", "sw5:eth1"]
+    # The ring, clockwise: eth3 of one switch to eth2 of the next
+    - endpoints: ["sw1:eth3", "sw2:eth2"]   # the link the experiments break
+    - endpoints: ["sw2:eth3", "sw3:eth2"]
+    - endpoints: ["sw3:eth3", "sw4:eth2"]   # standby: sw4:eth2 blocks
+    - endpoints: ["sw4:eth3", "sw5:eth2"]
+    - endpoints: ["sw5:eth3", "sw1:eth2"]

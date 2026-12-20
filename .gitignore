@@ -39,3 +39,6 @@ docs/research/project-rationale/
 
 # Personal notes — never commit
 /private/
+
+# Wind farm launcher: logs of the turbine processes (scripts/farm.sh)
+/.farm/

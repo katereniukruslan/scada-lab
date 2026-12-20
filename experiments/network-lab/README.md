@@ -29,6 +29,8 @@ Remove the machine and everything in it: `orb delete plant` (on the Mac).
 | --- | --- | --- |
 | E1 | `e1/` — two hosts, one link | IP, ARP, capture, delay and loss |
 | E2 | `e2/` — three switches in a triangle, a host on each | MAC learning, flooding, broadcast storm, STP |
+| E3 | `e3/` — five switches in a ring, a host on each | Link failure under classic STP: clean cut against silent failure |
+| E3b | `e3/` (`e3b.clab.yml`) — the same ring on Open vSwitch | The same failures under RSTP |
 
 Lab rules learned in E1:
 
@@ -81,3 +83,30 @@ containerlab deploy -t e2.clab.yml
 4. Storm: watch packet counters on `sw2`, close the loop (`ip link set eth2 up` on `sw1`), send one broadcast, open the loop again.
 5. STP: `stp_state 1` on every bridge, close the loop, watch port states for 40 s, send a broadcast.
 6. Clean up: `containerlab destroy -t e2.clab.yml --cleanup`.
+
+### E3 — a ring of five switches
+
+From E3 on, every experiment is one command: `e3/run.sh` breaks the link, watches the ports with timestamps, repairs the link and prints the gaps in replies. Shared helpers live in `lib.sh`. Before each experiment the script asks for a prediction and waits for Enter (`NOPAUSE=1` skips the wait).
+
+`sw1` is the root bridge (priority 4096), `sw4:eth2` is the standby port (sw4 has priority 40960, so it loses the sw3–sw4 link). The fuse moved to `sw4`, because the silent failure needs `sw1:eth3` for netem.
+
+```bash
+cd /lab/e3
+./run.sh deploy    # start and wait until STP settles, then show the ports
+./run.sh cut       # clean cut of sw1–sw2
+./run.sh silent    # silent failure of sw1–sw2: carrier stays, frames vanish
+./run.sh destroy
+```
+
+### E3b — the same ring with RSTP
+
+The Linux bridge cannot run RSTP inside a container: the kernel hands STP to user space (mstpd) only in the initial network namespace, and `stp_state 2` reads back as 1 (`e3/rstp-check.sh`; mstpd is not packaged in Alpine or Debian either). Open vSwitch (Apache-2.0) runs its own RSTP and works in the lab with the kernel datapath (`e3/ovs-check.sh`). Each switch node runs `e3/ovs-switch.sh`: OVS daemons, bridge `br0`, RSTP on, host port `eth1` as an edge port.
+
+```bash
+cd /lab/e3
+./run.sh destroy          # E3 and E3b share addresses: one lab at a time
+./run.sh rstp deploy
+./run.sh rstp cut
+./run.sh rstp silent
+./run.sh rstp destroy
+```

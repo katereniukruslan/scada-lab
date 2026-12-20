@@ -1,0 +1,98 @@
+# E3b — the E3 ring with RSTP: the same five switches, hosts and links, but every switch is
+# Open vSwitch with RSTP instead of a Linux bridge with classic STP (the bridge cannot run RSTP
+# inside a container: rstp-check.sh). Switch setup lives in ovs-switch.sh.
+#
+# Same roles as E3: sw1 is the root (priority 4096), sw4 has priority 40960, so sw4:eth2 is the
+# standby port (RSTP role Alternate). Same fuse: tbf on sw4's ring ports.
+# Host ports are edge ports: no switch behind them, so RSTP never holds them back.
+name: e3b
+
+topology:
+  defaults:
+    kind: linux
+    image: alpine:3
+
+  nodes:
+    sw1:
+      binds:
+        - ovs-switch.sh:/ovs-switch.sh:ro
+      exec:
+        - sh /ovs-switch.sh 4096
+        - ip link set eth0 down
+    sw2:
+      binds:
+        - ovs-switch.sh:/ovs-switch.sh:ro
+      exec:
+        - sh /ovs-switch.sh 32768
+        - ip link set eth0 down
+    sw3:
+      binds:
+        - ovs-switch.sh:/ovs-switch.sh:ro
+      exec:
+        - sh /ovs-switch.sh 32768
+        - ip link set eth0 down
+    sw4:
+      binds:
+        - ovs-switch.sh:/ovs-switch.sh:ro
+      exec:
+        - sh /ovs-switch.sh 40960
+        - tc qdisc add dev eth2 root tbf rate 1mbit burst 32kbit latency 50ms
+        - tc qdisc add dev eth3 root tbf rate 1mbit burst 32kbit latency 50ms
+        - ip link set eth0 down
+    sw5:
+      binds:
+        - ovs-switch.sh:/ovs-switch.sh:ro
+      exec:
+        - sh /ovs-switch.sh 32768
+        - ip link set eth0 down
+
+    scada:
+      exec:
+        # iputils: ping with timestamps (-D) and a line for every missed reply (-O)
+        - apk add --no-cache iproute2 tcpdump iputils
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.2/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg01:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.11/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg02:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.12/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg03:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.13/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+    wtg04:
+      exec:
+        - apk add --no-cache iproute2 tcpdump
+        - sh -c 'sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 || true'
+        - ip addr add 10.10.1.14/24 dev eth1
+        - ip link set eth1 up
+        - ip link set eth0 down
+
+  links:
+    # Hosts to their switches
+    - endpoints: ["scada:eth1", "sw1:eth1"]
+    - endpoints: ["wtg01:eth1", "sw2:eth1"]
+    - endpoints: ["wtg02:eth1", "sw3:eth1"]
+    - endpoints: ["wtg03:eth1", "sw4:eth1"]
+    - endpoints: ["wtg04:eth1", "sw5:eth1"]
+    # The ring, clockwise: eth3 of one switch to eth2 of the next
+    - endpoints: ["sw1:eth3", "sw2:eth2"]   # the link the experiments break
+    - endpoints: ["sw2:eth3", "sw3:eth2"]
+    - endpoints: ["sw3:eth3", "sw4:eth2"]   # standby: sw4:eth2 blocks
+    - endpoints: ["sw4:eth3", "sw5:eth2"]
+    - endpoints: ["sw5:eth3", "sw1:eth2"]

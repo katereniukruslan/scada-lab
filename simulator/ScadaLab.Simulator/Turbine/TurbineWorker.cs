@@ -27,6 +27,11 @@ internal sealed class TurbineWorker(
     {
         // Publish the first state before any client can connect: the registers never show a zero
         // that the model did not calculate (architecture rule 2). This worker is registered before the Modbus device.
+        var turbine = options.Value;
+        logger.LogInformation(
+            "Turbine {TurbineId}, type {Type}: rated {RatedPowerKw} kW, cut-in {CutInMs} m/s, cut-out {CutOutMs} m/s, power table {PowerTable}",
+            turbine.Id, turbine.Type,powerCurve.RatedPowerKw, powerCurve.CutInMs, powerCurve.CutOutMs, turbine.SelectedType.PowerTable);
+
         _state = TurbineState.Start(wind.CurrentMs, powerCurve);
         Publish(_state);
         return base.StartAsync(cancellationToken);

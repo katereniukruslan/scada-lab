@@ -10,8 +10,8 @@ scada_s01() {
     sleep 3
     stop_scada
     unwatch_sim
-    expected "First 'quality Bad → Good (None), 1026.46 kW': before the first poll the tag is Bad, NoDataYet (A1)" \
-             "Then once a second 'WTG01.ActivePower = 1026.46 kW, Good' — the same number as [sim] and mbpoll"
+    expected "First 'quality Bad → Good (None), 1965.12 kW': before the first poll the tag is Bad, NoDataYet (A1)" \
+             "Then once a second 'WTG01.ActivePower = 1965.12 kW, Good' — the same number as [sim] and mbpoll"
 }
 
 scada_s02() {
@@ -30,7 +30,7 @@ scada_s02() {
     stop_scada
     unwatch_sim
     expected "About 3 s more of Good with the old value (one lost reply is not a lost link, D1)" \
-             "Then 'Good → Bad (CommFailure)', the value 1026.46 kW and its time stay — never a zero (A5, I5)" \
+             "Then 'Good → Bad (CommFailure)', the value 1965.12 kW and its time stay — never a zero (A5, I5)" \
              "After the restart 'Bad → Good' by itself: the adapter reconnects (A7)"
 }
 

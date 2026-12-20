@@ -1,0 +1,13 @@
+# Demo farm of the concept: 4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW (docs/concept/01-concept.md).
+# One entry is one simulator process (ADR-0029); the type names an entry of Simulator:Turbine:Types (ADR-0030).
+# Read by scripts/farm.sh. WTG01 keeps port 5020, so the SCADA and the UI read it as before.
+# Seeds differ, so every turbine has its own wind: independent winds until the farm wind step (a simplification).
+turbines:
+  - { id: WTG01, type: 3.6MW, port: 5020, seed: 1 }
+  - { id: WTG02, type: 3.6MW, port: 5021, seed: 2 }
+  - { id: WTG03, type: 3.6MW, port: 5022, seed: 3 }
+  - { id: WTG04, type: 3.6MW, port: 5023, seed: 4 }
+  - { id: WTG05, type: 4.2MW, port: 5024, seed: 5 }
+  - { id: WTG06, type: 4.2MW, port: 5025, seed: 6 }
+  - { id: WTG07, type: 4.2MW, port: 5026, seed: 7 }
+  - { id: WTG08, type: 4.2MW, port: 5027, seed: 8 }

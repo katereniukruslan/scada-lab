@@ -71,10 +71,12 @@ Everything after `--` overrides `appsettings.json` for this run. All settings: `
 
 | Run | Command | Expected power |
 | --- | --- | --- |
-| Constant wind 8 m/s, for exact checks | `dotnet run --project simulator/ScadaLab.Simulator -- --Simulator:Wind:StdDevMs=0` | 1026.5 kW, constant |
+| Constant wind 8 m/s, for exact checks | `dotnet run --project simulator/ScadaLab.Simulator -- --Simulator:Wind:StdDevMs=0` | 1965.1 kW, constant (type `3.6MW`) |
+| The other turbine type | `... -- --Simulator:Turbine:Type=4.2MW --Simulator:Wind:StdDevMs=0` | 2292.6 kW, constant; log starts with `Turbine WTG01, type 4.2MW: rated 4200 kW` |
+| Unknown turbine type | `... -- --Simulator:Turbine:Type=5MW` | Does not start: `OptionsValidationException`, "does not name an entry of Simulator:Turbine:Types" |
 | Storm, above cut-out | `... -- --Simulator:Wind:MeanMs=27 --Simulator:Wind:StdDevMs=0` | 0 kW |
 | Calm, below cut-in | `... -- --Simulator:Wind:MeanMs=2 --Simulator:Wind:StdDevMs=0` | 0 kW |
-| Above rated | `... -- --Simulator:Wind:MeanMs=14 --Simulator:Wind:StdDevMs=0` | 3600 kW |
+| Above rated | `... -- --Simulator:Wind:MeanMs=14 --Simulator:Wind:StdDevMs=0` | 3600 kW (4200 kW for `4.2MW`) |
 | Repeatable random wind | `... -- --Simulator:Wind:Seed=42` | Same sequence every run |
 | Invalid setting | `... -- --Simulator:Wind:StdDevMs=-1` | Does not start: `OptionsValidationException` |
 
@@ -87,6 +89,34 @@ The same through environment variables (the form Docker will use): `Simulator__W
 | Ctrl+C | Clean stop: the port closes, the process exits |
 | Ctrl+Z | **Pause**, not stop: the process stays in memory and keeps port 5020. Continue with `fg`, list paused jobs with `jobs` |
 
+## Wind farm: several turbines
+
+One simulator process per turbine (ADR-0029), started from a farm list. Needs `yq` (installed by `.devcontainer/post-create.sh`; after adding it, rebuild the container).
+
+```bash
+scripts/farm.sh                                   # simulator/farms/demo-8.yaml: WTG01–WTG08, ports 5020–5027
+scripts/farm.sh --follow                          # the same, plus every log line prefixed with [WTG03]
+scripts/farm.sh simulator/farms/load-100.yaml     # 100 turbines, ports 5020–5119, about 1.5 GB (ADR-0029)
+```
+
+Expected: `building the simulator`, then a table `ID TYPE PORT PID STATE LOG` with `up` in every row, then nothing until something happens. Logs: `.farm/logs/<id>.log`. WTG01 keeps port 5020, so the SCADA and the UI work as with a single simulator.
+
+| Action | Command | Expected |
+| --- | --- | --- |
+| Read two turbines | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost`, the same with `-p 5027` | Two different values: own type, own wind (seeds differ) |
+| Stop one turbine (S-09) | `kill <pid>` with the pid from the table | `WTG05 exited (code 0), port 5024 is closed`; the other ports still answer. `kill -9` imitates a crash: code 137 |
+| Stop the farm | Ctrl+C | `stopping the farm`; no `ScadaLab.Simulator.dll` left in `pgrep -af ScadaLab.Simulator` |
+| A port is busy | a simulator already runs on 5020 | `farm: port 5020 (WTG01) is already in use` before anything starts |
+| A broken farm list | a repeated port or id, a missing field | `farm: <file>, turbine N: …` before anything starts |
+
+The farm list is YAML, one line per turbine: `- { id: WTG01, type: 3.6MW, port: 5020, seed: 1 }`; `type` names an entry of `Simulator:Turbine:Types` (ADR-0030). The 100-turbine profile was generated with:
+
+```bash
+{ echo '# Load profile: …'; echo 'turbines:'; for i in $(seq 1 100); do printf '  - { id: WTG%03d, type: %s, port: %d, seed: %d }\n' $i $([ $i -le 50 ] && echo 3.6MW || echo 4.2MW) $((5019 + i)) $i; done; } > simulator/farms/load-100.yaml
+```
+
+Running the dll yourself: `dotnet simulator/ScadaLab.Simulator/bin/Debug/net10.0/ScadaLab.Simulator.dll` from the repository root fails with `Simulator:Turbine:Types needs at least one type…`: the host reads `appsettings.json` from its content root, the current directory by default. Set `DOTNET_CONTENTROOT` to the `bin` folder or `cd` into it (what `farm.sh` and `scenarios.sh` do).
+
 ## SCADA server
 
 Polls the devices from the `Acquisition:Modbus` section of `scada/ScadaLab.Scada/appsettings.json` and logs each tag with its quality. Start the simulator first, in another terminal; the order does not matter for correctness — a SCADA started first shows `Bad (CommFailure)` until the simulator is up.
@@ -95,7 +125,7 @@ Polls the devices from the `Acquisition:Modbus` section of `scada/ScadaLab.Scada
 dotnet run --project scada/ScadaLab.Scada
 ```
 
-Expected log: `Polling WTG01 at Modbus TCP localhost:5020, unit 1, every 00:00:01`, then `WTG01.ActivePower: quality Bad → Good (None), 1026.46 kW from … UTC`, then one line per second: `WTG01.ActivePower = 1026.46 kW, Good`.
+Expected log: `Polling WTG01 at Modbus TCP localhost:5020, unit 1, every 00:00:01`, then `WTG01.ActivePower: quality Bad → Good (None), 1965.12 kW from … UTC`, then one line per second: `WTG01.ActivePower = 1965.12 kW, Good`.
 
 Current values over REST (ADR-0015, ADR-0018), in another terminal:
 
@@ -125,7 +155,7 @@ Change one setting on the command line after `--`; everything else stays as in `
 
 | Scenario | How | Expected in the SCADA log |
 | --- | --- | --- |
-| S-02 Lost communication | Ctrl+C in the simulator's terminal, wait, start it again | About 3 s more of `Good` with the old value, then `Good → Bad (CommFailure)`, the value 1026.46 kW stays; after the restart `Bad → Good` by itself |
+| S-02 Lost communication | Ctrl+C in the simulator's terminal, wait, start it again | About 3 s more of `Good` with the old value, then `Good → Bad (CommFailure)`, the value 1965.12 kW stays; after the restart `Bad → Good` by itself |
 | S-03 The device hangs | Start the simulator with `-- --Simulator:Wind:StdDevMs=0 --Simulator:Faults:FreezeAfter=00:00:05` | After the simulator logs `Fault injected`, three polls later `Good → Uncertain (DeviceStale)`; the value still looks fine |
 | S-04 Wrong address | `dotnet run --project scada/ScadaLab.Scada -- --Acquisition:Modbus:Devices:0:Tags:0:Address=100` | `Bad (ConfigError)` at once, `no data` |
 | S-05 Wrong word order | `... -- --Acquisition:Modbus:Devices:0:Tags:0:WordOrder=LowWordFirst` | `1210204160 kW, Good` — data quality is about the link, not about the meaning of the number |
@@ -138,8 +168,8 @@ Run in a second terminal while the simulator runs. Flags: `-m tcp` Modbus TCP, `
 
 | What | Command | Expected (wind 8 m/s constant) |
 | --- | --- | --- |
-| Active power, HR 40001–40002 | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost` | `[1]: 1026.46` |
-| The same as raw registers | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 2 -t 4:hex -1 localhost` | `0x4480`, `0x4E90` |
+| Active power, HR 40001–40002 | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost` | `[1]: 1965.12` |
+| The same as raw registers | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 2 -t 4:hex -1 localhost` | `0x44F5`, `0xA3E3` |
 | Heartbeat, HR 40010 | `mbpoll -m tcp -p 5020 -a 1 -r 10 -c 1 -t 4 -1 localhost` | Grows by one per second |
 | Continuous polling, like a SCADA | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B localhost` | A new line every second |
 
@@ -147,7 +177,7 @@ Run in a second terminal while the simulator runs. Flags: `-m tcp` Modbus TCP, `
 
 | Mistake | Command | Expected |
 | --- | --- | --- |
-| Wrong word order (S-05) | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -1 localhost` | No error, wrong number: `1.2102e+09` |
+| Wrong word order (S-05) | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -1 localhost` | No error, wrong number: `-2.46406e-17` — almost zero, looks like a calm rather than an error |
 | Address outside the map (S-04) | `mbpoll -m tcp -p 5020 -a 1 -r 101 -c 2 -t 4:hex -1 localhost` | `Illegal data address` (exception 02) |
 | Input registers, function 04 | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 3 -1 localhost` | `Illegal function` (exception 01) |
 | Write, function 06 | `mbpoll -m tcp -p 5020 -a 1 -r 1 -t 4 localhost 1234` | `Illegal function` (exception 01) |

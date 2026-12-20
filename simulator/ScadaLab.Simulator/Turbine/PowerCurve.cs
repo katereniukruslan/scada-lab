@@ -1,25 +1,54 @@
 namespace ScadaLab.Simulator.Turbine;
 
 /// <summary>
-/// Idealised power curve of a wind turbine: active power as a function of hub-height wind speed.
+/// Power curve of one turbine type: active power as a function of hub-height wind speed.
 /// </summary>
 /// <remarks>
-/// Four regions (Penn State AERSP 583, "Power curve"; see docs/research/wind-turbine/sources.md):
-/// below cut-in — no power; cut-in to rated — power grows with the cube of wind speed;
-/// rated to cut-out — rated power, the pitch system spills the excess; from cut-out — protective stop.
-/// Simplifications: an ideal cubic shape instead of a measured curve, no restart hysteresis
-/// after a cut-out (concept, "Simplifications").
-/// Design: a pure function over an interval-based data definition. One branch per region, and the tests
-/// check every region boundary plus one value inside a region, because off-by-one bugs live on the boundaries.
+/// Three regions (ADR-0030): below cut-in — no power; cut-in to cut-out — the type's rated power times the fraction
+/// from the power table (the shipped table: IEA 3.4 MW reference turbine, scaled by rated power); from cut-out —
+/// protective stop. Restart hysteresis after a cut-out needs state and belongs to the operating mode logic, not here.
+/// Simplifications: one reference shape for every type, so every type reaches rated power at the same wind speed
+/// (concept, "Simplifications").
+/// Design: a pure function of the wind speed. The type's numbers and the table are fixed at construction and checked
+/// against each other there, so a curve that would ask the table outside its rows cannot be built.
 /// </remarks>
-internal sealed record PowerCurve(
-    double CutInMs,
-    double RatedMs,
-    double CutOutMs,
-    double RatedPowerKw)
+internal sealed class PowerCurve
 {
-    /// <summary>The stage 0 turbine: 3,600 kW, cut-in 3 m/s, rated 12 m/s, cut-out 25 m/s.</summary>
-    public static PowerCurve Default { get; } = new(CutInMs: 3, RatedMs: 12, CutOutMs: 25, RatedPowerKw: 3600);
+    private readonly PowerTable _table;
+
+    /// <summary>Builds the curve of one type.</summary>
+    /// <remarks>
+    /// Preconditions: rated power above 0; 0 ≤ cut-in &lt; cut-out; the table covers cut-in…cut-out
+    /// (the curve asks the table only between them).
+    /// </remarks>
+    /// <exception cref="ArgumentException">A precondition does not hold.</exception>
+    public PowerCurve(double ratedPowerKw, double cutInMs, double cutOutMs, PowerTable table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ratedPowerKw);
+        ArgumentOutOfRangeException.ThrowIfNegative(cutInMs);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(cutOutMs, cutInMs);
+        if (cutInMs < table.MinWindMs || cutOutMs > table.MaxWindMs)
+        {
+            throw new ArgumentException(
+                $"The table covers {table.MinWindMs}…{table.MaxWindMs} m/s, the type needs {cutInMs}…{cutOutMs} m/s.", nameof(table));
+        }
+
+        RatedPowerKw = ratedPowerKw;
+        CutInMs = cutInMs;
+        CutOutMs = cutOutMs;
+        _table = table;
+    }
+
+    public double RatedPowerKw { get; }
+
+    public double CutInMs { get; }
+
+    public double CutOutMs { get; }
+
+    /// <summary>The curve of a configured type with its loaded table.</summary>
+    public static PowerCurve For(TurbineType type, PowerTable table) =>
+        new(type.RatedPowerKw, type.CutInMs, type.CutOutMs, table);
 
     public double ActivePowerKw(double windSpeedMs)
     {
@@ -35,13 +64,7 @@ internal sealed record PowerCurve(
             return 0;
         }
 
-        if (windSpeedMs >= RatedMs)
-        {
-            return RatedPowerKw;
-        }
-
-        // Normalised cube: exactly 0 at cut-in and exactly rated power at rated speed, no jumps at the edges.
-        var cutInCubed = Math.Pow(CutInMs, 3);
-        return RatedPowerKw * (Math.Pow(windSpeedMs, 3) - cutInCubed) / (Math.Pow(RatedMs, 3) - cutInCubed);
+        // Scaling by rated power: the shape of the reference turbine, the rating of this type (ADR-0030).
+        return RatedPowerKw * _table.FractionOfRated(windSpeedMs);
     }
 }

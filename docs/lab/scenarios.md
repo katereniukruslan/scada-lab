@@ -109,3 +109,27 @@ Two different links can break, and the operator must be able to tell them apart:
 | Why | ADR-0006 (report by exception: silence is normal, so only a keep-alive tells a dead link from a quiet one); ADR-0025; NFR-02; `signalr-channels.ts` (the slow loop starts only after `start()` fails) |
 | Automated by | `telemetry.api.spec.ts` (a snapshot gives up after 5 s), `tag-store.spec.ts` (a timed-out snapshot reads "does not answer"); the SignalR timeouts only by this scenario |
 | Available | Week 3; in compose — `docker compose pause scada` (week 4) |
+
+### S-08. Two turbines of different types
+
+| Field | Content |
+| --- | --- |
+| Situation | The farm has 3.6 MW and 4.2 MW turbines in the same wind. The operator compares two of them and asks whether the bigger one is "just 4.2 / 3.6 times more" everywhere |
+| Predict | At a constant 8 m/s, what does each turbine give? What is the ratio below rated, at rated, at 14 m/s? Would two real turbines of different models keep one ratio everywhere? |
+| Run | `dotnet build`, then two terminals: `dotnet run --project simulator/ScadaLab.Simulator --no-build -- --Simulator:Wind:StdDevMs=0` and `Simulator__Turbine__Id=WTG05 Simulator__Turbine__Type=4.2MW Simulator__Modbus__Port=5021 dotnet run --project simulator/ScadaLab.Simulator --no-build -- --Simulator:Wind:StdDevMs=0`; `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost`, the same with `-p 5021`. Repeat with `--Simulator:Wind:MeanMs=14`, then with `--Simulator:Wind:Seed=42` instead of `StdDevMs=0` and compare the two logs line by line at the same heartbeat |
+| Expected | First log line names the type (`Turbine WTG05, type 4.2MW: rated 4200 kW, …`). 8 m/s: 1965.1 kW and 2292.6 kW; 14 m/s: 3600 and 4200 kW. With the same seed, the same heartbeat shows the same wind in both logs and power in the ratio 4200 / 3600 ≈ 1.167, at every wind speed. Real turbines of different models would not keep one ratio: they reach rated power at different wind speeds. Here they do, because both types are one reference shape scaled by rated power (ADR-0030, a simplification) |
+| Why | ADR-0030 (one model in code, types in configuration, IEA table scaled by rated power); ADR-0029 (the type is chosen per process); architecture rule 4 |
+| Automated by | `PowerCurveTests` (values per type, the constant ratio), `TurbineOptionsTests` (type selection, unknown type rejected) |
+| Available | Now (simulator and `mbpoll`); the SCADA reads only one turbine until stage 1 |
+
+### S-09. One turbine of the farm stops
+
+| Field | Content |
+| --- | --- |
+| Situation | One turbine of eight drops off the network: its controller is switched off for maintenance, or it crashes. The other seven keep producing |
+| Predict | What does `mbpoll` show on the stopped turbine's port, and on its neighbours? Does a clean stop look different from a crash? Will the SCADA notice (it still reads only WTG01)? |
+| Run | `scripts/farm.sh`; `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost` and the same with `-p 5027`; `kill <pid of WTG05>`; `mbpoll` with `-p 5024` and `-p 5026`; then `kill -9 <pid of WTG06>` |
+| Expected | Before: every port answers, the values differ (own type, own wind). After `kill`: the launcher prints `WTG05 exited (code 0), port 5024 is closed`, `mbpoll -p 5024` prints `Connection failed: Connection refused.`, 5026 still answers. `kill -9`: the same, with code 137 — the launcher tells a clean stop from a crash, a Modbus client cannot: for it both are a closed port. The SCADA shows nothing yet: it polls only WTG01 until stage 1, where a stopped turbine turns only its own tags `Bad` (ADR-0029, "Verify") |
+| Why | ADR-0029 (one turbine per process: stopping one is an ordinary process action); architecture rule 3; ADR-0002 (from stage 1: lost link → `Bad`, per device) |
+| Automated by | — (the launcher is a script; the per-device `Bad` from stage 1 by an integration test) |
+| Available | Now (launcher and `mbpoll`); SCADA side from stage 1 |

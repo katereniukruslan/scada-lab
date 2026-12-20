@@ -75,6 +75,7 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
 - [ ] Scenarios S-01 and S-02 run end to end, up to the screen
 - [ ] **Moved from stage 1** (developer's decision, 2026-12-15): Overview screen (OPS-01, ISA-101 level 1) — one tile per device from the tags the SCADA reports, active power with its quality, the reason in words for a deviation; menu built from the route config (category Operations), the start screen. No plant total, wind or mode yet: they need tags the SCADA does not collect
+- [ ] **Moved from stage 1** (developer's decision, 2026-12-19): a turbine simulator that scales to ~100 turbines, one turbine per process (ADR-0029), with behaviour as close to a real turbine as sources allow. Steps: research (signals, modes, public SCADA datasets; first pass done 2026-12-19: `docs/research/wind-turbine/`) → many turbine processes with a launcher and turbine types, power from the IEA reference table (ADR-0030) → farm wind → operating modes → rotor, pitch, temperatures → individuality and faults. The SCADA and the UI stay on one turbine until stage 1; week 4 waits
 
 ## Week 4. Docker, CI, documentation
 

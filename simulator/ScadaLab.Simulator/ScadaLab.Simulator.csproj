@@ -8,6 +8,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Power tables are data read at start (ADR-0030); the licence file travels with the data it covers. -->
+    <None Update="Turbine/PowerTables/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Types are internal by default; the test project may still see them (ADR-0013). -->
     <InternalsVisibleTo Include="ScadaLab.Simulator.Tests" />
     <InternalsVisibleTo Include="ScadaLab.IntegrationTests" />

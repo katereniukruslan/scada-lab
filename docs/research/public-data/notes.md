@@ -56,7 +56,7 @@ Before using a source, at the start of its stage:
 ## 5. Open questions
 
 - [ ] Open-Meteo: licence (CC BY 4.0?), request limits for non-commercial use, available wind heights, historical archive — to verify on its terms and docs pages.
-- [ ] Kelmarsh, Penmanshiel, Hill of Towie: exact Zenodo records, licence, turbine models, years, which signals and alarm logs are included — to verify at stage 1.
+- [ ] Kelmarsh, Penmanshiel, Hill of Towie: exact Zenodo records, licence, turbine models, years, which signals and alarm logs are included — to verify at stage 1. Kelmarsh done 2026-12-19 (see sources.md); Penmanshiel and Hill of Towie open.
 - [ ] PSE API: current base URL and version, which report gives wind output, whether curtailment notices are published in machine-readable form — to verify at stage 6.
 - [ ] ENTSO-E: how API access is granted (token), and which datasets may be republished — to verify before stage 5.
 - [ ] Energy-Charts: licence and current API rate limits; whether grid frequency is available through the API — to verify at stage 7.

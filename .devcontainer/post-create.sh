@@ -28,6 +28,22 @@ echo "${ZELLIJ_SHA256}  ${ZELLIJ_TMP}/zellij" | sha256sum --check --quiet
 sudo install -m 0755 "$ZELLIJ_TMP/zellij" /usr/local/bin/zellij
 rm -rf "$ZELLIJ_TMP"
 
+echo "==> Installing yq (YAML processor for scripts/farm.sh, mikefarah/yq, MIT)"
+# The Go yq by Mike Farah, not the Python jq wrapper that Ubuntu 24.04 ships as the apt package "yq"
+# (packages.ubuntu.com, noble/yq: kislyuk/yq 3.1.0); Ubuntu packages the Go one as "yq-go" only from 26.10.
+# Pinned release; the SHA-256 values are the ones the release publishes in its "checksums" file.
+YQ_VERSION="4.55.1"
+case "$(uname -m)" in
+  aarch64) YQ_ARCH="arm64"; YQ_SHA256="69d0349df0e6b6bcedc7261d4672c09169505fbbbce277e4a20dcec8ee7580e9" ;;
+  x86_64) YQ_ARCH="amd64"; YQ_SHA256="6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9" ;;
+  *) echo "yq: no release for $(uname -m)" >&2; exit 1 ;;
+esac
+YQ_TMP="$(mktemp -d)"
+curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${YQ_ARCH}" -o "$YQ_TMP/yq"
+echo "${YQ_SHA256}  ${YQ_TMP}/yq" | sha256sum --check --quiet
+sudo install -m 0755 "$YQ_TMP/yq" /usr/local/bin/yq
+rm -rf "$YQ_TMP"
+
 echo "==> Installing Angular CLI"
 npm install -g @angular/cli@22 >/dev/null
 
@@ -40,6 +56,7 @@ docker --version || echo "docker: not reachable (is OrbStack / Docker Desktop ru
 mbpoll -V 2>/dev/null | head -1 || true
 tshark --version | head -1
 zellij --version
+yq --version
 claude --version || true
 
 echo "==> Done. Run 'claude' in the terminal to sign in to Claude Code."

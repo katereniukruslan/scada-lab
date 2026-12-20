@@ -30,5 +30,7 @@
 | 0026 | State in core: NgRx SignalStore | Accepted |
 | 0027 | Frontend domain modules | Accepted |
 | 0028 | Frontend data flow and state ownership | Accepted |
+| 0029 | Simulator topology: one turbine per process, a farm of ~100 as many processes | Accepted |
+| 0030 | Turbine model: power from an open reference table, restart hysteresis, turbine types in configuration | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

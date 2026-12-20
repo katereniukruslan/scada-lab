@@ -36,7 +36,7 @@ Here we collect what the simulator's equipment model needs: signals, ranges, beh
 
 | Topic | What to understand | What to collect | Status |
 | --- | --- | --- | --- |
-| Wind turbine | Power curve, operating modes, typical faults and power limitation | Datasheets of 2–3 real models; a signal list from IEC 61400-25 overviews; screenshots of wind farm SCADA | Collecting (power curve) |
+| Wind turbine | Power curve, operating modes, typical faults and power limitation | Datasheets of 2–3 real models; a signal list from IEC 61400-25 overviews; screenshots of wind farm SCADA | Collecting (power curve; IEC 61400-25 first pass) |
 | Inverters and meters | How real manufacturers lay data out in Modbus registers | Public register maps: SunSpec models, the Eastron SDM630 meter — a sample for our map | Not started |
 | 110/35 kV substation | Typical layouts, equipment, switching sequences, interlocks | Sample single-line diagrams; switching rules; a typical telecontrol signal list (measurements, status, commands) | Not started |
 | Protection relays | What a trip is, which signals and events reach the SCADA, SOE | Introductory material from protection relay vendors; sample event lists | Not started |
