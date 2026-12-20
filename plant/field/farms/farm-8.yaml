@@ -1,0 +1,12 @@
+# The concept's demo farm on the field (ADR-0031): 4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW, two strings of four,
+# one RSTP ring each. Deploy in `plant`: ./field deploy farms/farm-8.yaml
+# Ports are for scripts/farm.sh only (local processes); in the field every turbine has its own IP and port 502.
+turbines:
+  - { id: WTG01, type: 3.6MW, string: A, port: 5020, seed: 1 }
+  - { id: WTG02, type: 3.6MW, string: A, port: 5021, seed: 2 }
+  - { id: WTG03, type: 3.6MW, string: A, port: 5022, seed: 3 }
+  - { id: WTG04, type: 3.6MW, string: A, port: 5023, seed: 4 }
+  - { id: WTG05, type: 4.2MW, string: B, port: 5024, seed: 5 }
+  - { id: WTG06, type: 4.2MW, string: B, port: 5025, seed: 6 }
+  - { id: WTG07, type: 4.2MW, string: B, port: 5026, seed: 7 }
+  - { id: WTG08, type: 4.2MW, string: B, port: 5027, seed: 8 }

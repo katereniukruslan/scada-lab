@@ -33,5 +33,6 @@
 | 0029 | Simulator topology: one turbine per process, a farm of ~100 as many processes | Accepted |
 | 0030 | Turbine model: power from an open reference table, restart hysteresis, turbine types in configuration | Accepted |
 | 0031 | The field in Containerlab: turbines as lab nodes, physical faults as network and power actions, a `field` CLI | Accepted |
+| 0032 | Simulator service port: a loopback HTTP API for controller faults, a `ctl` client in the same binary | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

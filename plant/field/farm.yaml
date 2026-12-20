@@ -1,0 +1,5 @@
+turbines:
+  - { id: WTG01, type: 3.6MW, port: 5020, seed: 1 }
+  - { id: WTG02, type: 3.6MW, port: 5021, seed: 2 }
+  - { id: WTG03, type: 4.2MW, port: 5022, seed: 3 }
+  - { id: WTG04, type: 4.2MW, port: 5023, seed: 4 }

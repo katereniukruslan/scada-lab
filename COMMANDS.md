@@ -122,16 +122,47 @@ Running the dll yourself: `dotnet simulator/ScadaLab.Simulator/bin/Debug/net10.0
 One image for every turbine; the turbine's id, type and seed come from environment variables. Built in the dev container against the OrbStack engine.
 
 ```bash
-scripts/sim-image.sh               # build scadalab/simulator:dev and export it to experiments/network-lab/images/simulator.tar.gz
+scripts/sim-image.sh               # build scadalab/simulator:dev and export it to plant/images/simulator.tar.gz
 scripts/sim-image.sh --no-export   # build only
 docker run -d --rm --name sim-test -e Simulator__Turbine__Id=WTG05 -e Simulator__Turbine__Type=4.2MW -e Simulator__Wind__Seed=5 scadalab/simulator:dev
 mbpoll -m tcp -p 502 -a 1 -r 1 -c 1 -t 4:float -B -1 $(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' sim-test)
 docker stop sim-test
 ```
 
-Expected: the script ends with `exported scadalab/simulator:dev (arm64) to experiments/network-lab/images/simulator.tar.gz (81M)` (size as of 2026-12-20). `docker logs sim-test` shows `Turbine WTG05, type 4.2MW` and `Modbus TCP server listening on port 502, unit 1`; `mbpoll` against the container's IP reads a power in kW. Inside the container Modbus uses 502, not 5020, and the process runs as the non-root user `app` (`docker exec sim-test id` → `uid=1654(app)`).
+Expected: the script ends with `exported scadalab/simulator:dev (arm64) to plant/images/simulator.tar.gz (97M)` (size as of 2026-12-20, ASP.NET runtime). `docker logs sim-test` shows `Turbine WTG05, type 4.2MW` and `Modbus TCP server listening on port 502, unit 1`; `mbpoll` against the container's IP reads a power in kW. Inside the container Modbus uses 502, not 5020, and the process runs as the non-root user `app` (`docker exec sim-test id` → `uid=1654(app)`).
 
-On `plant` (network lab): `docker load -i /lab/images/simulator.tar.gz` → `Loaded image: scadalab/simulator:dev`.
+In the `plant` machine: `docker load -i /plant/images/simulator.tar.gz` → `Loaded image: scadalab/simulator:dev`.
+
+## Simulator service port (ADR-0032)
+
+Every simulator process has a service port: HTTP over a Unix domain socket, `/tmp/scadalab-sim/<turbine id>.sock` (WTG01 by default). It shows the turbine's state and switches controller faults while it runs. There is no TCP port: no other machine or container can reach it.
+
+`scripts/sim` is the terminal client, grammar "command, then turbine" (as `./field` in the network lab); the turbine may be left out when only one runs, and its id is case-insensitive:
+
+```bash
+scripts/sim ls                 # every running turbine: ID TYPE WIND POWER HB FAULTS
+scripts/sim status WTG03       # the state of one turbine
+scripts/sim freeze WTG03       # 11:40:02 WTG03: freeze ON at heartbeat 415 (…); again: "already frozen since …"
+scripts/sim watch WTG03        # one line a second, Ctrl+C stops
+scripts/sim unfreeze WTG03
+scripts/sim wind WTG03 26      # hold the wind: above cut-out (25 m/s) the power drops to 0; 'auto' releases it
+scripts/sim help               # all commands; --json prints the service port's answer
+```
+
+Expected: `sim ls` lists every simulator on this machine (a farm too), a turbine that does not answer shows `no answer`. Without a turbine name and with several running: `several turbines run, name one (running: …)`, exit code 1. In a container: `docker exec <container> dotnet ScadaLab.Simulator.dll ctl status` (the container's turbine id comes from its environment).
+
+The same requests with curl, for a look at the raw HTTP:
+
+```bash
+S=/tmp/scadalab-sim/WTG01.sock
+curl -s --unix-socket $S http://sim/state | jq                        # id, type, wind, power, heartbeat, faults
+curl -s --unix-socket $S -X POST http://sim/faults/freeze | jq .faults     # the controller logic freezes
+curl -s --unix-socket $S -X DELETE http://sim/faults/freeze | jq .faults   # it runs again
+curl -s --unix-socket $S -X PUT -H 'Content-Type: application/json' -d '{"speedMs":26}' http://sim/wind | jq .state.windHeldMs
+curl -s --unix-socket $S -X DELETE http://sim/wind | jq .state.windHeldMs   # null: the model has the wind again
+```
+
+Expected: `"frozen": true` with `frozenSince`; the simulator log shows `warn: ScadaLab.Simulator.ServicePort` `Service port: freeze ON at heartbeat N`; `mbpoll … -r 10` returns the same heartbeat while frozen; after `DELETE` it moves again. A second `POST` changes nothing and logs nothing. In a farm every turbine has its own socket, named after its id. In a container the socket is inside the container (`/tmp/scadalab-sim/<id>.sock`), reached with `docker exec`. A second simulator with the same id refuses to start (`… belongs to a running simulator`); a socket left by `kill -9` is removed at the next start. `http://sim` is any host name: curl needs one, the socket decides where the request goes.
 
 ## SCADA server
 

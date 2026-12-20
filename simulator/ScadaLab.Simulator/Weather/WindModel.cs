@@ -36,6 +36,20 @@ internal sealed class WindModel(WindOptions options, Random random)
         CurrentMs = Math.Max(0, next);
     }
 
+    /// <summary>
+    /// Command: sets the wind speed, m/s (the service port holds it by hand). The next <see cref="Advance"/> starts
+    /// from here, so a released wind drifts back to its mean instead of jumping. Precondition: a finite value, 0 or more.
+    /// </summary>
+    public void Set(double ms)
+    {
+        if (!double.IsFinite(ms) || ms < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(ms), ms, "Wind speed must be a finite value, 0 or more.");
+        }
+
+        CurrentMs = ms;
+    }
+
     // Box–Muller transform: two uniform numbers → one standard normal number. 1 − u keeps the logarithm away from 0.
     private double NextStandardNormal() =>
         Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());

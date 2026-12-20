@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Shared helpers for the experiment scripts. Runs inside the `plant` machine.
 # Source it from an experiment script after setting LAB to the topology name:
-#   LAB=e3; . "$(dirname "$0")/../lib.sh"
+#   LAB=field; . "$(dirname "$0")/../lib.sh"     (plant/field/field)
+#   LAB=e3;    . "$(dirname "$0")/../../lib.sh"  (plant/network-lab/e3/run.sh)
 
 set -euo pipefail
 

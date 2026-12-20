@@ -65,7 +65,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Modbus: registers, types, word order | `docs/modbus-map.md`, ADR-0001, `docs/research/modbus/` |
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
 | Docker, networks, ports | ADR-0005, `docs/dev-environment.md`, `docs/deployment.md` |
-| The field in Containerlab: turbine nodes, power and cable faults, `field` CLI | ADR-0031, `experiments/network-lab/README.md` |
+| The field in Containerlab: turbine nodes, power and cable faults, `field` CLI | ADR-0031, `plant/README.md` |
 | Security, realtime, BFF | `docs/architecture-notes.md`, ADR-0010, `docs/research/ics-security/` |
 | A protocol or energy fact | `docs/research/`, `docs/concept/03-domain-learning-plan.md`, `docs/concept/05-research-collection.md`; nothing found — say so and suggest a check |
 | A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
@@ -99,6 +99,8 @@ tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, w
 tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
 tests/ScadaLab.IntegrationTests/   SCADA ↔ the simulator's real Modbus server
 frontend/                          Angular application
+plant/                             the physical world in the isolated machine `plant` (Containerlab, ADR-0031): field/ is the wind farm
+                                   field and its `field` CLI, network-lab/ the learning experiments E1–E3
 docs/                              concept, plans, ADRs, research
 .devcontainer/                     development environment (VS Code Dev Containers)
 compose.yaml                       all services and networks (week 4)
@@ -108,7 +110,8 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    scenarios.sh runs the lab scenarios;
                                    scenarios/ holds lib.sh (shared) and one file per side (device.sh, scada.sh);
                                    farm.sh starts a wind farm, one simulator process per turbine of a farm list (simulator/farms/*.yaml);
-                                   sim-image.sh builds the simulator image and exports it for the network lab (ADR-0031);
+                                   sim-image.sh builds the simulator image and exports it for the plant (ADR-0031);
+                                   sim talks to running simulator turbines through their service ports: ls, status, freeze, watch (ADR-0032);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages)
 private/                           gitignored: Russian mirror, journal, personal notes
 ```

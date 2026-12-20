@@ -29,7 +29,8 @@ Settings live in `appsettings.json`, section `Simulator`. Any of them can be ove
 | `Simulator:Wind:Seed` | random | Fixed seed for a repeatable run |
 | `Simulator:Modbus:Port` | 5020 | TCP port (502 is the standard Modbus port; below 1024 needs root) |
 | `Simulator:Modbus:UnitId` | 1 | The Unit Identifier the device answers to |
-| `Simulator:Faults:FreezeAfter` | off | Fault for scenario S-03: after this time the logic hangs — the registers stop changing, the Modbus server keeps answering |
+| `Simulator:Faults:FreezeAfter` | off | Start schedule for scenario S-03: after this time the logic freezes — the registers stop changing, the Modbus server keeps answering. The service port can unfreeze it |
+| `Simulator:ServicePort:SocketPath` | `/tmp/scadalab-sim/<Id>.sock` | The service port's Unix domain socket (ADR-0032); its folder is owner-only |
 
 ```bash
 dotnet run --project simulator/ScadaLab.Simulator -- --Simulator:Wind:StdDevMs=0   # command line
@@ -41,6 +42,32 @@ An invalid value (for example a negative spread) stops the process at start with
 A farm of several turbines, one process each, from a list in `farms/` (ADR-0029): `scripts/farm.sh`, see `COMMANDS.md`, "Wind farm".
 
 More checks, wrong requests and troubleshooting: `COMMANDS.md`.
+
+## Service port
+
+The controller's service port (ADR-0032): HTTP over the Unix domain socket `/tmp/scadalab-sim/<turbine id>.sock`. No TCP port: reachable only from the same machine or container, like an engineer's laptop on the turbine; the SCADA never sees it.
+
+| Request | Effect |
+| --- | --- |
+| `GET /state` | id, type, rated power, wind, active power, heartbeat, when published, which faults are on |
+| `POST /faults/freeze` | The controller logic freezes: registers keep their values, Modbus still answers (S-03) |
+| `DELETE /faults/freeze` | The logic runs again |
+| `PUT /wind` `{"speedMs": 26}` | Hold the wind at a speed, 0–60 m/s (the weather by hand: a storm, a calm); `400` with ProblemDetails out of range |
+| `DELETE /wind` | Give the wind back to the model, which goes on from the held value |
+
+Every change is a Warning line in the log, category `ScadaLab.Simulator.ServicePort`: the controller's event log. Commands are idempotent: repeating one changes nothing and logs nothing; the answer says whether it changed anything (`changed`).
+
+The terminal client is the simulator itself, `ScadaLab.Simulator ctl`, wrapped as `scripts/sim` (grammar "command, then turbine", like `./field`):
+
+```bash
+scripts/sim ls                 # every turbine on this machine
+scripts/sim status WTG03
+scripts/sim freeze WTG03       # unfreeze WTG03
+scripts/sim wind WTG03 26      # a storm above cut-out (25 m/s): power 0; wind WTG03 auto releases it
+scripts/sim watch WTG03        # one line a second
+```
+
+In a container: `docker exec <container> dotnet ScadaLab.Simulator.dll ctl status`. More: `COMMANDS.md`, "Simulator service port".
 
 ## How it works
 
@@ -94,13 +121,31 @@ Simplifications are listed in the concept, "Model simplifications", and sources 
 | `Turbine/TurbineWorker.cs` | Timer loop, publishing, logging | Functional core, imperative shell |
 | `Modbus/RegisterMap.cs` | Addresses, request rules, register encoding | Symbolic constants; device "firmware" |
 | `Modbus/ModbusDevice.cs` | Modbus TCP server | Information hiding |
-| `Faults/FaultOptions.cs` | Injected faults (frozen logic) | Configuration, not code; runtime switching is LAB-05 |
+| `Faults/FaultOptions.cs` | Start schedule of faults (`FreezeAfter`) | Configuration, not code |
+| `Faults/FaultSwitches.cs` | Faults switched at runtime; the tick loop reads them | Single owner of shared state; idempotent commands |
+| `Weather/WindOverride.cs` | A wind speed held by hand through the service port | The same as `FaultSwitches` |
+| `Turbine/LatestState.cs` | The last published state, for the service port | One more subscriber of the same publication |
+| `ServicePort/ServicePortEndpoints.cs`, `ServicePortOptions.cs` | The service port: HTTP → fault switches and state | Thin adapter |
+| `ServicePort/ServiceSocket.cs` | The socket's folder (owner only), a leftover socket removed, a live one refused | Guard at the boundary |
+| `Ctl/CtlCommand.cs` | `ctl`: parse the command line, run it, format the answer | Functional core, imperative shell |
+| `Ctl/ServicePortClient.cs`, `Ctl/TurbineSockets.cs` | HTTP over a socket file; which socket a turbine name means | The transport behind one constructor |
 
 ## C# and .NET notes
 
 | Feature | Where | What it does | TypeScript / Angular analogue |
 | --- | --- | --- | --- |
-| Generic Host (`Host.CreateApplicationBuilder`) | `Program.cs` | Builds the app: configuration (appsettings, environment, command line), logging, DI | `bootstrapApplication` with providers |
+| `WebApplication.CreateBuilder` | `Program.cs` | The Generic Host plus the Kestrel web server: configuration (appsettings, environment, command line), logging, DI, HTTP | `bootstrapApplication` with providers |
+| Minimal API (`MapGet`, `MapPost`, `MapDelete`) | `ServicePort/ServicePortEndpoints.cs` | A route and a handler; handler parameters come from DI, the return value becomes JSON | Express routes; `HttpClient` from the other side |
+| `ConfigureKestrel` + `ListenUnixSocket(path)` | `Program.cs` | The web server listens on a socket file instead of a TCP port | `server.listen('/tmp/app.sock')` in Node |
+| `Directory.CreateDirectory(path, UnixFileMode)`, `UnixDomainSocketEndPoint` | `ServiceSocket` | Create a folder with Unix permissions; connect to a socket file | `fs.mkdir(path, { mode: 0o700 })`; `net.connect(path)` |
+| Several registrations, `IEnumerable<T>` | `ITurbineStateSink` ×2, `TurbineWorker(sinks)` | Register two implementations under one interface; ask for all of them | `multi: true` providers |
+| `Lock` (C# 13) | `FaultSwitches` | A dedicated lock object for `lock (...)` | — (single-threaded JS) |
+| List pattern `args is ["ctl", .. var rest]` | `Program.cs` | Match the first element and take the rest | `const [cmd, ...rest] = args` |
+| `HttpClient` + `SocketsHttpHandler.ConnectCallback` | `ServicePortClient` | Plain HTTP, but every connection goes to a socket file | `http.request({ socketPath })` in Node |
+| `Task.WhenAll` | `CtlCommand.ListAsync` | Ask every turbine at once, wait for all | `Promise.all` |
+| Explicit lambda return type `async Task<(…)> (t) =>` | `CtlCommand.ListAsync` | Tells the compiler the tuple may hold a null | A return type annotation on an arrow function |
+| `Console.CancelKeyPress`, `e.Cancel = true` | `CtlCommand.WatchAsync` | Ctrl+C ends the loop instead of killing the process | `process.on('SIGINT', …)` |
+| `volatile` field + immutable record | `LatestState` | Another thread always sees the newest snapshot, whole | — |
 | DI, `AddSingleton` | `Program.cs` | One instance for the whole process | `providedIn: 'root'` |
 | One instance, two roles | `ModbusDevice` as `ITurbineStateSink` and hosted service | Register the class once, expose it under two types | `useExisting` |
 | Options pattern, `Validate`, `ValidateOnStart` | `Program.cs`, `*Options.cs` | Binds a config section to a class and checks it before the app runs | `InjectionToken` with config + an initializer that fails the start |
@@ -134,6 +179,5 @@ The timer loop and the network are checked by hand: `mbpoll` and the scenarios S
 ## Known limitations
 
 - No turbine mode: 0 kW looks the same for calm, storm stop and fault (stage 1, `TurbineMode`).
-- Turbine parameters are fixed in code (`PowerCurve.Default`); stage 1 needs two turbine types.
 - Power follows the wind instantly, without ramp limits.
 - Modbus has no authentication; the simulator relies on network isolation (architecture rule 9).

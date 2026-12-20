@@ -15,9 +15,11 @@ namespace ScadaLab.Simulator.Turbine;
 internal sealed class TurbineWorker(
     WindModel wind,
     PowerCurve powerCurve,
-    ITurbineStateSink sink,
+    IEnumerable<ITurbineStateSink> sinks,
     IOptions<TurbineOptions> options,
     IOptions<FaultOptions> faults,
+    FaultSwitches switches,
+    WindOverride windOverride,
     TimeProvider timeProvider,
     ILogger<TurbineWorker> logger) : BackgroundService
 {
@@ -45,22 +47,35 @@ internal sealed class TurbineWorker(
         // The timer takes its time from TimeProvider, so tests can drive it with a fake clock (architecture rule 7).
         using var timer = new PeriodicTimer(period, timeProvider);
         var startedAt = timeProvider.GetTimestamp();
-        var frozenLogged = false;
+        var scheduleDue = faults.Value.FreezeAfter is not null;
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            // Fault S-03: the logic stops, the registers keep their last values, the server keeps answering.
-            if (faults.Value.IsFrozen(timeProvider.GetElapsedTime(startedAt)))
+            // The start schedule only switches the freeze on, once; the service port can switch it off again (ADR-0032).
+            if (scheduleDue && faults.Value.IsFrozen(timeProvider.GetElapsedTime(startedAt)))
             {
-                if (!frozenLogged)
+                scheduleDue = false;
+                if (switches.Freeze())
                 {
                     logger.LogWarning("Fault injected: controller logic frozen at heartbeat {Heartbeat}; the Modbus server still answers", state.Heartbeat);
-                    frozenLogged = true;
                 }
+            }
 
+            // Fault S-03: the logic stops, the registers keep their last values, the server keeps answering.
+            if (switches.IsFrozen)
+            {
                 continue;
             }
 
-            wind.Advance(period);
+            // A wind held through the service port replaces the model's step; released, the model goes on from it.
+            if (windOverride.HeldMs is { } heldMs)
+            {
+                wind.Set(heldMs);
+            }
+            else
+            {
+                wind.Advance(period);
+            }
+
             state = state.Next(wind.CurrentMs, powerCurve);
             Publish(state);
         }
@@ -68,7 +83,10 @@ internal sealed class TurbineWorker(
 
     private void Publish(TurbineState state)
     {
-        sink.Publish(state);
+        foreach (var sink in sinks)
+        {
+            sink.Publish(state);
+        }
 
         logger.LogInformation(
             "Wind {WindSpeedMs:F1} m/s, active power {ActivePowerKw:F1} kW, heartbeat {Heartbeat}",

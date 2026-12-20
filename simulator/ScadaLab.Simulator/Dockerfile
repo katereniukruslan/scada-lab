@@ -19,9 +19,9 @@ RUN dotnet publish simulator/ScadaLab.Simulator/ScadaLab.Simulator.csproj \
     -c Release --no-restore -o /app
 
 # ---------- run ----------
-# The runtime image without the SDK. It keeps a shell, so `docker exec` works in the lab;
-# a chiseled image (no shell, smaller) can come later, for production compose.
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+# The ASP.NET runtime image without the SDK: the service port needs ASP.NET Core (ADR-0032). It keeps a shell,
+# so `docker exec` works in the lab; a chiseled image (no shell, smaller) can come later, for production compose.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app ./
 
@@ -29,6 +29,9 @@ COPY --from=build /app ./
 # development port. The image runs as the non-root user `app` that the .NET images define.
 ENV Simulator__Modbus__Port=502
 EXPOSE 502
+# The aspnet image asks Kestrel to listen on 8080 for everyone; the simulator listens only where it says itself:
+# the service port on the Unix socket /tmp/scadalab-sim/<turbine id>.sock inside the container (ADR-0032).
+ENV ASPNETCORE_HTTP_PORTS=
 USER $APP_UID
 
 ENTRYPOINT ["dotnet", "ScadaLab.Simulator.dll"]

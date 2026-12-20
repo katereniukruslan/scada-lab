@@ -1,10 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Worker">
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Web SDK: ASP.NET Core for the service port (ADR-0032); it is part of the shared framework, no package needed. -->
 
   <!-- TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props. -->
 
   <ItemGroup>
     <PackageReference Include="FluentModbus" Version="5.3.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

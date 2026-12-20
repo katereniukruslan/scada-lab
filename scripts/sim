@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# sim — talk to the simulator turbines running on this machine, through their service ports (ADR-0032).
+#
+#   sim ls                every running turbine, one line each
+#   sim status WTG03      the state of one turbine
+#   sim freeze WTG03      freeze its controller logic (S-03); sim unfreeze WTG03
+#   sim watch WTG03       one line a second until Ctrl+C
+#   sim help              all commands
+#
+# Grammar "command, then turbine", the same as ./field in the network lab. The turbine may be left out when only
+# one runs. This script only finds the simulator build and hands the arguments to `ScadaLab.Simulator ctl`.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+DLL=$ROOT/simulator/ScadaLab.Simulator/bin/Debug/net10.0/ScadaLab.Simulator.dll
+[[ -f $DLL ]] || { echo "sim: no simulator build; run: dotnet build simulator/ScadaLab.Simulator" >&2; exit 1; }
+exec dotnet "$DLL" ctl "$@"

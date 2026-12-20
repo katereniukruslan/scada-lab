@@ -43,5 +43,5 @@ docs/research/project-rationale/
 # Wind farm launcher: logs of the turbine processes (scripts/farm.sh)
 /.farm/
 
-# Network lab: images exported for the plant machine (scripts/sim-image.sh)
-/experiments/network-lab/images/
+# Plant: images exported for the plant machine (scripts/sim-image.sh)
+/plant/images/

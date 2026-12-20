@@ -1,0 +1,343 @@
+#!/usr/bin/env bash
+# field — the control panel of the wind farm field (ADR-0031). Runs inside the `plant` machine.
+#
+#   ./field deploy [list]  start the lab from a farm list (farm.yaml, or e.g. farms/farm-8.yaml), regenerating the
+#                          topology when the list changed; address the turbines, wait for the rings
+#   ./field status         one line per turbine: string, power, cable, Modbus answer; each ring's blocked port
+#   ./field status <id>    the controller's own view of one turbine, from its service port (ADR-0032)
+#   ./field read <id>      read active power and heartbeat of one turbine from the probe
+#   ./field destroy        remove the lab
+#
+# Physical faults, one turbine at a time (ADR-0031):
+#   ./field power-off <id>   power loss: the node is killed, no clean stop, its cable goes dark
+#   ./field shutdown  <id>   a clean stop: SIGTERM, the simulator shuts down, then the cable goes dark
+#   ./field power-on  <id>   power back: the node starts, its cable is laid again, it gets its address
+#   ./field cut       <id>   cable cut: the switch port goes down, both ends lose carrier
+#   ./field silent    <id>   silent failure: the port stays up, every frame in both directions vanishes
+#   ./field degrade   <id> [--delay 200ms] [--jitter 50ms] [--loss 5%]   a poor link (switch → turbine direction)
+#   ./field repair    <id>   undo cut, silent and degrade: port up, impairments removed
+#
+# Controller faults, through the turbine's service port, the same words as scripts/sim (ADR-0032):
+#   ./field freeze    <id>   the controller logic freezes: registers keep their values, Modbus still answers
+#   ./field unfreeze  <id>   the logic runs again
+#   ./field wind      <id> <m/s|auto>   hold the wind (a storm above cut-out 25 m/s, a calm below cut-in 3 m/s), or release it
+#   ./field watch     <id>   the controller's view, one line a second, until Ctrl+C
+#
+# Turbines are named by their farm id (WTG01) or node name (wtg01). The list comes from farm.tsv,
+# generated with the topology by gen.sh from the farm list; every string of the list is its own ring. Every fault command prints the time it acted,
+# to set against what the SCADA side saw.
+
+LAB=field
+. "$(dirname "$0")/../lib.sh"
+cd "$(dirname "$0")"
+
+IMAGE=scadalab/simulator:dev
+TIMEOUT=${TIMEOUT:-1}   # seconds mbpoll waits for an answer
+
+# ---------- the farm, from farm.tsv: id, node, switch, ip, type, seed, string ----------
+
+fail() { echo "field: $*" >&2; exit 1; }
+
+# The topology is generated from farm.yaml; regenerate it when the list or the generator changed.
+# The topology is generated from a farm list; regenerate it when another list is asked for, or when the list or the
+# generator changed. farm.tsv records which list it came from (#source).
+source_of() { [[ -f farm.tsv ]] && sed -n 's/^#source\t//p' farm.tsv; }
+stale() {
+  local list=$1
+  [[ ! -f field.clab.yml || ! -f farm.tsv || $(source_of) != "$list" || $list -nt field.clab.yml || gen.sh -nt field.clab.yml ]]
+}
+deployed() { [[ -n $(docker ps -aq --filter label=containerlab=$LAB) ]]; }
+if [[ ${1:-} == deploy ]]; then
+  list=$(realpath "${2:-farm.yaml}" 2>/dev/null) && [[ -f $list ]] || fail "no farm list ${2:-farm.yaml}"
+  ! deployed || fail "a field is deployed already ($(source_of)): ./field destroy first"
+  if stale "$list"; then ./gen.sh "$list"; fi
+fi
+[[ -f farm.tsv ]] || fail "no farm.tsv yet: ./field deploy generates it from farm.yaml"
+
+ids=() nodes=() switches=() ips=() types=() strs=()
+strings=()   # in the order they first appear: ring k uses sub's ports eth(2k) and eth(2k+1), as gen.sh lays them
+while IFS=$'\t' read -r id node sw ip type _ str; do
+  [[ $id == \#* || -z $id ]] && continue
+  str=${str:-A}
+  [[ " ${strings[*]} " == *" $str "* ]] || strings+=("$str")
+  ids+=("$id") nodes+=("$node") switches+=("$sw") ips+=("$ip") types+=("$type") strs+=("$str")
+done <farm.tsv
+
+# The ring ports of string k (1-based): sub's two, then eth2 and eth3 of every base switch of the string.
+ring_ports() {
+  local k=$1 str=${strings[$(($1 - 1))]} i
+  echo "sub:eth$((2 * k)) sub:eth$((2 * k + 1))"
+  for i in "${!ids[@]}"; do
+    if [[ ${strs[$i]} == "$str" ]]; then echo "${switches[$i]}:eth2 ${switches[$i]}:eth3"; fi
+  done
+}
+
+# Index of a turbine by id or node name, case ignored: idx WTG03 -> 2
+idx() {
+  local want=${1,,} i
+  for i in "${!ids[@]}"; do
+    [[ ${ids[$i],,} == "$want" || ${nodes[$i]} == "$want" ]] && { echo "$i"; return; }
+  done
+  fail "no turbine '$1' in farm.tsv (have: ${ids[*]})"
+}
+
+# ---------- turbine network ----------
+
+# The turbine image has no `ip` (ADR-0031). A throwaway container that joins the node's network
+# namespace does the work, with its own busybox `ip`: like plugging a laptop into the node's network stack.
+in_netns() {
+  local node=$1
+  shift
+  docker run --rm --network "container:clab-$LAB-$node" --cap-add NET_ADMIN alpine:3 sh -c "$*"
+}
+
+# Address on eth1, link up, management eth0 down (lab rule from E1: single-homed nodes).
+net_up() {
+  local i=$1
+  in_netns "${nodes[$i]}" "ip addr add ${ips[$i]}/24 dev eth1 && ip link set eth1 up && ip link set eth0 down"
+}
+
+# ---------- reading ----------
+
+# One Modbus read from the probe, where the SCADA server will stand. Prints the value, or the error mbpoll reports.
+# HR 40001–40002 active power, float32 ABCD; HR 40010 heartbeat (docs/modbus-map.md).
+modbus() {
+  local ip=$1 reg=$2 type=$3 out
+  out=$(ex probe mbpoll -m tcp -a 1 -r "$reg" -c 1 -t "$type" -B -1 -o "$TIMEOUT" "$ip" 2>&1) || true
+  if [[ $out =~ \[$reg\]:[[:space:]]+(-?[0-9.e+-]+) ]]; then
+    echo "${BASH_REMATCH[1]}"
+  else
+    # mbpoll says why: "Connection refused", "No route to host", "Illegal data address", …
+    # A connect that gets no answer within the timeout reads "Operation now in progress" (EINPROGRESS from
+    # libmodbus, seen 2026-12-20 against an address nobody answers): name it for what it is.
+    local why
+    why=$(grep -oE '(failed|error)[^.]*' <<<"$out" | head -n1 | sed 's/^failed: //')
+    [[ $why == 'Operation now in progress' ]] && why='connect timed out (no answer)'
+    echo "ERR $why"
+  fi
+}
+
+# running, exited, …; missing when the node does not exist (docker inspect prints an empty line before failing).
+power_state() {
+  local s
+  s=$(docker inspect -f '{{.State.Status}}' "clab-$LAB-$1" 2>/dev/null) || s=missing
+  echo "${s:-missing}"
+}
+
+# The switch side of the turbine's cable: up, down, or gone (the turbine's end of the veth disappeared with it).
+link_state() { ex "$1" cat /sys/class/net/eth1/operstate 2>/dev/null || echo gone; }
+
+# Impairments on the switch side of the turbine's cable, as one short text: "netem loss 100% + drop in", or "-".
+fault_text() {
+  local netem drop text
+  netem=$(ex "$1" tc qdisc show dev eth1 2>/dev/null | grep -o 'netem.*' | sed -E 's/^netem [0-9a-f]+: root( refcnt [0-9]+)?/netem/; s/ limit [0-9]+//; s/ seed [0-9]+//; s/  +/ /g; s/ +$//') || true
+  drop=$(ex "$1" tc filter show dev eth1 parent ffff: 2>/dev/null | grep -q 'action drop' && echo 'drop in') || true
+  text="$netem${netem:+${drop:+ + }}$drop"
+  echo "${text:--}"
+}
+
+# Per ring, the RSTP ports that do not forward: normally exactly one, the standby port of the ring (role Alternate).
+ring_lines() {
+  local k sp s p st out
+  for k in $(seq 1 "${#strings[@]}"); do
+    out=()
+    for sp in $(ring_ports "$k"); do
+      s=${sp%%:*} p=${sp#*:}
+      st=$(ovs_port_state "$s" "$p")
+      [[ $st == forwarding ]] || out+=("$sp $st/$(ovs "$s" get port "$p" rstp_status:rstp_port_role 2>/dev/null || echo -)")
+    done
+    echo "ring ${strings[$((k - 1))]}: ${out[*]:-every ring port forwards (no standby port: is the ring open?)}"
+  done
+}
+
+status() {
+  printf '%-7s %-6s %-6s %-6s %-11s %-8s %-5s %-34s %-32s %s\n' ID NODE STRING TYPE IP POWER LINK FAULT 'ACTIVE POWER kW' HB
+  local i p hb
+  for i in "${!ids[@]}"; do
+    p=$(modbus "${ips[$i]}" 1 4:float)
+    hb=$( [[ $p == ERR* ]] && echo - || modbus "${ips[$i]}" 10 4)
+    printf '%-7s %-6s %-6s %-6s %-11s %-8s %-5s %-34s %-32s %s\n' "${ids[$i]}" "${nodes[$i]}" "${strs[$i]}" "${types[$i]}" "${ips[$i]}" \
+      "$(power_state "${nodes[$i]}")" "$(link_state "${switches[$i]}")" "$(fault_text "${switches[$i]}")" "$p" "$hb"
+  done
+  echo
+  ring_lines
+}
+
+# True while a ring port is still learning (RSTP needs a moment after deploy).
+settling() {
+  local k sp
+  for k in $(seq 1 "${#strings[@]}"); do
+    for sp in $(ring_ports "$k"); do
+      [[ $(ovs_port_state "${sp%%:*}" "${sp#*:}") == learning ]] && return 0
+    done
+  done
+  return 1
+}
+
+# ---------- faults ----------
+
+# Every fault acts on the switch side of the turbine's cable or on the node's lifecycle, never inside the
+# simulator: the image stays the product image (ADR-0031).
+
+need_on() { [[ $(power_state "${nodes[$1]}") == running ]] || fail "${ids[$1]} is off: ./field power-on ${ids[$1]}"; }
+has_cable() { ex "$1" ls /sys/class/net/eth1 >/dev/null 2>&1; }
+need_cable() { has_cable "${switches[$1]}" || fail "${ids[$1]} has no cable (powered off?)"; }
+acted() { echo "$(ts) ${ids[$1]}: $2"; }
+
+power_off() {
+  local i=$1
+  need_on "$i"
+  # SIGKILL: the process gets no chance to stop cleanly, as when the supply drops.
+  docker kill "clab-$LAB-${nodes[$i]}" >/dev/null
+  acted "$i" "power lost (SIGKILL); its network namespace is gone, and with it the cable to ${switches[$i]}"
+}
+
+shutdown_node() {
+  local i=$1
+  need_on "$i"
+  # SIGTERM first, SIGKILL after 10 s: the .NET host stops its services in order (ADR-0031 table).
+  docker stop -t 10 "clab-$LAB-${nodes[$i]}" >/dev/null
+  acted "$i" "shut down cleanly (SIGTERM); the cable to ${switches[$i]} went with the node"
+}
+
+power_on() {
+  local i=$1 n=${nodes[$i]} s=${switches[$i]} ofport
+  [[ $(power_state "$n") != running ]] || fail "${ids[$i]} is already on"
+  docker start "clab-$LAB-$n" >/dev/null
+  # A started container gets a new network namespace with only the management eth0: the veth from deploy
+  # died with the old one. Lay the cable again, then bring the switch side up.
+  if ! has_cable "$s"; then
+    containerlab tools veth create -a "clab-$LAB-$n:eth1" -b "clab-$LAB-$s:eth1" >/dev/null
+  fi
+  ex "$s" ip link set eth1 up
+  net_up "$i"
+  acted "$i" "power on; cable to $s laid again, address ${ips[$i]}"
+  # The port stayed in the switch's configuration while its interface was gone; OVS has to pick the new
+  # interface up by name. ofport -1 or empty means it did not (the first experiment of this step).
+  sleep 1
+  ofport=$(ovs "$s" get interface eth1 ofport 2>/dev/null || echo '?')
+  echo "  $s: eth1 ofport $ofport, RSTP $(ovs_port_state "$s" eth1)"
+}
+
+cut() {
+  local i=$1
+  need_cable "$i"
+  # Admin down on one end of a veth takes the carrier from the other end too: both ends see a dead cable.
+  ex "${switches[$i]}" ip link set eth1 down
+  acted "$i" "cable cut at ${switches[$i]}:eth1 (both ends lose carrier)"
+}
+
+silent() {
+  local i=$1 s=${switches[$i]}
+  need_cable "$i"
+  # The turbine image has no tc, so both directions are dropped on the switch port:
+  # netem on the way out (switch → turbine), a drop filter on the way in (turbine → switch).
+  ex "$s" tc qdisc replace dev eth1 root netem loss 100%
+  ex "$s" tc qdisc del dev eth1 ingress 2>/dev/null || true
+  if ex "$s" sh -c 'tc qdisc add dev eth1 handle ffff: ingress && tc filter add dev eth1 parent ffff: protocol all prio 1 u32 match u32 0 0 action drop' 2>/dev/null; then
+    acted "$i" "silent failure at $s:eth1: carrier stays, every frame dropped both ways"
+  else
+    acted "$i" "silent failure at $s:eth1, ONE WAY only (switch → turbine): the ingress drop is not available in this kernel"
+  fi
+}
+
+degrade() {
+  local i=$1 delay='' jitter='' loss='' args=()
+  shift
+  while (($#)); do
+    case $1 in
+      --delay) delay=$2; shift 2 ;;
+      --jitter) jitter=$2; shift 2 ;;
+      --loss) loss=${2%\%}; shift 2 ;;
+      *) fail "degrade: unknown option '$1' (use --delay, --jitter, --loss)" ;;
+    esac
+  done
+  [[ -n $delay$loss ]] || fail "usage: ./field degrade <id> [--delay 200ms] [--jitter 50ms] [--loss 5%]"
+  [[ -z $jitter || -n $delay ]] || fail "degrade: --jitter needs --delay"
+  if [[ -n $delay ]]; then args+=(delay "$delay"); fi
+  if [[ -n $jitter ]]; then args+=("$jitter"); fi
+  if [[ -n $loss ]]; then args+=(loss "$loss%"); fi
+  need_cable "$i"
+  # One direction (switch → turbine), as in E1: a request is delayed or lost on its way to the turbine,
+  # so a round trip grows by the delay. `replace` sets every parameter anew (lab rule from E1).
+  ex "${switches[$i]}" tc qdisc replace dev eth1 root netem "${args[@]}"
+  acted "$i" "poor link at ${switches[$i]}:eth1: netem ${args[*]} (switch → turbine)"
+}
+
+repair() {
+  local i=$1 s=${switches[$i]}
+  need_cable "$i"
+  ex "$s" tc qdisc del dev eth1 root 2>/dev/null || true
+  ex "$s" tc qdisc del dev eth1 ingress 2>/dev/null || true
+  ex "$s" ip link set eth1 up
+  acted "$i" "repaired at $s:eth1: port up, no impairments"
+}
+
+# ---------- controller (service port) ----------
+
+# The service port is a Unix socket inside the turbine container, with no TCP port (ADR-0032): reach it like an
+# engineer at the turbine, through `docker exec`, with the client built into the simulator itself.
+ctl() {
+  local i=$1
+  shift
+  need_on "$i"
+  local tty=()
+  [[ -t 0 && -t 1 ]] && tty=(-it)   # a terminal for watch, so that Ctrl+C reaches it
+  docker exec "${tty[@]}" "clab-$LAB-${nodes[$i]}" dotnet ScadaLab.Simulator.dll ctl "$@"
+}
+
+# ---------- commands ----------
+
+case "${1:-}" in
+  deploy)
+    docker image inspect "$IMAGE" >/dev/null 2>&1 ||
+      fail "no image $IMAGE: run scripts/sim-image.sh in the dev container, then docker load -i /plant/images/simulator.tar.gz"
+    containerlab deploy -t field.clab.yml
+    banner "Turbine addresses"
+    for i in "${!ids[@]}"; do
+      net_up "$i"
+      echo "${ids[$i]} (${nodes[$i]}): ${ips[$i]}"
+    done
+    banner "Waiting for the rings"
+    sleep 3
+    while settling; do echo "$(ts) still learning"; sleep 2; done
+    banner "Field"
+    status
+    ;;
+  status)
+    if [[ -n ${2:-} ]]; then ctl "$(idx "$2")" status; else status; fi
+    ;;
+  read)
+    [[ -n ${2:-} ]] || fail "usage: ./field read <id>"
+    i=$(idx "$2")
+    echo "${ids[$i]} ${ips[$i]}: active power $(modbus "${ips[$i]}" 1 4:float) kW, heartbeat $(modbus "${ips[$i]}" 10 4)"
+    ;;
+  destroy) containerlab destroy -t field.clab.yml --cleanup ;;
+  freeze | unfreeze | watch)
+    [[ -n ${2:-} ]] || fail "usage: ./field $1 <id>"
+    ctl "$(idx "$2")" "$1"
+    ;;
+  wind)
+    [[ -n ${2:-} && -n ${3:-} ]] || fail "usage: ./field wind <id> <m/s|auto>"
+    ctl "$(idx "$2")" wind "$3"
+    ;;
+  power-off | shutdown | power-on | cut | silent | degrade | repair)
+    cmd=$1
+    [[ -n ${2:-} ]] || fail "usage: ./field $cmd <id>"
+    i=$(idx "$2")
+    shift 2
+    case $cmd in
+      power-off) power_off "$i" ;;
+      shutdown) shutdown_node "$i" ;;
+      power-on) power_on "$i" ;;
+      cut) cut "$i" ;;
+      silent) silent "$i" ;;
+      degrade) degrade "$i" "$@" ;;
+      repair) repair "$i" ;;
+    esac
+    ;;
+  *)
+    sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

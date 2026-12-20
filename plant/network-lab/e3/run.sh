@@ -22,7 +22,7 @@ if [[ ${1:-} == rstp ]]; then
   shift
 fi
 LAB=$([[ $MODE == rstp ]] && echo e3b || echo e3)
-. "$(dirname "$0")/../lib.sh"
+. "$(dirname "$0")/../../lib.sh"
 cd "$(dirname "$0")"
 
 # How long each experiment keeps the link broken, then watches after the repair. Classic STP

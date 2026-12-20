@@ -1,0 +1,24 @@
+# The working farm on the field (ADR-0031): 20 turbines, 10 × 3.6 MW + 10 × 4.2 MW = 78 MW, four strings of five,
+# one RSTP ring each. Deploy in `plant`: ./field deploy farms/farm-20.yaml
+# Ports are for scripts/farm.sh only (local processes); in the field every turbine has its own IP and port 502.
+turbines:
+  - { id: WTG01, type: 3.6MW, string: A, port: 5020, seed: 1 }
+  - { id: WTG02, type: 3.6MW, string: A, port: 5021, seed: 2 }
+  - { id: WTG03, type: 3.6MW, string: A, port: 5022, seed: 3 }
+  - { id: WTG04, type: 3.6MW, string: A, port: 5023, seed: 4 }
+  - { id: WTG05, type: 3.6MW, string: A, port: 5024, seed: 5 }
+  - { id: WTG06, type: 3.6MW, string: B, port: 5025, seed: 6 }
+  - { id: WTG07, type: 3.6MW, string: B, port: 5026, seed: 7 }
+  - { id: WTG08, type: 3.6MW, string: B, port: 5027, seed: 8 }
+  - { id: WTG09, type: 3.6MW, string: B, port: 5028, seed: 9 }
+  - { id: WTG10, type: 3.6MW, string: B, port: 5029, seed: 10 }
+  - { id: WTG11, type: 4.2MW, string: C, port: 5030, seed: 11 }
+  - { id: WTG12, type: 4.2MW, string: C, port: 5031, seed: 12 }
+  - { id: WTG13, type: 4.2MW, string: C, port: 5032, seed: 13 }
+  - { id: WTG14, type: 4.2MW, string: C, port: 5033, seed: 14 }
+  - { id: WTG15, type: 4.2MW, string: C, port: 5034, seed: 15 }
+  - { id: WTG16, type: 4.2MW, string: D, port: 5035, seed: 16 }
+  - { id: WTG17, type: 4.2MW, string: D, port: 5036, seed: 17 }
+  - { id: WTG18, type: 4.2MW, string: D, port: 5037, seed: 18 }
+  - { id: WTG19, type: 4.2MW, string: D, port: 5038, seed: 19 }
+  - { id: WTG20, type: 4.2MW, string: D, port: 5039, seed: 20 }
