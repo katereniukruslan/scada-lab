@@ -56,7 +56,7 @@ Two different links can break, and the operator must be able to tell them apart:
 | --- | --- |
 | Situation | The turbine controller still answers but its program is stuck and keeps returning old numbers |
 | Predict | Can the SCADA tell this apart from a healthy device using only the power value? What does it use instead? |
-| Run | Start the simulator with `--Simulator:Faults:FreezeAfter=00:00:05`: after 5 s its logic stops and the registers stop changing, while the Modbus server keeps answering. Or `scripts/scenarios.sh --scada S-03` |
+| Run | Start the simulator with `--Simulator:Faults:FreezeAfter=00:00:05`: after 5 s its logic stops and the registers stop changing, while the Modbus server keeps answering. Or `scripts/scenarios.sh --scada S-03`. On a running turbine, at any moment: `scripts/sim freeze WTG01` (local) or `./field freeze wtg16` (plant), `unfreeze` undoes it |
 | Expected | The heartbeat does not change for 3 polls → quality `Uncertain`; the connection itself stays fine |
 | Why | Architecture rule 2; ADR-0002; Modbus carries no quality or timestamps, so the SCADA derives them |
 | Automated by | Quality rule unit test "frozen heartbeat → Uncertain" |
@@ -133,3 +133,81 @@ Two different links can break, and the operator must be able to tell them apart:
 | Why | ADR-0029 (one turbine per process: stopping one is an ordinary process action); architecture rule 3; ADR-0002 (from stage 1: lost link → `Bad`, per device) |
 | Automated by | — (the launcher is a script; the per-device `Bad` from stage 1 by an integration test) |
 | Available | Now (launcher and `mbpoll`); SCADA side from stage 1 |
+
+## Field scenarios (plant)
+
+These run in the `plant` machine, on the field of `plant/field/` (ADR-0031): every turbine its own node behind its own tower switch, the switches in RSTP rings. They need a deployed field: `cd /plant/field && ./field deploy farms/farm-20.yaml` (`plant/README.md`). The SCADA is not in the field yet; the probe, a node on `sub` where the SCADA server will stand, reads the turbines with `mbpoll`. Every fault command prints what it did and explains it (what, ring, SCADA, undo); `./field log -v` shows it all again afterwards.
+
+"Seen" marks what the lab showed on that date; "not observed yet" marks an expectation from the mechanism that the run has to confirm. Write down the difference in the journal.
+
+### S-10. A cut cable or a turbine without power
+
+| Field | Content |
+| --- | --- |
+| Situation | An excavator cuts the cable to WTG07. Elsewhere WTG13 loses its supply. The SCADA has to raise an alarm for both; the maintenance team needs to know whom to send: a cable crew or an electrician |
+| Predict | What does the probe get from each: `Connection refused`, a timeout, something else? Compare with S-09, where a stopped process answered `refused`. Does any ring change its standby port? What do POWER and LINK in `./field status` show for each? After power-on: how long until WTG13 answers, and what does its heartbeat do? |
+| Run | `./field status` (note the ring lines); `./field cut wtg07`; `./field read wtg07`; `./field power-off wtg13`; `./field read wtg13`; `./field status`; `./field topo`; `./field topo wtg13`; then `./field repair wtg07`; `./field power-on wtg13`; `./field read wtg13` every few seconds until it answers |
+| Expected | Both: no answer, `connect timed out (no answer)`: in the field there is no host left to refuse, unlike S-09 where the machine was up and only the port closed. `status`: WTG07 POWER `running`, LINK `down`; WTG13 POWER `exited`, LINK `gone`. The standby ports stay where they were (seen 2026-12-20: cut wtg07 and power-off wtg13 touched only their turbine). From the probe, the place of the SCADA, both look the same; only the switch's view (LINK) tells them apart, and this SCADA does not read the switches. After power-on: no answer for a while (seen 2026-12-20: none after 6 s, answering two minutes later; the restart time is not measured yet), then the heartbeat starts again from 0 |
+| Why | ADR-0031 (fault table); a tower port is an RSTP edge port, outside the ring; architecture rule 2: no answer → `Bad`, the last value stays |
+| Automated by | — |
+| Available | Now in `plant` (probe); SCADA side once the SCADA is a field node (`plant/README.md`, To do) |
+
+### S-11. The link is up, nothing passes
+
+| Field | Content |
+| --- | --- |
+| Situation | A media converter in the tower of WTG05 hangs: its link LED is green, the switch port is up, but no frame gets through |
+| Predict | What do LINK and FAULT show? What does the probe get? Is there anything a monitoring system watching only link state would notice? |
+| Run | `./field silent wtg05`; `./field status`; `./field read wtg05`; `./field topo wtg05`; `./field repair wtg05`; `./field read wtg05` |
+| Expected | LINK `up`, FAULT `netem loss 100% + drop in`; the read gets no answer (`connect timed out`); the rings stay as they were. Only a timeout tells. Not observed yet in `plant` |
+| Why | ADR-0031 (silent failure: carrier stays, frames dropped both ways on the switch port); architecture rule 2 |
+| Automated by | — |
+| Available | Now in `plant` |
+
+### S-12. A poor link
+
+| Field | Content |
+| --- | --- |
+| Situation | Water in a connector of WTG09's cable: frames are late, some are lost |
+| Predict | With 200 ms of delay, does a read still succeed? How much longer does it take, and why more than 200 ms? At 30 % loss, how many reads of ten fail? |
+| Run | `time ./field read wtg09`; `./field degrade wtg09 --delay 200ms`; `time ./field read wtg09` three times; `./field degrade wtg09 --delay 200ms --loss 30%`; `./field read wtg09` ten times; `./field repair wtg09` |
+| Expected | With delay only: every read succeeds, each one slower. The delay acts on every frame sent to the turbine, and one `mbpoll` sends at least two (the TCP handshake, then the request), while `field read` runs `mbpoll` twice (power, heartbeat): expect about 0.8 s more per `field read`. With loss: TCP sends a lost frame again after its retransmission timeout, so some reads are slow and some end at the 1 s timeout of `mbpoll` with an error. Not observed yet: measure and note the numbers |
+| Why | ADR-0031 (degrade: netem on the switch port, switch → turbine, as in E1); ADR-0002 (when a slow device turns `Uncertain` or `Bad` is the SCADA's timeout rule) |
+| Automated by | — |
+| Available | Now in `plant` |
+
+### S-13. A clean stop or a power loss, seen by an open connection
+
+| Field | Content |
+| --- | --- |
+| Situation | A technician shuts the controller of WTG08 down for maintenance. A week later the same turbine loses its supply. A SCADA keeps its connection to the device open between polls |
+| Predict | Does the client learn about the clean stop sooner than about the power loss? What does it get in each case: the connection closed, an error, nothing? |
+| Run | In a second terminal, continuous polling from the probe: `docker exec -it clab-field-probe mbpoll -m tcp -a 1 -r 10 -c 1 -t 4 -B 10.10.1.18`; `./field shutdown wtg08` and watch the poller; `./field power-on wtg08`, wait until it answers; then `./field power-off wtg08` and watch again; `./field power-on wtg08` |
+| Expected | Not observed yet. From the mechanism: on `shutdown` the .NET host stops in order and closes its Modbus server, so an open connection should end at once (FIN or RST) and the poller report an error right away; on `power-off` nothing comes back, and the poller reports only after its timeout. Whether `mbpoll` keeps one connection between polls at all is part of the check: capture on `sub` with Wireshark or tcpdump if the difference is unclear |
+| Why | ADR-0031 (`shutdown`: SIGTERM, `power-off`: SIGKILL); TCP: a closed socket sends FIN or RST, a vanished host sends nothing |
+| Automated by | — |
+| Available | Now in `plant` |
+
+### S-14. A storm stop, and the restart
+
+| Field | Content |
+| --- | --- |
+| Situation | A gust front passes the farm: the wind rises above 25 m/s, then falls back to 24 m/s |
+| Predict | What power does WTG01 report at 26 m/s, and how soon? At 24 m/s right after? What would a real turbine do at 24 m/s after a storm stop? Which quality should the SCADA give 0 kW here? |
+| Run | `./field read wtg01`; `./field wind wtg01 26`; `./field read wtg01` twice, a second apart; `./field wind wtg01 24`; `./field read wtg01`; `./field wind wtg01 auto`; `./field watch wtg01` (Ctrl+C stops). Locally the same with `scripts/sim wind WTG01 26` |
+| Expected | 26 m/s: the first read may still show the old power, the next one 0 kW (the change takes effect at the next 1 s tick; seen 2026-12-20). Modbus keeps answering: 0 kW is a real value, quality `Good`. 24 m/s: rated power (3600 kW for a 3.6MW turbine) at the next tick (seen 2026-12-20). A real turbine would wait until the wind drops below its re-cut-in speed (23 m/s in `appsettings.json`): the simulator does not model this restart hysteresis yet (concept, "Simplifications"). `auto`: the wind model goes on from the held value and drifts (seen 2026-12-20: from 24 m/s down to 22.6 m/s and on). There is no turbine mode yet, so 0 kW in a storm looks the same as in a calm (stage 1, `TurbineMode`) |
+| Why | `Simulator:Turbine:Types` (cut-in 3, cut-out 25, re-cut-in 23 m/s); ADR-0032 (wind held through the service port); architecture rule 2 (a value is not a fault) |
+| Automated by | `WindOverrideTests` (held wind, release, the model goes on from the held value); `PowerCurve` tests (cut-in, cut-out) |
+| Available | Now, locally and in `plant` |
+
+### S-15. Which way the frames go round the ring
+
+| Field | Content |
+| --- | --- |
+| Situation | An engineer new to the farm asks: the turbines of a string are wired in a ring, yet one port of the ring is blocked. Which way does a request to WTG03 go, and which way to WTG04? What is the blocked port for? |
+| Predict | Which port is standby in each ring, and on which switch? Does the path to WTG03 start at `sub:eth3` or `sub:eth2`? And to WTG04? |
+| Run | `./field status` (the ring lines at the end); `./field topo`; `./field topo wtg03`; `./field topo wtg04` |
+| Expected | One standby port per ring, RSTP state discarding, role Alternate: `sw03:eth3`, `sw08:eth2`, `sw13:eth3`, `sw18:eth2` for farm-20 (seen 2026-12-20). The path to WTG03 goes forward, `sub:eth3 → sw01 → sw02 → sw03`; to WTG04, past the standby port, backward, `sub:eth2 → sw05 → sw04`. The blocked port turns the ring into a line, so no frame circles forever (E2: a loop without STP is a broadcast storm); when a link of the ring breaks, RSTP opens the standby port and the turbines behind the break are reached from the other side. That second half needs a ring link fault (`ring-cut`, To do in `plant/README.md`) |
+| Why | ADR-0031 (one RSTP ring per string, `sub` the root with priority 4096); `plant/network-lab/` E2 and E3 |
+| Automated by | — |
+| Available | Now (the paths); breaking a ring link after `ring-cut` |

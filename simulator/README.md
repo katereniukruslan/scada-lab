@@ -180,4 +180,5 @@ The timer loop and the network are checked by hand: `mbpoll` and the scenarios S
 
 - No turbine mode: 0 kW looks the same for calm, storm stop and fault (stage 1, `TurbineMode`).
 - Power follows the wind instantly, without ramp limits.
+- No restart hysteresis: after a storm stop the turbine produces again as soon as the wind is below cut-out (25 m/s), not below re-cut-in (23 m/s, configured but not used yet). Scenario S-14.
 - Modbus has no authentication; the simulator relies on network isolation (architecture rule 9).

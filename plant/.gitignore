@@ -5,3 +5,5 @@ clab-*/
 # The field: generated in plant by field/gen.sh from field/farm.yaml
 field/field.clab.yml
 field/farm.tsv
+# The journal of field actions (field log)
+field/field.jsonl

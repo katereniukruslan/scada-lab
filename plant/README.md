@@ -102,12 +102,14 @@ Remove the machine and everything in it: `orb delete plant` (on the Mac).
 
 ## Work with the field
 
-Turbines are named by id or node name, case ignored (`WTG03`, `wtg03`). Every fault command prints the time it acted, to set against what the SCADA saw.
+Turbines are named by id or node name, case ignored (`WTG03`, `wtg03`). Every fault command prints the time it acted, to set against what the SCADA saw. All times are UTC (`13:04:00Z`): the field, the turbines' own messages and the journal share one clock, the one a SCADA stores events in. Colours: green when all is well, yellow for "works, but watch it" (a standby port, an impaired cable), red for a fault; `NO_COLOR=1` turns them off.
 
 **Look**
 
 ```bash
-./field status           # one line per turbine: STRING, POWER, LINK (switch side of its cable), FAULT, ACTIVE POWER kW, HB
+./field status           # one line per turbine: STR, POWER, LINK (switch side of its cable), kW, HB, FAULT / ERROR
+./field topo             # the field as a diagram: every ring, its links, the standby port, cables and turbines
+./field topo wtg03       # the path from the probe to one turbine: every node, its interfaces, bridges and cables
 ./field status wtg03     # the controller's own view: wind, power, heartbeat, faults
 ./field read wtg03       # one Modbus read from the probe, as the SCADA would read it
 ./field watch wtg03      # the controller's view, one line a second, Ctrl+C stops
@@ -115,6 +117,61 @@ docker logs -f clab-field-wtg03    # the turbine's log, its event log included
 ```
 
 `ERR` in place of a power is the reason mbpoll gave; a connect nobody answers reads `connect timed out (no answer)`.
+
+`./field topo` draws the field from one snapshot of every switch, taken at once:
+
+```
+  A sub:eth3 ══ sw01 ══ sw02 ══ sw03 ┄┄ sw04 ══ sw05 ══ sub:eth2
+                 │       │       │       │       │
+                WTG01   WTG02   WTG03   WTG04   WTG05
+                on      on      on      on      on
+
+  ══ forwarding  ┄┄ standby (RSTP discarding)  ·· learning  ✕✕ down    │ cable up  ┆ impaired  ✕ cut
+```
+
+`./field topo wtg03` draws the path a Modbus request takes, in the style of the network drawings of iximiuz Labs: a dashed frame is a node's network namespace, the small boxes in it are its interfaces (green in a node, blue on a switch), the wide magenta box a bridge. A cable leaves a box at the bottom and enters the next node's box at the top in the same column. The path goes round the ring the way RSTP lets it: forward from `sub:eth(2k+1)` up to the standby port, backward from `sub:eth(2k)` past it; switches in between are folded into one line. A cut cable is a red `✕`, an impaired one a yellow `┆`, a switched-off turbine a red frame. Part of it:
+
+```
+╭╌ sw03 ╌ tower base switch of WTG03 ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╮
+╎   ┌────────┐    ┌──────────────────────┐    ┌───┴────┐                           ╎
+╎   │ eth3   ├┄┄┄┄┤ br0  OVS, RSTP       ├────┤ eth2   │ ring in: forwarding       ╎
+╎   └────────┘    └──────────┬───────────┘    └────────┘                           ╎
+╎   standby → sw04           │                                                     ╎
+╎   discarding/alternate ┌───┴────┐ edge port: a turbine behind it, not a switch   ╎
+╎                        │ eth1   │ forwarding                                     ╎
+╎                        └───┬────┘                                                ╎
+╰╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╯
+                             │ the turbine cable: a veth pair, sw03:eth1 ↔ wtg03:eth1, up
+```
+
+**Every command explains itself.** After a fault or a controller command, `field` draws the turbine cable as it is now and says, line by line: `what` it did and how, what it does to the `ring`, what the `SCADA` will see, and how to `undo` it. The explanations rest on what the lab showed (with the date) or on an ADR; what has not been observed yet says so. `-q` before the command keeps only the one line of what it did; the journal keeps the explanation either way.
+
+```
+13:04:00Z WTG07: cable cut at sw07:eth1 (both ends lose carrier)
+
+    sw07                         wtg07
+    ┌────────┐                   ┌────────┐
+    │ eth1   ├─────── ✕ ─────────┤ eth1   │  cable down
+    └────────┘                   └────────┘
+
+  what   sw07 set its eth1 admin down. sw07:eth1 and wtg07:eth1 are the two ends of one veth pair, …
+  ring   unchanged: eth1 is an edge port, a dead end with only the turbine behind it, …
+  SCADA  no answer: the probe's connect times out (./field status says why). …
+  undo   ./field repair WTG07
+```
+
+**What a command did, and the journal.** `-v` before any command prints every inner action with its node, exit code and time: what `cut` or `power-on` really runs.
+
+```bash
+./field -v cut wtg03
+#   13:18:23Z  → sw03   ls /sys/class/net/eth1 ok  10 ms
+#   13:18:23Z  → sw03   ip link set eth1 down ok  11 ms
+#   13:18:23Z WTG03: cable cut at sw03:eth1 (both ends lose carrier)
+./field log              # the last 20 actions: time, command, ok or failed, what it said
+./field log -v 5         # the last 5, with the explanation and every inner step
+```
+
+Every command that changes the field (deploy, destroy, the faults, freeze, wind) adds one line to `field/field.jsonl` (gitignored), whether it worked or not: when, the command, the result, its message, its explanation and the inner steps. It is JSON Lines, one object per line, so a scenario UI can read the same file later.
 
 **Physical faults.** They act on the node's lifecycle or on the switch side of the turbine's cable, never inside the simulator:
 
@@ -147,6 +204,10 @@ Predict before each run: which error does the probe get after `power-off`, `cut`
 - `degrade --delay 300ms`: `./field read` (two reads) took 1.3 s. With a 1 s timeout a delay of about 500 ms or more turns a slow link into `ERR`: the SCADA faces the same choice between a short timeout and a false loss (ADR-0002).
 - Faults on a turbine port leave the ring alone: the standby port stays where it was.
 - `wind 26` stops the power at once; `wind 24` brings rated power back at the next tick. A real turbine waits until the wind drops below its re-cut-in speed (23 m/s in our types) before it restarts; the simulator has no such hysteresis yet (it comes with the operating modes, `ReCutInMs`).
+- `farms/farm-20.yaml` (4 rings of five): `./field deploy` took 24 s, all 20 turbines answered, one standby port per ring, each in the middle of its ring (`sw03:eth3`, `sw08:eth2`, `sw13:eth3`, `sw18:eth2`): the link farthest from the root `sub`. `free -h` in the machine: 3.7 GiB used of 7.8 GiB, a number for the whole OrbStack VM, the dev container included; `docker stats` is needed for the field's own share.
+- On 20 turbines, `cut wtg07` and `power-off wtg13` took out one turbine each; the standby ports of all rings stayed where they were. After `power-on wtg13` the turbine did not answer yet 6 s later (with four turbines it answered within 3 s); two minutes later it ran with its heartbeat counted again from 0. How long it really needs is not measured yet (see To do).
+- A `status` right after `wind wtg01 26` still read 3600 kW: the register changes at the next tick, as the command says. The next read showed 0 kW.
+- The first deploy of four rings left rings B–D dead: the switch script added only `eth1`–`eth3` to its bridge, as in E3b, so `sub:eth4`–`eth9` stayed out (`disabled`). Every turbine behind them read `connect timed out` while being `running` and `up`; only the ring lines named the place. To the SCADA a fault at the substation looks the same as a silent turbine cable.
 - A frozen turbine answers Modbus; only the heartbeat that stands still shows that its data is stale (ADR-0002: `Uncertain`, not `Bad`).
 
 ## Connect a SCADA or another client
@@ -190,7 +251,8 @@ The field models the network and the power of a farm, not its equipment. Known d
 What the field does not do yet, in the order it is planned (developer's decision 2026-12-20: the 20-turbine profile first, the rest written down):
 
 - **Profiles 16 and 100.** `farms/farm-16.yaml` (4 × 4) and `farms/farm-100.yaml` (20 × 5) for load tests of the SCADA and the frontend.
-- **Measure the size.** Memory and deploy time at 20, 50 and 100 turbines (a turbine container took 16–20 MiB, a switch 8–9 MiB at four turbines); the machine has 7.8 GiB, shared with the dev container.
+- **Measure the size.** Memory and deploy time at 50 and 100 turbines, and the field's own share at 20 with `docker stats` (a turbine container took 16–20 MiB, a switch 8–9 MiB at four turbines; deploy of 20 took 24 s); the machine has 7.8 GiB, shared with the dev container.
+- **`power-on` measures the restart.** It waits for the turbine's first Modbus answer and prints how long it took, so restart time becomes a measurement.
 - **A parallel `status`.** It reads the turbines one after another; with dead turbines every one costs the 1 s timeout, so 100 turbines need a parallel read.
 - **`ring-cut` and `ring-repair`.** Break the ring itself between two switches (not a turbine's cable) and watch RSTP move the standby port, ring by ring.
 - **The RSTP diameter.** Check the max age limit in IEEE 802.1D-2004 instead of quoting it from memory, then try one long ring of 20+ switches against rings of five.
@@ -237,7 +299,8 @@ Residual risks and rules:
 
 | Path | What |
 | --- | --- |
-| `field/field` | The CLI: deploy, status, faults |
+| `field/field` | The CLI: deploy, status, topo, faults, log |
+| `field/log.awk` | Prints the journal `field.jsonl` for a person (`field log`) |
 | `field/farm.yaml`, `field/farms/` | Farm lists: the default and the profiles; the only files to edit for another farm |
 | `field/gen.sh` | Generates `field.clab.yml` (the topology) and `farm.tsv` (id, node, switch, IP, type, seed, string; the list it came from) from a list; both gitignored |
 | `field/ovs-switch.sh` | Turns a node into an RSTP switch with Open vSwitch (Apache-2.0) |

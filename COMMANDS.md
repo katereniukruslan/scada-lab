@@ -164,6 +164,22 @@ curl -s --unix-socket $S -X DELETE http://sim/wind | jq .state.windHeldMs   # nu
 
 Expected: `"frozen": true` with `frozenSince`; the simulator log shows `warn: ScadaLab.Simulator.ServicePort` `Service port: freeze ON at heartbeat N`; `mbpoll … -r 10` returns the same heartbeat while frozen; after `DELETE` it moves again. A second `POST` changes nothing and logs nothing. In a farm every turbine has its own socket, named after its id. In a container the socket is inside the container (`/tmp/scadalab-sim/<id>.sock`), reached with `docker exec`. A second simulator with the same id refuses to start (`… belongs to a running simulator`); a socket left by `kill -9` is removed at the next start. `http://sim` is any host name: curl needs one, the socket decides where the request goes.
 
+## The field in the plant machine (ADR-0031)
+
+The wind farm field in Containerlab: a node per turbine, a switch per tower, RSTP rings, a probe where the SCADA will stand. It runs in the isolated OrbStack machine `plant`, not in the dev container; the full manual is `plant/README.md`, the scenarios S-10…S-15 are in `docs/lab/scenarios.md`.
+
+```bash
+cd /plant/field
+./field deploy farms/farm-20.yaml   # 20 turbines, 4 rings; about 25 s
+./field status                      # one line per turbine, then the standby port of every ring
+./field topo                        # the rings as a diagram; ./field topo wtg03: the path to one turbine
+./field cut wtg03                   # a fault: prints what it did, the cable, what the SCADA will see, how to undo
+./field log -v 5                    # the last actions with their inner steps
+./field destroy
+```
+
+Expected: after `deploy` every turbine answers in `status` and every ring has exactly one standby port (`discarding/Alternate`); a fault touches only its turbine (seen 2026-12-20).
+
 ## SCADA server
 
 Polls the devices from the `Acquisition:Modbus` section of `scada/ScadaLab.Scada/appsettings.json` and logs each tag with its quality. Start the simulator first, in another terminal; the order does not matter for correctness — a SCADA started first shows `Bad (CommFailure)` until the simulator is up.

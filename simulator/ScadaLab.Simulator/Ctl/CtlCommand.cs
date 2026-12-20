@@ -305,8 +305,8 @@ internal static class CtlCommand
     private static string Number(double? value, string format = "F1") =>
         value?.ToString(format, CultureInfo.InvariantCulture) ?? "-";
 
-    // Local time of this machine: the same clock as the simulator's log lines.
-    private static string Clock(DateTimeOffset t) => t.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    // UTC with a Z: one clock for the simulator's messages, the field CLI and its journal, as a SCADA stores events.
+    private static string Clock(DateTimeOffset t) => t.ToUniversalTime().ToString("HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     private static readonly JsonSerializerOptions IndentedJson = new(ServicePortClient.Json) { WriteIndented = true };
 

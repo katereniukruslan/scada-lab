@@ -5,7 +5,10 @@
 #                          topology when the list changed; address the turbines, wait for the rings
 #   ./field status         one line per turbine: string, power, cable, Modbus answer; each ring's blocked port
 #   ./field status <id>    the controller's own view of one turbine, from its service port (ADR-0032)
+#   ./field topo           the field as a diagram: rings, port states, cables, turbines
+#   ./field topo <id>      the path from the probe to one turbine, node by node: interfaces, bridges, cables
 #   ./field read <id>      read active power and heartbeat of one turbine from the probe
+#   ./field log [N]        the last N actions from the journal (default 20); with -v every inner step too
 #   ./field destroy        remove the lab
 #
 # Physical faults, one turbine at a time (ADR-0031):
@@ -23,22 +26,95 @@
 #   ./field wind      <id> <m/s|auto>   hold the wind (a storm above cut-out 25 m/s, a calm below cut-in 3 m/s), or release it
 #   ./field watch     <id>   the controller's view, one line a second, until Ctrl+C
 #
-# Turbines are named by their farm id (WTG01) or node name (wtg01). The list comes from farm.tsv,
-# generated with the topology by gen.sh from the farm list; every string of the list is its own ring. Every fault command prints the time it acted,
-# to set against what the SCADA side saw.
+# After every fault the command explains itself: what it did, what it does to the ring, what the SCADA will see and
+# how to undo it, with a small drawing of the cable. -q before the command keeps only the one line of what it did.
+# -v before any command (./field -v cut wtg03) prints every inner action: on which node, which command, its exit code
+# and time. Every command that changes the field is written to the journal field.jsonl (JSON Lines, gitignored):
+# when, what, the result, the explanation and the inner steps; `./field log` shows it.
+#
+# Turbines are named by their farm id (WTG01) or node name (wtg01). The list comes from farm.tsv, generated with the
+# topology by gen.sh from the farm list; every string of the list is its own ring. Times are UTC (Z), the same
+# clock as the turbines' own messages, to set against what the SCADA side saw.
 
 LAB=field
 . "$(dirname "$0")/../lib.sh"
 cd "$(dirname "$0")"
+# The diagrams measure text in characters, not bytes (box drawing characters are 3 bytes in UTF-8); extglob strips
+# colour codes before measuring.
+export LC_ALL=C.UTF-8
+shopt -s extglob
+
+QUIET=0
+while [[ ${1:-} == -* ]]; do
+  case $1 in
+    -v | --verbose) VERBOSE=1 ;;
+    -q | --quiet) QUIET=1 ;;
+    *) break ;;
+  esac
+  shift
+done
 
 IMAGE=scadalab/simulator:dev
 TIMEOUT=${TIMEOUT:-1}   # seconds mbpoll waits for an answer
+JOURNAL=$PWD/field.jsonl
+PROBE_IP=10.10.1.2      # gen.sh: the probe on sub:eth1, where the SCADA server will stand
+
+# ---------- messages and the journal ----------
+
+# note: a line for the journal entry of the running command (MSG_FILE is set by journal_start).
+note() { if [[ -n ${MSG_FILE:-} ]]; then printf '%s\n' "$*" >>"$MSG_FILE"; fi; }
+fail() {
+  printf '%s %s\n' "$(paint "$C_RED" "field:")" "$*" >&2
+  note "error: $*"
+  exit 1
+}
+
+# One line per action, with the time it acted: "13:04:00Z WTG03: cable cut at sw03:eth1 (…)".
+acted() {
+  printf '%s %s %s\n' "$(paint "$C_DIM" "$(ts)")" "$(paint "$C_BOLD" "${ids[$1]}:")" "$2"
+  note "${ids[$1]}: $2"
+}
+
+# explain <label> <text>: one line of the explanation after a command, wrapped to the terminal, and kept for the
+# journal. Labels: what, ring, SCADA, undo. -q prints nothing, the journal keeps it all the same.
+EXPLAIN_LINES=()
+explain() {
+  EXPLAIN_LINES+=("$1: $2")
+  ((QUIET)) && return 0
+  local width line first=1
+  width=$(($(tput cols 2>/dev/null || echo 100) - 10))
+  ((width >= 40)) || width=40
+  while IFS= read -r line; do
+    if ((first)); then printf '  %s %s\n' "$(pad 6 "$C_CYAN" "$1")" "$line"; first=0; else printf '         %s\n' "$line"; fi
+  done < <(fold -s -w "$width" <<<"$2")
+}
+
+# A command that changes the field writes one journal line when it ends, whatever way it ends: when, the command,
+# ok or failed, what it said, its explanation, and every inner step (trace in lib.sh). JSON Lines, so a scenario
+# UI can read it later.
+journal_start() {
+  JOURNAL_COMMAND=$1
+  shift
+  JOURNAL_ARGS="$*"
+  JOURNAL_AT=$(iso_now)
+  STEPS_FILE=$(mktemp)
+  MSG_FILE=$(mktemp)
+  trap 'journal_end $?' EXIT
+}
+journal_end() {
+  local rc=$1 result=ok msg steps why=''
+  ((rc == 0)) || result=failed
+  msg=$(sed 's/\x1b\[[0-9;]*m//g' "$MSG_FILE" | paste -sd '\n')
+  steps=$(paste -sd, "$STEPS_FILE")
+  if ((${#EXPLAIN_LINES[@]})); then why=$(printf '%s\n' "${EXPLAIN_LINES[@]}"); fi
+  printf '{"at":"%s","command":"%s","args":"%s","result":"%s","message":"%s","explain":"%s","steps":[%s]}\n' \
+    "$JOURNAL_AT" "$(json_esc "$JOURNAL_COMMAND")" "$(json_esc "$JOURNAL_ARGS")" "$result" "$(json_esc "$msg")" \
+    "$(json_esc "${why%$'\n'}")" "$steps" >>"$JOURNAL"
+  rm -f "$STEPS_FILE" "$MSG_FILE"
+}
 
 # ---------- the farm, from farm.tsv: id, node, switch, ip, type, seed, string ----------
 
-fail() { echo "field: $*" >&2; exit 1; }
-
-# The topology is generated from farm.yaml; regenerate it when the list or the generator changed.
 # The topology is generated from a farm list; regenerate it when another list is asked for, or when the list or the
 # generator changed. farm.tsv records which list it came from (#source).
 source_of() { [[ -f farm.tsv ]] && sed -n 's/^#source\t//p' farm.tsv; }
@@ -47,6 +123,12 @@ stale() {
   [[ ! -f field.clab.yml || ! -f farm.tsv || $(source_of) != "$list" || $list -nt field.clab.yml || gen.sh -nt field.clab.yml ]]
 }
 deployed() { [[ -n $(docker ps -aq --filter label=containerlab=$LAB) ]]; }
+
+case ${1:-} in
+  deploy | destroy | power-off | shutdown | power-on | cut | silent | degrade | repair | freeze | unfreeze | wind)
+    journal_start "$@" ;;
+esac
+
 if [[ ${1:-} == deploy ]]; then
   list=$(realpath "${2:-farm.yaml}" 2>/dev/null) && [[ -f $list ]] || fail "no farm list ${2:-farm.yaml}"
   ! deployed || fail "a field is deployed already ($(source_of)): ./field destroy first"
@@ -63,13 +145,27 @@ while IFS=$'\t' read -r id node sw ip type _ str; do
   ids+=("$id") nodes+=("$node") switches+=("$sw") ips+=("$ip") types+=("$type") strs+=("$str")
 done <farm.tsv
 
-# The ring ports of string k (1-based): sub's two, then eth2 and eth3 of every base switch of the string.
-ring_ports() {
-  local k=$1 str=${strings[$(($1 - 1))]} i
-  echo "sub:eth$((2 * k)) sub:eth$((2 * k + 1))"
+# Indexes of the turbines of string k (1-based), in list order.
+members() {
+  local str=${strings[$(($1 - 1))]} i
   for i in "${!ids[@]}"; do
-    if [[ ${strs[$i]} == "$str" ]]; then echo "${switches[$i]}:eth2 ${switches[$i]}:eth3"; fi
+    if [[ ${strs[$i]} == "$str" ]]; then echo "$i"; fi
   done
+}
+
+# The ring number (1-based) of turbine i.
+ring_of() {
+  local k
+  for k in "${!strings[@]}"; do
+    if [[ ${strings[$k]} == "${strs[$1]}" ]]; then echo $((k + 1)); return; fi
+  done
+}
+
+# The ring ports of string k: sub's two, then eth2 and eth3 of every base switch of the string.
+ring_ports() {
+  local k=$1 i
+  echo "sub:eth$((2 * k)) sub:eth$((2 * k + 1))"
+  for i in $(members "$k"); do echo "${switches[$i]}:eth2 ${switches[$i]}:eth3"; done
 }
 
 # Index of a turbine by id or node name, case ignored: idx WTG03 -> 2
@@ -88,7 +184,7 @@ idx() {
 in_netns() {
   local node=$1
   shift
-  docker run --rm --network "container:clab-$LAB-$node" --cap-add NET_ADMIN alpine:3 sh -c "$*"
+  trace "$node" "(netns helper) $*" docker run --rm --network "container:clab-$LAB-$node" --cap-add NET_ADMIN alpine:3 sh -c "$*"
 }
 
 # Address on eth1, link up, management eth0 down (lab rule from E1: single-homed nodes).
@@ -120,7 +216,7 @@ modbus() {
 # running, exited, …; missing when the node does not exist (docker inspect prints an empty line before failing).
 power_state() {
   local s
-  s=$(docker inspect -f '{{.State.Status}}' "clab-$LAB-$1" 2>/dev/null) || s=missing
+  s=$(trace plant "docker inspect $1 (state)" docker inspect -f '{{.State.Status}}' "clab-$LAB-$1" 2>/dev/null) || s=missing
   echo "${s:-missing}"
 }
 
@@ -128,36 +224,52 @@ power_state() {
 link_state() { ex "$1" cat /sys/class/net/eth1/operstate 2>/dev/null || echo gone; }
 
 # Impairments on the switch side of the turbine's cable, as one short text: "netem loss 100% + drop in", or "-".
+netem_short() { sed -E 's/^netem [0-9a-f]+: root( refcnt [0-9]+)?/netem/; s/ limit [0-9]+//; s/ seed [0-9]+//; s/  +/ /g; s/ +$//'; }
 fault_text() {
   local netem drop text
-  netem=$(ex "$1" tc qdisc show dev eth1 2>/dev/null | grep -o 'netem.*' | sed -E 's/^netem [0-9a-f]+: root( refcnt [0-9]+)?/netem/; s/ limit [0-9]+//; s/ seed [0-9]+//; s/  +/ /g; s/ +$//') || true
+  netem=$(ex "$1" tc qdisc show dev eth1 2>/dev/null | grep -o 'netem.*' | netem_short) || true
   drop=$(ex "$1" tc filter show dev eth1 parent ffff: 2>/dev/null | grep -q 'action drop' && echo 'drop in') || true
   text="$netem${netem:+${drop:+ + }}$drop"
   echo "${text:--}"
 }
 
+# Colour of a state word: green when all is well, yellow for "working, but watch it", red for a fault.
+state_colour() {
+  case $1 in
+    running | up | forwarding | -) printf '%s' "$C_GREEN" ;;
+    discarding | learning | Alternate | Backup | alternate | backup) printf '%s' "$C_YELLOW" ;;
+    *) printf '%s' "$C_RED" ;;
+  esac
+}
+
 # Per ring, the RSTP ports that do not forward: normally exactly one, the standby port of the ring (role Alternate).
 ring_lines() {
-  local k sp s p st out
+  local k sp s p st role out
   for k in $(seq 1 "${#strings[@]}"); do
     out=()
     for sp in $(ring_ports "$k"); do
       s=${sp%%:*} p=${sp#*:}
       st=$(ovs_port_state "$s" "$p")
-      [[ $st == forwarding ]] || out+=("$sp $st/$(ovs "$s" get port "$p" rstp_status:rstp_port_role 2>/dev/null || echo -)")
+      [[ $st == forwarding ]] && continue
+      role=$(ovs "$s" get port "$p" rstp_status:rstp_port_role 2>/dev/null || echo -)
+      out+=("$sp $(paint "$(state_colour "$st")" "$st/$role")")
     done
-    echo "ring ${strings[$((k - 1))]}: ${out[*]:-every ring port forwards (no standby port: is the ring open?)}"
+    printf '%s %s\n' "$(paint "$C_BOLD" "ring ${strings[$((k - 1))]}:")" \
+      "${out[*]:-$(paint "$C_RED" "every ring port forwards (no standby port: is the ring open?)")}"
   done
 }
 
 status() {
-  printf '%-7s %-6s %-6s %-6s %-11s %-8s %-5s %-34s %-32s %s\n' ID NODE STRING TYPE IP POWER LINK FAULT 'ACTIVE POWER kW' HB
-  local i p hb
+  printf '%s\n' "$(paint "$C_BOLD" "$(printf '%-7s %-3s %-6s %-11s %-8s %-5s %9s %6s  %s' ID STR TYPE IP POWER LINK 'kW' HB 'FAULT / ERROR')")"
+  local i p hb power link fault kw last
   for i in "${!ids[@]}"; do
     p=$(modbus "${ips[$i]}" 1 4:float)
     hb=$( [[ $p == ERR* ]] && echo - || modbus "${ips[$i]}" 10 4)
-    printf '%-7s %-6s %-6s %-6s %-11s %-8s %-5s %-34s %-32s %s\n' "${ids[$i]}" "${nodes[$i]}" "${strs[$i]}" "${types[$i]}" "${ips[$i]}" \
-      "$(power_state "${nodes[$i]}")" "$(link_state "${switches[$i]}")" "$(fault_text "${switches[$i]}")" "$p" "$hb"
+    power=$(power_state "${nodes[$i]}") link=$(link_state "${switches[$i]}") fault=$(fault_text "${switches[$i]}")
+    if [[ $p == ERR* ]]; then kw=$(pad 9 "$C_RED" '-') last=$(paint "$C_RED" "${p#ERR }"); else kw=$(printf '%9.1f' "$p") last=''; fi
+    [[ $fault == - ]] || last="$(paint "$C_YELLOW" "$fault")${last:+  $last}"
+    printf '%-7s %-3s %-6s %-11s %s %s %s %6s  %s\n' "${ids[$i]}" "${strs[$i]}" "${types[$i]}" "${ips[$i]}" \
+      "$(pad 8 "$(state_colour "$power")" "$power")" "$(pad 5 "$(state_colour "$link")" "$link")" "$kw" "$hb" "${last:--}"
   done
   echo
   ring_lines
@@ -174,40 +286,411 @@ settling() {
   return 1
 }
 
+# ---------- a snapshot of the switches, for the diagrams ----------
+
+# Filled by snapshot, keyed "switch:port" (carrier, rstp, role) or by switch (netem, drop) or node (power).
+declare -A carrier=() rstp=() role=() netem=() drop=() power=()
+
+# One docker exec per switch: every port's carrier, RSTP state and role, and the impairments on the cable port eth1.
+# Lines: "port eth2 up discarding alternate", "netem …", "drop 1".
+snapshot_switch() {
+  trace "$1" "snapshot: carrier, RSTP state and role of every port, tc on eth1" docker exec "clab-$LAB-$1" sh -c '
+    export OVS_RUNDIR=/run/openvswitch
+    for d in /sys/class/net/eth*; do
+      p=${d##*/}
+      [ "$p" = eth0 ] && continue
+      st=$(ovs-vsctl get port "$p" rstp_status:rstp_port_state 2>/dev/null || echo disabled)
+      role=$(ovs-vsctl get port "$p" rstp_status:rstp_port_role 2>/dev/null || echo -)
+      echo "port $p $(cat "$d/operstate") $st $role"
+    done
+    echo "netem $(tc qdisc show dev eth1 2>/dev/null | grep -o "netem.*" || true)"
+    echo "drop $(tc filter show dev eth1 parent ffff: 2>/dev/null | grep -c "action drop" || true)"'
+}
+
+# snapshot <switch>…: all the switches at once, and one docker ps for the power of every node. A picture of one
+# moment, so that a diagram does not mix states from before and after a change.
+snapshot() {
+  local dir s kind a b c d
+  dir=$(mktemp -d)
+  for s in "$@"; do snapshot_switch "$s" >"$dir/$s" 2>/dev/null & done
+  trace plant "docker ps (power of every node)" docker ps -a --filter label=containerlab=$LAB \
+    --format '{{.Names}} {{.State}}' >"$dir/power" 2>/dev/null || true
+  wait
+  for s in "$@"; do
+    while read -r kind a b c d; do
+      case $kind in
+        port) carrier[$s:$a]=$b rstp[$s:$a]=${c,,} role[$s:$a]=${d,,} ;;
+        netem) netem[$s]=$(netem_short <<<"$a $b $c $d") ;;
+        drop) drop[$s]=$a ;;
+      esac
+    done <"$dir/$s"
+  done
+  while read -r a b; do power[${a#clab-$LAB-}]=$b; done <"$dir/power"
+  rm -rf "$dir"
+}
+
+# The turbine cable of switch s, from the snapshot: up, impaired, down (cut), or gone (the node is off).
+cable_of() {
+  local s=$1
+  if [[ -z ${carrier[$s:eth1]:-} ]]; then echo gone
+  elif [[ ${carrier[$s:eth1]} != up ]]; then echo down
+  elif [[ -n ${netem[$s]:-} || ${drop[$s]:-0} != 0 ]]; then echo impaired
+  else echo up
+  fi
+}
+
+# ---------- the overview diagram ----------
+
+topo() {
+  local s i k
+  snapshot sub "${switches[@]}"
+
+  # A link between two ring ports, 4 characters: both forwarding ══, one standby ┄┄, learning ··, down ✕✕.
+  seg() {
+    local x=${rstp[$1]:-disabled} y=${rstp[$2]:-disabled}
+    if [[ $x == disabled || $y == disabled ]]; then paint "$C_RED" ' ✕✕ '
+    elif [[ $x == discarding || $y == discarding ]]; then paint "$C_YELLOW" ' ┄┄ '
+    elif [[ $x == learning || $y == learning ]]; then paint "$C_YELLOW" ' ·· '
+    else paint "$C_GREEN" ' ══ '
+    fi
+  }
+
+  banner "Field: ${#ids[@]} turbines in ${#strings[@]} ring(s), from $(basename "$(source_of)")"
+  printf '  probe %s ── sub   %s\n\n' "$PROBE_IP" \
+    "$(paint "$C_DIM" "sub = the substation switch, RSTP root; ring k on sub:eth(2k) and eth(2k+1)")"
+  for k in $(seq 1 "${#strings[@]}"); do
+    local m=() row1 row2 row3 row4 prev cable label st head indent
+    mapfile -t m < <(members "$k")
+    # Every switch takes 8 columns (a link of 4, a name of 4); the rows below put each turbine under its switch.
+    head="  ${strings[$((k - 1))]} sub:eth$((2 * k + 1))"
+    indent=$(printf '%*s' $((${#head} + 4)) '')
+    row1="  $(paint "$C_BOLD" "${strings[$((k - 1))]}") sub:eth$((2 * k + 1))"
+    row2='' row3='' row4=''
+    prev="sub:eth$((2 * k + 1))"
+    for i in "${m[@]}"; do
+      s=${switches[$i]}
+      row1+="$(seg "$prev" "$s:eth2")$s"
+      prev="$s:eth3"
+      # Under each switch: its turbine cable, the turbine id, its power.
+      case $(cable_of "$s") in
+        gone) cable=' ' ;;
+        down) cable=$(paint "$C_RED" '✕') ;;
+        impaired) cable=$(paint "$C_YELLOW" '┆') ;;
+        *) cable=$(paint "$C_GREEN" '│') ;;
+      esac
+      st=${power[${nodes[$i]}]:-missing}
+      label=${ids[$i]:0:7}
+      row2+=" $cable      "
+      row3+="$(pad 7 "$(state_colour "$st")" "$label") "
+      row4+="$(pad 7 "$(state_colour "$st")" "$([[ $st == running ]] && echo on || echo "$st")") "
+    done
+    row1+="$(seg "$prev" "sub:eth$((2 * k))")sub:eth$((2 * k))"
+    printf '%s\n%s%s\n%s%s\n%s%s\n\n' "$row1" "$indent" "$row2" "$indent" "$row3" "$indent" "$row4"
+  done
+  printf '  %s forwarding  %s standby (RSTP discarding)  %s learning  %s down    %s cable up  %s impaired  %s cut\n' \
+    "$(paint "$C_GREEN" '══')" "$(paint "$C_YELLOW" '┄┄')" "$(paint "$C_YELLOW" '··')" "$(paint "$C_RED" '✕✕')" \
+    "$(paint "$C_GREEN" '│')" "$(paint "$C_YELLOW" '┆')" "$(paint "$C_RED" '✕')"
+  printf '  %s\n' "$(paint "$C_DIM" "./field topo <id>: the path to one turbine, interface by interface")"
+}
+
+# ---------- drawing frames and boxes ----------
+#
+# A node is a frame: its network namespace, the dashed border, as in the drawings of iximiuz Labs. Inside, its
+# interfaces as small boxes, a bridge as a wider one; a cable leaves a box at the bottom and enters the next node's
+# box at the top, always in the same column, so the eye can follow it down.
+
+FW=80                 # the width inside a frame
+FC=$C_ORANGE          # the colour of the frame being drawn
+
+# VISLEN: the length of a text as it shows, without its colour codes.
+vislen() { local s=${1//$'\e'\[*([0-9;])m/}; VISLEN=${#s}; }
+rep() { local s; printf -v s '%*s' "$2" ''; printf '%s' "${s// /$1}"; }
+
+# place <row variable> <column> <text>: put the text at a column of a row being built.
+place() {
+  local -n row=$1
+  local gap
+  vislen "$row"
+  gap=$(($2 - VISLEN))
+  ((gap > 0)) || gap=$((VISLEN > 0 ? 1 : 0))
+  row+="$(printf '%*s' "$gap" '')$3"
+}
+
+frame_top() {   # <name> <description> <colour>
+  FC=$3
+  local fill
+  vislen "╌ $1 ╌ $2 "
+  fill=$((FW + 4 - 2 - VISLEN))
+  ((fill > 0)) || fill=1
+  printf '%s%s%s%s\n' "$(paint "$FC" "╭╌ ")" "$(paint "$C_BOLD" "$1")" "$(paint "$FC" " ╌ ")" \
+    "$2 $(paint "$FC" "$(rep ╌ "$fill")╮")"
+}
+frame_row() {
+  local gap
+  vislen "$1"
+  gap=$((FW - VISLEN))
+  ((gap > 0)) || gap=0
+  printf '%s %s%*s %s\n' "$(paint "$FC" ╎)" "$1" "$gap" '' "$(paint "$FC" ╎)"
+}
+# frame_bottom <column> <colour> <character>: the bottom border, crossed by the cable that leaves at that column.
+frame_bottom() {
+  printf '%s%s%s\n' "$(paint "$FC" "╰$(rep ╌ $(($1 + 1)))")" "$(paint "$2" "$3")" "$(paint "$FC" "$(rep ╌ $((FW - $1)))╯")"
+}
+# cable <column> <colour> <character> <label>: a cable between two frames, with what it is.
+cable() { printf '%*s%s %s\n' $(($1 + 2)) '' "$(paint "$2" "$3")" "$4"; }
+
+# Interface boxes, 10 columns wide; a cable meets a box at its column 4.
+BOX_TOP='┌────────┐' BOX_TOP_IN='┌───┴────┐' BOX_BOT='└────────┘' BOX_BOT_OUT='└───┬────┘'
+box_mid() { printf '│ %-6s │' "$1"; }
+
+# The line inside a switch between a port and its bridge, 4 characters, by the port's RSTP state.
+bridge_link() {
+  case ${rstp[$1]:-disabled} in
+    forwarding) paint "$C_GREEN" '────' ;;
+    discarding) paint "$C_YELLOW" '┄┄┄┄' ;;
+    learning) paint "$C_YELLOW" '····' ;;
+    *) paint "$C_RED" '─✕──' ;;
+  esac
+}
+# A port's state in one word, for a label under a box: forwarding, standby, learning, down.
+port_word() {
+  case ${rstp[$1]:-disabled} in
+    forwarding) paint "$C_GREEN" forwarding ;;
+    discarding) paint "$C_YELLOW" standby ;;
+    learning) paint "$C_YELLOW" learning ;;
+    *) paint "$C_RED" down ;;
+  esac
+}
+# A port's state in words: "forwarding", "standby: discarding, alternate", "down".
+port_words() {
+  local st=${rstp[$1]:-disabled} r=${role[$1]:--}
+  case $st in
+    forwarding) paint "$C_GREEN" "forwarding" ;;
+    discarding) paint "$C_YELLOW" "standby: discarding, $r" ;;
+    learning) paint "$C_YELLOW" "learning" ;;
+    *) paint "$C_RED" "down (${carrier[$1]:-no interface})" ;;
+  esac
+}
+
+# One switch drawn as a frame: <switch> <left port> <right port> <left label> <right label> <right cable in? 1|0>
+# <left cable in? 1|0> <edge port below? 1|0>. Its bridge br0 joins the ports; columns: left box 2, bridge 16,
+# right box 44, edge box 23; cables at 6 (left), 48 (right), 27 (edge).
+draw_switch() {
+  local s=$1 lp=$2 rp=$3 ll=$4 rl=$5 rin=$6 lin=$7 edge=$8 r br_bot
+  r=''
+  place r 2 "$(paint "$C_BLUE" "$( ((lin)) && echo "$BOX_TOP_IN" || echo "$BOX_TOP")")"
+  place r 16 "$(paint "$C_MAGENTA" "┌$(rep ─ 22)┐")"
+  place r 44 "$(paint "$C_BLUE" "$( ((rin)) && echo "$BOX_TOP_IN" || echo "$BOX_TOP")")"
+  frame_row "$r"
+  r="$(paint "$C_BLUE" "$(box_mid "$lp" | sed 's/│$/├/')")$(bridge_link "$s:$lp")"
+  r+="$(paint "$C_MAGENTA" "$(printf '┤%-22s├' ' br0  OVS, RSTP')")$(bridge_link "$s:$rp")"
+  r+="$(paint "$C_BLUE" "$(box_mid "$rp" | sed 's/^│/┤/')") $rl"
+  frame_row "  $r"
+  ((edge)) && br_bot="└$(rep ─ 10)┬$(rep ─ 11)┘" || br_bot="└$(rep ─ 22)┘"
+  r=''
+  place r 2 "$(paint "$C_BLUE" "$BOX_BOT")"
+  place r 16 "$(paint "$C_MAGENTA" "$br_bot")"
+  place r 44 "$(paint "$C_BLUE" "$( ((rin)) && echo "$BOX_BOT" || echo "$BOX_BOT_OUT")")"
+  frame_row "$r"
+  r=''
+  place r 2 "$ll"
+  if ((edge)); then place r 27 "$(paint "$C_MAGENTA" │)"; fi
+  frame_row "$r"
+}
+
+# ---------- the path to one turbine ----------
+
+link_ok() { [[ ${rstp[$1]:-disabled} == forwarding && ${rstp[$2]:-disabled} == forwarding ]]; }
+
+topo_turbine() {
+  local i=$1 k m=() sws=() nm pos j L=() R=() fwd=1 bwd=1 dir out inp other peer via=() s n id
+  s=${switches[$i]} n=${nodes[$i]} id=${ids[$i]}
+  k=$(ring_of "$i")
+  mapfile -t m < <(members "$k")
+  for j in "${m[@]}"; do sws+=("${switches[$j]}"); done
+  nm=${#m[@]}
+  for j in "${!m[@]}"; do if [[ ${m[$j]} == "$i" ]]; then pos=$((j + 1)); fi; done
+  snapshot sub "${sws[@]}"
+
+  # The links of the ring, in order from sub:eth(2k+1) round to sub:eth(2k): link j joins L[j] and R[j].
+  L[0]=sub:eth$((2 * k + 1)) R[0]=${sws[0]}:eth2
+  for ((j = 1; j < nm; j++)); do L[j]=${sws[j - 1]}:eth3 R[j]=${sws[j]}:eth2; done
+  L[nm]=${sws[nm - 1]}:eth3 R[nm]=sub:eth$((2 * k))
+  # The frames reach the turbine's switch the way RSTP lets them: forward if every link up to it forwards,
+  # else backward from sub's other ring port; the standby port decides which.
+  for ((j = 0; j < pos; j++)); do link_ok "${L[j]}" "${R[j]}" || fwd=0; done
+  for ((j = pos; j <= nm; j++)); do link_ok "${L[j]}" "${R[j]}" || bwd=0; done
+  if ((fwd || !bwd)); then
+    dir=forward out=eth$((2 * k + 1)) inp=eth2 other=eth3
+    for ((j = 0; j < pos - 1; j++)); do via+=("${sws[j]}"); done
+    if ((pos < nm)); then peer=${sws[pos]}; else peer=sub; fi
+  else
+    dir=backward out=eth$((2 * k)) inp=eth3 other=eth2
+    for ((j = nm - 1; j >= pos; j--)); do via+=("${sws[j]}"); done
+    if ((pos > 1)); then peer=${sws[pos - 2]}; else peer=sub; fi
+  fi
+  ((fwd || bwd)) || dir=none
+
+  local st p hb reading cab ccol cchr clabel r
+  st=${power[$n]:-missing}
+  p=$(modbus "${ips[$i]}" 1 4:float)
+  if [[ $p == ERR* ]]; then reading=$(paint "$C_RED" "${p#ERR }")
+  else hb=$(modbus "${ips[$i]}" 10 4); reading=$(paint "$C_GREEN" "$(printf '%.1f kW, heartbeat %s' "$p" "$hb")")
+  fi
+
+  echo
+  # The probe.
+  frame_top probe "the control room, where the SCADA server will stand" "$C_ORANGE"
+  r=''; place r 2 "$(paint "$C_GREEN" "$BOX_TOP")"; place r 13 "$PROBE_IP/24"; frame_row "$r"
+  r=''; place r 2 "$(paint "$C_GREEN" "$(box_mid eth1)")"; place r 13 "mbpoll → ${ips[$i]}:502  $reading"; frame_row "$r"
+  r=''; place r 2 "$(paint "$C_GREEN" "$BOX_BOT_OUT")"; frame_row "$r"
+  frame_bottom 6 "$C_GREEN" ┼
+  cable 6 "$C_GREEN" │ "cable: a veth pair, probe:eth1 ↔ sub:eth1"
+
+  # The substation switch: probe in on the left, the ring out on the right.
+  frame_top sub "substation switch, RSTP root of every ring (priority 4096)" "$C_ORANGE"
+  draw_switch sub eth1 "$out" "$(paint "$C_DIM" "edge port: the probe")" \
+    "ring ${strs[$i]} $( [[ $dir == backward ]] && echo 'back' || echo out): $(port_words "sub:$out")" 0 1 0
+  if [[ $dir == none ]]; then ccol=$C_RED cchr=✕; else ccol=$C_GREEN cchr=│; fi
+  frame_bottom 48 "$ccol" "$( [[ $dir == none ]] && echo ✕ || echo ┼)"
+  if [[ $dir == none ]]; then
+    clabel=$(paint "$C_RED" "no forwarding path: ring ${strs[$i]} is open on both sides of $s")
+  elif ((${#via[@]})); then
+    clabel=$(printf ' → %s' "${via[@]}")
+    clabel="ring ${strs[$i]}, $dir: sub${clabel} → $s  $(paint "$C_DIM" "(every link forwarding; folded)")"
+  else
+    clabel="ring ${strs[$i]}: one cable, sub:$out ↔ $s:$inp"
+  fi
+  cable 48 "$ccol" "$cchr" "$clabel"
+
+  # The turbine's base switch: the ring in on the right, the other ring port on the left, the turbine below.
+  frame_top "$s" "tower base switch of $id" "$C_ORANGE"
+  draw_switch "$s" "$other" "$inp" "$(port_word "$s:$other") $(paint "$C_DIM" "→ $peer")" \
+    "ring in: $(port_words "$s:$inp")" 1 0 1
+  r=''
+  # Under the other ring port, the detail of its state: a standby port is discarding, in the role Alternate.
+  if [[ ${rstp[$s:$other]:-} == discarding ]]; then place r 2 "$(paint "$C_DIM" "discarding/${role[$s:$other]:-?}")"; fi
+  place r 23 "$(paint "$C_BLUE" "$BOX_TOP_IN")"; place r 34 "$(paint "$C_DIM" "edge port: a turbine behind it, not a switch")"; frame_row "$r"
+  r=''; place r 23 "$(paint "$C_BLUE" "$(box_mid eth1)")"; place r 34 "$(port_words "$s:eth1")"; frame_row "$r"
+  r=''; place r 23 "$(paint "$C_BLUE" "$BOX_BOT_OUT")"; frame_row "$r"
+  cab=$(cable_of "$s")
+  case $cab in
+    up) ccol=$C_GREEN cchr=│ clabel="the turbine cable: a veth pair, $s:eth1 ↔ $n:eth1, up" ;;
+    impaired)
+      ccol=$C_YELLOW cchr=┆ clabel="the turbine cable, impaired: ${netem[$s]:-}"
+      if [[ ${drop[$s]:-0} != 0 ]]; then clabel+="${netem[$s]:+ + }drop in"; fi ;;
+    down) ccol=$C_RED cchr=✕ clabel="the turbine cable, cut: $s:eth1 admin down, no carrier at either end" ;;
+    gone) ccol=$C_RED cchr=✕ clabel="no cable: the veth went with the turbine's network namespace" ;;
+  esac
+  frame_bottom 27 "$ccol" "$( [[ $cab == up || $cab == impaired ]] && echo ┼ || echo "$cchr")"
+  cable 27 "$ccol" "$cchr" "$clabel"
+
+  # The turbine.
+  if [[ $st == running ]]; then
+    frame_top "$n" "turbine $id, ${types[$i]}, running" "$C_ORANGE"
+    r=''; place r 23 "$(paint "$C_GREEN" "$BOX_TOP_IN")"; place r 34 "${ips[$i]}/24"; frame_row "$r"
+    r=''; place r 23 "$(paint "$C_GREEN" "$(box_mid eth1)")"; place r 34 "Modbus TCP :502, where the SCADA reads"; frame_row "$r"
+    r=''; place r 23 "$(paint "$C_GREEN" "$BOX_BOT")"; frame_row "$r"
+    r=''; place r 2 "$(paint "$C_GREEN" "$BOX_TOP")"; frame_row "$r"
+    r=''; place r 2 "$(paint "$C_GREEN" "$(box_mid eth0)")"; place r 13 "$(paint "$C_DIM" "down: management, dropped at deploy (one network per node, E1)")"; frame_row "$r"
+    r=''; place r 2 "$(paint "$C_GREEN" "$BOX_BOT")"; frame_row "$r"
+    frame_row "service port: Unix socket /tmp/scadalab-sim/$id.sock, docker exec only"
+  else
+    frame_top "$n" "turbine $id, ${types[$i]}, $st" "$C_RED"
+    frame_row "$(paint "$C_RED" "the node is $st: no process, no network namespace, no interfaces")"
+    frame_row "$(paint "$C_DIM" "./field power-on $id brings it back")"
+  fi
+  printf '%s\n' "$(paint "$FC" "╰$(rep ╌ $((FW + 2)))╯")"
+  printf '  %s\n' "$(paint "$C_DIM" "boxes: interfaces (green in a node, blue on a switch), magenta: a bridge; dashed: a node's network namespace")"
+}
+
+# ---------- small drawings after a command ----------
+
+# The turbine cable as it is now: switch port, cable, turbine port.
+mini_cable() {
+  local i=$1 s=${switches[$1]} n=${nodes[$1]} link fault st line right
+  ((QUIET)) && return 0
+  link=$(link_state "$s") fault=$(fault_text "$s") st=$(power_state "$n")
+  if [[ $link == gone ]]; then line=$(paint "$C_RED" "──────✕ gone ──────")
+  elif [[ $link != up ]]; then line=$(paint "$C_RED" "─────── ✕ ─────────")
+  elif [[ $fault != - ]]; then line=$(paint "$C_YELLOW" "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")
+  else line=$(paint "$C_GREEN" "───────────────────")
+  fi
+  if [[ $st == running ]]; then right=$(paint "$C_GREEN" "┤ eth1   │"); else right=$(paint "$C_RED" "  (off)   "); fi
+  local top='' bot=''
+  if [[ $st == running ]]; then top=$(paint "$C_GREEN" "$BOX_TOP") bot=$(paint "$C_GREEN" "$BOX_BOT"); fi
+  echo
+  printf '    %-10s%19s%s\n' "$s" '' "$n"
+  printf '    %s%19s%s\n' "$(paint "$C_BLUE" "$BOX_TOP")" '' "$top"
+  printf '    %s%s%s  %s\n' "$(paint "$C_BLUE" "│ eth1   ├")" "$line" "$right" \
+    "cable $(paint "$(state_colour "$link")" "$link")$( [[ $fault != - ]] && echo ", $(paint "$C_YELLOW" "$fault")")"
+  printf '    %s%19s%s\n\n' "$(paint "$C_BLUE" "$BOX_BOT")" '' "$bot"
+}
+
+# ---------- the journal, for a person ----------
+
+show_log() {
+  local n=20
+  while (($#)); do
+    case $1 in
+      -v) VERBOSE=1 ;;
+      [0-9]*) n=$1 ;;
+      *) fail "usage: ./field log [-v] [N]" ;;
+    esac
+    shift
+  done
+  [[ -s $JOURNAL ]] || { echo "the journal is empty: no command has changed the field yet ($JOURNAL)"; return; }
+  tail -n "$n" "$JOURNAL" | awk -v verbose="$VERBOSE" -v dim="$C_DIM" -v bold="$C_BOLD" -v green="$C_GREEN" \
+    -v red="$C_RED" -v cyan="$C_CYAN" -v reset="$C_RESET" -f log.awk
+}
+
 # ---------- faults ----------
 
 # Every fault acts on the switch side of the turbine's cable or on the node's lifecycle, never inside the
-# simulator: the image stays the product image (ADR-0031).
+# simulator: the image stays the product image (ADR-0031). Every explanation below rests on what the lab showed
+# (dated) or on a decision record; what has not been seen yet says so.
 
 need_on() { [[ $(power_state "${nodes[$1]}") == running ]] || fail "${ids[$1]} is off: ./field power-on ${ids[$1]}"; }
 has_cable() { ex "$1" ls /sys/class/net/eth1 >/dev/null 2>&1; }
 need_cable() { has_cable "${switches[$1]}" || fail "${ids[$1]} has no cable (powered off?)"; }
-acted() { echo "$(ts) ${ids[$1]}: $2"; }
+
+RING_EDGE='unchanged: eth1 is an edge port, a dead end with only the turbine behind it, not a link of the ring, so RSTP has nothing to recompute (seen on 2026-12-20: cut wtg07 and power-off wtg13 left every ring as it was).'
 
 power_off() {
-  local i=$1
+  local i=$1 s=${switches[$1]}
   need_on "$i"
   # SIGKILL: the process gets no chance to stop cleanly, as when the supply drops.
-  docker kill "clab-$LAB-${nodes[$i]}" >/dev/null
-  acted "$i" "power lost (SIGKILL); its network namespace is gone, and with it the cable to ${switches[$i]}"
+  trace plant "docker kill clab-$LAB-${nodes[$i]}" docker kill "clab-$LAB-${nodes[$i]}" >/dev/null
+  acted "$i" "power lost (SIGKILL); its network namespace is gone, and with it the cable to $s"
+  mini_cable "$i"
+  explain what "docker kill sends SIGKILL: the simulator gets no chance to stop. The container's network namespace is destroyed, and with it the turbine's end of the veth pair, so the cable disappears from $s as well (LINK: gone)."
+  explain ring "$RING_EDGE"
+  explain SCADA "no answer and no goodbye: no FIN, no RST. A client with an open TCP connection learns of it only by its own timeout. The tags turn Bad and keep their last value (architecture rule 2)."
+  explain undo "./field power-on ${ids[$i]}"
 }
 
 shutdown_node() {
-  local i=$1
+  local i=$1 s=${switches[$1]}
   need_on "$i"
   # SIGTERM first, SIGKILL after 10 s: the .NET host stops its services in order (ADR-0031 table).
-  docker stop -t 10 "clab-$LAB-${nodes[$i]}" >/dev/null
-  acted "$i" "shut down cleanly (SIGTERM); the cable to ${switches[$i]} went with the node"
+  trace plant "docker stop -t 10 clab-$LAB-${nodes[$i]}" docker stop -t 10 "clab-$LAB-${nodes[$i]}" >/dev/null
+  acted "$i" "shut down cleanly (SIGTERM); the cable to $s went with the node"
+  mini_cable "$i"
+  explain what "docker stop sends SIGTERM, and SIGKILL only after 10 s: the .NET host stops its services in order, the Modbus server among them. Then the container ends and its network namespace goes, with the cable to $s."
+  explain ring "$RING_EDGE"
+  explain SCADA "a server that stops in order should close its open connections, so a client sees the connection closed rather than waiting for a timeout. Not observed in the lab yet: check with Wireshark on sub:eth1. After that the same as power-off: no answer, tags Bad with their last value."
+  explain undo "./field power-on ${ids[$i]}"
 }
 
 power_on() {
-  local i=$1 n=${nodes[$i]} s=${switches[$i]} ofport
+  local i=$1 n=${nodes[$1]} s=${switches[$1]} ofport
   [[ $(power_state "$n") != running ]] || fail "${ids[$i]} is already on"
-  docker start "clab-$LAB-$n" >/dev/null
+  trace plant "docker start clab-$LAB-$n" docker start "clab-$LAB-$n" >/dev/null
   # A started container gets a new network namespace with only the management eth0: the veth from deploy
   # died with the old one. Lay the cable again, then bring the switch side up.
   if ! has_cable "$s"; then
-    containerlab tools veth create -a "clab-$LAB-$n:eth1" -b "clab-$LAB-$s:eth1" >/dev/null
+    trace plant "containerlab tools veth create $n:eth1 <-> $s:eth1" \
+      containerlab tools veth create -a "clab-$LAB-$n:eth1" -b "clab-$LAB-$s:eth1" >/dev/null 2>&1
   fi
   ex "$s" ip link set eth1 up
   net_up "$i"
@@ -217,18 +700,28 @@ power_on() {
   sleep 1
   ofport=$(ovs "$s" get interface eth1 ofport 2>/dev/null || echo '?')
   echo "  $s: eth1 ofport $ofport, RSTP $(ovs_port_state "$s" eth1)"
+  mini_cable "$i"
+  explain what "docker start gives the node a new network namespace with only eth0: the old veth died with the old namespace. field lays a new cable from $s:eth1 to $n:eth1 (containerlab tools veth create), gives eth1 its address and drops eth0, as at deploy. Open vSwitch kept eth1 in br0 by name and takes the new interface (ofport above)."
+  explain ring "unchanged: an edge port goes to forwarding as soon as it has carrier, without the learning wait of a ring port."
+  explain SCADA "the simulator starts from scratch and needs some seconds before it answers (on 2026-12-20: no answer 6 s after power-on, answering two minutes later; the exact time is not measured yet). Its heartbeat starts again from 0: a counter that jumps back is how a SCADA can tell a restart. Watch it: ./field read ${ids[$i]}."
+  explain undo "./field power-off ${ids[$i]} or ./field shutdown ${ids[$i]}"
 }
 
 cut() {
-  local i=$1
+  local i=$1 s=${switches[$1]}
   need_cable "$i"
   # Admin down on one end of a veth takes the carrier from the other end too: both ends see a dead cable.
-  ex "${switches[$i]}" ip link set eth1 down
-  acted "$i" "cable cut at ${switches[$i]}:eth1 (both ends lose carrier)"
+  ex "$s" ip link set eth1 down
+  acted "$i" "cable cut at $s:eth1 (both ends lose carrier)"
+  mini_cable "$i"
+  explain what "$s set its eth1 admin down. $s:eth1 and ${nodes[$i]}:eth1 are the two ends of one veth pair, a virtual cable: when one end goes down the other loses carrier too, as both ends of a cut fibre do."
+  explain ring "$RING_EDGE"
+  explain SCADA "no answer: the probe's connect times out (./field status says why). The SCADA cannot tell a cut cable from a turbine without power; it marks the tags Bad and keeps the last value (architecture rule 2)."
+  explain undo "./field repair ${ids[$i]}"
 }
 
 silent() {
-  local i=$1 s=${switches[$i]}
+  local i=$1 s=${switches[$1]} both=1
   need_cable "$i"
   # The turbine image has no tc, so both directions are dropped on the switch port:
   # netem on the way out (switch → turbine), a drop filter on the way in (turbine → switch).
@@ -237,8 +730,14 @@ silent() {
   if ex "$s" sh -c 'tc qdisc add dev eth1 handle ffff: ingress && tc filter add dev eth1 parent ffff: protocol all prio 1 u32 match u32 0 0 action drop' 2>/dev/null; then
     acted "$i" "silent failure at $s:eth1: carrier stays, every frame dropped both ways"
   else
+    both=0
     acted "$i" "silent failure at $s:eth1, ONE WAY only (switch → turbine): the ingress drop is not available in this kernel"
   fi
+  mini_cable "$i"
+  explain what "$s keeps eth1 up and drops every frame: netem loss 100% on the way out (switch → turbine)$( ((both)) && echo ', a drop filter on the way in (turbine → switch)'). The turbine image has no tc, so both directions are cut on the switch side."
+  explain ring "unchanged: the port keeps its carrier, RSTP sees nothing wrong."
+  explain SCADA "the hardest case to diagnose: carrier is up, the switch reports the port up, and nothing answers. Only a timeout tells; a client with an open TCP connection gets no reset, it waits."
+  explain undo "./field repair ${ids[$i]}"
 }
 
 degrade() {
@@ -262,15 +761,24 @@ degrade() {
   # so a round trip grows by the delay. `replace` sets every parameter anew (lab rule from E1).
   ex "${switches[$i]}" tc qdisc replace dev eth1 root netem "${args[@]}"
   acted "$i" "poor link at ${switches[$i]}:eth1: netem ${args[*]} (switch → turbine)"
+  mini_cable "$i"
+  explain what "netem on ${switches[$i]}:eth1 ($(echo "${args[*]}")) acts on frames on their way to the turbine, one direction, as in E1: a request is delayed or lost, the answer comes back as usual. A new degrade replaces every parameter, it does not add to them."
+  explain ring "unchanged: the cable keeps its carrier."
+  explain SCADA "every poll takes longer by the delay; with loss, TCP sends a lost request again, later, or the poll times out. Whether a tag turns Uncertain or Bad depends on the SCADA's timeout rules (ADR-0002). Try ./field read ${ids[$i]} a few times."
+  explain undo "./field repair ${ids[$i]}"
 }
 
 repair() {
-  local i=$1 s=${switches[$i]}
+  local i=$1 s=${switches[$1]}
   need_cable "$i"
   ex "$s" tc qdisc del dev eth1 root 2>/dev/null || true
   ex "$s" tc qdisc del dev eth1 ingress 2>/dev/null || true
   ex "$s" ip link set eth1 up
   acted "$i" "repaired at $s:eth1: port up, no impairments"
+  mini_cable "$i"
+  explain what "$s removed every tc impairment from eth1 and set it admin up: the turbine's end of the cable gets its carrier back."
+  explain ring "unchanged: an edge port forwards as soon as it has carrier."
+  explain SCADA "the next poll answers again: the tags turn Good with fresh values."
 }
 
 # ---------- controller (service port) ----------
@@ -278,12 +786,50 @@ repair() {
 # The service port is a Unix socket inside the turbine container, with no TCP port (ADR-0032): reach it like an
 # engineer at the turbine, through `docker exec`, with the client built into the simulator itself.
 ctl() {
-  local i=$1
+  local i=$1 out rc=0
   shift
   need_on "$i"
-  local tty=()
-  [[ -t 0 && -t 1 ]] && tty=(-it)   # a terminal for watch, so that Ctrl+C reaches it
-  docker exec "${tty[@]}" "clab-$LAB-${nodes[$i]}" dotnet ScadaLab.Simulator.dll ctl "$@"
+  if [[ $1 == watch && -t 0 && -t 1 ]]; then
+    # A terminal for watch, so that Ctrl+C reaches it; nothing to trace in a live view.
+    docker exec -it "clab-$LAB-${nodes[$i]}" dotnet ScadaLab.Simulator.dll ctl "$@"
+    return
+  fi
+  out=$(trace "${nodes[$i]}" "ctl $*" docker exec "clab-$LAB-${nodes[$i]}" dotnet ScadaLab.Simulator.dll ctl "$@") || rc=$?
+  if [[ -n $out ]]; then printf '%s\n' "$out"; fi
+  if [[ $1 != status ]]; then note "$out"; fi
+  return "$rc"
+}
+
+explain_controller() {
+  local i=$1 verb=$2 v=${3:-}
+  [[ $verb == status || $verb == watch ]] && return 0
+  ((QUIET)) || echo
+  case $verb in
+    freeze)
+      explain what "the controller logic of ${ids[$i]} stops, through its service port (ADR-0032): every register keeps its last value, and the Modbus server still answers."
+      explain ring "untouched: the cable and the ring are fine, this fault is inside the turbine."
+      explain SCADA "every read succeeds, with stale values. Only the heartbeat (HR 40010) gives it away: it stops counting (seen on 2026-12-20: HB stayed at 168). A SCADA must mark such tags Uncertain (architecture rule 2)."
+      explain undo "./field unfreeze ${ids[$i]}" ;;
+    unfreeze)
+      explain what "the controller logic runs again: power and heartbeat change from the next tick (1 s)."
+      explain SCADA "the heartbeat counts again: Uncertain turns back to Good." ;;
+    wind)
+      if [[ $v == auto ]]; then
+        explain what "the wind model of ${ids[$i]} takes over again, from the value that was held, and drifts as before (seen on 2026-12-20: from 24 m/s down to 22.6 m/s and on)."
+        explain SCADA "power follows the wind again."
+      else
+        if awk -v v="$v" 'BEGIN { exit !(v >= 25) }'; then
+          explain what "wind held at $v m/s, at or above cut-out 25 m/s (appsettings.json): the turbine stops to protect itself, 0 kW from the next tick (seen on 2026-12-20 at 26 m/s)."
+          explain model "a real turbine starts again only once the wind falls below a lower re-cut-in speed (23 m/s in appsettings.json). The simulator does not model that yet (To do: restart hysteresis): at 24 m/s it gave full power at the next tick."
+        elif awk -v v="$v" 'BEGIN { exit !(v < 3) }'; then
+          explain what "wind held at $v m/s, below cut-in 3 m/s (appsettings.json): too little wind to make power, 0 kW from the next tick."
+        else
+          explain what "wind held at $v m/s, between cut-in 3 and cut-out 25 m/s (appsettings.json): power from the power curve of the type (table iea-3.4-130-rwt) at the next tick."
+        fi
+        explain SCADA "the turbine answers as usual, only the values change: this is the plant, not a fault of the network or the protocol. 0 kW with Good quality is a real value; 0 kW with Bad quality would be a lie (architecture rule 2)."
+        explain undo "./field wind ${ids[$i]} auto"
+      fi ;;
+  esac
 }
 
 # ---------- commands ----------
@@ -292,7 +838,7 @@ case "${1:-}" in
   deploy)
     docker image inspect "$IMAGE" >/dev/null 2>&1 ||
       fail "no image $IMAGE: run scripts/sim-image.sh in the dev container, then docker load -i /plant/images/simulator.tar.gz"
-    containerlab deploy -t field.clab.yml
+    trace_live plant "containerlab deploy -t field.clab.yml" containerlab deploy -t field.clab.yml
     banner "Turbine addresses"
     for i in "${!ids[@]}"; do
       net_up "$i"
@@ -303,23 +849,39 @@ case "${1:-}" in
     while settling; do echo "$(ts) still learning"; sleep 2; done
     banner "Field"
     status
+    note "deployed ${#ids[@]} turbines in ${#strings[@]} ring(s) from $(basename "$(source_of)")"
+    echo
+    explain what "containerlab started a node for every turbine, a base switch for every tower, sub and the probe, and laid the cables (veth pairs) from field.clab.yml; field gave every turbine its address and dropped its management eth0."
+    explain ring "every string is a ring of Open vSwitch bridges with RSTP; sub is the root, and in every ring one port stands by (discarding, role Alternate) so that the ring is not a loop. ./field topo draws it."
+    explain next "./field topo <id> for the path to one turbine, then a fault: ./field cut <id>"
     ;;
   status)
     if [[ -n ${2:-} ]]; then ctl "$(idx "$2")" status; else status; fi
     ;;
+  topo)
+    if [[ -n ${2:-} ]]; then topo_turbine "$(idx "$2")"; else topo; fi
+    ;;
+  log) shift; show_log "$@" ;;
   read)
     [[ -n ${2:-} ]] || fail "usage: ./field read <id>"
     i=$(idx "$2")
     echo "${ids[$i]} ${ips[$i]}: active power $(modbus "${ips[$i]}" 1 4:float) kW, heartbeat $(modbus "${ips[$i]}" 10 4)"
     ;;
-  destroy) containerlab destroy -t field.clab.yml --cleanup ;;
+  destroy)
+    trace_live plant "containerlab destroy -t field.clab.yml --cleanup" containerlab destroy -t field.clab.yml --cleanup
+    note "destroyed"
+    ;;
   freeze | unfreeze | watch)
     [[ -n ${2:-} ]] || fail "usage: ./field $1 <id>"
-    ctl "$(idx "$2")" "$1"
+    i=$(idx "$2")
+    ctl "$i" "$1"
+    explain_controller "$i" "$1"
     ;;
   wind)
     [[ -n ${2:-} && -n ${3:-} ]] || fail "usage: ./field wind <id> <m/s|auto>"
-    ctl "$(idx "$2")" wind "$3"
+    i=$(idx "$2")
+    ctl "$i" wind "$3"
+    explain_controller "$i" wind "$3"
     ;;
   power-off | shutdown | power-on | cut | silent | degrade | repair)
     cmd=$1
@@ -337,7 +899,7 @@ case "${1:-}" in
     esac
     ;;
   *)
-    sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,/^# clock as the turbines/p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
