@@ -76,12 +76,13 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [ ] Scenarios S-01 and S-02 run end to end, up to the screen
 - [ ] **Moved from stage 1** (developer's decision, 2026-12-15): Overview screen (OPS-01, ISA-101 level 1) — one tile per device from the tags the SCADA reports, active power with its quality, the reason in words for a deviation; menu built from the route config (category Operations), the start screen. No plant total, wind or mode yet: they need tags the SCADA does not collect
 - [ ] **Moved from stage 1** (developer's decision, 2026-12-19): a turbine simulator that scales to ~100 turbines, one turbine per process (ADR-0029), with behaviour as close to a real turbine as sources allow. Steps: research (signals, modes, public SCADA datasets; first pass done 2026-12-19: `docs/research/wind-turbine/`) → many turbine processes with a launcher and turbine types, power from the IEA reference table (ADR-0030) → farm wind → operating modes → rotor, pitch, temperatures → individuality and faults. The SCADA and the UI stay on one turbine until stage 1; week 4 waits
+  - [ ] The field in Containerlab (ADR-0031, developer's decision 2026-12-20): simulator image and its delivery to `plant` (done 2026-12-20) → E4 topology and the `field` CLI with power and cable faults → the SCADA as a lab node → the simulator's service port (freeze, wind) → turbine faults after the research
 
 ## Week 4. Docker, CI, documentation
 
 Goal: `docker compose up` on a clean machine → within ≤ 2 minutes a live value at `http://localhost:8080`.
 
-- [ ] Dockerfiles for the simulator, SCADA and web (nginx serves Angular and proxies `/api`, `/hubs`)
+- [ ] Dockerfiles for the simulator (done 2026-12-20, ADR-0031), SCADA and web (nginx serves Angular and proxies `/api`, `/hubs`)
 - [ ] `compose.yaml`: networks `field` (internal) and `app`, only web:8080 published; `compose.override.yaml`: the simulator also joins the `debug` network with `127.0.0.1:5020:502` for debugging (an internal network does not publish ports — ADR-0005)
 - [ ] Security headers in nginx (`docs/research/ics-security/notes.md`, 3a): `frame-ancestors 'none'`, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; experiment: a strict CSP with Siemens iX (does it need `style-src 'unsafe-inline'`?); `docker compose exec web nc -zv simulator 502` fails
 - [ ] Live failure check (scenario S-02 in compose): `docker compose stop simulator` → Bad ≤ 5 s; `start` → Good ≤ 5 s; restart scada → UI shows "no connection" and reconnects by itself

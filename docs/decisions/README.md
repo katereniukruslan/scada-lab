@@ -25,12 +25,13 @@
 | 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022; the domain library moved into the app 2026-12-15) |
 | 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Accepted |
 | 0023 | HMI shell: header, navigation by category, screen header; the tag table is Diagnostics | Accepted |
-| 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed |
+| 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed (network faults amended by 0031) |
 | 0025 | SCADA link timing: a lost or hung server is noticed within 10 s | Accepted |
 | 0026 | State in core: NgRx SignalStore | Accepted |
 | 0027 | Frontend domain modules | Accepted |
 | 0028 | Frontend data flow and state ownership | Accepted |
 | 0029 | Simulator topology: one turbine per process, a farm of ~100 as many processes | Accepted |
 | 0030 | Turbine model: power from an open reference table, restart hysteresis, turbine types in configuration | Accepted |
+| 0031 | The field in Containerlab: turbines as lab nodes, physical faults as network and power actions, a `field` CLI | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

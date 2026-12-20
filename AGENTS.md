@@ -65,6 +65,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Modbus: registers, types, word order | `docs/modbus-map.md`, ADR-0001, `docs/research/modbus/` |
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
 | Docker, networks, ports | ADR-0005, `docs/dev-environment.md`, `docs/deployment.md` |
+| The field in Containerlab: turbine nodes, power and cable faults, `field` CLI | ADR-0031, `experiments/network-lab/README.md` |
 | Security, realtime, BFF | `docs/architecture-notes.md`, ADR-0010, `docs/research/ics-security/` |
 | A protocol or energy fact | `docs/research/`, `docs/concept/03-domain-learning-plan.md`, `docs/concept/05-research-collection.md`; nothing found — say so and suggest a check |
 | A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
@@ -107,6 +108,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    scenarios.sh runs the lab scenarios;
                                    scenarios/ holds lib.sh (shared) and one file per side (device.sh, scada.sh);
                                    farm.sh starts a wind farm, one simulator process per turbine of a farm list (simulator/farms/*.yaml);
+                                   sim-image.sh builds the simulator image and exports it for the network lab (ADR-0031);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages)
 private/                           gitignored: Russian mirror, journal, personal notes
 ```

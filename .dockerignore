@@ -1,0 +1,17 @@
+# Keep the build context small and free of local state: only sources reach `docker build`.
+**/bin/
+**/obj/
+**/node_modules/
+**/TestResults/
+.git/
+.farm/
+.pnpm-store/
+frontend/dist/
+frontend/.angular/
+private/
+experiments/
+docs/
+.reference/
+*.pdf
+.env
+**/*.local.json

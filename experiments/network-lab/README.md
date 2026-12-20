@@ -21,6 +21,8 @@ docker info --format '{{.Name}} {{.DockerRootDir}}'
 ls /lab
 ```
 
+Our simulator image (from E4 on, ADR-0031): build and export it in the dev container with `scripts/sim-image.sh`, which writes `images/simulator.tar.gz` here (gitignored); load it inside the machine with `docker load -i /lab/images/simulator.tar.gz`. Expected: `Loaded image: scadalab/simulator:dev`.
+
 Remove the machine and everything in it: `orb delete plant` (on the Mac).
 
 ## Experiments
@@ -31,6 +33,7 @@ Remove the machine and everything in it: `orb delete plant` (on the Mac).
 | E2 | `e2/` — three switches in a triangle, a host on each | MAC learning, flooding, broadcast storm, STP |
 | E3 | `e3/` — five switches in a ring, a host on each | Link failure under classic STP: clean cut against silent failure |
 | E3b | `e3/` (`e3b.clab.yml`) — the same ring on Open vSwitch | The same failures under RSTP |
+| E4 | `e4/` (planned, ADR-0031) — the wind farm: turbine nodes from our simulator image behind switches, the `field` CLI | Power and cable faults on one turbine, as the SCADA sees them |
 
 Lab rules learned in E1:
 

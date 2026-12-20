@@ -64,3 +64,5 @@ Example:
 - A scenario run takes real time, so CI runs the scenario tests as a separate, slower job.
 
 ## Deviations
+
+- 2026-12-20 — Network faults move from Toxiproxy to the Containerlab field (ADR-0031): a proxy accepts the connection itself, so it cannot show power loss or a lost carrier as the network sees them. The simulator's service port stays as planned here, reached with `docker exec` in the lab; it moves forward into stage 0 with the simulator work. Toxiproxy for CI scenarios is an open question (`docs/open-questions.md`).

@@ -50,3 +50,5 @@ Option 2: one turbine per process. A farm of N turbines is N simulator processes
 ## Deviations
 
 Add when the implementation departs from the decision; leave the sections above as written, so the reasoning stays visible.
+
+- 2026-12-20 — The "containers or Containerlab nodes elsewhere" part is decided in ADR-0031: one image for every turbine (`simulator/ScadaLab.Simulator/Dockerfile`), Modbus on 502 inside the container, the field as a Containerlab topology on `plant`. The local launcher stays for development.

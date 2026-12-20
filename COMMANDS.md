@@ -117,6 +117,22 @@ The farm list is YAML, one line per turbine: `- { id: WTG01, type: 3.6MW, port: 
 
 Running the dll yourself: `dotnet simulator/ScadaLab.Simulator/bin/Debug/net10.0/ScadaLab.Simulator.dll` from the repository root fails with `Simulator:Turbine:Types needs at least one type…`: the host reads `appsettings.json` from its content root, the current directory by default. Set `DOTNET_CONTENTROOT` to the `bin` folder or `cd` into it (what `farm.sh` and `scenarios.sh` do).
 
+## Simulator image (ADR-0031)
+
+One image for every turbine; the turbine's id, type and seed come from environment variables. Built in the dev container against the OrbStack engine.
+
+```bash
+scripts/sim-image.sh               # build scadalab/simulator:dev and export it to experiments/network-lab/images/simulator.tar.gz
+scripts/sim-image.sh --no-export   # build only
+docker run -d --rm --name sim-test -e Simulator__Turbine__Id=WTG05 -e Simulator__Turbine__Type=4.2MW -e Simulator__Wind__Seed=5 scadalab/simulator:dev
+mbpoll -m tcp -p 502 -a 1 -r 1 -c 1 -t 4:float -B -1 $(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' sim-test)
+docker stop sim-test
+```
+
+Expected: the script ends with `exported scadalab/simulator:dev (arm64) to experiments/network-lab/images/simulator.tar.gz (81M)` (size as of 2026-12-20). `docker logs sim-test` shows `Turbine WTG05, type 4.2MW` and `Modbus TCP server listening on port 502, unit 1`; `mbpoll` against the container's IP reads a power in kW. Inside the container Modbus uses 502, not 5020, and the process runs as the non-root user `app` (`docker exec sim-test id` → `uid=1654(app)`).
+
+On `plant` (network lab): `docker load -i /lab/images/simulator.tar.gz` → `Loaded image: scadalab/simulator:dev`.
+
 ## SCADA server
 
 Polls the devices from the `Acquisition:Modbus` section of `scada/ScadaLab.Scada/appsettings.json` and logs each tag with its quality. Start the simulator first, in another terminal; the order does not matter for correctness — a SCADA started first shows `Bad (CommFailure)` until the simulator is up.
