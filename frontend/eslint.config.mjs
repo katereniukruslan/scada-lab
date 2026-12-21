@@ -51,20 +51,27 @@ const notThirdPartyUi = {
   message: 'Headless code imports no UI library: presentation lives in ui, pattern, layout and feature (ADR-0007).',
 };
 /**
- * Presentation layers import the approved Angular Aria entry points directly, without a re-export: a re-export
- * would hide the origin and isolate nothing, the Aria API stays in the templates. Anything else from a UI library
- * gets a ui/ wrapper first. `group` uses gitignore syntax: `!` re-allows one entry point (ADR-0033).
+ * Angular Aria and the Angular CDK are treated alike: headless behaviour from the Angular team, no look of their own.
+ * Presentation layers import the approved entry points directly, without a re-export: a re-export would hide the
+ * origin and isolate nothing, the API stays in the templates. An entry point is approved by adding it here when it is
+ * first needed, a decision recorded in ADR-0033; ui/ may use any. Other UI and chart libraries get a ui/ wrapper.
+ * `group` uses gitignore syntax: `!` re-allows one entry point.
  */
-const approvedAriaOnly = {
+const approvedAngularUi = ['@angular/aria/accordion', '@angular/aria/grid', '@angular/aria/toolbar'];
+const approvedAngularUiOnly = {
   group: [
+    // `/*`, not `*`: an excluded parent cannot have an entry re-allowed below it (gitignore rule).
     '@angular/aria/*',
-    '!@angular/aria/accordion',
-    '!@angular/aria/grid',
-    '!@angular/aria/toolbar',
-    ...thirdPartyUi.filter((pattern) => !pattern.startsWith('@angular/aria')),
+    '@angular/cdk/*',
+    ...approvedAngularUi.map((entry) => `!${entry}`),
+    ...thirdPartyUi.filter((pattern) => !/^@angular\/(aria|cdk)/.test(pattern)),
   ],
-  message:
-    'Outside ui/ only the approved Angular Aria entry points (accordion, grid, toolbar); other UI and chart libraries get a ui/ wrapper (ADR-0007, ADR-0033).',
+  message: `Outside ui/ only the approved Angular Aria and CDK entry points (${approvedAngularUi.join(', ')}); approve one in eslint.config.mjs (ADR-0033), other UI and chart libraries get a ui/ wrapper (ADR-0007).`,
+};
+/** core/storage is the base of core: other core slices may use it, through its index.ts only. */
+const publicStorageOnly = {
+  regex: '(?:^|/)storage/(?!index$).+',
+  message: 'Import core/storage through its index.ts.',
 };
 const publicUiOnly = {
   regex: '(?:^|/)ui/(?!index$).+',
@@ -145,7 +152,7 @@ const appBoundaries = [
       layer('pattern', 'layout depends on ui, domain and core only'),
       layer('feature', 'layout depends on ui, domain and core only'),
       publicUiOnly,
-      approvedAriaOnly,
+      approvedAngularUiOnly,
       notTmp,
       notClient,
       notZod,
@@ -163,7 +170,7 @@ const appBoundaries = [
       notClient,
       notZod,
       notTransport,
-      approvedAriaOnly,
+      approvedAngularUiOnly,
       notStateLibrary,
     ],
   ),
@@ -181,7 +188,7 @@ const appBoundaries = [
         notClient,
         notZod,
         notTransport,
-        approvedAriaOnly,
+        approvedAngularUiOnly,
         notStateLibrary,
       ],
     ),
@@ -196,7 +203,7 @@ const appBoundaries = [
       notClient,
       notZod,
       notTransport,
-      approvedAriaOnly,
+      approvedAngularUiOnly,
       notStateLibrary,
     ],
   ),
@@ -205,7 +212,11 @@ const appBoundaries = [
     const base = [
       ...noPresentation,
       layer('domain', 'Core is independent of domain modules'),
-      ...coreSlices.filter((other) => other !== name).map((other) => viaFolder(other, 'Core slices are independent.')),
+      // Core slices are independent, except core/storage: the base every slice may use, and it uses none.
+      ...coreSlices
+        .filter((other) => other !== name && other !== 'storage')
+        .map((other) => viaFolder(other, 'Core slices are independent; only core/storage is shared.')),
+      ...(name === 'storage' ? [] : [publicStorageOnly]),
       notClient,
       notZod,
       notThirdPartyUi,

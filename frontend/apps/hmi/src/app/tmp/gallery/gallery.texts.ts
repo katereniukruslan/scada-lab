@@ -1,4 +1,4 @@
-import type { HmiDensity, HmiTheme } from '../../core/theme';
+import type { HmiDensity, HmiFont, HmiTheme } from '../../core/theme';
 
 export const GALLERY_TEXTS = {
     themes: { light: 'Light theme', dark: 'Dark theme' } satisfies Record<HmiTheme, string>,
@@ -9,6 +9,22 @@ export const GALLERY_TEXTS = {
         standard: 'Standard',
         comfortable: 'Comfortable',
     } satisfies Record<HmiDensity, string>,
+    font: {
+        fontOptions: 'Typeface of the gallery',
+        fontHint: 'Applies to this gallery only; the application typeface is set once in app.config.ts.',
+        fonts: {
+            plex: 'IBM Plex',
+            'plex-mono': 'IBM Plex Mono',
+        } satisfies Record<HmiFont, string>,
+        legibility: {
+            title: 'Legibility',
+            confusable: 'Il1|  O0o  rn m  5S 8B 2Z 6G',
+            tagName: 'WTG01.lIl.ActivePower  WTG10.O0.Status',
+            polish: 'Zażółć gęślą jaźń: Łódź, Gdańsk, Świnoujście',
+            tabularTitle: 'Live values, tabular figures',
+            tabular: ['  1111.11 kW', '  8888.88 kW', '    19.07 m/s', ' -102.40 kvar'],
+        },
+    },
     typography: 'Typography',
     colours: 'Colour roles',
     controls: 'Controls',

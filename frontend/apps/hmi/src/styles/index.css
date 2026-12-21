@@ -1,35 +1,9 @@
-/*
- * The HMI design system (experiment, branch exp/aria-shell) — the CSS twin of the Rust prototype.
- *
- * The only entry in the app's `styles`. The build inlines the imports into one stylesheet. Layers fix the order:
- * components beat base, base beats tokens, whatever the specificity or file order. Component styles of the app are
- * not in a layer, so they always beat the kit: local wins over shared. One file per kit element; each names its egui
- * source. Widgets sit on native elements wherever the platform has one, so keyboard and screen-reader behaviour come
- * from the browser.
- *
- * Two layers, as in experiments/rust-hmi-prototype/design-system/src/theme.rs (`apply_theme`): egui's own widget style
- * is the base, and our HMI tokens override the surfaces.
- *   1. egui base — widget visuals, spacing and text sizes of egui 0.38.1 (`style/widget_visuals.rs` Widgets::light and
- *      Widgets::dark, `style/visuals.rs` Selection, `style/spacing.rs`, `style/text_style.rs`).
- *   2. HMI tokens — names and values of design-system/src/tokens.rs (DesignTokens::for_density), CSS-cased:
- *      `colors.text_primary` → `--hmi-color-text-primary`, `card.padding` → `--hmi-card-padding`.
- *
- * Deviations, each for WCAG 2.2 AA (ADR-0016), contrast computed (WCAG relative luminance):
- *   - Buttons keep a 1px border at rest: an egui button (gray 230 on 248) differs from its panel by 1.18:1, below the
- *     3:1 that 1.4.11 asks to identify a control. egui shows a stroke only on hover.
- *   - Text colours that fail 4.5:1 on the canvas get a darker twin for text; the tokens.rs value stays for fills:
- *     alarm_critical #B52D28 (4.44) → #A42823, alarm_warning #C18B20 (2.83) → #7A5200, text_muted and
- *     quality_unknown #777F86 (2.90) → #565E66, status_normal #347046 (4.22) → #2F6A40.
- *   - egui's own warn/error colours are not used: on 248 they reach 2.79 and 3.76.
- *   - tokens.rs has no dark theme: the dark theme is egui's Visuals::dark with our status colours.
- *   - Font: egui ships Ubuntu Light and Hack; we name them first and fall back to the system font at weight 300.
- *     Shipping the font files is a separate decision (a new dependency).
- */
-
 @layer tokens, base, components;
 
+@import url('./fonts.css');
 @import url('./tokens/foundation.css') layer(tokens);
 @import url('./tokens/density.css') layer(tokens);
+@import url('./tokens/font.css') layer(tokens);
 @import url('./tokens/theme-light.css') layer(tokens);
 @import url('./tokens/theme-dark.css') layer(tokens);
 @import url('./base.css') layer(base);

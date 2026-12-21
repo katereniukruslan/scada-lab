@@ -1,4 +1,3 @@
-/* widgets/hyperlink.rs: hyperlink colour, underlined on hover or focus only. */
 .hmi-link {
     color: var(--hmi-color-link);
     text-decoration: none;

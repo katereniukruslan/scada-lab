@@ -79,7 +79,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 
 - Acceptance criteria — `docs/concept/01-concept.md`, section "Stage 0. Walking skeleton". This is the source of truth.
 - Weekly plan — `docs/plan/stage-0.md`.
-- **Not in stage 0:** several turbines, database and history, authentication, protocol inspector, mimic diagram, UI design beyond the kit and the shell (exceptions: ADR-0022; the Overview screen, moved from stage 1 — `docs/plan/stage-0.md`), IEC 104.
+- **Not in stage 0:** several turbines, database and history, authentication, protocol inspector, mimic diagram, UI design beyond the kit and the shell (exceptions: ADR-0022, replaced by ADR-0033; the Overview screen, moved from stage 1 — `docs/plan/stage-0.md`), IEC 104.
 
 ## Stack
 
@@ -112,7 +112,8 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    farm.sh starts a wind farm, one simulator process per turbine of a farm list (simulator/farms/*.yaml);
                                    sim-image.sh builds the simulator image and exports it for the plant (ADR-0031);
                                    sim talks to running simulator turbines through their service ports: ls, status, freeze, watch (ADR-0032);
-                                   hub-watch.mjs prints the SignalR hub messages (Node, no packages)
+                                   hub-watch.mjs prints the SignalR hub messages (Node, no packages);
+                                   kiosk.sh opens the HMI in Chrome kiosk mode on the Mac
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 

@@ -43,6 +43,15 @@ Expected: one Zellij window with three panes, `sim`, `scada` and `web`; after `A
 
 The layout is `scripts/dev-layout.kdl`: a new process is a new `pane` block there. The Mac browser reaches the ports through VS Code's port forwarding, so keep VS Code open with the dev container. `The dev container … is not running` — open the folder in VS Code (Reopen in Container) first. `zellij is not installed` — rebuild the dev container. A port already in use (an earlier `pnpm start` or SCADA still running in another terminal) fails that pane: stop the old process, then press Enter in the pane.
 
+## The HMI in kiosk mode
+
+```bash
+scripts/kiosk.sh              # on the Mac: the production build (:4300) if it runs, otherwise the dev server (:4200)
+scripts/kiosk.sh 4200 /tags   # a port and a screen
+```
+
+Run it in a terminal on the Mac, with the HMI already running (`scripts/dev.sh`, or `pnpm build && pnpm serve:dist` in `frontend/`). Expected: Chrome opens full screen without tabs, address bar or menus, on `/overview`, like an operator workstation. Cmd+Q quits. It uses its own Chrome profile in `$TMPDIR/scada-lab-hmi-kiosk`, so your usual Chrome keeps running. `No HMI on …` — start the HMI first and keep VS Code open (it forwards the port). Chrome opens a normal window — another kiosk Chrome still holds the profile: quit it with Cmd+Q.
+
 ## In VS Code: tasks and the debugger
 
 The same commands, without typing them (`.vscode/tasks.json`, `.vscode/launch.json`):
@@ -288,6 +297,7 @@ pnpm check:agents         # Skills, Madge cycle scan, ESLint dependency directio
 pnpm check:agents --build # Also build HMI and inspect chunks
 pnpm test      # expected: all tests passed (Vitest)
 pnpm build     # expected: Application bundle generation complete, no warnings
+pnpm serve:dist   # after pnpm build: serves dist/apps/hmi/browser on http://127.0.0.1:4300 (gzip, SPA routes, /api and /hubs to the SCADA on :5059 like pnpm start; SCADA_URL overrides) — for Lighthouse and the real bundle
 pnpm start     # dev server on http://127.0.0.1:4200 (IPv4: VS Code forwards it; inside the container localhost is ::1)
 pnpm api:generate   # after a contract change in scada/openapi/: regenerate libs/api-client/ (needs Java 21)
 pnpm exec nx show projects                 # expected: domain-telemetry, api-client, hmi, scadalab (the root package.json; no targets)

@@ -31,8 +31,8 @@ apps/hmi/src/app/
   app.routes.ts, app.config.ts
 libs/
   api-client/        generated REST client (ADR-0019), used only by domain/<name>/api/      @scadalab/api-client/<document>
-  ui-kit/            Siemens iX adapter (ADR-0022): approved components, theme, --hmi-*    @scadalab/ui-kit (app/ui/index.ts only)
-styles/tokens.css    --hmi-* variables and their mapping to the kit's tokens
+apps/hmi/src/styles/ the kit (ADR-0033): --hmi-* tokens, base, one CSS file per egui widget, in cascade layers
+apps/hmi/public/fonts/ IBM Plex Sans and Mono with their OFL.txt
 ```
 
 Each domain keeps its model, state and API together. See ADR-0027 for the boundaries.
@@ -81,7 +81,7 @@ The domain owns `DataQuality` and the UI owns `ValueState`. Only the presentatio
 | A frame around the screens (header, navigation)? | `layout/`; a part only that frame uses lives inside it (`layout/<name>/`) |
 | Needed by one screen only? | Inside that feature |
 
-**Place it as precisely as possible.** A component goes to `ui/` only when it is generic **and** actually used in more than one place: one used only by a frame lives in that frame, one used only by one feature lives in that feature; it moves to `ui/` when a second user appears, not when one is expected. `ui/` and `layout/` hold standalone components, directives and pipes only; providers are wired in `app.config.ts`, the composition root (the kit's `provideUiKit()`, ADR-0022). `layout/` may know app state from `core/` (the connection state, later the user): it says what that state means and shows it with `ui/` components.
+**Place it as precisely as possible.** A component goes to `ui/` only when it is generic **and** actually used in more than one place: one used only by a frame lives in that frame, one used only by one feature lives in that feature; it moves to `ui/` when a second user appears, not when one is expected. `ui/` and `layout/` hold standalone components, directives and pipes only; providers are wired in `app.config.ts`, the composition root (`provideDisplay()` from `core/theme`, ADR-0033). `layout/` may know app state from `core/` (the connection state, later the user): it says what that state means and shows it with `ui/` components.
 
 A layout loads with its consumer. Today App imports the main Shell statically, so it loads at startup. A feature or route group can have its own frame in `layout/<name>/`. To keep it lazy, load the frame through `loadComponent` in the parent route and render child routes through `<router-outlet />`. Keep the frame out of startup imports.
 
@@ -96,13 +96,14 @@ domain  → core
 
 - Dependencies point down only. `core/` does not import `feature/`, `pattern/`, `layout/`, `ui/`: data goes up as signals (read-only), calls go down as methods.
 - Domains are independent. Compose them in `feature/` and `pattern/`. Infrastructure in `core/` cannot import domains.
+- Slices of `core/` are independent too, with one exception: `core/storage/` (`BrowserStorage`, the browser's localStorage) is the base of `core`. Any slice may import it through its `index.ts`; it imports no other slice, so the dependency still points one way.
 - **`index.ts` only at a boundary with a public API:** each `domain/<name>/`, `core/<folder>/`, `feature/<name>/` (its routes only), `pattern/<name>/`, and one for the whole `ui/`. Not in a component's folder inside a feature: nothing outside imports it, so a barrel there hides nothing and invites import cycles.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
 - `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/telemetry`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
-- Import shared UI components and utilities through `app/ui/index.ts`. That index is the app's public access point for `@scadalab/ui-kit`; templates keep the kit's `ix-*` tags and API. The root imports `provideUiKit` through the same index and registers it in `app.config.ts`.
+- Import shared UI components and utilities through `app/ui/index.ts`. The kit is CSS classes on native elements (`class="hmi-button"`), written in templates. Approved Angular Aria and CDK entry points are imported directly by the presentation layers, without a re-export (`approvedAngularUi` in `eslint.config.mjs`, ADR-0033).
 
-Nx checks project imports. ESLint checks static imports within the app, including domain and UI public entry points, HTTP clients, the UI kit boundary and NgRx placement. Only domain API adapters import the generated client and Zod. SignalR stays in core/channels/signalr.
+Nx checks project imports. ESLint checks static imports within the app, including domain and UI public entry points, HTTP clients, the approved Angular Aria and CDK entry points and NgRx placement. Only domain API adapters import the generated client and Zod. SignalR stays in core/channels/signalr.
 
 Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs keep the kit's tags and API, imported into TypeScript through `app/ui/index.ts`.
 
@@ -221,7 +222,7 @@ A **state** is shown where it lives and stays while it lasts; only an **event** 
 | Data here but not live | state | above the data; the last values stay (AGENTS.md, rule 2) |
 | Bad quality of a value | state of the value, not an error | at the value (`pattern/telemetry`) |
 | Result of an operator action (command, acknowledgement) | event and state | in the action's dialog and the event log; a toast only in addition (stage 2) |
-| A small confirmation (copied, exported) | event | a toast (iX `ToastService`, when the first one is needed) |
+| A small confirmation (copied, exported) | event | a toast (a popover of the kit, when the first one is needed) |
 | A programming error | event | the global `ErrorHandler`: log, a general message |
 | A process alarm | neither: the alarm system (ISA-18.2) | the alarm list and the counts in the header (stage 4) |
 
@@ -315,12 +316,12 @@ Tag names: `Object.Parameter`, e.g. `WTG01.ActivePower`, `Q1.Position`.
 
 ## Charts
 
-- Chart.js from the earlier learning project is weak for live trends. Options: ECharts (has a Siemens iX theme), uPlot for heavy trends.
+- Chart.js from the earlier learning project is weak for live trends. Options: ECharts, uPlot for heavy trends.
 - Trend component (inspired by Ignition): several pens with separate axes, period selection, cursor, pen table (current/min/max), zoom and pan, annotations, min/max downsampling.
 
 ## UI kit
 
-Decided after the skeleton: Siemens iX (`@siemens/ix-angular`, MIT, industrial style, themes for AG Grid and ECharts) or Angular Material / PrimeNG. Thanks to the wrappers the decision is reversible.
+Decided in ADR-0033 (2026-12-21): Angular Aria for behaviour and our own egui-style CSS kit in `apps/hmi/src/styles`; it replaced Siemens iX (ADR-0022).
 
 ## Alarm list (stage 4)
 

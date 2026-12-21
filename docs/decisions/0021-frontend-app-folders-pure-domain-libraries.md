@@ -1,6 +1,6 @@
 # 0021. Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx
 
-- Status: Accepted; a third kind of library (a third-party adapter, `libs/ui-kit`) added by ADR-0022
+- Status: Accepted; a third kind of library (a third-party adapter, `libs/ui-kit`) added by ADR-0022 and removed by ADR-0033
 - Date: 2026-12-14
 - Amends: ADR-0020 (layout and rules: the ADR-0014 layers are folders of `apps/hmi`, not libraries), ADR-0014 (the domain model of `core/<domain>/model/` moves to a framework-free library)
 

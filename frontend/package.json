@@ -8,6 +8,7 @@
     "api:generate": "rm -rf libs/api-client/*/ && openapi-generator-cli generate",
     "start": "nx serve hmi",
     "build": "nx build hmi",
+    "serve:dist": "node scripts/serve-dist.mjs dist/apps/hmi/browser 4300",
     "watch": "nx build hmi --watch --configuration development",
     "test": "nx test hmi",
     "format:styles": "prettier --write \"apps/*/src/**/*.css\" \"libs/*/src/**/*.css\"",

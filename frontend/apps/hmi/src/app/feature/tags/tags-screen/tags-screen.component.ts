@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { TagStore } from '../../../domain/telemetry';
 import { LiveValue, qualityReasonText, TELEMETRY_TEXTS } from '../../../pattern/telemetry';
-import { EmptyState, ErrorMessage, Loading, StatusText, Table, UtcTime } from '../../../ui';
+import { EmptyState, ErrorMessage, Loading, StatusText, UtcTime } from '../../../ui';
 import { TAGS_TEXTS } from '../tags.texts';
 
 @Component({
     selector: 'hmi-tags-screen',
-    imports: [Loading, ErrorMessage, EmptyState, StatusText, LiveValue, Table, UtcTime],
+    imports: [Loading, ErrorMessage, EmptyState, StatusText, LiveValue, UtcTime],
     templateUrl: './tags-screen.template.html',
     styleUrl: './tags-screen.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

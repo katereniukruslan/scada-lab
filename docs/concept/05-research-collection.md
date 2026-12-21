@@ -53,7 +53,8 @@ For the interface we collect rules (standards and their summaries) and examples 
 | Alarms per ISA-18.2 | Alarm life cycle and states, priorities, shelving, alarm floods | Summaries of ISA-18.2 and EEMUA 191; an alarm state diagram; examples of good and bad messages | Not started |
 | Single-line diagram symbols | Symbols and how switching device positions are shown; colour conventions in different countries | IEC 60617 symbol tables; screenshots of substation mimic diagrams | Not started |
 | References of existing systems | What market leaders do and where they fail | Screenshots and reviews: Ignition, Rapid SCADA, FUXA, Ecava IGX | Collecting |
-| Design system | Which UI kit we take and how we wrap it | Siemens iX guidelines; comparison with Angular Material and PrimeNG | Not started |
+| Design system | Which UI kit we take and how we wrap it | Siemens iX guidelines; comparison with Angular Material and PrimeNG | Decided: ADR-0033 (Angular Aria and our own egui-style kit) |
+| HMI on mobile devices | Whether a phone or tablet variant is needed, for whom, what it may do remotely; touch layout | NUREG-0700 11.3.3 and 11.3.2.3.6; IEC 62443-3-3 SR 1.13, 2.2, 2.3; CISA remote-access guidance; vendor practice (Ignition Perspective, OEM apps) | Collecting (`docs/research/hmi-mobile/`) |
 
 ## Storage and the "done" criterion
 

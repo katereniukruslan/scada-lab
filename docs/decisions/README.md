@@ -8,7 +8,7 @@
 | 0004 | Stack: C# / ASP.NET Core 10 + Angular | Accepted |
 | 0005 | Network isolation in docker compose | Accepted |
 | 0006 | Live data: snapshot + version + deltas | Accepted |
-| 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12, amended by 0022) |
+| 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12, amended by 0022 and 0033) |
 | 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2) |
 | 0009 | Storage: none → SQLite → TimescaleDB | Accepted |
 | 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 3) |
@@ -22,8 +22,8 @@
 | 0018 | API versioning: fixed /api/v1, semver per module document, changelog | Accepted |
 | 0019 | Angular API client: openapi-generator, built as a workspace library | Accepted |
 | 0020 | Nx for the frontend: the ADR-0014 architecture as tagged libraries | Accepted (layout amended by 0021) |
-| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022; the domain library moved into the app 2026-12-15) |
-| 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Accepted |
+| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022 and 0033; the domain library moved into the app 2026-12-15) |
+| 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Superseded by 0033 |
 | 0023 | HMI shell: header, navigation by category, screen header; the tag table is Diagnostics | Accepted |
 | 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed (network faults amended by 0031) |
 | 0025 | SCADA link timing: a lost or hung server is noticed within 10 s | Accepted |
@@ -34,5 +34,6 @@
 | 0030 | Turbine model: power from an open reference table, restart hysteresis, turbine types in configuration | Accepted |
 | 0031 | The field in Containerlab: turbines as lab nodes, physical faults as network and power actions, a `field` CLI | Accepted |
 | 0032 | Simulator service port: a loopback HTTP API for controller faults, a `ctl` client in the same binary | Accepted |
+| 0033 | Angular Aria and our own egui-style kit inside the app, instead of Siemens iX | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

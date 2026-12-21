@@ -16,6 +16,6 @@ export const appConfig: ApplicationConfig = {
         provideHttpClient(),
         provideChannels(),
         provideTelemetryApi(),
-        provideDisplay({ density: 'compact', theme: { initial: 'light', userCanSwitch: true } }),
+        provideDisplay({ density: 'compact', font: 'plex', theme: { initial: 'light', userCanSwitch: true } }),
     ],
 };

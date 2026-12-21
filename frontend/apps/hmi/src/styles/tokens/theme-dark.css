@@ -1,36 +1,33 @@
-/* Dark: egui Visuals::dark, Widgets::dark, Selection::dark; status colours ours (egui's error red is 4.31:1). */
 [data-hmi-theme='dark'] {
     color-scheme: dark;
 
-    --hmi-color-canvas: #1b1b1b; /* panel_fill gray 27 */
+    --hmi-color-canvas: #1b1b1b;
     --hmi-color-panel: #1b1b1b;
-    --hmi-color-card: #1b1b1b; /* window_fill gray 27, framed by window_stroke */
-    --hmi-color-control: #323232; /* inactive weak_bg_fill gray 50 */
-    --hmi-color-text-primary: #d7d7d7; /* inactive fg gray 215 */
-    --hmi-color-text-secondary: #8c8c8c; /* noninteractive fg gray 140 */
+    --hmi-color-card: #1b1b1b;
+    --hmi-color-control: #323232;
+    --hmi-color-text-primary: #d7d7d7;
+    --hmi-color-text-secondary: #8c8c8c;
     --hmi-color-text-muted: #8c8c8c;
-    --hmi-color-border: #3c3c3c; /* noninteractive bg_stroke gray 60 */
+    --hmi-color-border: #3c3c3c;
     --hmi-color-status-normal: #6cc27f;
     --hmi-color-alarm-critical: #ff6e61;
-    --hmi-color-alarm-warning: #ff8f00; /* egui warn_fg_color */
+    --hmi-color-alarm-warning: #ff8f00;
     --hmi-color-alarm-critical-text: #ff6e61;
     --hmi-color-alarm-warning-text: #ff8f00;
-    --hmi-color-selection-active: #5aaaff; /* egui hyperlink_color */
+    --hmi-color-selection-active: #5aaaff;
     --hmi-color-quality-unknown: #8c8c8c;
     --hmi-color-quality-questionable: var(--hmi-color-alarm-warning-text);
     --hmi-color-quality-unreliable: var(--hmi-color-alarm-critical-text);
-    --hmi-color-control-hover: #404040; /* hovered gray 64 */
-    --hmi-color-control-active: #282828; /* active gray 40 */
+    --hmi-color-control-hover: #404040;
+    --hmi-color-control-active: #282828;
     --hmi-color-control-border: #7a7a7a;
-    --hmi-color-control-border-hover: #969696; /* hovered bg_stroke gray 150 */
+    --hmi-color-control-border-hover: #969696;
     --hmi-color-row-hover: #262626;
-    --hmi-color-row-stripe: #202020; /* egui faint_bg_color: additive luminance 5 */
+    --hmi-color-row-stripe: #202020;
     --hmi-color-selection-fill: #005c80;
     --hmi-color-selection-text: #c0deff;
     --hmi-color-field: #0a0a0a;
     --hmi-color-link: #5aaaff;
-
-    /* black alpha 96 of 255 */
     --hmi-shadow-window: 10px 20px 15px rgb(0 0 0 / 38%);
     --hmi-shadow-popup: 6px 10px 8px rgb(0 0 0 / 38%);
 }

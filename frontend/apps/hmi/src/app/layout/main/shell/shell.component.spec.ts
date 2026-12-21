@@ -62,6 +62,7 @@ describe('Shell', () => {
         localStorage.clear();
         delete document.documentElement.dataset['hmiTheme'];
         delete document.documentElement.dataset['hmiDensity'];
+        delete document.documentElement.dataset['hmiFont'];
     });
 
     it('builds the menu from the described routes: a screen brings its own item (ADR-0023)', async () => {
@@ -99,18 +100,25 @@ describe('Shell', () => {
         localStorage.setItem('hmi.theme', 'light');
 
         const { element } = await renderShell([
-            provideDisplay({ density: 'comfortable', theme: { initial: 'dark', userCanSwitch: false } }),
+            provideDisplay({
+                density: 'comfortable',
+                font: 'plex-mono',
+                theme: { initial: 'dark', userCanSwitch: false },
+            }),
         ]);
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
         expect(document.documentElement.dataset['hmiDensity']).toBe('comfortable');
+        expect(document.documentElement.dataset['hmiFont']).toBe('plex-mono');
         expect(element.querySelector('[role="toolbar"]')).toBeNull();
     });
 
     it('restores the choice stored in this browser when the user may switch', async () => {
         localStorage.setItem('hmi.theme', 'dark');
 
-        await renderShell([provideDisplay({ density: 'compact', theme: { initial: 'light', userCanSwitch: true } })]);
+        await renderShell([
+            provideDisplay({ density: 'compact', font: 'plex', theme: { initial: 'light', userCanSwitch: true } }),
+        ]);
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
     });

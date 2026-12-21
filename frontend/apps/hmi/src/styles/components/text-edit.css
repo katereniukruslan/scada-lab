@@ -1,10 +1,3 @@
-/*
- * TextEditStyle: extreme_bg fill, button_padding, the widget radius, the selection stroke while editing, the weak
- * text colour for the hint. Deviation: egui light has no stroke at rest; ours keeps the control border (WCAG 1.4.11).
- * DragValue (widgets/drag_value.rs) is a button holding a number; the browser has no drag-to-change, so ours is a
- * number field with the button look. No spin buttons, as egui has none (and in Chrome they push the number off
- * centre); the arrow keys still step the value.
- */
 .hmi-text-edit,
 .hmi-drag-value {
     box-sizing: border-box;

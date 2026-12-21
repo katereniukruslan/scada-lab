@@ -1,6 +1,6 @@
 # 0022. UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one
 
-- Status: Accepted
+- Status: Superseded by 0033 (2026-12-21: Angular Aria and our own egui-style kit inside the app; `libs/ui-kit` removed)
 - Date: 2026-12-14
 - Amends: ADR-0007 (which kit, where it is imported, what "the kit is used directly" means), ADR-0021 (a third kind of library: an adapter of a third-party package)
 - Resolves: "UI kit: Siemens iX or Angular Material / PrimeNG" (`docs/open-questions.md`)

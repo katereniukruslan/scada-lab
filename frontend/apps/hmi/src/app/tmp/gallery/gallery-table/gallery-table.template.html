@@ -14,7 +14,7 @@
     <div class="table-frame">
         @if (clickable()) {
             <table
-                hmiTable
+                class="hmi-table"
                 ngGrid
                 enableSelection
                 selectionMode="follow"
@@ -44,7 +44,7 @@
                 </tbody>
             </table>
         } @else {
-            <table hmiTable [attr.data-striped]="striped() ? '' : null">
+            <table class="hmi-table" [attr.data-striped]="striped() ? '' : null">
                 <caption>
                     {{
                         texts.tableCaption

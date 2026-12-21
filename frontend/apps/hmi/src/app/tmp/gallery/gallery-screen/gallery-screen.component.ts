@@ -1,11 +1,13 @@
 import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
-import { HMI_DENSITIES, HMI_THEMES, type HmiDensity } from '../../../core/theme';
+import { HMI_DENSITIES, HMI_THEMES, type HmiDensity, type HmiFont } from '../../../core/theme';
 import { StatusText, ValueDisplay, type StatusLevel, type ValueState } from '../../../ui';
 import { GalleryContainers } from '../gallery-containers/gallery-containers.component';
+import { GalleryFonts } from '../gallery-fonts/gallery-fonts.component';
 import { GalleryIndicators } from '../gallery-indicators/gallery-indicators.component';
 import { GalleryInputs } from '../gallery-inputs/gallery-inputs.component';
+import { GalleryLegibility } from '../gallery-legibility/gallery-legibility.component';
 import { GalleryTable } from '../gallery-table/gallery-table.component';
 import { GALLERY_TEXTS } from '../gallery.texts';
 
@@ -44,14 +46,16 @@ type WordOrder = (typeof GALLERY_TEXTS.radioSamples)[number];
  * Design: a living style guide — the screen renders the real components with the real tokens, so it cannot drift from
  * the product (HMI_DESIGN_SPEC COMPOSITION_RULES CR-012: every shared component has a Gallery example). The density
  * switch sets data-hmi-density on the gallery only, so all profiles can be compared without changing the application's
- * own density (CR-008).
+ * own density (CR-008). The typeface switch (GalleryFonts) works the same way with data-hmi-font.
  */
 @Component({
     selector: 'hmi-gallery-screen',
     imports: [
         GalleryContainers,
+        GalleryFonts,
         GalleryIndicators,
         GalleryInputs,
+        GalleryLegibility,
         GalleryTable,
         StatusText,
         Toolbar,
@@ -65,6 +69,7 @@ type WordOrder = (typeof GALLERY_TEXTS.radioSamples)[number];
 export class GalleryScreen {
     protected readonly selected = signal<SelectableLabel>(GALLERY_TEXTS.selectable[0]);
     protected readonly density = signal<HmiDensity>('compact');
+    protected readonly font = signal<HmiFont>('plex');
     protected readonly wordOrder = signal<WordOrder>(GALLERY_TEXTS.radioSamples[0]);
 
     protected readonly densities = HMI_DENSITIES;

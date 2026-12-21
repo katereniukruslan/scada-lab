@@ -1,14 +1,3 @@
-/*
- * egui checkbox and radio button (egui 0.38.1: theme/default_style.rs CheckboxStyle, widgets/checkbox.rs,
- * widgets/radio_button.rs, style/spacing.rs icon_rectangles) on native inputs inside their <label>, so keyboard,
- * Space and the screen reader work without code of ours (appearance: none keeps the semantics).
- *   - Box: icon_width, the control fill, corner radius min(6, round(0.3 × icon_width)) = 4; radio: a full circle.
- *   - Check: a thin polyline (left, middle) → (centre, bottom) → (right, top) inside icon_width_inner, drawn as a mask
- *     so it takes the text colour of the theme. Radio: a dot of radius icon_width_inner / 3.
- *   - The whole label is the target, at least control.min_height tall: ≥ 24px in every density (WCAG 2.2 2.5.8).
- *   - Deviation: a 1px border at rest. The egui box differs from the card by 1.47:1 (light) and 1.34:1 (dark), below
- *     the 3:1 of WCAG 1.4.11; egui draws a stroke on hover only.
- */
 .hmi-checkbox,
 .hmi-radio {
     display: inline-flex;
@@ -63,7 +52,6 @@
     visibility: visible;
 }
 
-/* egui hovered: a lighter fill and a stroke; active: the pressed fill. */
 .hmi-checkbox:hover input:not(:disabled),
 .hmi-radio:hover input:not(:disabled) {
     border-color: var(--hmi-color-control-border-hover);
@@ -75,7 +63,6 @@
     background: var(--hmi-color-control-active);
 }
 
-/* egui disabled_alpha 0.5; WCAG 1.4.3 exempts inactive controls from contrast. */
 .hmi-checkbox:has(input:disabled),
 .hmi-radio:has(input:disabled) {
     cursor: not-allowed;

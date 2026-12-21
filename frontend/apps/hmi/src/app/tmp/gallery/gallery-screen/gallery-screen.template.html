@@ -15,7 +15,9 @@
     <p class="hint">{{ texts.densityHint }}</p>
 </div>
 
-<div class="themes" [attr.data-hmi-density]="density()">
+<hmi-gallery-fonts [(font)]="font" />
+
+<div class="themes" [attr.data-hmi-density]="density()" [attr.data-hmi-font]="font()">
     @for (theme of themes; track theme) {
         <section class="theme" [attr.data-hmi-theme]="theme" [attr.aria-labelledby]="'gallery-' + theme">
             <h2 [id]="'gallery-' + theme">{{ texts.themes[theme] }}</h2>
@@ -32,6 +34,8 @@
                     <code>{{ texts.samples.code }}</code>
                 </p>
             </div>
+
+            <hmi-gallery-legibility />
 
             <div class="hmi-card">
                 <h3>{{ texts.colours }}</h3>

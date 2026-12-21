@@ -1,4 +1,3 @@
-/* ScrollArea (style/scroll.rs floating): a thin bar in the widget fill, no track. */
 .hmi-scroll-area {
     overflow: auto;
     scrollbar-color: var(--hmi-color-control-active) transparent;

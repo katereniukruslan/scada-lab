@@ -1,4 +1,3 @@
-/* A native table (`hmiTable`): egui Grid rows, one separator line, no stripes (calm when normal). */
 .hmi-table {
     width: 100%;
     border-collapse: collapse;
@@ -14,12 +13,10 @@
     vertical-align: baseline;
 }
 
-/* egui Table: optional stripes (Visuals::striped, off by default — calm when normal, ISA-101). */
 .hmi-table[data-striped] tbody tr:nth-child(even) {
     background: var(--hmi-color-row-stripe);
 }
 
-/* A selectable row, as egui's "Clickable rows": Angular Aria grid marks the cell, the row shows the selection. */
 .hmi-table[role='grid'] tbody tr:hover {
     background: var(--hmi-color-row-hover);
 }

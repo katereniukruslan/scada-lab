@@ -1,7 +1,7 @@
 import { Grid, GridCell, GridRow } from '@angular/aria/grid';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
-import { Table, ValueDisplay, type ValueState } from '../../../ui';
+import { ValueDisplay, type ValueState } from '../../../ui';
 import { GALLERY_TEXTS } from '../gallery.texts';
 
 /** Sample rows: made-up values that show every state of data quality (not simulator output). */
@@ -24,7 +24,7 @@ const TURBINES: readonly { tag: string; value: number | null; state: ValueState;
  */
 @Component({
     selector: 'hmi-gallery-table',
-    imports: [Grid, GridCell, GridRow, Table, ValueDisplay],
+    imports: [Grid, GridCell, GridRow, ValueDisplay],
     templateUrl: './gallery-table.template.html',
     styleUrl: './gallery-table.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

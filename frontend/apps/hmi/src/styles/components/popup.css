@@ -1,7 +1,3 @@
-/*
- * Frame::popup and Frame::menu: menu_margin, radius 6, the popup shadow. Used by menus, tooltips, combo lists and
- * modals; on the native popover and <dialog> elements, which bring focus handling, Escape and the top layer.
- */
 .hmi-popup {
     margin: 0;
     padding: var(--hmi-popup-padding);
@@ -13,7 +9,6 @@
     box-shadow: var(--hmi-shadow-popup);
 }
 
-/* A modal (<dialog> opened with showModal): the dialog padding, as a window; containers/modal.rs backdrop black alpha 100. */
 .hmi-popup:modal {
     padding: var(--hmi-dialog-padding);
 }
@@ -22,10 +17,6 @@
     background: var(--hmi-backdrop);
 }
 
-/*
- * containers/menu.rs menu_style: button padding 2 × 0, no strokes, no fill until hovered.
- * Deviation: items at least control.min_height tall, as .hmi-selectable (WCAG 2.2 2.5.8).
- */
 .hmi-menu {
     display: flex;
     flex-direction: column;
@@ -50,7 +41,6 @@
     background: var(--hmi-color-control-hover);
 }
 
-/* A tooltip: a popup frame shown while its anchor is hovered or focused (containers/tooltip.rs). */
 .hmi-tooltip-anchor {
     position: relative;
     display: inline-block;
@@ -71,7 +61,6 @@
     visibility: visible;
 }
 
-/* A popover opens below its invoker where the browser supports anchor positioning, centred elsewhere. */
 .hmi-menu[popover] {
     inset: auto;
     margin-block-start: var(--hmi-space-xxs);

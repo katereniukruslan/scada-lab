@@ -1,0 +1,15 @@
+<div ngToolbar class="options" [attr.aria-label]="texts.fontOptions">
+    @for (option of fonts; track option) {
+        <button
+            type="button"
+            class="hmi-selectable"
+            ngToolbarWidget
+            [attr.aria-pressed]="font() === option"
+            (click)="font.set(option)"
+        >
+            {{ texts.fonts[option] }}
+        </button>
+    }
+</div>
+
+<p class="hint">{{ texts.fontHint }}</p>

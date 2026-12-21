@@ -70,6 +70,7 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] ADR-0021: the layers are folders of `apps/hmi`; the telemetry model is the pure library `libs/domain/telemetry`
 - [x] Nx step 3c: tag rules and `bannedExternalImports` for `type:domain` (ADR-0021) + `no-restricted-imports` per app folder (ADR-0007, ADR-0014); check — a forbidden import breaks `pnpm lint`
 - [x] **Exception to the stage scope** (ADR-0022): UI kit Siemens iX behind `libs/ui-kit`, shell on `ix-application` with the light theme
+- [x] Kit replaced (ADR-0033, supersedes ADR-0022): Angular Aria for behaviour, our own egui-style CSS kit in `apps/hmi/src/styles`, two themes, three densities, IBM Plex, Lab → Gallery
 - [x] Tag table with data: `GET /api/v1/tags` through the generated client, `TagStore`, `feature/tags` with `hmi-live-value` (snapshot only: new values on reload)
 - [x] Shell layout (ADR-0023): header with plant name and UTC clock, menu by category (Diagnostics → Tags), `hmi-page-header`, Reason column
 - [x] Dev proxy config (`/api`, `/hubs` → SCADA, `ws: true`)
@@ -84,7 +85,7 @@ Goal: `docker compose up` on a clean machine → within ≤ 2 minutes a live val
 
 - [ ] Dockerfiles for the simulator (done 2026-12-20, ADR-0031), SCADA and web (nginx serves Angular and proxies `/api`, `/hubs`)
 - [ ] `compose.yaml`: networks `field` (internal) and `app`, only web:8080 published; `compose.override.yaml`: the simulator also joins the `debug` network with `127.0.0.1:5020:502` for debugging (an internal network does not publish ports — ADR-0005)
-- [ ] Security headers in nginx (`docs/research/ics-security/notes.md`, 3a): `frame-ancestors 'none'`, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; experiment: a strict CSP with Siemens iX (does it need `style-src 'unsafe-inline'`?); `docker compose exec web nc -zv simulator 502` fails
+- [ ] Security headers in nginx (`docs/research/ics-security/notes.md`, 3a): `frame-ancestors 'none'`, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; experiment: a strict CSP with Angular's component styles (does it need `style-src 'unsafe-inline'`?); `docker compose exec web nc -zv simulator 502` fails
 - [ ] Live failure check (scenario S-02 in compose): `docker compose stop simulator` → Bad ≤ 5 s; `start` → Good ≤ 5 s; restart scada → UI shows "no connection" and reconnects by itself
 - [ ] GitHub Actions: build .NET and Angular, tests; contract drift check (`pnpm api:generate`, `git diff --exit-code`, ADR-0019); badge in the README
 - [ ] README: two sentences about the project, the start command, the skeleton diagram, a screenshot

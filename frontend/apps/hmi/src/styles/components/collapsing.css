@@ -1,8 +1,3 @@
-/*
- * CollapsingHeader (containers/collapsing_header.rs): no frame; the toggle takes the full indent width and icon_width
- * height; paint_default_icon draws a filled triangle of 0.75 of that box in the text colour, turned a quarter while
- * closed. The body sits in .hmi-indent (the left line).
- */
 .hmi-collapsing {
     display: flex;
     align-items: center;
@@ -31,7 +26,6 @@
     transform: none;
 }
 
-/* ui.indent with indent_has_left_vline: the noninteractive stroke half an indent from the left edge. */
 .hmi-indent {
     margin-inline-start: calc(var(--hmi-indent) / 2);
     padding-inline-start: calc(var(--hmi-indent) / 2);
