@@ -7,4 +7,8 @@ export const ROUTE_TEXTS = {
         title: 'Tags',
         description: 'Diagnostics: every tag with its quality and source time (UTC)',
     },
+    gallery: {
+        title: 'Gallery',
+        description: 'The design system: every element in both themes, as egui shows its widgets',
+    },
 };

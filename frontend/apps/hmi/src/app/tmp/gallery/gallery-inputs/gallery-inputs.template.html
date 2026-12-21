@@ -1,0 +1,65 @@
+<div class="hmi-card">
+    <h3>{{ texts.title }}</h3>
+
+    <label class="field">
+        {{ texts.textEdit }}
+        <input class="hmi-text-edit" type="text" [placeholder]="texts.textEditHint" />
+    </label>
+
+    <label class="field">
+        {{ texts.readOnly }}
+        <input class="hmi-text-edit" type="text" readonly [value]="texts.readOnlyValue" />
+    </label>
+
+    <label class="field">
+        {{ texts.dragValue }}
+        <input class="hmi-drag-value" type="number" value="25.0" min="0" max="31.2" step="0.1" />
+    </label>
+
+    <div class="field">
+        <label [for]="'limit-' + theme()">{{ texts.slider }}</label>
+        <div class="row">
+            <input
+                class="hmi-slider"
+                type="range"
+                min="0"
+                max="100"
+                [id]="'limit-' + theme()"
+                [value]="limit()"
+                (input)="setLimit($event)"
+            />
+            <input
+                class="hmi-drag-value"
+                type="number"
+                min="0"
+                max="100"
+                [attr.aria-label]="texts.slider"
+                [value]="limit()"
+                (input)="setLimit($event)"
+            />
+        </div>
+    </div>
+
+    <label class="field">
+        {{ texts.comboBox }}
+        <select class="hmi-combo-box">
+            @for (option of texts.comboOptions; track option) {
+                <option>{{ option }}</option>
+            }
+        </select>
+    </label>
+
+    <label class="row">
+        <input class="hmi-color-button" type="color" value="#376e9e" />
+        {{ texts.colour }}
+    </label>
+
+    <div class="row">
+        <button type="button" class="hmi-button" data-size="small">{{ texts.smallButton }}</button>
+        <button type="button" class="hmi-button" [attr.aria-pressed]="pressed()" (click)="pressed.set(!pressed())">
+            {{ texts.toggleButton }}
+        </button>
+    </div>
+
+    <a class="hmi-link" href="https://www.egui.rs/" target="_blank" rel="noopener noreferrer">{{ texts.link }}</a>
+</div>

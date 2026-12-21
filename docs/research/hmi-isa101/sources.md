@@ -1,5 +1,16 @@
 # Sources: hmi-isa101
 
-| Source | Type (primary / explanation / implementation / tool / data / screens) | Date viewed | Note |
-| --- | --- | --- | --- |
-|  |  |  |  |
+Keys are used in code comments and notes: `[NUREG-0700]`, `[CARBON-SP]`.
+
+| Key | Source | Type (primary / explanation / implementation / tool / data / screens) | Date viewed | Note |
+| --- | --- | --- | --- | --- |
+| NUREG-0700 | U.S. NRC, NUREG-0700 Rev. 3, *Human-System Interface Design Review Guidelines*, July 2020 — https://www.nrc.gov/docs/ML2016/ML20162A214.pdf, landing page https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr0700/r3/index.html | primary (free) | 2026-12-21 | Read with `pdftotext -layout`: sections 1.1, 1.2.2–1.2.3, 1.3.1, 1.3.3, 1.3.8–1.3.10, 1.5, 2.2.2.5, 4.2.3, 4.2.6, 14.3. Cited by guideline number (`[NUREG-0700 1.3.8-10]`). Written for nuclear control rooms. Search results say Rev. 4 exists (minor updates, new section 15) — check before citing as current |
+| ISA-101 | ANSI/ISA-101.01-2015, *Human Machine Interfaces for Process Automation Systems* — https://www.isa.org/standard/isa-101-01 | primary (paid) | 2026-12-21 | Only the title and year confirmed. The free preview PDF carries a notice that forbids entering it into AI tools, so the agent does not process it: read it yourself |
+| ISA-18.2 | ANSI/ISA-18.2, *Management of Alarm Systems for the Process Industries* | primary (paid) | — | Not viewed. Alarm life cycle and states → topic `hmi-alarms` |
+| ISO-9241-125 | ISO 9241-125:2017, *Guidance on visual presentation of information* — https://www.iso.org/standard/64839.html | primary (paid) | 2026-12-21 | Only the table of contents seen: 5.1.4 density of displayed information, 5.1.8 functional grouping, 5.1.9 arrangement of groups, 6.2.3 spacing, 6.2.4 column spacing. Confirmed 2022. Guidance, "not a prescriptive set of rules" |
+| WCAG-22 | W3C, *Web Content Accessibility Guidelines 2.2* — https://www.w3.org/TR/WCAG22/ | primary (free) | earlier (ADR-0016) | 1.4.3 / 1.4.11 contrast, 1.4.1 use of colour, 2.5.8 target size, 2.3.1 flashing |
+| NNG-PROX | A. Harley, *Proximity Principle in Visual Design*, Nielsen Norman Group, 2020-08-02 — https://www.nngroup.com/articles/gestalt-proximity/ | explanation | 2026-12-21 | Items close together are perceived as one group; whitespace unites or separates; a top-aligned label sits close to its field |
+| CARBON-SP | IBM Carbon, *Spacing* — https://carbondesignsystem.com/elements/spacing/overview/ | implementation | 2026-12-21 | Scale 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96, 160 px. Small (2–8) inside inputs, table cells, badges, button groups; medium (12–24) container padding of larger components (buttons), spacing in cards. "Deviating from the spacing scales should be avoided" |
+| ATL-SP | Atlassian, *Spacing* — https://atlassian.design/foundations/spacing | implementation | 2026-12-21 | Base 8 px, tokens `space.025`…`space.1000` = 2…80 px (incl. 6 and 20). Same small / medium / large ranges as Carbon; large (32–80) between page content |
+| FLUENT-LAYOUT | Microsoft Fluent 2, *Layout* — https://fluent2.microsoft.design/layout | implementation | 2026-12-21 | Base 4 px, ramp 0–56 px with 2, 6, 10 for icon padding. "Within components, smaller spacers…" for a strong relationship. Touch targets 44 × 44 (iOS, web), 48 × 48 (Android) |
+| EGUI | egui 0.38.1 source, `style/spacing.rs`, `theme/default_style.rs` (MIT OR Apache-2.0) | implementation | 2026-12-21 | item_spacing 8 × 4, button_padding 8 × 2, window and menu margin 6, interact_size.y 20 — a mouse-first desktop toolkit |

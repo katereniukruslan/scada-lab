@@ -290,7 +290,7 @@ pnpm test      # expected: all tests passed (Vitest)
 pnpm build     # expected: Application bundle generation complete, no warnings
 pnpm start     # dev server on http://127.0.0.1:4200 (IPv4: VS Code forwards it; inside the container localhost is ::1)
 pnpm api:generate   # after a contract change in scada/openapi/: regenerate libs/api-client/ (needs Java 21)
-pnpm exec nx show projects                 # expected: domain-telemetry, api-client, ui-kit, hmi, scadalab (the root package.json; no targets)
+pnpm exec nx show projects                 # expected: domain-telemetry, api-client, hmi, scadalab (the root package.json; no targets)
 pnpm exec nx test hmi --output-style=static --skip-nx-cache   # full test log, no cache
 ```
 

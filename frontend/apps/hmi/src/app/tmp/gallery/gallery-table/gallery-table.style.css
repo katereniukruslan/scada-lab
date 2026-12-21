@@ -1,0 +1,41 @@
+:host {
+    display: block;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hmi-item-spacing);
+}
+
+/* The table scrolls sideways inside its card, never the page (CR-007). */
+.table-frame {
+    overflow-x: auto;
+}
+
+.table-frame th,
+.table-frame td {
+    white-space: nowrap;
+}
+
+code {
+    font: var(--hmi-font-code);
+}
+
+.number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+h3 {
+    margin: 0;
+    font: var(--hmi-font-component-title);
+}
+
+caption {
+    caption-side: bottom;
+    padding: var(--hmi-space-sm);
+    text-align: start;
+    font: var(--hmi-font-caption);
+    color: var(--hmi-color-text-secondary);
+}

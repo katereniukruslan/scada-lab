@@ -1,0 +1,50 @@
+/*
+ * ProgressBar (widgets/progress_bar.rs): interact_size.y high, fully rounded, extreme_bg trough, selection fill.
+ * Deviation: the fill is selection-active, because egui's light selection fill is 1.65:1 on white (WCAG 1.4.11).
+ */
+.hmi-progress {
+    width: 100%;
+    height: 20px;
+    overflow: hidden;
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: 10px;
+    background: var(--hmi-color-field);
+    appearance: none;
+}
+
+.hmi-progress::-webkit-progress-bar {
+    background: var(--hmi-color-field);
+}
+
+.hmi-progress::-webkit-progress-value {
+    border-radius: 10px;
+    background: var(--hmi-color-selection-active);
+}
+
+.hmi-progress::-moz-progress-bar {
+    border-radius: 10px;
+    background: var(--hmi-color-selection-active);
+}
+
+/* Spinner (widgets/spinner.rs): a 3px arc of 240° in the strong text colour, turning; still when motion is reduced. */
+.hmi-spinner {
+    display: inline-block;
+    width: var(--hmi-icon-width);
+    height: var(--hmi-icon-width);
+    border: 3px solid var(--hmi-color-text-primary);
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: hmi-spin 1s linear infinite;
+}
+
+@keyframes hmi-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hmi-spinner {
+        animation: none;
+    }
+}

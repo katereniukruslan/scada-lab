@@ -3,19 +3,19 @@
     flex-direction: column;
     gap: 0.25rem;
     padding: 0.75rem 1rem;
-    background: var(--hmi-color-surface);
+    background: var(--hmi-color-card);
     border: 1px solid var(--hmi-color-border);
     border-radius: 4px;
     font: var(--hmi-font-body);
-    color: var(--hmi-color-text);
+    color: var(--hmi-color-text-primary);
 }
 
 :host(.warning) {
-    border: 2px solid var(--hmi-color-questionable);
+    border: 2px solid var(--hmi-color-quality-questionable);
 }
 
 :host(.critical) {
-    border: 2px solid var(--hmi-color-unreliable);
+    border: 2px solid var(--hmi-color-quality-unreliable);
 }
 
 h2 {

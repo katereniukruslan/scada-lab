@@ -3,8 +3,6 @@ import type { Routes } from '@angular/router';
 import { describeScreen } from './core/navigation';
 import { ROUTE_TEXTS } from './route.texts';
 
-// Features are loaded lazily; a static import of a feature fails lint (ADR-0021). A screen's title and description
-// live here, next to its path; the shell renders them (ADR-0023).
 export const routes: Routes = [
     {
         path: 'overview',
@@ -21,6 +19,14 @@ export const routes: Routes = [
             category: 'Diagnostics',
         }),
         loadChildren: () => import('./feature/tags').then((m) => m.TAGS_ROUTES),
+    },
+    {
+        path: 'gallery',
+        ...describeScreen({
+            ...ROUTE_TEXTS.gallery,
+            category: 'Lab',
+        }),
+        loadChildren: () => import('./tmp/gallery').then((m) => m.GALLERY_ROUTES),
     },
     { path: '', pathMatch: 'full', redirectTo: 'overview' },
 ];

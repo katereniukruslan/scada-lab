@@ -27,6 +27,7 @@ apps/hmi/src/app/
     mimic/           SVG symbols of the mimic diagram: g[hmi-breaker], g[hmi-turbine]
   pattern/           shared presentation of application data (live-value)
   feature/           lazy screens for overview and tags (stage 0)
+  tmp/               throwaway screens outside the product (gallery: the styles and Angular Aria primitives); feature rules, nothing imports tmp/
   app.routes.ts, app.config.ts
 libs/
   api-client/        generated REST client (ADR-0019), used only by domain/<name>/api/      @scadalab/api-client/<document>
@@ -65,7 +66,7 @@ A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. I
 
 In `pattern/`, `feature/`, `layout/` and `ui/`, keep helpers and their tests beside the component that uses them. Place shared helpers at the nearest common module root. Avoid a separate `model/` folder in these layers.
 
-Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*.texts.ts` catalog. Keep component styles local and place shared application classes in `apps/hmi/src/hmi.style.css`.
+Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*.texts.ts` catalog. Keep component styles local and place shared classes and tokens in `apps/hmi/src/styles/` (one file per kit element).
 
 The domain owns `DataQuality` and the UI owns `ValueState`. Only the presentation adapter needs both. In `pattern/telemetry/live-value/`, `toValueState` maps Good → reliable, Uncertain → questionable and Bad → unreliable. Only LiveValue uses it, so it stays private. TagsScreen and TurbineTile both use `qualityReasonText`. Keep it at the pattern root and export it through `index.ts`. Import public names from the pattern entry point across module boundaries. Keep the underlying text lookup private.
 

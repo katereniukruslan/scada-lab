@@ -1,0 +1,63 @@
+/*
+ * Density (tokens.rs Density; DESIGN_FOUNDATIONS control.min_height). The application picks one (CR-008).
+ * table-cell-padding and icon-width are ours, not in tokens.rs yet (compact = egui's icon_width 14 and
+ * icon_width_inner 8; larger profiles grow the box for touch). For the table: a 13px line (18px) plus the padding and the 1px separator gives a
+ * row of 27 / 35 / 43px, about control.min_height of the same profile (26 / 34 / 44), so a row is as easy to hit as
+ * a control.
+ *
+ * Spacing levels (docs/research/hmi-isa101/notes.md): small steps inside controls and between items of a group,
+ * medium steps as padding of containers, large steps between page sections [CARBON-SP, ATL-SP]. Each level is at
+ * least the one inside it, so groups read as groups (proximity [NNG-PROX]; NUREG-0700 1.1-25, 1.5-8 "the unused area
+ * should be distributed to separate logical groups").
+ *   - item-spacing: between items of one group (egui item_spacing 8 in standard).
+ *   - popup-padding: small containers — menu, tooltip, combo list, group frame (egui window_margin 6 in compact).
+ *   - dialog-padding: window and modal; egui's 6px put text at the edge, so the medium range (12–24).
+ */
+:root,
+[data-hmi-density='standard'] {
+    --hmi-page-padding: 24px;
+    --hmi-page-section-gap: 24px;
+    --hmi-card-padding: 16px;
+    --hmi-card-gap: 12px;
+    --hmi-grid-gap: 16px;
+    --hmi-panel-padding: 16px;
+    --hmi-control-min-height: 34px;
+    --hmi-table-cell-padding: 8px 12px;
+    --hmi-icon-width: 16px;
+    --hmi-icon-width-inner: 9px;
+    --hmi-item-spacing: 8px;
+    --hmi-popup-padding: 8px;
+    --hmi-dialog-padding: 16px;
+}
+
+[data-hmi-density='compact'] {
+    --hmi-page-padding: 16px;
+    --hmi-page-section-gap: 16px;
+    --hmi-card-padding: 8px;
+    --hmi-card-gap: 4px;
+    --hmi-grid-gap: 8px;
+    --hmi-panel-padding: 8px;
+    --hmi-control-min-height: 26px;
+    --hmi-table-cell-padding: 4px 8px;
+    --hmi-icon-width: 14px; /* egui spacing.icon_width */
+    --hmi-icon-width-inner: 8px; /* egui spacing.icon_width_inner */
+    --hmi-item-spacing: 4px;
+    --hmi-popup-padding: 6px;
+    --hmi-dialog-padding: 12px;
+}
+
+[data-hmi-density='comfortable'] {
+    --hmi-page-padding: 32px;
+    --hmi-page-section-gap: 32px;
+    --hmi-card-padding: 24px;
+    --hmi-card-gap: 16px;
+    --hmi-grid-gap: 24px;
+    --hmi-panel-padding: 24px;
+    --hmi-control-min-height: 44px;
+    --hmi-table-cell-padding: 12px 16px;
+    --hmi-icon-width: 20px;
+    --hmi-icon-width-inner: 12px;
+    --hmi-item-spacing: 12px;
+    --hmi-popup-padding: 12px;
+    --hmi-dialog-padding: 24px;
+}

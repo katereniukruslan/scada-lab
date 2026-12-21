@@ -30,6 +30,7 @@ After changing `.devcontainer/` — **Dev Containers: Rebuild Container**.
 | Claude Code (CLI + VS Code extension) | feature `anthropics/.../claude-code:1.0` | Working with Claude right in the container |
 | mbpoll | apt | Third-party Modbus client to check the simulator |
 | tshark | apt | Command-line Wireshark: capture traffic to pcap |
+| poppler-utils (GPL-2.0) | apt | `pdftotext`, `pdftoppm`: text and page images of standards in `docs/research/` (NUREG-0700) |
 | netcat, jq | apt | Debugging ports and JSON |
 | Zellij 0.46.1 (MIT) | post-create, pinned release + checksum | One window with every process in its own pane: `scripts/dev.sh` |
 | yq 4.55.1 (MIT, mikefarah/yq) | post-create, pinned release + checksum | Reads the farm list for `scripts/farm.sh`. The Go yq, not the apt package `yq` (a Python jq wrapper) |

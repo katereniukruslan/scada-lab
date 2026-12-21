@@ -1,0 +1,79 @@
+/*
+ * Frame::popup and Frame::menu: menu_margin, radius 6, the popup shadow. Used by menus, tooltips, combo lists and
+ * modals; on the native popover and <dialog> elements, which bring focus handling, Escape and the top layer.
+ */
+.hmi-popup {
+    margin: 0;
+    padding: var(--hmi-popup-padding);
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: var(--hmi-widget-radius);
+    background: var(--hmi-color-card);
+    color: var(--hmi-color-text-primary);
+    font: var(--hmi-font-body);
+    box-shadow: var(--hmi-shadow-popup);
+}
+
+/* A modal (<dialog> opened with showModal): the dialog padding, as a window; containers/modal.rs backdrop black alpha 100. */
+.hmi-popup:modal {
+    padding: var(--hmi-dialog-padding);
+}
+
+.hmi-popup::backdrop {
+    background: var(--hmi-backdrop);
+}
+
+/*
+ * containers/menu.rs menu_style: button padding 2 × 0, no strokes, no fill until hovered.
+ * Deviation: items at least control.min_height tall, as .hmi-selectable (WCAG 2.2 2.5.8).
+ */
+.hmi-menu {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-menu-spacing);
+    min-width: 10rem;
+}
+
+.hmi-menu > button {
+    min-height: var(--hmi-control-min-height);
+    padding: 2px var(--hmi-space-xs);
+    border: 0;
+    border-radius: var(--hmi-widget-radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.hmi-menu > button:hover,
+.hmi-menu > button:focus-visible {
+    background: var(--hmi-color-control-hover);
+}
+
+/* A tooltip: a popup frame shown while its anchor is hovered or focused (containers/tooltip.rs). */
+.hmi-tooltip-anchor {
+    position: relative;
+    display: inline-block;
+}
+
+.hmi-tooltip {
+    position: absolute;
+    inset-block-start: calc(100% + var(--hmi-space-xs));
+    inset-inline-start: 0;
+    z-index: 1;
+    width: max-content;
+    max-width: 20rem;
+    visibility: hidden;
+}
+
+.hmi-tooltip-anchor:hover .hmi-tooltip,
+.hmi-tooltip-anchor:focus-within .hmi-tooltip {
+    visibility: visible;
+}
+
+/* A popover opens below its invoker where the browser supports anchor positioning, centred elsewhere. */
+.hmi-menu[popover] {
+    inset: auto;
+    margin-block-start: var(--hmi-space-xxs);
+    position-area: block-end span-inline-end;
+}

@@ -44,13 +44,27 @@ const notStateLibrary = {
   message:
     'Stores are built only in core/*/state/ and domain/*/state/ (NgRx SignalStore); the other layers read them (ADR-0026).',
 };
+const thirdPartyUi = ['@angular/aria*', '@angular/cdk*', '@angular/material*', 'primeng*', 'echarts*', 'uplot*'];
+/** Headless code (app root, core, domain) imports no UI library at all. */
 const notThirdPartyUi = {
-  group: ['@scadalab/ui-kit', '@angular/material*', 'primeng*', 'echarts*', 'uplot*'],
-  message: 'UI kits and chart libraries belong in ui/ or layout/; app code imports the kit through app/ui (ADR-0022).',
+  group: thirdPartyUi,
+  message: 'Headless code imports no UI library: presentation lives in ui, pattern, layout and feature (ADR-0007).',
 };
-const notUiKit = {
-  group: ['@scadalab/ui-kit'],
-  message: 'Import the UI kit through app/ui/index.ts (ADR-0022).',
+/**
+ * Presentation layers import the approved Angular Aria entry points directly, without a re-export: a re-export
+ * would hide the origin and isolate nothing, the Aria API stays in the templates. Anything else from a UI library
+ * gets a ui/ wrapper first. `group` uses gitignore syntax: `!` re-allows one entry point (ADR-0033).
+ */
+const approvedAriaOnly = {
+  group: [
+    '@angular/aria/*',
+    '!@angular/aria/accordion',
+    '!@angular/aria/grid',
+    '!@angular/aria/toolbar',
+    ...thirdPartyUi.filter((pattern) => !pattern.startsWith('@angular/aria')),
+  ],
+  message:
+    'Outside ui/ only the approved Angular Aria entry points (accordion, grid, toolbar); other UI and chart libraries get a ui/ wrapper (ADR-0007, ADR-0033).',
 };
 const publicUiOnly = {
   regex: '(?:^|/)ui/(?!index$).+',
@@ -91,9 +105,12 @@ const noModelState = {
 const features = foldersOf('feature');
 const domains = foldersOf('domain');
 const coreSlices = foldersOf('core');
-const noPresentation = ['ui', 'layout', 'pattern', 'feature'].map((name) =>
+const noPresentation = ['ui', 'layout', 'pattern', 'feature', 'tmp'].map((name) =>
   layer(name, 'Headless code cannot import presentation code'),
 );
+
+/** tmp/ holds throwaway screens (the style gallery): nothing in the product may depend on it. */
+const notTmp = layer('tmp', 'Product code never imports tmp/: it is deleted when done');
 
 const appBoundaries = [
   // The app root: wires everything; features only lazily (a dynamic import() is not checked by this rule).
@@ -112,14 +129,13 @@ const appBoundaries = [
   restrict(
     [`${APP}/ui/**/*.ts`],
     [
-      ...['core', 'domain', 'layout', 'pattern', 'feature'].map((name) =>
+      ...['core', 'domain', 'layout', 'pattern', 'feature', 'tmp'].map((name) =>
         layer(name, `ui depends on nothing but ui, not ${name}`),
       ),
       notClient,
       notZod,
       notTransport,
       notStateLibrary,
-      notUiKit,
     ],
     [`${APP}/ui/index.ts`],
   ),
@@ -129,7 +145,8 @@ const appBoundaries = [
       layer('pattern', 'layout depends on ui, domain and core only'),
       layer('feature', 'layout depends on ui, domain and core only'),
       publicUiOnly,
-      notUiKit,
+      approvedAriaOnly,
+      notTmp,
       notClient,
       notZod,
       notTransport,
@@ -142,10 +159,11 @@ const appBoundaries = [
       layer('layout', 'pattern depends on ui, domain and core only'),
       layer('feature', 'pattern depends on ui, domain and core only'),
       publicUiOnly,
+      notTmp,
       notClient,
       notZod,
       notTransport,
-      notThirdPartyUi,
+      approvedAriaOnly,
       notStateLibrary,
     ],
   ),
@@ -156,16 +174,31 @@ const appBoundaries = [
       [
         layer('layout', 'A feature depends on pattern, ui, domain and core'),
         publicUiOnly,
+        notTmp,
         ...features
           .filter((other) => other !== name)
           .map((other) => viaFolder(other, `Features never import each other: move shared code down (ADR-0014).`)),
         notClient,
         notZod,
         notTransport,
-        notThirdPartyUi,
+        approvedAriaOnly,
         notStateLibrary,
       ],
     ),
+  ),
+  // Temporary screens follow the feature rules and import no feature.
+  restrict(
+    [`${APP}/tmp/**/*.ts`],
+    [
+      layer('layout', 'A temporary screen depends on pattern, ui, domain and core'),
+      publicUiOnly,
+      ...features.map((name) => viaFolder(name, 'tmp/ never imports a feature: it is deleted when done.')),
+      notClient,
+      notZod,
+      notTransport,
+      approvedAriaOnly,
+      notStateLibrary,
+    ],
   ),
   ...coreSlices.flatMap((name) => {
     const path = `${APP}/core/${name}`;
@@ -292,12 +325,11 @@ export default defineConfig([
           allow: ['^.*/eslint\\.config\\.mjs$', '^@scadalab/api-client/.*$'],
           depConstraints: [
             {
-              // The kit is reached only through libs/ui-kit (ADR-0022).
+              // Which layers may import Angular Aria is checked by no-restricted-imports above (ADR-0033).
               sourceTag: 'type:app',
-              onlyDependOnLibsWithTags: ['type:api-client', 'type:ui-kit'],
+              onlyDependOnLibsWithTags: ['type:api-client'],
               bannedExternalImports: ['@siemens/ix*'],
             },
-            { sourceTag: 'type:ui-kit', onlyDependOnLibsWithTags: [] },
             { sourceTag: 'type:api-client', onlyDependOnLibsWithTags: [] },
           ],
         },

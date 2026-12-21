@@ -27,7 +27,7 @@ describe('Table', () => {
         }
 
         const table = element.querySelector('table');
-        expect(table?.classList.contains('ix-table')).toBe(true);
+        expect(table?.classList.contains('hmi-table')).toBe(true);
         expect(table?.classList.contains('own')).toBe(true);
         expect(table?.querySelector(':scope > tbody > tr > td')?.textContent).toBe('WTG01');
     });

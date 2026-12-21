@@ -1,0 +1,51 @@
+/*
+ * TextEditStyle: extreme_bg fill, button_padding, the widget radius, the selection stroke while editing, the weak
+ * text colour for the hint. Deviation: egui light has no stroke at rest; ours keeps the control border (WCAG 1.4.11).
+ * DragValue (widgets/drag_value.rs) is a button holding a number; the browser has no drag-to-change, so ours is a
+ * number field with the button look. No spin buttons, as egui has none (and in Chrome they push the number off
+ * centre); the arrow keys still step the value.
+ */
+.hmi-text-edit,
+.hmi-drag-value {
+    box-sizing: border-box;
+    min-height: var(--hmi-control-min-height);
+    padding: var(--hmi-button-padding);
+    border: var(--hmi-border-width) solid var(--hmi-color-control-border);
+    border-radius: var(--hmi-widget-radius);
+    background: var(--hmi-color-field);
+    color: var(--hmi-color-text-primary);
+    font: var(--hmi-font-body);
+}
+
+.hmi-text-edit::placeholder {
+    color: var(--hmi-color-text-secondary);
+}
+
+.hmi-drag-value {
+    width: 8ch;
+    background: var(--hmi-color-control);
+    font: var(--hmi-font-code);
+    text-align: center;
+    appearance: textfield;
+}
+
+.hmi-drag-value::-webkit-inner-spin-button,
+.hmi-drag-value::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+}
+
+.hmi-text-edit:hover,
+.hmi-drag-value:hover {
+    border-color: var(--hmi-color-control-border-hover);
+}
+
+.hmi-text-edit:focus,
+.hmi-drag-value:focus {
+    border-color: var(--hmi-color-selection-text);
+    outline: none;
+}
+
+.hmi-text-edit[readonly] {
+    background: transparent;
+}

@@ -1,0 +1,69 @@
+/* An egui button on a native <button>: flat fill, radius 6, button_padding, a stroke that darkens on hover. */
+.hmi-button {
+    min-height: var(--hmi-control-min-height);
+    padding: var(--hmi-button-padding);
+    border: var(--hmi-border-width) solid var(--hmi-color-control-border);
+    border-radius: var(--hmi-widget-radius);
+    background: var(--hmi-color-control);
+    color: var(--hmi-color-text-primary);
+    font: var(--hmi-font-body);
+    cursor: pointer;
+}
+
+.hmi-button:hover {
+    border-color: var(--hmi-color-control-border-hover);
+    background: var(--hmi-color-control-hover);
+}
+
+.hmi-button:active {
+    background: var(--hmi-color-control-active);
+}
+
+/*
+ * An egui selectable label: no frame until selected, then the selection fill (the "Demos" tab on egui.rs).
+ * Deviation: at least control.min_height tall. egui's 2px padding gives a 22px target, and stacked in the menu the
+ * labels fail WCAG 2.2 2.5.8 (24px, or 24px of spacing); Lighthouse flagged the shell menu.
+ */
+.hmi-selectable {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--hmi-control-min-height);
+    padding: var(--hmi-space-xxs) var(--hmi-space-sm);
+    border: 0;
+    border-radius: var(--hmi-widget-radius);
+    background: none;
+    color: var(--hmi-color-text-primary);
+    font: var(--hmi-font-body);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.hmi-selectable:hover {
+    background: var(--hmi-color-control-hover);
+}
+
+.hmi-selectable[aria-pressed='true'],
+.hmi-selectable[aria-current='page'] {
+    background: var(--hmi-color-selection-fill);
+    color: var(--hmi-color-selection-text);
+}
+
+/* Button variants (theme/default_style.rs ButtonStyle): CLASS_SMALL has no vertical padding and no min height;
+   CLASS_SELECTED takes the selection colours; a frameless button (menus) only fills on hover. */
+.hmi-button[data-size='small'] {
+    min-height: 0;
+    padding-block: 0;
+}
+
+.hmi-button[aria-pressed='true'] {
+    border-color: var(--hmi-color-selection-text);
+    background: var(--hmi-color-selection-fill);
+    color: var(--hmi-color-selection-text);
+}
+
+/* egui disabled_alpha 0.5; WCAG 1.4.3 exempts inactive controls from contrast. */
+.hmi-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}

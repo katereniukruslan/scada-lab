@@ -1,0 +1,51 @@
+/*
+ * Slider (widgets/slider_core.rs): a rail of slider_rail_height in the inactive fill, a round handle of radius
+ * interact_size.y / 2.5 (8px) in the widget fill with the text stroke; trailing_fill is off by default.
+ */
+.hmi-slider {
+    width: var(--hmi-slider-width);
+    height: var(--hmi-control-min-height);
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+}
+
+.hmi-slider::-webkit-slider-runnable-track {
+    height: var(--hmi-slider-rail-height);
+    border-radius: var(--hmi-radius);
+    background: var(--hmi-color-control);
+}
+
+.hmi-slider::-moz-range-track {
+    height: var(--hmi-slider-rail-height);
+    border-radius: var(--hmi-radius);
+    background: var(--hmi-color-control);
+}
+
+.hmi-slider::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: calc((var(--hmi-slider-rail-height) - 16px) / 2);
+    border: var(--hmi-border-width) solid var(--hmi-color-text-primary);
+    border-radius: 50%;
+    background: var(--hmi-color-control);
+    appearance: none;
+}
+
+.hmi-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border: var(--hmi-border-width) solid var(--hmi-color-text-primary);
+    border-radius: 50%;
+    background: var(--hmi-color-control);
+}
+
+.hmi-slider:hover::-webkit-slider-thumb {
+    background: var(--hmi-color-control-hover);
+}
+
+.hmi-slider:hover::-moz-range-thumb {
+    background: var(--hmi-color-control-hover);
+}

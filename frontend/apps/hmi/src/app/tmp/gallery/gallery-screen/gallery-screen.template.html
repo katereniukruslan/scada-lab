@@ -1,0 +1,117 @@
+<div class="density">
+    <div ngToolbar class="density-options" [attr.aria-label]="texts.densityOptions">
+        @for (option of densities; track option) {
+            <button
+                type="button"
+                class="hmi-selectable"
+                ngToolbarWidget
+                [attr.aria-pressed]="density() === option"
+                (click)="density.set(option)"
+            >
+                {{ texts.densities[option] }}
+            </button>
+        }
+    </div>
+    <p class="hint">{{ texts.densityHint }}</p>
+</div>
+
+<div class="themes" [attr.data-hmi-density]="density()">
+    @for (theme of themes; track theme) {
+        <section class="theme" [attr.data-hmi-theme]="theme" [attr.aria-labelledby]="'gallery-' + theme">
+            <h2 [id]="'gallery-' + theme">{{ texts.themes[theme] }}</h2>
+
+            <div class="hmi-card">
+                <h3>{{ texts.typography }}</h3>
+                <p class="brand">{{ texts.samples.brand }}</p>
+                <p class="page-title">{{ texts.samples.pageTitle }}</p>
+                <p class="section-title">{{ texts.samples.sectionTitle }}</p>
+                <p class="component-title">{{ texts.samples.componentTitle }}</p>
+                <p>{{ texts.samples.body }}</p>
+                <p class="caption">{{ texts.samples.caption }}</p>
+                <p>
+                    <code>{{ texts.samples.code }}</code>
+                </p>
+            </div>
+
+            <div class="hmi-card">
+                <h3>{{ texts.colours }}</h3>
+                <ul class="swatches">
+                    @for (swatch of swatches; track swatch) {
+                        <li>
+                            <span class="chip" [style.background]="'var(' + swatch + ')'"></span>
+                            <code>{{ swatch }}</code>
+                        </li>
+                    }
+                </ul>
+            </div>
+
+            <div class="hmi-card">
+                <h3>{{ texts.controls }}</h3>
+                <div class="row">
+                    <button type="button" class="hmi-button">{{ texts.button }}</button>
+                    <button type="button" class="hmi-button" disabled>{{ texts.disabledButton }}</button>
+                </div>
+
+                <div class="row" role="group" [attr.aria-label]="texts.selectableGroup">
+                    @for (label of texts.selectable; track label) {
+                        <button
+                            type="button"
+                            class="hmi-selectable"
+                            [attr.aria-pressed]="selected() === label"
+                            (click)="selected.set(label)"
+                        >
+                            {{ label }}
+                        </button>
+                    }
+                </div>
+
+                <div class="row" role="group" [attr.aria-label]="texts.checkboxes">
+                    @for (sample of texts.checkboxSamples; track sample.label) {
+                        <label class="hmi-checkbox">
+                            <input type="checkbox" [checked]="sample.checked" [disabled]="sample.disabled" />
+                            {{ sample.label }}
+                        </label>
+                    }
+                </div>
+
+                <fieldset class="radios">
+                    <legend>{{ texts.radios }}</legend>
+                    @for (option of texts.radioSamples; track option) {
+                        <label class="hmi-radio">
+                            <input
+                                type="radio"
+                                [name]="'word-order-' + theme"
+                                [checked]="wordOrder() === option"
+                                (change)="wordOrder.set(option)"
+                            />
+                            {{ option }}
+                        </label>
+                    }
+                </fieldset>
+            </div>
+
+            <div class="hmi-card">
+                <h3>{{ texts.values }}</h3>
+                <ul class="stack">
+                    @for (sample of values; track $index) {
+                        <li><hmi-value-display [value]="sample.value" unit="kW" [state]="sample.state" /></li>
+                    }
+                </ul>
+            </div>
+
+            <div class="hmi-card">
+                <h3>{{ texts.statuses }}</h3>
+                <ul class="stack">
+                    @for (level of levels; track level) {
+                        <li><hmi-status-text [level]="level" [text]="texts.status[level]" /></li>
+                    }
+                </ul>
+            </div>
+
+            <hmi-gallery-inputs [theme]="theme" />
+            <hmi-gallery-indicators [theme]="theme" />
+            <hmi-gallery-containers [theme]="theme" />
+            <hmi-gallery-table />
+        </section>
+    }
+</div>

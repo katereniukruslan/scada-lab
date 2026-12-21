@@ -1,0 +1,41 @@
+<div class="hmi-card">
+    <h3>{{ texts.title }}</h3>
+
+    <p class="heading">{{ texts.heading }}</p>
+    <p class="weak">{{ texts.weak }}</p>
+
+    <hr class="hmi-separator" />
+
+    <div class="field">
+        <label [for]="'progress-' + theme()">{{ texts.progress }}: {{ progress }} %</label>
+        <progress class="hmi-progress" max="100" [id]="'progress-' + theme()" [value]="progress">
+            {{ progress }} %
+        </progress>
+    </div>
+
+    <p class="row" role="status">
+        <span class="hmi-spinner" aria-hidden="true"></span>
+        {{ texts.spinner }}
+    </p>
+
+    <hr class="hmi-separator" />
+
+    <div ngAccordionGroup>
+        <h4>
+            <button type="button" class="hmi-collapsing" ngAccordionTrigger [panel]="panel">
+                {{ texts.collapsing }}
+            </button>
+        </h4>
+        <div ngAccordionPanel #panel="ngAccordionPanel">
+            <ng-template ngAccordionContent>
+                <div class="hmi-indent">
+                    @for (line of texts.collapsingBody; track line) {
+                        <p>{{ line }}</p>
+                    }
+                </div>
+            </ng-template>
+        </div>
+    </div>
+
+    <p class="weak">{{ texts.image }}</p>
+</div>

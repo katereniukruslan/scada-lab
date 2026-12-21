@@ -1,0 +1,67 @@
+/* Shared by the gallery cards: their own layout only; every look comes from the kit classes. */
+:host {
+    display: block;
+}
+
+h3,
+h4,
+p {
+    margin: 0;
+}
+
+h3 {
+    font: var(--hmi-font-component-title);
+}
+
+h4 {
+    font: var(--hmi-font-body);
+    font-weight: var(--hmi-font-weight-strong);
+}
+
+.heading {
+    font: var(--hmi-font-section-title);
+}
+
+.weak {
+    font: var(--hmi-font-caption);
+    color: var(--hmi-color-text-secondary);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-space-xxs);
+    align-items: start;
+    font: var(--hmi-font-label);
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hmi-item-spacing);
+    align-items: center;
+}
+
+.field .hmi-progress {
+    align-self: stretch;
+}
+
+.scroll {
+    max-height: 7.5rem;
+    margin: 0;
+    list-style: none;
+}
+
+.modal {
+    max-width: 24rem;
+}
+
+.modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-item-spacing);
+}
+
+.actions {
+    justify-content: end;
+}

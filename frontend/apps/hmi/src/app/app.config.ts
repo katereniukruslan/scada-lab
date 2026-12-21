@@ -5,8 +5,8 @@ import { provideRouter, TitleStrategy } from '@angular/router';
 import { routes } from './app.routes';
 import { provideChannels } from './core/channels';
 import { CurrentScreen } from './core/navigation';
+import { provideDisplay } from './core/theme';
 import { provideTelemetryApi } from './domain/telemetry';
-import { provideUiKit } from './ui';
 
 export const appConfig: ApplicationConfig = {
     providers: [
@@ -16,7 +16,6 @@ export const appConfig: ApplicationConfig = {
         provideHttpClient(),
         provideChannels(),
         provideTelemetryApi(),
-        // The kit's theme and icons belong to the whole document, so the composition root wires them
-        provideUiKit(),
+        provideDisplay({ density: 'compact', theme: { initial: 'light', userCanSwitch: true } }),
     ],
 };

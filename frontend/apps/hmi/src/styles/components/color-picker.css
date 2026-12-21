@@ -1,0 +1,10 @@
+/* ColorPicker (widgets/color_picker.rs): a small rounded swatch button, interact_size. */
+.hmi-color-button {
+    width: 40px;
+    height: 20px;
+    padding: 0;
+    border: var(--hmi-border-width) solid var(--hmi-color-control-border);
+    border-radius: var(--hmi-radius);
+    background: none;
+    cursor: pointer;
+}

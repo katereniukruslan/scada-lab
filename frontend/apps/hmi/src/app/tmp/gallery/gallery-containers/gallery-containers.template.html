@@ -1,0 +1,53 @@
+<div class="hmi-card">
+    <h3>{{ texts.title }}</h3>
+
+    <div class="hmi-group">{{ texts.group }}</div>
+
+    <section class="hmi-window" [attr.aria-labelledby]="'window-' + theme()">
+        <h4 [id]="'window-' + theme()">{{ texts.window }}</h4>
+        <hr class="hmi-separator" />
+        <p>{{ texts.windowBody }}</p>
+    </section>
+
+    <div class="row">
+        <button type="button" class="hmi-button" [attr.popovertarget]="'menu-' + theme()">{{ texts.menu }}</button>
+        <div class="hmi-popup hmi-menu" popover [id]="'menu-' + theme()">
+            @for (item of texts.menuItems; track item) {
+                <button type="button" [attr.popovertarget]="'menu-' + theme()" popovertargetaction="hide">
+                    {{ item }}
+                </button>
+            }
+        </div>
+
+        <button type="button" class="hmi-button" (click)="modal.showModal()">{{ texts.modal }}</button>
+    </div>
+
+    <span class="hmi-tooltip-anchor">
+        <button type="button" class="hmi-button" [attr.aria-describedby]="'tooltip-' + theme()">
+            {{ texts.tooltipAnchor }}
+        </button>
+        <span class="hmi-popup hmi-tooltip" role="tooltip" [id]="'tooltip-' + theme()">{{ texts.tooltip }}</span>
+    </span>
+
+    <div class="field">
+        <span [id]="'scroll-' + theme()">{{ texts.scroll }}</span>
+        <ul class="hmi-scroll-area hmi-group scroll" tabindex="0" [attr.aria-labelledby]="'scroll-' + theme()">
+            @for (item of texts.scrollItems; track item) {
+                <li>{{ item }}</li>
+            }
+        </ul>
+    </div>
+
+    <p class="weak">{{ texts.notShown }}</p>
+</div>
+
+<dialog #modal class="hmi-popup modal" [attr.aria-labelledby]="'modal-' + theme()">
+    <form method="dialog" class="modal-form">
+        <h4 [id]="'modal-' + theme()">{{ texts.modalTitle }}</h4>
+        <p>{{ texts.modalBody }}</p>
+        <div class="row actions">
+            <button class="hmi-button" value="cancel">{{ texts.cancel }}</button>
+            <button class="hmi-button" value="confirm">{{ texts.confirm }}</button>
+        </div>
+    </form>
+</dialog>

@@ -1,0 +1,82 @@
+/*
+ * ComboBox (containers/combo_box.rs): a button (combo_width wide) with a triangle at the end; the list is a popup
+ * frame (Frame::popup) of selectable labels, the chosen one in the selection colours, no check mark.
+ * Native <select>: the closed box is styled in every browser. The open list follows the kit only where the browser
+ * supports `appearance: base-select` (Chromium); elsewhere the system draws it.
+ */
+.hmi-combo-box {
+    box-sizing: border-box;
+    min-width: var(--hmi-combo-width);
+    min-height: var(--hmi-control-min-height);
+    padding: var(--hmi-button-padding);
+    padding-inline-end: calc(var(--hmi-icon-width) + var(--hmi-space-md));
+    border: var(--hmi-border-width) solid var(--hmi-color-control-border);
+    border-radius: var(--hmi-widget-radius);
+    background: var(--hmi-color-control) linear-gradient(45deg, transparent 50%, currentcolor 50%) no-repeat right
+        calc(var(--hmi-space-md) + 3px) center / 6px 6px;
+    color: var(--hmi-color-text-primary);
+    font: var(--hmi-font-body);
+    appearance: none;
+    cursor: pointer;
+}
+
+.hmi-combo-box:hover {
+    border-color: var(--hmi-color-control-border-hover);
+    background-color: var(--hmi-color-control-hover);
+}
+
+@supports (appearance: base-select) {
+    .hmi-combo-box,
+    .hmi-combo-box::picker(select) {
+        appearance: base-select;
+    }
+
+    .hmi-combo-box {
+        display: inline-flex;
+        align-items: center;
+        background-image: none;
+        padding-inline-end: var(--hmi-space-md);
+    }
+
+    .hmi-combo-box::picker-icon {
+        content: '';
+        width: 6px;
+        height: 6px;
+        margin-inline-start: var(--hmi-space-md);
+        background: linear-gradient(45deg, transparent 50%, currentcolor 50%);
+        transform: rotate(45deg);
+    }
+
+    .hmi-combo-box::picker(select) {
+        margin-block-start: var(--hmi-space-xxs);
+        padding: var(--hmi-popup-padding);
+        border: var(--hmi-border-width) solid var(--hmi-color-border);
+        border-radius: var(--hmi-widget-radius);
+        background: var(--hmi-color-card);
+        color: var(--hmi-color-text-primary);
+        box-shadow: var(--hmi-shadow-popup);
+    }
+
+    .hmi-combo-box option {
+        display: flex;
+        align-items: center;
+        min-height: var(--hmi-control-min-height);
+        padding: var(--hmi-space-xxs) var(--hmi-space-sm);
+        border-radius: var(--hmi-widget-radius);
+        font: var(--hmi-font-body);
+    }
+
+    .hmi-combo-box option::checkmark {
+        display: none;
+    }
+
+    .hmi-combo-box option:hover,
+    .hmi-combo-box option:focus-visible {
+        background: var(--hmi-color-control-hover);
+    }
+
+    .hmi-combo-box option:checked {
+        background: var(--hmi-color-selection-fill);
+        color: var(--hmi-color-selection-text);
+    }
+}

@@ -49,7 +49,7 @@ For the interface we collect rules (standards and their summaries) and examples 
 
 | Topic | What to understand | What to collect | Status |
 | --- | --- | --- | --- |
-| Screens per ISA-101 | Screen hierarchy, grey palette, colour only for deviations, a trend next to the value | Summaries of the standard and high-performance HMI examples; if possible, "The High Performance HMI Handbook" | Not started |
+| Screens per ISA-101 | Screen hierarchy, grey palette, colour only for deviations, a trend next to the value; spacing and density of the UI kit | Summaries of the standard and high-performance HMI examples; if possible, "The High Performance HMI Handbook"; NUREG-0700 as the free primary source | Collecting (`docs/research/hmi-isa101/`) |
 | Alarms per ISA-18.2 | Alarm life cycle and states, priorities, shelving, alarm floods | Summaries of ISA-18.2 and EEMUA 191; an alarm state diagram; examples of good and bad messages | Not started |
 | Single-line diagram symbols | Symbols and how switching device positions are shown; colour conventions in different countries | IEC 60617 symbol tables; screenshots of substation mimic diagrams | Not started |
 | References of existing systems | What market leaders do and where they fail | Screenshots and reviews: Ignition, Rapid SCADA, FUXA, Ecava IGX | Collecting |

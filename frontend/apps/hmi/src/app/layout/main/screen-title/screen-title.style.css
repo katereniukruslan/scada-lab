@@ -11,7 +11,7 @@ ol {
     margin: 0 0 0.25rem;
     padding: 0;
     list-style: none;
-    font: var(--hmi-font-body-sm);
+    font: var(--hmi-font-caption);
     color: var(--hmi-color-text-secondary);
 }
 
@@ -22,8 +22,8 @@ li + li::before {
 
 h1 {
     margin: 0;
-    font: var(--hmi-font-screen-title);
-    color: var(--hmi-color-text);
+    font: var(--hmi-font-page-title);
+    color: var(--hmi-color-text-primary);
 }
 
 p {

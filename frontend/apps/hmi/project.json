@@ -18,10 +18,10 @@
         "assets": [
           {
             "glob": "**/*",
-            "input": "public"
+            "input": "apps/hmi/public"
           }
         ],
-        "styles": ["libs/ui-kit/src/ui-kit.style.css", "apps/hmi/src/hmi.style.css"],
+        "styles": ["apps/hmi/src/styles/index.css"],
         "outputPath": "dist/apps/hmi"
       },
       "configurations": {

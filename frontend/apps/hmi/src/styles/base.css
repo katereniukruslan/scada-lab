@@ -1,0 +1,11 @@
+body {
+    margin: 0;
+    background: var(--hmi-color-canvas);
+    color: var(--hmi-color-text-primary);
+    font: var(--hmi-font-body);
+}
+
+:focus-visible {
+    outline: 2px solid var(--hmi-color-selection-active);
+    outline-offset: 1px;
+}

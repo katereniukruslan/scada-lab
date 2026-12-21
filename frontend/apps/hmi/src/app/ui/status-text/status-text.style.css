@@ -3,10 +3,10 @@
 }
 
 .warning {
-    color: var(--hmi-color-questionable);
+    color: var(--hmi-color-quality-questionable);
 }
 
 .critical {
-    color: var(--hmi-color-unreliable);
+    color: var(--hmi-color-quality-unreliable);
     font: var(--hmi-font-label);
 }

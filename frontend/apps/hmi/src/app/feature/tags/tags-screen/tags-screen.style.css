@@ -5,14 +5,13 @@
  */
 :host {
     display: block;
-    min-width: 0; /* a flex child of ix-content: never wider than the window */
-    padding-bottom: 1.5rem; /* ix-content already pads the sides */
+    min-width: 0; /* never wider than the central panel */
 }
 
 .panel {
-    background: var(--hmi-color-surface);
+    background: var(--hmi-color-card);
     border: 1px solid var(--hmi-color-border);
-    border-radius: 4px;
+    border-radius: var(--hmi-radius);
     overflow-x: auto;
 }
 
@@ -22,9 +21,9 @@ table {
 
 caption {
     caption-side: bottom;
-    padding: 0.5rem 1rem;
+    padding: var(--hmi-space-sm);
     text-align: start;
-    font: var(--hmi-font-body-sm);
+    font: var(--hmi-font-caption);
     color: var(--hmi-color-text-secondary);
 }
 

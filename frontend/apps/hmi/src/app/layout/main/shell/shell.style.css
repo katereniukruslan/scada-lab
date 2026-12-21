@@ -1,9 +1,100 @@
+/*
+ * egui's panel layout (TopBottomPanel, SidePanel, CentralPanel) with the shell tokens of tokens.rs
+ * (header 58, navigation 196). LAYOUT_PATTERNS "Application Shell": the central panel owns its scroll (CR-007).
+ */
 :host {
-    display: block;
+    display: grid;
+    grid-template:
+        'top top' var(--hmi-shell-header-height)
+        'side central' 1fr
+        / var(--hmi-shell-navigation-width) 1fr;
+    height: 100dvh;
+}
+
+.skip-link {
+    position: absolute;
+    inset-block-start: var(--hmi-space-xs);
+    inset-inline-start: var(--hmi-space-xs);
+    padding: var(--hmi-button-padding);
+    border-radius: var(--hmi-widget-radius);
+    background: var(--hmi-color-selection-fill);
+    color: var(--hmi-color-selection-text);
+    transform: translateY(-200%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+.top-panel {
+    grid-area: top;
+    display: flex;
+    align-items: center;
+    gap: var(--hmi-space-lg);
+    padding: var(--hmi-shell-header-padding);
+    background: var(--hmi-color-panel);
+    border-block-end: var(--hmi-border-width) solid var(--hmi-color-border);
+}
+
+.product {
+    display: flex;
+    gap: var(--hmi-space-sm);
+    align-items: baseline;
+    margin: 0;
+    font: var(--hmi-font-brand);
+}
+
+.product span {
+    font: var(--hmi-font-body);
+    color: var(--hmi-color-text-secondary);
+}
+
+/* egui's top bar: a row of selectable labels, one of them selected. */
+.toolbar {
+    display: flex;
+    gap: var(--hmi-space-xs);
+    margin-inline-start: auto;
 }
 
 .header-status {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: var(--hmi-space-lg);
+}
+
+.side-panel {
+    grid-area: side;
+    overflow-y: auto;
+    padding: var(--hmi-panel-padding);
+    background: var(--hmi-color-panel);
+    border-inline-end: var(--hmi-border-width) solid var(--hmi-color-border);
+}
+
+/* egui CollapsingHeader (.hmi-collapsing in the kit) inside a heading. */
+.category {
+    margin: 0;
+    font: var(--hmi-font-body);
+}
+
+ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-space-xxs);
+    margin-block: 0 var(--hmi-space-sm);
+    list-style: none;
+}
+
+ul a {
+    display: flex; /* full width; the kit centres the label in the control height */
+}
+
+.central-panel {
+    grid-area: central;
+    overflow: auto;
+    padding: 0 var(--hmi-page-padding) var(--hmi-page-padding);
+    background: var(--hmi-color-canvas);
+}
+
+.central-panel:focus {
+    outline: none; /* focus arrives here only from the skip link */
 }

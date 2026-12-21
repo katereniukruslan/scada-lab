@@ -15,7 +15,7 @@ Read docs/frontend-architecture.md and ADRs 0027 and 0028 from the repository ro
 - Keep a screen and its private components, signals and orchestration in feature/<name>/. Features cannot import each other.
 - When a second consumer appears, move generic presentation to ui/ and reusable domain-aware presentation to pattern/<name>/. Keep frame-only components in layout/.
 - In `pattern/`, `feature/`, `layout/` and `ui/`, keep helpers and their tests beside the component that uses them. Place shared helpers at the nearest common module root. Avoid a separate `model/` folder in these layers.
-- Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*.texts.ts` catalog. Keep component styles local and place shared application classes in `apps/hmi/src/hmi.style.css`.
+- Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*.texts.ts` catalog. Keep component styles local and place shared classes and tokens in `apps/hmi/src/styles/` (one file per kit element).
 - Use model/ in core only for a distinct group of infrastructure contracts and pure rules, as in core/channels. Keep small modules flat.
 - Keep domain-to-UI conversions in the consuming presentation code. In pattern/telemetry, LiveValue owns toValueState privately. Export qualityReasonText via index.ts because TagsScreen and TurbineTile both need it. See “Where types and helpers belong” in docs/frontend-architecture.md.
 

@@ -1,0 +1,38 @@
+/* tokens.rs Card: card fill, 1px border, card.padding inside, card.gap between slots; the parent places it (CR-002). */
+.hmi-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-card-gap);
+    padding: var(--hmi-card-padding);
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: var(--hmi-radius);
+    background: var(--hmi-color-card);
+}
+
+/* Frame::group: 6px inner margin, the noninteractive radius and stroke, no fill. */
+.hmi-group {
+    padding: var(--hmi-popup-padding);
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: var(--hmi-radius);
+}
+
+/* Frame::window: radius 6, the window shadow, fill and stroke, a heading row as title; padding is ours (dialog-padding, not egui's 6px). */
+.hmi-window {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-item-spacing);
+    padding: var(--hmi-dialog-padding);
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: var(--hmi-widget-radius);
+    background: var(--hmi-color-card);
+    color: var(--hmi-color-text-primary);
+    box-shadow: var(--hmi-shadow-window);
+}
+
+/* SeparatorStyle: the noninteractive stroke with 6px of space on both sides. */
+.hmi-separator {
+    align-self: stretch;
+    margin: var(--hmi-separator-spacing) 0;
+    border: 0;
+    border-top: var(--hmi-border-width) solid var(--hmi-color-border);
+}

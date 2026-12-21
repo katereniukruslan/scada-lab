@@ -1,0 +1,35 @@
+/* A native table (`hmiTable`): egui Grid rows, one separator line, no stripes (calm when normal). */
+.hmi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font: var(--hmi-font-body);
+    color: var(--hmi-color-text-primary);
+}
+
+.hmi-table th,
+.hmi-table td {
+    padding: var(--hmi-table-cell-padding);
+    border-bottom: var(--hmi-border-width) solid var(--hmi-color-border);
+    text-align: start;
+    vertical-align: baseline;
+}
+
+/* egui Table: optional stripes (Visuals::striped, off by default — calm when normal, ISA-101). */
+.hmi-table[data-striped] tbody tr:nth-child(even) {
+    background: var(--hmi-color-row-stripe);
+}
+
+/* A selectable row, as egui's "Clickable rows": Angular Aria grid marks the cell, the row shows the selection. */
+.hmi-table[role='grid'] tbody tr:hover {
+    background: var(--hmi-color-row-hover);
+}
+
+.hmi-table[role='grid'] tbody tr:has([aria-selected='true']) {
+    background: var(--hmi-color-selection-fill);
+    color: var(--hmi-color-selection-text);
+}
+
+.hmi-table [role='gridcell']:focus-visible,
+.hmi-table [role='columnheader']:focus-visible {
+    outline-offset: -2px;
+}

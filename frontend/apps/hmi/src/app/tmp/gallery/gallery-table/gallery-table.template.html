@@ -1,0 +1,77 @@
+<div class="hmi-card">
+    <h3>{{ texts.table }}</h3>
+    <div class="row" role="group" [attr.aria-label]="texts.tableOptions">
+        <label class="hmi-checkbox">
+            <input type="checkbox" [checked]="striped()" (change)="striped.set(!striped())" />
+            {{ texts.striped }}
+        </label>
+        <label class="hmi-checkbox">
+            <input type="checkbox" [checked]="clickable()" (change)="clickable.set(!clickable())" />
+            {{ texts.clickableRows }}
+        </label>
+    </div>
+
+    <div class="table-frame">
+        @if (clickable()) {
+            <table
+                hmiTable
+                ngGrid
+                enableSelection
+                selectionMode="follow"
+                [attr.data-striped]="striped() ? '' : null"
+                [attr.aria-label]="texts.tableCaption"
+            >
+                <thead>
+                    <tr ngGridRow>
+                        @for (header of texts.tableHeaders; track header) {
+                            <th ngGridCell role="columnheader" [selectable]="false">{{ header }}</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (turbine of turbines; track turbine.tag) {
+                        <tr ngGridRow>
+                            <td ngGridCell>
+                                <code>{{ turbine.tag }}</code>
+                            </td>
+                            <td ngGridCell class="number">
+                                <hmi-value-display [value]="turbine.value" unit="kW" [state]="turbine.state" />
+                            </td>
+                            <td ngGridCell>{{ turbine.state }}</td>
+                            <td ngGridCell>{{ turbine.reason }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        } @else {
+            <table hmiTable [attr.data-striped]="striped() ? '' : null">
+                <caption>
+                    {{
+                        texts.tableCaption
+                    }}
+                </caption>
+                <thead>
+                    <tr>
+                        @for (header of texts.tableHeaders; track header) {
+                            <th scope="col">{{ header }}</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (turbine of turbines; track turbine.tag) {
+                        <tr>
+                            <th scope="row">
+                                <code>{{ turbine.tag }}</code>
+                            </th>
+                            <td class="number">
+                                <hmi-value-display [value]="turbine.value" unit="kW" [state]="turbine.state" />
+                            </td>
+                            <td>{{ turbine.state }}</td>
+                            <td>{{ turbine.reason }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

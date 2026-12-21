@@ -1,0 +1,48 @@
+/* Light: tokens.rs colours on surfaces, egui Widgets::light and Selection::light on controls. */
+:root,
+[data-hmi-theme='light'] {
+    color-scheme: light;
+
+    /* tokens.rs */
+    --hmi-color-canvas: #d8dadc;
+    --hmi-color-panel: #e5e7e9;
+    --hmi-color-card: #f0f1f2;
+    --hmi-color-control: #c5c9cd;
+    --hmi-color-text-primary: #252a2e;
+    --hmi-color-text-secondary: #515a62;
+    --hmi-color-text-muted: #565e66;
+    --hmi-color-border: #a3a9af; /* separators: egui noninteractive bg_stroke */
+    --hmi-color-status-normal: #2f6a40;
+    --hmi-color-alarm-critical: #b52d28; /* fill */
+    --hmi-color-alarm-warning: #c18b20; /* fill */
+    --hmi-color-alarm-critical-text: #a42823;
+    --hmi-color-alarm-warning-text: #7a5200;
+    --hmi-color-selection-active: #376e9e; /* focus ring */
+    --hmi-color-quality-unknown: #565e66;
+
+    /* Data quality (ADR-0002) — its own cue, not an alarm (DESIGN_FOUNDATIONS); same hues for now. */
+    --hmi-color-quality-questionable: var(--hmi-color-alarm-warning-text);
+    --hmi-color-quality-unreliable: var(--hmi-color-alarm-critical-text);
+
+    /* egui Widgets::light: inactive / hovered / active, darkened by the step egui uses (230 → 220 → 165). */
+    --hmi-color-control-hover: #b8bdc2;
+    --hmi-color-control-active: #a3a9af;
+    --hmi-color-control-border: #6e767d; /* 3.7:1 on the panel, see deviations */
+    --hmi-color-control-border-hover: #696969; /* egui hovered bg_stroke gray 105 */
+    --hmi-color-row-hover: #dcdfe2;
+    --hmi-color-row-stripe: #e6e8ea; /* egui faint_bg_color: visible, but barely so */
+
+    /* egui Selection::light */
+    --hmi-color-selection-fill: #90d1ff;
+    --hmi-color-selection-text: #00537d;
+
+    /* egui extreme_bg_color: the field of a text edit and the trough of a progress bar. */
+    --hmi-color-field: #fff;
+
+    /* egui hyperlink (0, 155, 255) is 2.60:1 on a card; darkened to 4.95:1 (WCAG 1.4.3). */
+    --hmi-color-link: #006bb3;
+
+    /* egui window_shadow / popup_shadow: black alpha 25 of 255. */
+    --hmi-shadow-window: 10px 20px 15px rgb(0 0 0 / 10%);
+    --hmi-shadow-popup: 6px 10px 8px rgb(0 0 0 / 10%);
+}

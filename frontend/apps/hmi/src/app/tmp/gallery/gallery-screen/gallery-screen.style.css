@@ -1,0 +1,124 @@
+/*
+ * Both themes side by side: each column sets data-hmi-theme, and the tokens of that theme apply to everything inside
+ * it, as a provider on a component overrides the root one for its subtree.
+ */
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.density {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hmi-space-sm) var(--hmi-space-lg);
+    align-items: center;
+    margin-block-end: var(--hmi-space-lg);
+}
+
+.density-options {
+    display: flex;
+    gap: var(--hmi-space-xs);
+}
+
+.hint {
+    font: var(--hmi-font-caption);
+    color: var(--hmi-color-text-secondary);
+}
+
+.themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+    gap: var(--hmi-grid-gap);
+}
+
+.theme {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-grid-gap);
+    padding: var(--hmi-panel-padding);
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: var(--hmi-radius);
+    background: var(--hmi-color-canvas);
+    color: var(--hmi-color-text-primary);
+}
+
+h2,
+h3,
+p {
+    margin: 0;
+}
+
+h2 {
+    font: var(--hmi-font-section-title);
+}
+
+h3 {
+    font: var(--hmi-font-component-title);
+}
+
+code {
+    font: var(--hmi-font-code);
+}
+
+.brand {
+    font: var(--hmi-font-brand);
+}
+
+.page-title {
+    font: var(--hmi-font-page-title);
+}
+
+.section-title {
+    font: var(--hmi-font-section-title);
+}
+
+.component-title {
+    font: var(--hmi-font-component-title);
+}
+
+.caption {
+    font: var(--hmi-font-caption);
+    color: var(--hmi-color-text-secondary);
+}
+
+.swatches,
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmi-space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.swatches li {
+    display: flex;
+    gap: var(--hmi-space-sm);
+    align-items: center;
+}
+
+.chip {
+    width: var(--hmi-space-xl);
+    height: var(--hmi-space-lg);
+    border: var(--hmi-border-width) solid var(--hmi-color-control-border);
+    border-radius: var(--hmi-space-xxs);
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hmi-item-spacing);
+}
+
+.radios {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+legend {
+    padding: 0;
+    font: var(--hmi-font-label);
+}

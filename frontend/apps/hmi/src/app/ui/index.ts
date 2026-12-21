@@ -1,16 +1,3 @@
-export {
-    HMI_ICONS,
-    IxApplication,
-    IxApplicationHeader,
-    IxContent,
-    IxMenu,
-    IxMenuCategory,
-    IxMenuItem,
-    provideUiKit,
-} from '@scadalab/ui-kit';
-
-export type { HmiIcon } from '@scadalab/ui-kit';
-
 export { EmptyState } from './empty-state/empty-state.component';
 export { ErrorMessage } from './error-message/error-message.component';
 export { Loading } from './loading/loading.component';
