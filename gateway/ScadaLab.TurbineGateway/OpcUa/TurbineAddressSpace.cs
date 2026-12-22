@@ -1,0 +1,43 @@
+using Opc.Ua;
+using Opc.Ua.Server.Fluent;
+// The Web SDK imports Microsoft.AspNetCore.Http implicitly, which has its own StatusCodes (HTTP).
+using StatusCodes = Opc.Ua.StatusCodes;
+
+namespace ScadaLab.TurbineGateway.OpcUa;
+
+/// <summary>
+/// The gateway's address space: <c>Objects/Turbines/WTG01/ActivePower</c> … one folder per configured turbine.
+/// </summary>
+/// <remarks>
+/// Design: anti-corruption layer, seen from the other side — the turbines' Modbus registers stay inside the gateway,
+/// clients see only named OPC UA variables with a status and timestamps.
+/// </remarks>
+internal static class TurbineAddressSpace
+{
+    /// <summary>Namespace URI owned by the gateway's node manager; clients resolve the namespace index from it.</summary>
+    public const string NamespaceUri = "urn:scada-lab:turbine-gateway";
+
+    /// <summary>Adds the turbine folders and their variables.</summary>
+    /// <param name="nodes">The fluent node manager builder of the stack.</param>
+    /// <param name="options">Validated gateway options; at least one turbine.</param>
+    /// <param name="variables">Receives the runtime handle of every variable, for the poller.</param>
+    public static void Build(INodeManagerBuilder nodes, GatewayOptions options, TurbineVariables variables)
+    {
+        ArgumentNullException.ThrowIfNull(nodes);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(variables);
+
+        var turbines = nodes.AddFolder("Turbines").Node;
+        foreach (var turbine in options.Turbines)
+        {
+            var folder = nodes.AddFolder(turbine.Id, turbines.NodeId).Node;
+            var activePower = nodes.AddVariable<double>("ActivePower", folder.NodeId).Node;
+            variables.AddActivePower(turbine.Id, new VariableWriter(activePower, nodes.Context));
+
+            // Until the first poll: no value, and the status says why.
+            // [UA Part 4 7.38] 7.38.2: Bad_WaitingForInitialData: "Waiting for the Server to obtain values
+            // from the underlying data source." A Bad value carries no data [UA Part 4 7.11].
+            activePower.StatusCode = StatusCodes.BadWaitingForInitialData;
+        }
+    }
+}

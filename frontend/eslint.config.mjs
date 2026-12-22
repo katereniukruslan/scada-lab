@@ -68,11 +68,14 @@ const approvedAngularUiOnly = {
   ],
   message: `Outside ui/ only the approved Angular Aria and CDK entry points (${approvedAngularUi.join(', ')}); approve one in eslint.config.mjs (ADR-0033), other UI and chart libraries get a ui/ wrapper (ADR-0007).`,
 };
-/** core/storage is the base of core: other core slices may use it, through its index.ts only. */
-const publicStorageOnly = {
-  regex: '(?:^|/)storage/(?!index$).+',
-  message: 'Import core/storage through its index.ts.',
-};
+/**
+ * Core slices may depend on each other, as infrastructure does, through the other slice's index.ts only; madge
+ * (pnpm check:cycles) rejects a cycle between them.
+ */
+const publicCoreSliceOnly = (name) => ({
+  regex: `^\\.{1,2}/(?:.+/)?${name}/(?!index$).+`,
+  message: `Import core/${name} through its index.ts: core slices use each other's public API only.`,
+});
 const publicUiOnly = {
   regex: '(?:^|/)ui/(?!index$).+',
   message: 'Import UI components and utilities through app/ui/index.ts (ADR-0022).',
@@ -212,11 +215,7 @@ const appBoundaries = [
     const base = [
       ...noPresentation,
       layer('domain', 'Core is independent of domain modules'),
-      // Core slices are independent, except core/storage: the base every slice may use, and it uses none.
-      ...coreSlices
-        .filter((other) => other !== name && other !== 'storage')
-        .map((other) => viaFolder(other, 'Core slices are independent; only core/storage is shared.')),
-      ...(name === 'storage' ? [] : [publicStorageOnly]),
+      ...coreSlices.filter((other) => other !== name).map(publicCoreSliceOnly),
       notClient,
       notZod,
       notThirdPartyUi,

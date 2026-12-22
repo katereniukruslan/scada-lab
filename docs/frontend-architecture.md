@@ -96,8 +96,8 @@ domain  → core
 
 - Dependencies point down only. `core/` does not import `feature/`, `pattern/`, `layout/`, `ui/`: data goes up as signals (read-only), calls go down as methods.
 - Domains are independent. Compose them in `feature/` and `pattern/`. Infrastructure in `core/` cannot import domains.
-- Slices of `core/` are independent too, with one exception: `core/storage/` (`BrowserStorage`, the browser's localStorage) is the base of `core`. Any slice may import it through its `index.ts`; it imports no other slice, so the dependency still points one way.
-- **`index.ts` only at a boundary with a public API:** each `domain/<name>/`, `core/<folder>/`, `feature/<name>/` (its routes only), `pattern/<name>/`, and one for the whole `ui/`. Not in a component's folder inside a feature: nothing outside imports it, so a barrel there hides nothing and invites import cycles.
+- Slices of `core/` may depend on each other, as infrastructure does (`core/theme` keeps the theme through `core/storage`), but only through the other slice's `index.ts` (ESLint) and without cycles (madge, `pnpm check:cycles`).
+- **`index.ts` only at a boundary with a public API:** each `domain/<name>/`, `core/<folder>/`, `feature/<name>/` (its routes only), `pattern/<name>/`, and one for the whole `ui/`. Every slice of `core`, `domain`, `pattern` and `feature` has one: `pnpm check:agents` fails on a slice without `index.ts`. Not in a component's folder inside a feature: nothing outside imports it, so a barrel there hides nothing and invites import cycles.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
 - `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/telemetry`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.

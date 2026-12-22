@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The turbine operator gateway (ADR-0034): the OEM's product between the turbines and the plant SCADA.
+    It references neither the SCADA nor the simulator: like a real gateway, it knows them only through the network.
+    Web SDK: the Generic Host comes with the ASP.NET Core shared framework, so no Microsoft.Extensions.Hosting package.
+    TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props.
+  -->
+
+  <ItemGroup>
+    <!-- OPC Foundation UA-.NETStandard, MIT since 2025-12-04 (ADR-0034 deviations, docs/research/opc-ua/). -->
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Server" Version="2.0.4" />
+    <!-- The gateway polls the turbine controllers over Modbus TCP, inside the turbine network (ADR-0034, ADR-0003). -->
+    <PackageReference Include="FluentModbus" Version="5.3.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Types are internal by default; the test project may still see them (ADR-0013). -->
+    <InternalsVisibleTo Include="ScadaLab.TurbineGateway.Tests" />
+  </ItemGroup>
+
+</Project>

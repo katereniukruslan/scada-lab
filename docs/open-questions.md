@@ -35,6 +35,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | Live data at scale (NFR-04: 1,000 tags once a second): the hub sends one `TagChanged` per change, while ADR-0006 speaks of a version per update batch. Batch messages on the server (a contract change of the hub), apply deltas once per frame on the client, a signal per tag, subscriptions per screen? Measure first with 8 turbines | Stage 1, after the first measurements |
 | Time on screens: is UTC (ADR-0023) the practice in EU power control rooms, or local time with UTC in logs? Check against sources (ENTSO-E, PSE, IEC 61850 timestamps) into `docs/research/hmi-isa101/` | Stage 1, before the alarm list |
 | Project name | Before the repository goes public |
+| OPC UA library for the gateway and the SCADA adapter (ADR-0034): OPC Foundation UA .NET Standard is MIT since 2025-12-04 (checked: `LICENSE`, nuspec 2.0.4 and its dependencies, `docs/research/opc-ua/`); chosen 2026-12-22: UA-.NETStandard 2.0.4, ADR-0034 | Before the gateway step, stage 0 |
 | License: MIT for code (GPL if we use lib60870/libiec61850); documentation MIT or CC BY 4.0. Without a LICENSE file, "all rights reserved" applies | Before the repository goes public; revisit at stage 3 |
 | IEC 104: lib60870.NET (GPL) or our own parser (MIT) | Stage 3 |
 | "Telecontrol unavailable" as a status separate from value quality | Stages 2–3 (`docs/research/ics-security/`) |

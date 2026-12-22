@@ -189,6 +189,23 @@ cd /plant/field
 
 Expected: after `deploy` every turbine answers in `status` and every ring has exactly one standby port (`discarding/Alternate`); a fault touches only its turbine (seen 2026-12-20).
 
+## Turbine operator gateway (ADR-0034)
+
+The OEM's gateway between the turbines and the plant SCADA: an OPC UA server on TCP 4840. It polls every turbine of its list over Modbus (`Gateway:Turbines`, ports 5020–5027 = the demo-8 farm) once per second.
+
+```bash
+dotnet run --project gateway/ScadaLab.TurbineGateway
+dotnet run --project gateway/ScadaLab.TurbineGateway -- --Gateway:Port=4941   # another port
+```
+
+Expected: `OPC UA server listening at (null).` (the stack 2.0.4 logs the URL as null); `ss -ltn | grep 4840` shows the port. On first start the stack creates the application certificates in `~/.local/share/scada-lab/turbine-gateway/pki`.
+
+Look at it with UaExpert on the Mac (VS Code forwards port 4840 from the dev container): add the server `opc.tcp://localhost:4840`, security None, anonymous. Expected: `Objects/Turbines/WTG01 … WTG08`, each with `ActivePower`. A running turbine: status `Good`, the value in kW, SourceTimestamp = the gateway's poll time. A turbine that does not answer: `BadNoCommunication` and no value (NULL), never a zero. Before the first poll: `BadWaitingForInitialData`.
+
+Start the farm first (`scripts/farm.sh`), then the gateway. The log names every change: `WTG03: answering`, `WTG03: no answer (…)`. Stop one turbine (`kill <pid>` from the farm table): only its variable turns `BadNoCommunication` at the next poll, and `Good` again after a restart.
+
+Traffic: `tshark -i lo -f "tcp port 4840" -Y opcua` while a client connects (security None, so the messages are readable).
+
 ## SCADA server
 
 Polls the devices from the `Acquisition:Modbus` section of `scada/ScadaLab.Scada/appsettings.json` and logs each tag with its quality. Start the simulator first, in another terminal; the order does not matter for correctness — a SCADA started first shows `Bad (CommFailure)` until the simulator is up.
@@ -198,6 +215,14 @@ dotnet run --project scada/ScadaLab.Scada
 ```
 
 Expected log: `Polling WTG01 at Modbus TCP localhost:5020, unit 1, every 00:00:01`, then `WTG01.ActivePower: quality Bad → Good (None), 1965.12 kW from … UTC`, then one line per second: `WTG01.ActivePower = 1965.12 kW, Good`.
+
+The whole demo farm (`scripts/farm.sh`, WTG01–WTG08 on ports 5020–5027) with the launch profile `farm`: environment `Farm`, so `appsettings.Farm.json` is laid over `appsettings.json` and lists the eight devices.
+
+```bash
+dotnet run --project scada/ScadaLab.Scada --launch-profile farm
+```
+
+Expected: eight `Polling WTGnn at Modbus TCP localhost:50nn …` lines; `GET /api/v1/tags` returns eight tags, each `Good` once its turbine is up. `scripts/sim freeze WTG03` makes only `WTG03.ActivePower` `Uncertain (DeviceStale)` after about 3 s; stopping one turbine makes only its tag `Bad (CommFailure)`.
 
 Current values over REST (ADR-0015, ADR-0018), in another terminal:
 

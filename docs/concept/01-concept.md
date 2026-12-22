@@ -106,7 +106,7 @@ The first vertical slice is built on Modbus TCP (the lower level) and IEC 60870-
 | --- | --- | --- | --- | --- |
 | 1 | Modbus TCP | Meters, inverters, turbine controllers | NModbus or FluentModbus | MIT |
 | 2 | IEC 60870-5-104 | Telecontrol: plant (controlled station) → SCADA / dispatcher (control centre) | lib60870.NET or our own parser | GPLv3 / commercial |
-| 3 | OPC UA | Integrating the plant SCADA with other systems | OPC Foundation UA .NET Standard | Dual (GPL / RCL for OPC Foundation members) |
+| 3 | OPC UA | Turbine operator gateway → plant SCADA (stage 0, ADR-0034); later integrating the plant SCADA with other systems | OPC Foundation UA .NET Standard | MIT since 2025-12-04; dual GPL / RCL before (`docs/research/opc-ua/`) |
 | 4 | IEC 61850 (MMS, GOOSE) | Substation automation, protection relays | libiec61850 (C# wrapper) | GPLv3 / commercial |
 | 5 | MQTT + Sparkplug B | Cloud monitoring of renewables, IIoT | MQTTnet | MIT |
 
@@ -342,6 +342,8 @@ The model is for learning: it is correct in principle, but not for engineering c
 - Interlocks are implemented as rules in code, not computed from the diagram topology.
 - The system operator's requirements, the signal set and national regulations are not reproduced; addresses and the set of status and measured points are nominal.
 - Protocol security (IEC 62351, TLS) is not enabled in the first stages; in real ICS networks it is mandatory.
+- The turbine operator gateway (ADR-0034) offers OPC UA security mode None next to SignAndEncrypt, trusts any client certificate and lets anonymous clients read: lab convenience, so tshark can read the messages; a real gateway accepts only trusted certificates and authenticated users.
+- Until the turbine operator gateway exists (ADR-0034), the SCADA polls the turbine processes directly over Modbus TCP; at a real plant the turbines sit on the turbine supplier's network and reach the plant SCADA through its OPC UA server behind a firewall (`docs/research/wind-park-gateway/`).
 - Web access to the SCADA goes directly through the `app` network, without an industrial DMZ; at a real plant external connections terminate in a DMZ (Purdue level 3.5), and data is pushed out from level 2. See `docs/research/ics-security/`.
 - Time is not synchronised by GPS/PTP; SOE millisecond timestamps come from the simulator clock.
 

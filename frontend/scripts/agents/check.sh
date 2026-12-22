@@ -18,6 +18,14 @@ for file in .agents/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
     fi
 done
 
+# Every slice has a public API: other code imports it through its index.ts (docs/frontend-architecture.md).
+for dir in apps/hmi/src/app/core/*/ apps/hmi/src/app/domain/*/ apps/hmi/src/app/pattern/*/ apps/hmi/src/app/feature/*/; do
+    if test -d "$dir" && ! test -f "${dir}index.ts"; then
+        echo "Add ${dir}index.ts: every slice of core, domain, pattern and feature has a public API" >&2
+        exit 1
+    fi
+done
+
 inputs=$(node scripts/agents/hook.mjs fingerprint)
 pnpm check:cycles
 pnpm lint

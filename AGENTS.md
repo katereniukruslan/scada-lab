@@ -79,7 +79,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 
 - Acceptance criteria — `docs/concept/01-concept.md`, section "Stage 0. Walking skeleton". This is the source of truth.
 - Weekly plan — `docs/plan/stage-0.md`.
-- **Not in stage 0:** several turbines, database and history, authentication, protocol inspector, mimic diagram, UI design beyond the kit and the shell (exceptions: ADR-0022, replaced by ADR-0033; the Overview screen, moved from stage 1 — `docs/plan/stage-0.md`), IEC 104.
+- **Not in stage 0:** database and history, authentication, protocol inspector, mimic diagram, UI design beyond the kit and the shell (exceptions: ADR-0022, replaced by ADR-0033; the Overview screen and the SCADA reading the demo farm of 8 turbines, both moved from stage 1; the turbine operator gateway over OPC UA, moved from stage 7, ADR-0034 — `docs/plan/stage-0.md`), IEC 104.
 
 ## Stack
 
@@ -93,11 +93,13 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 
 ```
 simulator/ScadaLab.Simulator/      console service: turbine model + Modbus TCP server
+gateway/ScadaLab.TurbineGateway/   turbine operator gateway: OPC UA server for the plant SCADA (ADR-0034)
 scada/ScadaLab.Scada/              ASP.NET Core host: wires modules, REST, SignalR
 scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus adapter (ADR-0013)
 tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, wind)
 tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
 tests/ScadaLab.IntegrationTests/   SCADA ↔ the simulator's real Modbus server
+tests/ScadaLab.TurbineGateway.Tests/ unit tests of the gateway
 frontend/                          Angular application
 plant/                             the physical world in the isolated machine `plant` (Containerlab, ADR-0031): field/ is the wind farm
                                    field and its `field` CLI, network-lab/ the learning experiments E1–E3
@@ -117,7 +119,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 
-Existing projects: `simulator/ScadaLab.Simulator`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
+Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
 
 ## Architecture rules
 
