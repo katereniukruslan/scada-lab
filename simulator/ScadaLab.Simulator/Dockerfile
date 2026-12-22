@@ -5,7 +5,7 @@
 # one image serves every turbine of the farm.
 
 # ---------- build ----------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Restore first, from the project file and the shared build files only: this layer is reused
@@ -21,7 +21,7 @@ RUN dotnet publish simulator/ScadaLab.Simulator/ScadaLab.Simulator.csproj \
 # ---------- run ----------
 # The ASP.NET runtime image without the SDK: the service port needs ASP.NET Core (ADR-0032). It keeps a shell,
 # so `docker exec` works in the lab; a chiseled image (no shell, smaller) can come later, for production compose.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 COPY --from=build /app ./
 

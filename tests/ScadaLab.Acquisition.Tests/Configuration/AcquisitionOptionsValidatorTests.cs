@@ -1,5 +1,6 @@
 using ScadaLab.Acquisition.Configuration;
 using ScadaLab.Acquisition.Modbus;
+using ScadaLab.Acquisition.OpcUa;
 
 namespace ScadaLab.Acquisition.Tests.Configuration;
 
@@ -65,6 +66,66 @@ public class AcquisitionOptionsValidatorTests
     public void No_devices_is_rejected()
     {
         Assert.Single(Errors(o => o.Modbus.Devices.Clear()));
+    }
+
+    private static OpcUaServerOptions Gateway() => new()
+    {
+        Name = "TurbineGateway",
+        EndpointUrl = "opc.tcp://localhost:4840",
+        NamespaceUri = "urn:scada-lab:turbine-gateway",
+        Tags = [new OpcUaPointBinding { Name = "WTG02.ActivePower", Unit = "kW", BrowsePath = "Turbines/WTG02/ActivePower" }],
+    };
+
+    [Fact]
+    public void An_OPC_UA_server_alone_is_enough()
+    {
+        Assert.Empty(Errors(o =>
+        {
+            o.Modbus.Devices.Clear();
+            o.OpcUa.Servers.Add(Gateway());
+        }));
+    }
+
+    [Fact]
+    public void A_tag_name_is_unique_across_protocols()
+    {
+        var gateway = Gateway();
+        gateway.Tags[0].Name = "WTG01.ActivePower";
+
+        Assert.Single(Errors(o => o.OpcUa.Servers.Add(gateway)));
+    }
+
+    [Theory]
+    [InlineData("http://localhost:4840")]
+    [InlineData("localhost:4840")]
+    [InlineData("")]
+    public void An_endpoint_that_is_not_opc_tcp_is_rejected(string url)
+    {
+        var gateway = Gateway();
+        gateway.EndpointUrl = url;
+
+        Assert.Single(Errors(o => o.OpcUa.Servers.Add(gateway)));
+    }
+
+    [Fact]
+    public void A_server_without_a_namespace_is_rejected()
+    {
+        var gateway = Gateway();
+        gateway.NamespaceUri = " ";
+
+        Assert.Single(Errors(o => o.OpcUa.Servers.Add(gateway)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Turbines//ActivePower")]
+    [InlineData("/Turbines/WTG02/ActivePower")]
+    public void A_broken_browse_path_is_rejected(string path)
+    {
+        var gateway = Gateway();
+        gateway.Tags[0].BrowsePath = path;
+
+        Assert.Single(Errors(o => o.OpcUa.Servers.Add(gateway)));
     }
 
     [Fact]

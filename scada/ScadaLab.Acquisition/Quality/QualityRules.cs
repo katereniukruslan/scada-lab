@@ -25,15 +25,17 @@ internal static class QualityRules
 
         return outcome switch
         {
-            ReadOutcome.Read read => AfterRead(previous, read.Value, deviceStale, now),
+            ReadOutcome.Read read => AfterRead(previous, read, deviceStale, now),
             ReadOutcome.Rejected => Bad(previous, QualityReason.ConfigError),        // D2, A9: at once
             ReadOutcome.CommFailed => AfterCommFailure(previous, now, options),       // D1, A3–A6
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown read outcome."),
         };
     }
 
-    private static TagValue AfterRead(TagValue previous, double value, bool deviceStale, DateTimeOffset now)
+    private static TagValue AfterRead(TagValue previous, ReadOutcome.Read read, bool deviceStale, DateTimeOffset now)
     {
+        var value = read.Value;
+
         // D4, C2–C3: NaN or infinity cannot be shown and must not become 0.
         if (!double.IsFinite(value))
         {
@@ -46,7 +48,8 @@ internal static class QualityRules
             : (DataQuality.Good, QualityReason.None);
 
         // D3: Modbus carries no measurement time, so both timestamps are the time of the response.
-        return new TagValue(previous.Name, value, previous.Unit, quality, reason, now, now);
+        // OPC UA carries it: the source timestamp is the source's own [UA Part 4 7.11], the received one is ours.
+        return new TagValue(previous.Name, value, previous.Unit, quality, reason, read.SourceTimestamp ?? now, now);
     }
 
     private static TagValue AfterCommFailure(TagValue previous, DateTimeOffset now, QualityOptions options)

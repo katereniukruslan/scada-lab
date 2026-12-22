@@ -8,7 +8,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build: simulator",
-            "program": "${workspaceFolder}/simulator/ScadaLab.Simulator/bin/Debug/net10.0/ScadaLab.Simulator.dll",
+            "program": "${workspaceFolder}/simulator/ScadaLab.Simulator/bin/Debug/net11.0/ScadaLab.Simulator.dll",
             "cwd": "${workspaceFolder}/simulator/ScadaLab.Simulator",
             "env": { "DOTNET_ENVIRONMENT": "Development" },
             "console": "integratedTerminal",
@@ -19,7 +19,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build: SCADA",
-            "program": "${workspaceFolder}/scada/ScadaLab.Scada/bin/Debug/net10.0/ScadaLab.Scada.dll",
+            "program": "${workspaceFolder}/scada/ScadaLab.Scada/bin/Debug/net11.0/ScadaLab.Scada.dll",
             "cwd": "${workspaceFolder}/scada/ScadaLab.Scada",
             // launchSettings.json is not read when the DLL is started directly: the same URL and environment here.
             "env": {

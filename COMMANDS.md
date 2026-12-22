@@ -43,6 +43,14 @@ Expected: one Zellij window with three panes, `sim`, `scada` and `web`; after `A
 
 The layout is `scripts/dev-layout.kdl`: a new process is a new `pane` block there. The Mac browser reaches the ports through VS Code's port forwarding, so keep VS Code open with the dev container. `The dev container … is not running` — open the folder in VS Code (Reopen in Container) first. `zellij is not installed` — rebuild the dev container. A port already in use (an earlier `pnpm start` or SCADA still running in another terminal) fails that pane: stop the old process, then press Enter in the pane.
 
+The demo farm through the turbine gateway (ADR-0034), in a session of its own (`scada-lab-farm`, layout `scripts/farm-layout.kdl`):
+
+```bash
+scripts/dev.sh farm
+```
+
+Expected: five panes. `farm` shows the table of eight turbines with `up`; `gateway` prints `WTGnn: answering` for each; `scada (farm)` shows only quality and link changes (`Polling TurbineGateway at OPC UA …`, `quality Bad → Good`, `link down` / `link up`); `tags` is a table of the eight tags (name, quality, reason, value, source time) refreshed every second; `web` serves the HMI. Ctrl+C in `gateway` makes all eight tags `Bad (CommFailure)` with their last values within about 3 s, Enter brings them back. Both sessions use the same ports: run one at a time (Ctrl+Q in the other). The step-by-step version with expected output per fault: "SCADA server", farm profile.
+
 ## The HMI in kiosk mode
 
 ```bash
@@ -124,7 +132,7 @@ The farm list is YAML, one line per turbine: `- { id: WTG01, type: 3.6MW, port: 
 { echo '# Load profile: …'; echo 'turbines:'; for i in $(seq 1 100); do printf '  - { id: WTG%03d, type: %s, port: %d, seed: %d }\n' $i $([ $i -le 50 ] && echo 3.6MW || echo 4.2MW) $((5019 + i)) $i; done; } > simulator/farms/load-100.yaml
 ```
 
-Running the dll yourself: `dotnet simulator/ScadaLab.Simulator/bin/Debug/net10.0/ScadaLab.Simulator.dll` from the repository root fails with `Simulator:Turbine:Types needs at least one type…`: the host reads `appsettings.json` from its content root, the current directory by default. Set `DOTNET_CONTENTROOT` to the `bin` folder or `cd` into it (what `farm.sh` and `scenarios.sh` do).
+Running the dll yourself: `dotnet simulator/ScadaLab.Simulator/bin/Debug/net11.0/ScadaLab.Simulator.dll` from the repository root fails with `Simulator:Turbine:Types needs at least one type…`: the host reads `appsettings.json` from its content root, the current directory by default. Set `DOTNET_CONTENTROOT` to the `bin` folder or `cd` into it (what `farm.sh` and `scenarios.sh` do).
 
 ## Simulator image (ADR-0031)
 
@@ -208,7 +216,7 @@ Traffic: `tshark -i lo -f "tcp port 4840" -Y opcua` while a client connects (sec
 
 ## SCADA server
 
-Polls the devices from the `Acquisition:Modbus` section of `scada/ScadaLab.Scada/appsettings.json` and logs each tag with its quality. Start the simulator first, in another terminal; the order does not matter for correctness — a SCADA started first shows `Bad (CommFailure)` until the simulator is up.
+Polls the devices of the `Acquisition` section and logs each tag with its quality. The device lists are per environment: `appsettings.Development.json` (the default `http` profile and the scenarios) reads WTG01 over Modbus, `appsettings.Farm.json` reads the farm through the turbine gateway over OPC UA; `appsettings.json` holds only the shared settings, so a start in another environment without a device list stops with `At least one Modbus device or OPC UA server is required.` Start the simulator first, in another terminal; the order does not matter for correctness — a SCADA started first shows `Bad (CommFailure)` until the simulator is up.
 
 ```bash
 dotnet run --project scada/ScadaLab.Scada
@@ -216,13 +224,13 @@ dotnet run --project scada/ScadaLab.Scada
 
 Expected log: `Polling WTG01 at Modbus TCP localhost:5020, unit 1, every 00:00:01`, then `WTG01.ActivePower: quality Bad → Good (None), 1965.12 kW from … UTC`, then one line per second: `WTG01.ActivePower = 1965.12 kW, Good`.
 
-The whole demo farm (`scripts/farm.sh`, WTG01–WTG08 on ports 5020–5027) with the launch profile `farm`: environment `Farm`, so `appsettings.Farm.json` is laid over `appsettings.json` and lists the eight devices.
+The whole demo farm through the turbine gateway (ADR-0034, step 2) with the launch profile `farm`: start the farm (`scripts/farm.sh`), then the gateway (see "Turbine operator gateway"), then the SCADA. The SCADA knows no Modbus port of a turbine here: one OPC UA server `opc.tcp://localhost:4840` with eight tags, found by browse path `Turbines/WTGnn/ActivePower`.
 
 ```bash
 dotnet run --project scada/ScadaLab.Scada --launch-profile farm
 ```
 
-Expected: eight `Polling WTGnn at Modbus TCP localhost:50nn …` lines; `GET /api/v1/tags` returns eight tags, each `Good` once its turbine is up. `scripts/sim freeze WTG03` makes only `WTG03.ActivePower` `Uncertain (DeviceStale)` after about 3 s; stopping one turbine makes only its tag `Bad (CommFailure)`.
+Expected: one line `Polling TurbineGateway at OPC UA opc.tcp://localhost:4840, every 00:00:01`; `GET /api/v1/tags` returns eight tags, each `Good` once its turbine is up, with the `sourceTimestamp` of the gateway's poll (a few hundred ms before `receivedTimestamp`). Stopping one turbine makes only its tag `Bad (CommFailure)` after about 3 s (the gateway reports `Bad_NoCommunication`). Stopping the gateway logs `TurbineGateway: link down (server state 4)` while it shuts down, then all eight tags turn `Bad (CommFailure)` with their last values; after a restart `TurbineGateway: link up` and `Good` within a few seconds. Not yet through the gateway: `scripts/sim freeze WTG03` keeps the tag `Good`, because the gateway does not pass the heartbeat on (step 1c). The OPC UA stack's own log is set to `Critical` in `appsettings.json`: during an outage it writes a stack trace per reconnect attempt; the adapter logs each link change once.
 
 Current values over REST (ADR-0015, ADR-0018), in another terminal:
 

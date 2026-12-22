@@ -10,11 +10,16 @@ internal abstract record ReadOutcome
     private ReadOutcome() { }
 
     /// <summary>The device answered with a value (it may still be NaN or infinity).</summary>
-    public sealed record Read(double Value) : ReadOutcome;
+    /// <param name="Value">The value as read.</param>
+    /// <param name="SourceTimestamp">
+    /// When the source measured the value, if the protocol carries it (OPC UA does, Modbus does not);
+    /// <c>null</c> means the time of the response (ADR-0002, D3).
+    /// </param>
+    public sealed record Read(double Value, DateTimeOffset? SourceTimestamp = null) : ReadOutcome;
 
-    /// <summary>No answer: timeout, connection refused or broken.</summary>
+    /// <summary>No answer: timeout, connection refused or broken, or a source that says it has lost its own device.</summary>
     public sealed record CommFailed : ReadOutcome;
 
-    /// <summary>The device answered with a rejection, e.g. Modbus exception 02.</summary>
+    /// <summary>The device answered with a rejection, e.g. Modbus exception 02 or an OPC UA node that does not exist.</summary>
     public sealed record Rejected : ReadOutcome;
 }

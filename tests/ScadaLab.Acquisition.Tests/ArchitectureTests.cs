@@ -26,7 +26,8 @@ public partial class ArchitectureTests
         ["Quality"] = [],
         ["Polling"] = ["Quality"],
         ["Modbus"] = ["Polling", "Quality"],
-        ["Configuration"] = ["Modbus", "Quality"],
+        ["OpcUa"] = ["Polling", "Quality"],
+        ["Configuration"] = ["Modbus", "OpcUa", "Quality"],
     };
 
     // The module's composition root knows every part, by design.
@@ -60,6 +61,17 @@ public partial class ArchitectureTests
             .Where(f => f.Text.Contains("using FluentModbus", StringComparison.Ordinal))
             .Select(f => $"{f.Folder}/{f.Name}")
             .Where(path => !path.StartsWith("Modbus/", StringComparison.Ordinal));
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void Only_the_OPC_UA_adapter_knows_the_OPC_UA_library()
+    {
+        var violations = SourceFiles()
+            .Where(f => f.Text.Contains("using Opc.Ua", StringComparison.Ordinal))
+            .Select(f => $"{f.Folder}/{f.Name}")
+            .Where(path => !path.StartsWith("OpcUa/", StringComparison.Ordinal));
 
         Assert.Empty(violations);
     }

@@ -19,6 +19,17 @@ public class QualityRulesTests
     private static TagValue GoodAt10() => Next(Start(), new ReadOutcome.Read(1026.46), 10);
 
     [Fact]
+    public void D3_a_source_timestamp_from_the_protocol_is_kept_and_the_received_time_is_ours()
+    {
+        // OPC UA carries the time the gateway read the turbine; Modbus does not (ADR-0002, D3).
+        var value = Next(Start(), new ReadOutcome.Read(1026.46, At(-0.4)), 0);
+
+        Assert.Equal(DataQuality.Good, value.Quality);
+        Assert.Equal(At(-0.4), value.SourceTimestamp);
+        Assert.Equal(At(0), value.ReceivedTimestamp);
+    }
+
+    [Fact]
     public void A2_first_successful_read_is_Good_with_the_time_of_the_response()
     {
         var value = Next(Start(), new ReadOutcome.Read(1026.46), 0);

@@ -83,7 +83,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 
 ## Stack
 
-- **.NET 10 (LTS, supported until November 2028), C# 14.** ASP.NET Core, SignalR (strongly typed hub), `BackgroundService`, Options pattern, `TimeProvider` (testable time), ProblemDetails.
+- **.NET 11 (STS, supported until November 2028), C# 15** (from .NET 10 on 2026-12-22, ADR-0004 deviation: the OPC UA library needs it). ASP.NET Core, SignalR (strongly typed hub), `BackgroundService`, Options pattern, `TimeProvider` (testable time), ProblemDetails.
 - **Modbus:** FluentModbus 5.3.2 (MIT), ADR-0003.
 - **Tests:** xUnit; an integration test against the simulator's real Modbus server.
 - **Environment:** dev container (`.devcontainer/`, see `docs/dev-environment.md`) — everything runs inside it; the host Docker (OrbStack) through docker-outside-of-docker; on the Mac only VS Code, OrbStack and GUI tools. CI — GitHub Actions.
@@ -95,7 +95,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 simulator/ScadaLab.Simulator/      console service: turbine model + Modbus TCP server
 gateway/ScadaLab.TurbineGateway/   turbine operator gateway: OPC UA server for the plant SCADA (ADR-0034)
 scada/ScadaLab.Scada/              ASP.NET Core host: wires modules, REST, SignalR
-scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus adapter (ADR-0013)
+scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus and OPC UA adapters (ADR-0013)
 tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, wind)
 tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
 tests/ScadaLab.IntegrationTests/   SCADA ↔ the simulator's real Modbus server
@@ -108,7 +108,8 @@ docs/                              concept, plans, ADRs, research
 compose.yaml                       all services and networks (week 4)
 ScadaLab.slnx                      solution
 COMMANDS.md                        how to build, run and check what exists
-scripts/                           helper scripts: dev.sh opens one Zellij window, every process in its own pane (layout dev-layout.kdl);
+scripts/                           helper scripts: dev.sh opens one Zellij window, every process in its own pane (layout dev-layout.kdl;
+                                   `dev.sh farm`: the demo farm through the turbine gateway, farm-layout.kdl);
                                    scenarios.sh runs the lab scenarios;
                                    scenarios/ holds lib.sh (shared) and one file per side (device.sh, scada.sh);
                                    farm.sh starts a wind farm, one simulator process per turbine of a farm list (simulator/farms/*.yaml);

@@ -11,6 +11,8 @@
   <ItemGroup>
     <!-- PrivateAssets="compile": the host cannot use FluentModbus types, but its DLL is still copied (ADR-0013). -->
     <PackageReference Include="FluentModbus" Version="5.3.2" PrivateAssets="compile" />
+    <!-- OPC Foundation UA-.NETStandard client, MIT since 2025-12-04 (ADR-0034); hidden from the host the same way. -->
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="2.0.4" PrivateAssets="compile" />
   </ItemGroup>
 
   <ItemGroup>

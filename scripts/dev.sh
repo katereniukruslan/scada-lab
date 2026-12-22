@@ -9,11 +9,17 @@
 # Closing the window leaves the processes running; running the script again returns to the same session.
 # To stop everything: Ctrl+Q (quit Zellij), or `zellij kill-session scada-lab` inside the container.
 #
-# Usage: scripts/dev.sh
+# Usage: scripts/dev.sh          one turbine over Modbus (dev-layout.kdl)
+#        scripts/dev.sh farm     the demo farm through the turbine gateway over OPC UA (farm-layout.kdl, ADR-0034)
 
 set -euo pipefail
 
-SESSION="scada-lab"
+MODE="${1:-dev}"
+case "$MODE" in
+  dev)  SESSION="scada-lab";      LAYOUT="dev-layout.kdl" ;;
+  farm) SESSION="scada-lab-farm"; LAYOUT="farm-layout.kdl" ;;
+  *)    echo "Usage: scripts/dev.sh [farm]" >&2; exit 2 ;;
+esac
 WORKSPACE="/workspaces/scada-lab"
 
 # On the host: no /.dockerenv. Find the dev container by the label the Dev Containers extension puts on it
@@ -26,7 +32,7 @@ if [ ! -f /.dockerenv ]; then
     exit 1
   fi
   exec docker exec --interactive --tty --user vscode --workdir "$WORKSPACE" \
-    --env TERM="${TERM:-xterm-256color}" "$CONTAINER" bash scripts/dev.sh
+    --env TERM="${TERM:-xterm-256color}" "$CONTAINER" bash scripts/dev.sh "$MODE"
 fi
 
 if ! command -v zellij >/dev/null; then
@@ -41,4 +47,4 @@ if printf '%s\n' "$SESSIONS" | grep -q "^$SESSION " && ! printf '%s\n' "$SESSION
   exec zellij attach "$SESSION"
 fi
 zellij delete-session "$SESSION" >/dev/null 2>&1 || true
-exec zellij --session "$SESSION" --new-session-with-layout "$WORKSPACE/scripts/dev-layout.kdl"
+exec zellij --session "$SESSION" --new-session-with-layout "$WORKSPACE/scripts/$LAYOUT"

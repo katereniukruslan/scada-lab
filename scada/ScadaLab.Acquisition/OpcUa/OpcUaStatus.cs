@@ -1,0 +1,80 @@
+using System.Globalization;
+using ScadaLab.Acquisition.Polling;
+using ScadaLab.Acquisition.Quality;
+
+namespace ScadaLab.Acquisition.OpcUa;
+
+/// <summary>
+/// Translates what an OPC UA server answered into the protocol-neutral cases of polling: a DataValue into a
+/// <see cref="ReadOutcome"/>, the server state into a <see cref="HeartbeatReading"/>.
+/// </summary>
+/// <remarks>
+/// Design: anti-corruption layer as pure functions. They take plain numbers (status code, state, boxed value),
+/// not stack types, so the rules are tested without a server and without the OPC UA library.
+/// </remarks>
+internal static class OpcUaStatus
+{
+    // [UA Part 8 7.3] Table 61; codes as in the stack's StatusCodes.
+    internal const uint BadNoCommunication = 0x80310000;
+
+    // [UA Part 4 7.38] 7.38.2: "Waiting for the Server to obtain values from the underlying data source".
+    internal const uint BadWaitingForInitialData = 0x80320000;
+
+    /// <summary>The value of one variable, by its StatusCode, value and SourceTimestamp [UA Part 4 7.11].</summary>
+    /// <param name="statusCode">The full 32-bit StatusCode.</param>
+    /// <param name="value">The value as the stack boxed it, <c>null</c> for a NULL Variant.</param>
+    /// <param name="sourceTimestamp">The SourceTimestamp, UTC, or <c>null</c> if the server sent none.</param>
+    public static ReadOutcome ToOutcome(uint statusCode, object? value, DateTimeOffset? sourceTimestamp)
+    {
+        // [UA Part 4 7.38] Table 176: bits 30:31 are the severity, 00 Good, 01 Uncertain, 10 and 11 Bad.
+        // The SubCode (bits 16:27) names the code; the low bits are flags that do not change it.
+        var severity = statusCode >> 30;
+        var code = statusCode & 0xFFFF0000;
+
+        if (severity == 0)
+        {
+            // A Good number is a value. A Good value of another type means the binding points at the wrong variable.
+            return AsDouble(value) is double number
+                ? new ReadOutcome.Read(number, sourceTimestamp)
+                : new ReadOutcome.Rejected();
+        }
+
+        // The server is up but has lost its own device, or has not read it yet: for the SCADA this is a lost link,
+        // with the same grace and the last value kept (ADR-0002, D1; ADR-0034 deviations).
+        if (code is BadNoCommunication or BadWaitingForInitialData)
+        {
+            return new ReadOutcome.CommFailed();
+        }
+
+        // Any other Bad, and Uncertain for now: shown as Bad (ConfigError) and logged with the real code by the
+        // reader. A reason of their own changes the public contract (QualityReason) — a later step.
+        return new ReadOutcome.Rejected();
+    }
+
+    /// <summary>The link check: the server's <c>ServerStatus/State</c> [UA Part 5 12.6].</summary>
+    /// <param name="statusCode">The StatusCode of the State read.</param>
+    /// <param name="state">The ServerState value, <c>null</c> if it could not be read as a number.</param>
+    public static HeartbeatReading ToLink(uint statusCode, int? state)
+    {
+        if (statusCode >> 30 != 0 || state is not int s)
+        {
+            return new HeartbeatReading.Rejected();
+        }
+
+        // [UA Part 5 12.6] Table 234: FAILED 1, NO_CONFIGURATION 2 ("does not transfer data"), SUSPENDED 3
+        // ("not receiving or sending data"), SHUTDOWN 4 ("intended as an indication to Clients ... to orderly
+        // disconnect"). In our own experiment the gateway kept answering Good with frozen values for about 5 s
+        // in SHUTDOWN (docs/research/opc-ua/notes.md), so these states count as a lost link.
+        // RUNNING 0, TEST 5, COMMUNICATION_FAULT 6 (affected items report their own Bad) and UNKNOWN 7: the server
+        // serves data, every value carries its own status.
+        return s is 1 or 2 or 3 or 4 ? new HeartbeatReading.NoAnswer() : new HeartbeatReading.Alive();
+    }
+
+    private static double? AsDouble(object? value) => value switch
+    {
+        double d => d,
+        float or sbyte or byte or short or ushort or int or uint or long or ulong =>
+            Convert.ToDouble(value, CultureInfo.InvariantCulture),
+        _ => null,
+    };
+}

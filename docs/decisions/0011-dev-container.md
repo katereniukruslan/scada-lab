@@ -25,3 +25,4 @@ Dev container based on `mcr.microsoft.com/devcontainers/base:noble` with feature
 ## Deviations
 
 - 2026-12-14 — **Java 21** (feature `java:1`, Microsoft Build of OpenJDK, GPLv2 with Classpath Exception) for one task: generating the Angular API clients with openapi-generator, a Java program (ADR-0019). Nothing else in the build or at run time needs Java; the generated code is committed, so CI and the `web` image need Java only for the contract drift check.
+- 2026-12-22 — the feature `dotnet:2` installs **.NET 11** instead of .NET 10 (ADR-0004, deviation). An existing container gets it with Rebuild Container, or without a rebuild with the official `dotnet-install.sh --channel 11.0 --install-dir /usr/share/dotnet` (MIT).

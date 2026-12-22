@@ -57,6 +57,17 @@ The fit is close, with one important difference.
 
 The OPC Foundation row is checked in the primary files; the other rows come from search summaries.
 
+### The SCADA's client (step 2, seen 2026-12-22 with stack 2.0.4)
+
+Throwaway probe in the scratchpad, then the adapter (`scada/ScadaLab.Acquisition/OpcUa/`) against the gateway and a simulator:
+
+- **Connecting to servers named at run time:** `AddClient` registers a cached session delegate for one fixed endpoint; for several servers `IManagedSessionFactory.ConnectAsync(ConfiguredEndpoint, ct)` (docs/DependencyInjection.md in [UA .NET Std]). The endpoint comes from GetEndpoints; `AddClient` registers no `IOpcUaDiscoveryService`, so the adapter creates `OpcUaDiscoveryService` itself. The gateway offers four endpoints: three SignAndEncrypt policies and None.
+- **TranslateBrowsePathsToNodeIds** resolves `Turbines/WTG02/ActivePower` (names in the gateway's namespace, index looked up from its URI) to `ns=2;i=770553271`; a missing turbine gives `BadNoMatch`.
+- **Gateway stopped:** for about 5 s the server kept answering, `ServerStatus/State` = 4 (SHUTDOWN) and `SecondsTillShutdown` counting 5 → 1, while the turbine variables stayed **Good with a frozen value** (the gateway's poller stops first). [UA Part 5 12.6] defines SHUTDOWN as "intended as an indication to Clients ... to orderly disconnect". Hence the adapter's link check reads the State, not CurrentTime (CurrentTime kept running).
+- **Gateway down:** a Read waits until our own timeout (1 s); the stack logs a stack trace per reconnect attempt (set to `Critical` in the SCADA's logging).
+- **Gateway back:** the first Read after the restart fails with `BadSessionIdInvalid`, then the `ManagedSession` has reconnected by itself; the numeric NodeId was the same.
+- **.NET:** the Client package needs `Microsoft.Extensions.*` 11.0.1, which a .NET 10 host behind `PrivateAssets` cannot compile against (CS1705); the project moved to .NET 11 (ADR-0004). `Variant.Value` is obsolete in 2.0.4, use `AsBoxedObject()`.
+
 ### Tools for checks
 
 - **Wireshark / tshark**: built-in OPC UA dissector on TCP 4840 [Wireshark OPC UA]; already in the dev container. With security mode None the payload is readable; with signing and encryption it is not (to verify).
@@ -67,7 +78,7 @@ The OPC Foundation row is checked in the primary files; the other rows come from
 - Security: security modes (None, Sign, SignAndEncrypt), application certificates, user authentication. Needed before the firewall step; for the first gateway step security mode None inside the lab, recorded as a simplification (the concept already lists protocol security as simplified).
 - Subscriptions in detail (publishing interval, sampling interval, queue) — Part 4 services.
 - How to model the turbines in the address space: plain folders `WTG01/ActivePower`, or IEC 61400-25 names (waits for the verified names, `wind-turbine` research). Step 1a (2026-12-22) uses plain folders `Objects/Turbines/WTG01/ActivePower`.
-- NodeIds (seen 2026-12-22 with stack 2.0.4): the fluent builder takes no explicit NodeId; the default mode derives a numeric id from the browse path (`ns=2;i=3103041591`), stable across restarts; mode `String` writes an encoded path (`ns=2;s=v1:53:l:48:…`), not readable either (docs/NodeIdAssignment.md in [UA .NET Std]). Proposal for the SCADA adapter: configure browse paths and resolve them with the TranslateBrowsePathsToNodeIds service at connect — to verify in the adapter step.
+- NodeIds (seen 2026-12-22 with stack 2.0.4): the fluent builder takes no explicit NodeId; the default mode derives a numeric id from the browse path (`ns=2;i=3103041591`), stable across restarts; mode `String` writes an encoded path (`ns=2;s=v1:53:l:48:…`), not readable either (docs/NodeIdAssignment.md in [UA .NET Std]). Proposal for the SCADA adapter: configure browse paths and resolve them with the TranslateBrowsePathsToNodeIds service at connect — done in step 2, see "The SCADA's client".
 
 ## 4. How to verify
 
@@ -83,5 +94,5 @@ The OPC Foundation row is checked in the primary files; the other rows come from
 - [x] SourceTimestamp from a Modbus device: the gateway's poll time (ADR-0034 deviations).
 - Stack 2.0.4, seen 2026-12-22: the fluent `IValueUpdater` takes a typed value only; a nullable type throws `BadNotSupported` (FluentVariant.ToVariant), so a Bad with NULL is written to the variable directly, with the same recipe as the stack's ValueUpdater (`gateway/…/OpcUa/VariableWriter.cs`). A variable with a NULL value and status Good is read as `BadWaitingForInitialData` (BaseVariableState.cs at 2.0.4).
 - [ ] Frozen device heartbeat behind the gateway: which code, or does the gateway expose the heartbeat as a variable and let the SCADA decide (as today)?
-- [ ] Bad_WaitingForInitialData: read its definition in Part 4 7.38.2 (maps to our `NoDataYet`?).
+- [x] Bad_WaitingForInitialData: read in Part 4 7.38.2; the SCADA treats it like a lost link (`CommFailed`), so a tag shows `Bad (CommFailure)` until the gateway has read the turbine (step 2).
 - [ ] Security mode for the lab and the third-party client choice.

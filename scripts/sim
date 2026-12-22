@@ -12,6 +12,6 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
-DLL=$ROOT/simulator/ScadaLab.Simulator/bin/Debug/net10.0/ScadaLab.Simulator.dll
+DLL=$ROOT/simulator/ScadaLab.Simulator/bin/Debug/net11.0/ScadaLab.Simulator.dll
 [[ -f $DLL ]] || { echo "sim: no simulator build; run: dotnet build simulator/ScadaLab.Simulator" >&2; exit 1; }
 exec dotnet "$DLL" ctl "$@"

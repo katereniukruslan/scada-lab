@@ -342,7 +342,7 @@ The model is for learning: it is correct in principle, but not for engineering c
 - Interlocks are implemented as rules in code, not computed from the diagram topology.
 - The system operator's requirements, the signal set and national regulations are not reproduced; addresses and the set of status and measured points are nominal.
 - Protocol security (IEC 62351, TLS) is not enabled in the first stages; in real ICS networks it is mandatory.
-- The turbine operator gateway (ADR-0034) offers OPC UA security mode None next to SignAndEncrypt, trusts any client certificate and lets anonymous clients read: lab convenience, so tshark can read the messages; a real gateway accepts only trusted certificates and authenticated users.
+- The turbine operator gateway (ADR-0034) offers OPC UA security mode None next to SignAndEncrypt, trusts any client certificate and lets anonymous clients read: lab convenience, so tshark can read the messages; a real gateway accepts only trusted certificates and authenticated users. The SCADA's OPC UA client likewise connects with security mode None and trusts any server certificate.
 - Until the turbine operator gateway exists (ADR-0034), the SCADA polls the turbine processes directly over Modbus TCP; at a real plant the turbines sit on the turbine supplier's network and reach the plant SCADA through its OPC UA server behind a firewall (`docs/research/wind-park-gateway/`).
 - Web access to the SCADA goes directly through the `app` network, without an industrial DMZ; at a real plant external connections terminate in a DMZ (Purdue level 3.5), and data is pushed out from level 2. See `docs/research/ics-security/`.
 - Time is not synchronised by GPS/PTP; SOE millisecond timestamps come from the simulator clock.

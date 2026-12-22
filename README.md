@@ -17,7 +17,7 @@ flowchart LR
 
 ## Stack
 
-C# / .NET 10 · ASP.NET Core · SignalR · Angular 22 (signals, zoneless) · Docker Compose · GitHub Actions
+C# / .NET 11 · ASP.NET Core · SignalR · Angular 22 (signals, zoneless) · Docker Compose · GitHub Actions
 
 ## Documentation
 

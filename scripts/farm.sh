@@ -12,7 +12,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT="$ROOT/simulator/ScadaLab.Simulator"
-BIN="$PROJECT/bin/Debug/net10.0"
+BIN="$PROJECT/bin/Debug/net11.0"
 LOGS="$ROOT/.farm/logs"
 
 FOLLOW=0

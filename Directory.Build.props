@@ -5,7 +5,7 @@
     a property set in a .csproj overrides the value here.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
 
     <!-- Nullable reference types: the compiler tracks which references may be null. -->
     <Nullable>enable</Nullable>

@@ -12,11 +12,19 @@
     of scada/openapi/. Never edit those files by hand; change the endpoint and build.
   -->
   <PropertyGroup>
-    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../openapi</OpenApiDocumentsDirectory>  </PropertyGroup>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../openapi</OpenApiDocumentsDirectory>
+    <!--
+      .NET 11 writes OpenAPI 3.2 by default; the documents stay 3.1, which the Angular client generator reads (ADR-0019).
+      Raise it together with the generator, as a change of its own.
+      The tool starts the host to read the endpoints: in Development, because the base appsettings.json lists no
+      device and the start-up validation stops a host without one.
+    -->
+    <OpenApiGenerateDocumentsOptions>--openapi-version OpenApi3_1 --environment Development</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16">
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

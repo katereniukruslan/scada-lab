@@ -22,7 +22,7 @@ After changing `.devcontainer/` — **Dev Containers: Rebuild Container**.
 | Component | From | Why |
 | --- | --- | --- |
 | Ubuntu 24.04 (`devcontainers/base:noble`) | image | Base; user `vscode` (not root) |
-| .NET 10 SDK | feature `dotnet:2` | Simulator, SCADA server, tests |
+| .NET 11 SDK | feature `dotnet:2` (ADR-0011, deviation) | Simulator, SCADA server, tests |
 | Node 22 + Angular CLI 22 | feature `node:1` + post-create | Frontend |
 | Java 21 (Microsoft Build of OpenJDK) | feature `java:1` | Only `pnpm api:generate`: openapi-generator is a Java program (ADR-0019). Building and running do not need it |
 | Docker CLI (docker-outside-of-docker) | feature | `docker compose` through the host Docker (OrbStack) |

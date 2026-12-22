@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using ScadaLab.Acquisition.Api;
 using ScadaLab.Acquisition.Configuration;
 using ScadaLab.Acquisition.Modbus;
+using ScadaLab.Acquisition.OpcUa;
 using ScadaLab.Acquisition.Polling;
 
 namespace ScadaLab.Acquisition;
@@ -42,6 +43,14 @@ public static class AcquisitionServiceCollectionExtensions
             services.AddSingleton<IDeviceReader>(sp =>
                 new ModbusDeviceReader(sp.GetRequiredService<IOptions<AcquisitionOptions>>().Value.Modbus.Devices[index]));
         }
+
+        // One reader per configured OPC UA server (ADR-0034): a server is one device with many tags.
+        var opcUaServers = configuration
+            .GetSection($"{AcquisitionOptions.SectionName}:{nameof(AcquisitionOptions.OpcUa)}:{nameof(OpcUaOptions.Servers)}")
+            .GetChildren()
+            .Count();
+        OpcUaRegistration.AddOpcUaServers(services, opcUaServers,
+            sp => sp.GetRequiredService<IOptions<AcquisitionOptions>>().Value.OpcUa.Servers);
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TagStore>();

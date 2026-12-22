@@ -1,0 +1,91 @@
+using ScadaLab.Acquisition.OpcUa;
+using ScadaLab.Acquisition.Polling;
+using ScadaLab.Acquisition.Quality;
+
+namespace ScadaLab.Acquisition.Tests.OpcUa;
+
+// Status codes as they travel on the wire, so the tests do not need the OPC UA library ([UA Part 4 7.38], [UA Part 8 7.3]).
+public class OpcUaStatusTests
+{
+    private const uint Good = 0x00000000;
+    private const uint UncertainLastUsableValue = 0x40900000;
+    private const uint BadNoCommunication = 0x80310000;
+    private const uint BadWaitingForInitialData = 0x80320000;
+    private const uint BadDeviceFailure = 0x808B0000;
+    private const uint BadNodeIdUnknown = 0x80340000;
+
+    private static readonly DateTimeOffset Source = new(2026, 12, 22, 14, 45, 37, TimeSpan.Zero);
+
+    [Fact]
+    public void Good_double_is_a_value_with_the_source_timestamp()
+    {
+        var outcome = OpcUaStatus.ToOutcome(Good, 888.86, Source);
+
+        Assert.Equal(new ReadOutcome.Read(888.86, Source), outcome);
+    }
+
+    [Fact]
+    public void Good_float_or_integer_is_a_value_too()
+    {
+        Assert.Equal(new ReadOutcome.Read(1.5, Source), OpcUaStatus.ToOutcome(Good, 1.5f, Source));
+        Assert.Equal(new ReadOutcome.Read(42, Source), OpcUaStatus.ToOutcome(Good, (ushort)42, Source));
+    }
+
+    [Fact]
+    public void Good_without_a_source_timestamp_leaves_the_time_to_the_quality_rules()
+    {
+        Assert.Equal(new ReadOutcome.Read(1, null), OpcUaStatus.ToOutcome(Good, 1.0, null));
+    }
+
+    [Fact]
+    public void Good_value_that_is_not_a_number_is_a_wrong_binding()
+    {
+        Assert.IsType<ReadOutcome.Rejected>(OpcUaStatus.ToOutcome(Good, "Running", Source));
+        Assert.IsType<ReadOutcome.Rejected>(OpcUaStatus.ToOutcome(Good, null, Source));
+    }
+
+    [Theory]
+    [InlineData(BadNoCommunication)]
+    [InlineData(BadWaitingForInitialData)]
+    [InlineData(BadNoCommunication | 0x0400)] // info bits do not change the code
+    public void The_gateway_lost_or_not_yet_read_its_turbine_is_a_lost_link(uint status)
+    {
+        Assert.IsType<ReadOutcome.CommFailed>(OpcUaStatus.ToOutcome(status, null, Source));
+    }
+
+    [Theory]
+    [InlineData(BadDeviceFailure)]
+    [InlineData(BadNodeIdUnknown)]
+    [InlineData(UncertainLastUsableValue)]
+    public void Other_Bad_and_Uncertain_are_rejected_for_now(uint status)
+    {
+        Assert.IsType<ReadOutcome.Rejected>(OpcUaStatus.ToOutcome(status, 1.0, Source));
+    }
+
+    [Theory]
+    [InlineData(0)] // RUNNING
+    [InlineData(5)] // TEST
+    [InlineData(6)] // COMMUNICATION_FAULT: each item reports its own Bad
+    [InlineData(7)] // UNKNOWN
+    public void A_server_that_serves_data_is_alive(int state)
+    {
+        Assert.IsType<HeartbeatReading.Alive>(OpcUaStatus.ToLink(Good, state));
+    }
+
+    [Theory]
+    [InlineData(1)] // FAILED
+    [InlineData(2)] // NO_CONFIGURATION
+    [InlineData(3)] // SUSPENDED
+    [InlineData(4)] // SHUTDOWN: values may still be Good but frozen (our experiment)
+    public void A_server_that_does_not_serve_data_is_a_lost_link(int state)
+    {
+        Assert.IsType<HeartbeatReading.NoAnswer>(OpcUaStatus.ToLink(Good, state));
+    }
+
+    [Fact]
+    public void An_unreadable_state_is_rejected()
+    {
+        Assert.IsType<HeartbeatReading.Rejected>(OpcUaStatus.ToLink(BadNodeIdUnknown, null));
+        Assert.IsType<HeartbeatReading.Rejected>(OpcUaStatus.ToLink(Good, null));
+    }
+}

@@ -2,10 +2,10 @@
 # Expects ROOT to be set by the caller.
 
 PROJECT="$ROOT/simulator/ScadaLab.Simulator"
-BIN="$PROJECT/bin/Debug/net10.0"
+BIN="$PROJECT/bin/Debug/net11.0"
 PORT=5020
 SCADA_PROJECT="$ROOT/scada/ScadaLab.Scada"
-SCADA_BIN="$SCADA_PROJECT/bin/Debug/net10.0"
+SCADA_BIN="$SCADA_PROJECT/bin/Debug/net11.0"
 SCADA_PORT=5059
 WORK="$(mktemp -d)"
 SIM_LOG="$WORK/simulator.log"

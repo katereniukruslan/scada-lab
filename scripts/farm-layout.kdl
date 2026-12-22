@@ -1,0 +1,34 @@
+// Zellij layout for the demo farm through the turbine gateway (ADR-0034): eight turbines → gateway (OPC UA) → SCADA
+// (launch profile `farm`) → HMI, plus a live table of the SCADA's tags. Start it with `scripts/dev.sh farm`.
+//
+// In a pane: Ctrl+C stops that process only (stop the gateway to see every tag turn Bad), Enter starts it again.
+// The SCADA may start before the gateway: it logs `link down`, then `link up` once the gateway answers.
+layout {
+    cwd "/workspaces/scada-lab"
+    pane size=1 borderless=true {
+        plugin location="tab-bar"
+    }
+    pane split_direction="vertical" {
+        pane split_direction="horizontal" {
+            pane name="farm: WTG01–08 Modbus :5020–5027" command="scripts/farm.sh"
+            pane name="gateway: OPC UA :4840" command="dotnet" {
+                args "run" "--project" "gateway/ScadaLab.TurbineGateway"
+            }
+            pane name="web: http://localhost:4200" command="pnpm" cwd="frontend" {
+                args "start"
+            }
+        }
+        pane split_direction="horizontal" {
+            // Only quality and link changes; the full log has a line per tag and second.
+            pane name="scada (farm): http://localhost:5059 — quality and link changes" command="bash" {
+                args "-c" "dotnet run --project scada/ScadaLab.Scada --launch-profile farm 2>&1 | grep -E --line-buffered 'quality|link|Polling|browse|listening|fail|error|Exception'"
+            }
+            pane name="tags: GET /api/v1/tags every second" command="watch" {
+                args "-n1" "-t" "curl -s localhost:5059/api/v1/tags | jq -r '.tags[] | [.name, .quality, .reason, (.value // \"no data\" | tostring), (.sourceTimestamp // \"-\")] | @tsv' | column -t"
+            }
+        }
+    }
+    pane size=2 borderless=true {
+        plugin location="status-bar"
+    }
+}
