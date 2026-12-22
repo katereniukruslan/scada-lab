@@ -79,11 +79,43 @@ public sealed class ModbusLinkTests : IAsyncLifetime
         Assert.Equal(new ushort[] { 0 }, Assert.IsType<RegisterRead.Registers>(read).Values);   // restart: heartbeat from 0
     }
 
-    private ModbusDeviceConnection Connection(byte unitId = 1) => new(new ModbusDeviceOptions
+    [Fact]
+    public async Task A_device_that_drops_connection_attempts_is_no_answer_within_the_timeout()
+    {
+        // A listener that never accepts: once its accept queue is full, the kernel drops further SYNs, so a connect
+        // neither succeeds nor is refused — what a pulled cable or an overloaded device looks like (seen 2026-12-22).
+        using var silent = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        silent.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        silent.Listen(0);
+        var silentPort = ((IPEndPoint)silent.LocalEndPoint!).Port;
+        var fillers = Enumerable.Range(0, 4).Select(_ => new TcpClient()).ToList();
+        try
+        {
+            foreach (var filler in fillers)
+            {
+                _ = filler.ConnectAsync(IPAddress.Loopback, silentPort);
+            }
+
+            await Task.Delay(200);
+            using var connection = Connection(port: silentPort);
+            var watch = Stopwatch.StartNew();
+
+            var read = await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None);
+
+            Assert.IsType<RegisterRead.NoAnswer>(read);
+            Assert.InRange(watch.Elapsed, Timeout * 0.8, Timeout * 4);
+        }
+        finally
+        {
+            fillers.ForEach(filler => filler.Dispose());
+        }
+    }
+
+    private ModbusDeviceConnection Connection(byte unitId = 1, int? port = null) => new(new ModbusDeviceOptions
     {
         Name = "WTG01",
         Host = "localhost",
-        Port = _port,
+        Port = port ?? _port,
         UnitId = unitId,
         RequestTimeout = Timeout,
         Tags = [Binding()],

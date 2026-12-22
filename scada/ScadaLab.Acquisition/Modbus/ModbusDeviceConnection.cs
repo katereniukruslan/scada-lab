@@ -16,6 +16,7 @@ namespace ScadaLab.Acquisition.Modbus;
 /// </remarks>
 internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisposable
 {
+    private TcpClient? _tcp;
     private ModbusTcpClient? _client;
 
     /// <summary>Reads <paramref name="count"/> holding registers (function 03) starting at a 0-based address.</summary>
@@ -50,6 +51,9 @@ internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisp
     {
         _client?.Dispose();
         _client = null;
+        // The socket is ours, not the Modbus client's (Initialize with an external TcpClient): close it here.
+        _tcp?.Dispose();
+        _tcp = null;
     }
 
     public void Dispose() => Disconnect();
@@ -68,20 +72,27 @@ internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisp
         var address = addresses.FirstOrDefault()
             ?? throw new SocketException((int)SocketError.HostNotFound);
 
-        var timeoutMs = (int)device.RequestTimeout.TotalMilliseconds;
-        var client = new ModbusTcpClient { ConnectTimeout = timeoutMs, ReadTimeout = timeoutMs, WriteTimeout = timeoutMs };
+        // Connect the socket here, not with ModbusTcpClient.Connect: in FluentModbus 5.3.2 that reports a connect
+        // timeout as a plain System.Exception (ModbusTcpClient.cs:171 at v5.3.2), which ModbusFailures rightly treats
+        // as a bug, so the poll loop of the device ended. A device that drops the SYN (a pulled cable, a full accept
+        // queue) times out here as our own OperationCanceledException: a communication failure (docs/research/modbus/notes.md).
+        var tcp = new TcpClient(AddressFamily.InterNetwork);
         try
         {
-            client.Connect(new IPEndPoint(address, device.Port), ModbusEndianness.BigEndian);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(device.RequestTimeout);
+            await tcp.ConnectAsync(new IPEndPoint(address, device.Port), timeout.Token);
+
+            var client = new ModbusTcpClient();
+            client.Initialize(tcp, ModbusEndianness.BigEndian);
+            (_tcp, _client) = (tcp, client);
+            return client;
         }
         catch
         {
-            client.Dispose();
+            tcp.Dispose();
             throw;
         }
-
-        _client = client;
-        return client;
     }
 
     // Each register is two bytes, most significant first [APP 4.2].

@@ -32,7 +32,8 @@ internal static class ModbusFailures
             IOException or SocketException or TimeoutException or ModbusException or ObjectDisposedException => true,
             // FluentModbus 5.3.2 throws it with "The TCP connection closed unexpectedly" when the device closes the connection.
             InvalidOperationException => true,
-            // Connect in FluentModbus 5.3.2 wraps a refused connection in AggregateException.
+            // Connect in FluentModbus 5.3.2 wraps a refused connection in AggregateException. ModbusDeviceConnection
+            // connects the socket itself since 2026-12-22 (a refusal is then a SocketException); the row stays for the library's Connect.
             AggregateException aggregate => aggregate.InnerExceptions.Count > 0
                 && aggregate.InnerExceptions.All(inner => IsCommunicationFailure(inner, shutdown)),
             _ => false,
