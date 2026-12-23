@@ -36,5 +36,6 @@
 | 0032 | Simulator service port: a loopback HTTP API for controller faults, a `ctl` client in the same binary | Accepted |
 | 0033 | Angular Aria and our own egui-style kit inside the app, instead of Siemens iX | Accepted |
 | 0034 | Turbines reach the plant SCADA through a turbine operator gateway over OPC UA | Accepted |
+| 0035 | Lab service: faults from the UI through a process outside the SCADA | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

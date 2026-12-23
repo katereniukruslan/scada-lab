@@ -95,6 +95,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 ```
 simulator/ScadaLab.Simulator/      console service: turbine model + Modbus TCP server
 gateway/ScadaLab.TurbineGateway/   turbine operator gateway: OPC UA server for the plant SCADA (ADR-0034)
+lab/ScadaLab.Lab/                  Lab service: faults in the simulator from the Lab screens, development only (ADR-0035)
 scada/ScadaLab.Scada/              ASP.NET Core host: wires modules, REST, SignalR
 scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus and OPC UA adapters (ADR-0013)
 tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, wind)
@@ -121,7 +122,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
 private/                           gitignored: Russian mirror, journal, personal notes
 ```
 
-Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
+Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `lab/ScadaLab.Lab`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
 
 ## Architecture rules
 

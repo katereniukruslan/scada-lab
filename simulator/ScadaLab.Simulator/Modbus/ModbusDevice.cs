@@ -18,6 +18,8 @@ internal sealed class ModbusDevice : IHostedService, ITurbineStateSink, IDisposa
     private readonly ModbusTcpServer _server = new(); // asynchronous mode: requests are answered immediately
     private readonly ModbusOptions _options;
     private readonly ILogger<ModbusDevice> _logger;
+    private readonly Lock _linkLock = new();
+    private bool _offline;
 
     public ModbusDevice(IOptions<ModbusOptions> options, ILogger<ModbusDevice> logger)
     {
@@ -39,9 +41,56 @@ internal sealed class ModbusDevice : IHostedService, ITurbineStateSink, IDisposa
         }
     }
 
+    /// <summary>Whether the Modbus interface is switched off (the <c>offline</c> fault, ADR-0035).</summary>
+    public bool IsOffline
+    {
+        get { lock (_linkLock) { return _offline; } }
+    }
+
+    /// <summary>
+    /// Switches the Modbus interface off: the port closes and every open connection is dropped, while the turbine
+    /// itself runs on. Returns false when it was off already.
+    /// </summary>
+    /// <remarks>
+    /// A simplification: this host still refuses a connection at once, while a controller without power does not answer
+    /// at all. The silent kind is a fault of the field (ADR-0031).
+    /// </remarks>
+    public bool GoOffline()
+    {
+        lock (_linkLock)
+        {
+            if (_offline)
+            {
+                return false;
+            }
+
+            _server.Stop();
+            _offline = true;
+            return true;
+        }
+    }
+
+    /// <summary>Opens the Modbus interface again. Returns false when it was open already.</summary>
+    public bool GoOnline()
+    {
+        lock (_linkLock)
+        {
+            if (!_offline)
+            {
+                return false;
+            }
+
+            Listen(); // throws when another process took the port meanwhile: the device stays offline
+            _offline = false;
+            return true;
+        }
+    }
+
+    private void Listen() => _server.Start(new IPEndPoint(IPAddress.Any, _options.Port));
+
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _server.Start(new IPEndPoint(IPAddress.Any, _options.Port));
+        Listen();
         _logger.LogInformation("Modbus TCP server listening on port {Port}, unit {UnitId}", _options.Port, _options.UnitId);
         return Task.CompletedTask;
     }

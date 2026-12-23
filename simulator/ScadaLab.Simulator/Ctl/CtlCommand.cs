@@ -23,6 +23,8 @@ internal static class CtlCommand
           status [turbine]    the state of one turbine
           freeze [turbine]    freeze the controller logic: registers keep their values, Modbus still answers (S-03)
           unfreeze [turbine]  let the logic run again
+          offline [turbine]   close the Modbus port: the turbine is lost for the SCADA, but runs on
+          online [turbine]    open it again
           wind [turbine] <m/s|auto>
                               hold the wind at a speed (a storm above cut-out, 25 m/s; a calm below cut-in, 3 m/s),
                               or give it back to the wind model, which goes on from there
@@ -34,7 +36,7 @@ internal static class CtlCommand
         Sockets: /tmp/scadalab-sim/<id>.sock, or Simulator__ServicePort__SocketPath.
         """;
 
-    private static readonly string[] Verbs = ["ls", "status", "freeze", "unfreeze", "wind", "watch", "help"];
+    private static readonly string[] Verbs = ["ls", "status", "freeze", "unfreeze", "offline", "online", "wind", "watch", "help"];
 
     /// <summary>A parsed command line. <paramref name="WindMs"/>: for <c>wind</c>, the speed to hold; null means auto.</summary>
     public sealed record Request(string Verb, string? Turbine, bool Json, double? WindMs = null);
@@ -133,6 +135,10 @@ internal static class CtlCommand
                 case "freeze" or "unfreeze":
                     var change = await client.SwitchAsync("freeze", on: request.Verb == "freeze");
                     await output.WriteLineAsync(request.Json ? ToJson(change) : FormatFreeze(change, request.Verb == "freeze", DateTimeOffset.Now));
+                    return 0;
+                case "offline" or "online":
+                    var link = await client.SwitchAsync("offline", on: request.Verb == "offline");
+                    await output.WriteLineAsync(request.Json ? ToJson(link) : FormatOffline(link, request.Verb == "offline", DateTimeOffset.Now));
                     return 0;
                 case "wind":
                     var windChange = await client.WindAsync(request.WindMs);
@@ -267,6 +273,18 @@ internal static class CtlCommand
         };
     }
 
+    public static string FormatOffline(ChangeDto change, bool on, DateTimeOffset now)
+    {
+        var id = change.State.Id;
+        return (on, change.Changed) switch
+        {
+            (true, true) => $"{Clock(now)} {id}: offline (the Modbus port is closed, the turbine runs on)",
+            (true, false) => $"{id}: already offline",
+            (false, true) => $"{Clock(now)} {id}: online (the Modbus port listens again)",
+            (false, false) => $"{id}: already online",
+        };
+    }
+
     public static string FormatWind(ChangeDto change, double? heldMs, DateTimeOffset now)
     {
         var s = change.State;
@@ -286,7 +304,7 @@ internal static class CtlCommand
     private static string Notes(StateDto s)
     {
         var notes = new List<string>();
-        if (s.Faults.Frozen)
+        if (s.Faults.Frozen || s.Faults.Offline)
         {
             notes.Add(FaultsText(s.Faults));
         }
@@ -299,8 +317,17 @@ internal static class CtlCommand
         return notes.Count == 0 ? "-" : string.Join(", ", notes);
     }
 
-    private static string FaultsText(FaultsDto f) =>
-        f.Frozen && f.FrozenSince is { } since ? $"frozen since {Clock(since)}" : f.Frozen ? "frozen" : "-";
+    private static string FaultsText(FaultsDto f)
+    {
+        var frozen = f.FrozenSince is { } since ? $"frozen since {Clock(since)}" : "frozen";
+        return (f.Frozen, f.Offline) switch
+        {
+            (true, true) => $"{frozen}, offline",
+            (true, false) => frozen,
+            (false, true) => "offline",
+            (false, false) => "-",
+        };
+    }
 
     private static string Number(double? value, string format = "F1") =>
         value?.ToString(format, CultureInfo.InvariantCulture) ?? "-";

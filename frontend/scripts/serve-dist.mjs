@@ -8,6 +8,7 @@ const root = resolve(process.argv[2] ?? 'dist/apps/hmi/browser');
 const port = Number(process.argv[3] ?? 4300);
 const host = '127.0.0.1';
 const scada = new URL(process.env.SCADA_URL ?? 'http://localhost:5059');
+const lab = new URL(process.env.LAB_URL ?? 'http://localhost:5061');
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -38,14 +39,20 @@ function isScada(path) {
   return /^\/(api|hubs)(\/|$)/.test(path);
 }
 
+/** The Lab service is a process of its own (ADR-0035). */
+function upstreamOf(path) {
+  return /^\/api\/v1\/lab(\/|$)/.test(path) ? lab : scada;
+}
+
 function proxy(request, response) {
+  const target = upstreamOf(pathOf(request));
   const upstream = httpRequest(
     {
-      hostname: scada.hostname,
-      port: scada.port,
+      hostname: target.hostname,
+      port: target.port,
       path: request.url,
       method: request.method,
-      headers: { ...request.headers, host: scada.host },
+      headers: { ...request.headers, host: target.host },
     },
     (answer) => {
       response.writeHead(answer.statusCode ?? 502, answer.headers);
@@ -55,7 +62,7 @@ function proxy(request, response) {
 
   upstream.on('error', () => {
     if (!response.headersSent) response.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end(`SCADA not reachable at ${scada.origin}`);
+    response.end(`Not reachable: ${target.origin}`);
   });
 
   request.pipe(upstream);

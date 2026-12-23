@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The Lab service (ADR-0035): breaks the simulated field on request of the Lab screens. Development only.
+    It references neither the SCADA nor the simulator: the SCADA does not know it exists, the simulator is reached
+    through its service port (ADR-0032). No packages: ASP.NET Core is part of the shared framework.
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScadaLab.Lab.Tests" />
+  </ItemGroup>
+
+</Project>

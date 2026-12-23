@@ -62,6 +62,18 @@ public class CtlCommandTests
     }
 
     [Fact]
+    public void Offline_is_a_command_and_is_shown_next_to_a_freeze()
+    {
+        Assert.Equal(new CtlCommand.Request("offline", "WTG03", false), CtlCommand.Parse(["offline", "WTG03"]));
+
+        var offline = State() with { Faults = new FaultsDto(false, null, Offline: true) };
+        Assert.Contains("the Modbus port is closed", CtlCommand.FormatOffline(new ChangeDto(true, offline), on: true, T));
+        Assert.EndsWith("already offline", CtlCommand.FormatOffline(new ChangeDto(false, offline), on: true, T));
+        Assert.EndsWith("offline", CtlCommand.FormatTable([("WTG03", offline)]));
+        Assert.EndsWith("offline", CtlCommand.FormatWatchLine(State() with { Faults = new FaultsDto(true, T, Offline: true) }, T));
+    }
+
+    [Fact]
     public void Freeze_message_tells_a_change_from_a_repeat()
     {
         var frozen = State() with { Faults = new FaultsDto(true, T) };

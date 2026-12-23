@@ -80,6 +80,31 @@ public sealed class ModbusLinkTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Offline_the_turbine_is_lost_for_a_connected_client_and_comes_back_with_its_current_value()
+    {
+        // ADR-0035: the same device object closes and opens its port, the registers go on meanwhile.
+        _device!.Publish(new TurbineState(12, 3600, 1));
+        using var connection = Connection();
+        Assert.IsType<RegisterRead.Registers>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
+
+        Assert.True(_device.GoOffline());
+        Assert.False(_device.GoOffline());   // idempotent
+        Assert.IsType<RegisterRead.NoAnswer>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
+        _device.Publish(new TurbineState(12, 3600, 5));
+
+        Assert.True(_device.GoOnline());
+        Assert.False(_device.GoOnline());
+        var read = await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None);
+        Assert.Equal(new ushort[] { 5 }, Assert.IsType<RegisterRead.Registers>(read).Values);
+
+        // A short break nobody polled in: the client learns of it from one failed read, then reconnects.
+        Assert.True(_device.GoOffline());
+        Assert.True(_device.GoOnline());
+        Assert.IsType<RegisterRead.NoAnswer>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
+        Assert.IsType<RegisterRead.Registers>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task A_device_that_drops_connection_attempts_is_no_answer_within_the_timeout()
     {
         // A listener that never accepts: once its accept queue is full, the kernel drops further SYNs, so a connect

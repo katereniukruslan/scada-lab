@@ -1,5 +1,5 @@
 // Zellij layout for the demo farm through the turbine gateway (ADR-0034): eight turbines → gateway (OPC UA) → SCADA
-// (launch profile `farm`) → HMI, plus a live table of the SCADA's tags. Start it with `scripts/dev.sh farm`.
+// (launch profile `farm`) → HMI, the Lab service (ADR-0035), plus a live table of the SCADA's tags. Start it with `scripts/dev.sh farm`.
 //
 // In a pane: Ctrl+C stops that process only (stop the gateway to see every tag turn Bad), Enter starts it again.
 // The SCADA may start before the gateway: it logs `link down`, then `link up` once the gateway answers.
@@ -13,6 +13,9 @@ layout {
             pane name="farm: WTG01–08 Modbus :5020–5027" command="scripts/farm.sh"
             pane name="gateway: OPC UA :4840" command="dotnet" {
                 args "run" "--project" "gateway/ScadaLab.TurbineGateway"
+            }
+            pane name="lab: http://localhost:5061 — fault injection" command="dotnet" {
+                args "run" "--project" "lab/ScadaLab.Lab"
             }
             pane name="web: http://localhost:4200" command="pnpm" cwd="frontend" {
                 args "start"

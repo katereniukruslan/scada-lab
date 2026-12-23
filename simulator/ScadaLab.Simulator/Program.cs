@@ -93,7 +93,7 @@ app.MapServicePort();
 // Announce the service port once everything has started, after the turbine and the Modbus server lines.
 app.Lifetime.ApplicationStarted.Register(() =>
     app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(ServicePortEndpoints.LogCategory).LogInformation(
-        "Service port on {SocketPath} (owner only): GET /state, POST|DELETE /faults/freeze", socketPath));
+        "Service port on {SocketPath} (owner only): GET /state, POST|DELETE /faults/freeze|offline, PUT|DELETE /wind", socketPath));
 // The socket file outlives the process unless removed; a clean stop removes it (a killed process leaves it, see ServiceSocket).
 app.Lifetime.ApplicationStopped.Register(() => File.Delete(socketPath));
 app.Run();

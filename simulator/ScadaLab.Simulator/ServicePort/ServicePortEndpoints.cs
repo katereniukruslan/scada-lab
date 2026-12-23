@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using ScadaLab.Simulator.Faults;
+using ScadaLab.Simulator.Modbus;
 using ScadaLab.Simulator.Turbine;
 using ScadaLab.Simulator.Weather;
 
@@ -48,6 +49,28 @@ internal static class ServicePortEndpoints
             return new ChangeDto(changed, view.Now());
         });
 
+        // The turbine is lost for everyone who reads it over Modbus; this port stays, so it can be brought back (ADR-0035).
+        app.MapPost("/faults/offline", (ModbusDevice modbus, TurbineView view) =>
+        {
+            var changed = modbus.GoOffline();
+            if (changed)
+            {
+                logger.LogWarning("Service port: offline ON; the Modbus port is closed, the turbine runs on");
+            }
+
+            return new ChangeDto(changed, view.Now());
+        });
+        app.MapDelete("/faults/offline", (ModbusDevice modbus, TurbineView view) =>
+        {
+            var changed = modbus.GoOnline();
+            if (changed)
+            {
+                logger.LogWarning("Service port: offline OFF; the Modbus port listens again");
+            }
+
+            return new ChangeDto(changed, view.Now());
+        });
+
         // PUT holds the wind at a speed until DELETE gives it back to the model. The weather, not a fault: a lab knob
         // for a storm above cut-out or a calm below cut-in. Takes effect at the next tick.
         app.MapPut("/wind", (WindDto body, WindOverride wind, TurbineView view) =>
@@ -84,7 +107,8 @@ internal static class ServicePortEndpoints
 
 /// <summary>Builds the answer of the service port from the turbine's parts.</summary>
 internal sealed class TurbineView(
-    IOptions<TurbineOptions> options, PowerCurve powerCurve, LatestState latest, FaultSwitches switches, WindOverride wind)
+    IOptions<TurbineOptions> options, PowerCurve powerCurve, LatestState latest, FaultSwitches switches, WindOverride wind,
+    ModbusDevice modbus)
 {
     /// <summary>The heartbeat of the last published state; null before the first one.</summary>
     public ushort? Heartbeat => latest.Current?.State.Heartbeat;
@@ -104,7 +128,7 @@ internal sealed class TurbineView(
             snapshot?.State.ActivePowerKw,
             snapshot?.State.Heartbeat,
             snapshot?.PublishedAt,
-            new FaultsDto(switches.IsFrozen, switches.FrozenSince),
+            new FaultsDto(switches.IsFrozen, switches.FrozenSince, modbus.IsOffline),
             wind.HeldMs);
     }
 }
@@ -124,7 +148,7 @@ internal sealed record StateDto(
     FaultsDto Faults,
     double? WindHeldMs = null);
 
-internal sealed record FaultsDto(bool Frozen, DateTimeOffset? FrozenSince);
+internal sealed record FaultsDto(bool Frozen, DateTimeOffset? FrozenSince, bool Offline = false);
 
 /// <summary>The body of <c>PUT /wind</c>.</summary>
 internal sealed record WindDto(double SpeedMs);

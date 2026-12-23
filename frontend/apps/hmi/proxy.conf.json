@@ -1,4 +1,8 @@
 {
+  "/api/v1/lab/**": {
+    "target": "http://localhost:5061",
+    "secure": false
+  },
   "/api/**": {
     "target": "http://localhost:5059",
     "secure": false

@@ -49,7 +49,7 @@ The demo farm through the turbine gateway (ADR-0034), in a session of its own (`
 scripts/dev.sh farm
 ```
 
-Expected: five panes. `farm` shows the table of eight turbines with `up`; `gateway` prints `WTGnn: answering` for each; `scada (farm)` shows only quality and link changes (`Polling TurbineGateway at OPC UA …`, `quality Bad → Good`, `link down` / `link up`); `tags` is a table of the eight tags (name, quality, reason, value, source time) refreshed every second; `web` serves the HMI. Ctrl+C in `gateway` makes all eight tags `Bad (CommFailure)` with their last values within about 3 s, Enter brings them back. Both sessions use the same ports: run one at a time (Ctrl+Q in the other). The step-by-step version with expected output per fault: "SCADA server", farm profile.
+Expected: six panes. `lab` prints `Lab service on http://localhost:5061` (ADR-0035): the screen `http://localhost:4200/lab/faults` disconnects a turbine or calls a storm. `farm` shows the table of eight turbines with `up`; `gateway` prints `WTGnn: answering` for each; `scada (farm)` shows only quality and link changes (`Polling TurbineGateway at OPC UA …`, `quality Bad → Good`, `link down` / `link up`); `tags` is a table of the eight tags (name, quality, reason, value, source time) refreshed every second; `web` serves the HMI. Ctrl+C in `gateway` makes all eight tags `Bad (CommFailure)` with their last values within about 3 s, Enter brings them back. Both sessions use the same ports: run one at a time (Ctrl+Q in the other). The step-by-step version with expected output per fault: "SCADA server", farm profile.
 
 ## The HMI in kiosk mode
 
@@ -162,6 +162,7 @@ scripts/sim status WTG03       # the state of one turbine
 scripts/sim freeze WTG03       # 11:40:02 WTG03: freeze ON at heartbeat 415 (…); again: "already frozen since …"
 scripts/sim watch WTG03        # one line a second, Ctrl+C stops
 scripts/sim unfreeze WTG03
+scripts/sim offline WTG03      # close its Modbus port: the SCADA loses it, the turbine runs on; back: scripts/sim online WTG03
 scripts/sim wind WTG03 26      # hold the wind: above cut-out (25 m/s) the power drops to 0; 'auto' releases it
 scripts/sim help               # all commands; --json prints the service port's answer
 ```
