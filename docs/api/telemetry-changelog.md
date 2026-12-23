@@ -4,6 +4,15 @@ Changes of the `telemetry` OpenAPI document (`scada/openapi/ScadaLab.Scada_telem
 
 Newest first. An entry says what changes for a client, in terms of meaning.
 
+# [3.1.0] - 2026-12-23
+
+- `tag` has a new field **`source`**: the configured name of the data source the tag is read from, a device or a gateway with many devices behind it (ADR-0002, D9). Never empty, does not change while the server runs. When every tag of a source is `Bad` with `CommFailure`, the source itself is silent.
+
+# [3.0.0] - 2026-12-22
+
+- **Breaking:** `reason` has three new values. **`InternalError`**: the SCADA itself failed while reading or processing the tag, not the device or the link (ADR-0002, D7). **`DeviceUnreachable`**: the data source (a gateway) answers, but has no data from the device behind it. **`SourceError`**: the data source answers and reports another problem with the value; its code is in the server log. With each of them `quality` is `Bad` and `value` keeps the last value read. A client that checks `reason` against a fixed list must add them.
+- Two values mean less than before (ADR-0002, D8). `CommFailure`: the data source itself is silent; a device lost behind a gateway is `DeviceUnreachable` now. `ConfigError`: the source refuses the request; its other errors are `SourceError` now.
+
 # [2.0.0] - 2026-12-14
 
 - **Breaking:** `version` in `GET /api/v1/tags` is renamed **`sequence`**. It numbers data changes; "version" is kept for contract versions like this one (ADR-0018). Read `sequence` instead of `version`.

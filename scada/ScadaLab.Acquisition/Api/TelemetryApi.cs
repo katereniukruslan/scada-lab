@@ -18,7 +18,7 @@ public static class TelemetryApi
     /// The contract version of the <c>telemetry</c> document, not of "the API": every module document has its own
     /// (ADR-0018). Raise it with every contract change and add an entry to <c>docs/api/telemetry-changelog.md</c>.
     /// </summary>
-    public const string Version = "2.0.0";
+    public const string Version = "3.1.0";
 
     /// <summary>
     /// Maps the module's endpoints under <c>/api/v1</c>, in the <c>telemetry</c> document, and the hub at

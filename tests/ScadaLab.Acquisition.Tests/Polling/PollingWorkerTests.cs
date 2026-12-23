@@ -1,0 +1,200 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using ScadaLab.Acquisition.Polling;
+using ScadaLab.Acquisition.Quality;
+
+namespace ScadaLab.Acquisition.Tests.Polling;
+
+// ADR-0002, D7: an unexpected exception (a bug, not a lost link) must never leave an old value looking Good,
+// and must not end the polling of this device or of any other.
+public class PollingWorkerTests
+{
+    private const string Power = "WTG01.ActivePower";
+    private const string Wind = "WTG01.WindSpeed";
+    private const string OtherPower = "WTG02.ActivePower";
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+
+    [Fact]
+    public async Task F1_a_bug_while_reading_a_tag_makes_it_Bad_and_keeps_the_last_value()
+    {
+        var device = new FakeDevice("WTG01", Power);
+        await using var polling = await Polling.StartAsync(device);
+        await polling.UntilAsync(Power, t => t.Quality == DataQuality.Good);
+
+        device.BrokenTag = Power;
+
+        var tag = await polling.UntilAsync(Power, t => t.Quality == DataQuality.Bad);
+        Assert.Equal(QualityReason.InternalError, tag.Reason);
+        Assert.Equal(FakeDevice.Value, tag.Value);
+        Assert.NotNull(tag.SourceTimestamp);
+    }
+
+    [Fact]
+    public async Task F2_polling_of_the_device_goes_on_and_the_tag_recovers()
+    {
+        var device = new FakeDevice("WTG01", Power) { BrokenTag = Power };
+        await using var polling = await Polling.StartAsync(device);
+        await polling.UntilAsync(Power, t => t.Reason == QualityReason.InternalError);
+
+        device.BrokenTag = null;
+
+        await polling.UntilAsync(Power, t => t.Quality == DataQuality.Good);
+    }
+
+    [Fact]
+    public async Task F3_the_other_tags_of_the_device_stay_Good()
+    {
+        // The broken tag comes first: the one after it must still be read.
+        var device = new FakeDevice("WTG01", Power, Wind) { BrokenTag = Power };
+        await using var polling = await Polling.StartAsync(device);
+
+        await polling.UntilAsync(Power, t => t.Reason == QualityReason.InternalError);
+        await polling.UntilAsync(Wind, t => t.Quality == DataQuality.Good);
+    }
+
+    [Fact]
+    public async Task F4_a_bug_while_reading_the_heartbeat_makes_every_tag_of_the_device_Bad()
+    {
+        var device = new FakeDevice("WTG01", Power, Wind);
+        await using var polling = await Polling.StartAsync(device);
+        await polling.UntilAsync(Wind, t => t.Quality == DataQuality.Good);
+
+        device.BrokenHeartbeat = true;
+
+        await polling.UntilAsync(Power, t => t.Reason == QualityReason.InternalError);
+        await polling.UntilAsync(Wind, t => t.Reason == QualityReason.InternalError);
+    }
+
+    [Fact]
+    public async Task F5_another_device_is_still_polled()
+    {
+        var broken = new FakeDevice("WTG01", Power) { BrokenTag = Power };
+        var healthy = new FakeDevice("WTG02", OtherPower);
+        await using var polling = await Polling.StartAsync(broken, healthy);
+        await polling.UntilAsync(Power, t => t.Reason == QualityReason.InternalError);
+
+        var readsBefore = healthy.Reads;
+
+        await polling.UntilAsync(OtherPower, t => t.Quality == DataQuality.Good && healthy.Reads > readsBefore + 2);
+    }
+
+    [Fact]
+    public async Task F6_stopping_the_server_is_not_an_internal_error()
+    {
+        var device = new FakeDevice("WTG01", Power);
+        var polling = await Polling.StartAsync(device);
+        await polling.UntilAsync(Power, t => t.Quality == DataQuality.Good);
+        device.HangUntilCancelled = true;
+        await device.Hanging.WaitAsync(Wait);
+
+        await polling.DisposeAsync();
+
+        Assert.Equal(DataQuality.Good, polling.Tag(Power).Quality);
+    }
+
+    [Fact]
+    public async Task Every_tag_carries_the_name_of_its_source_from_the_start_and_after_a_fault()
+    {
+        // ADR-0002, D9: the tag name says nothing about the source, WTG01 may be read through a gateway.
+        var gateway = new FakeDevice("TurbineGateway", Power, OtherPower) { BrokenTag = Power };
+        await using var polling = await Polling.StartAsync(gateway);
+
+        await polling.UntilAsync(Power, t => t.Source == "TurbineGateway");
+        await polling.UntilAsync(Power, t => t.Reason == QualityReason.InternalError && t.Source == "TurbineGateway");
+        await polling.UntilAsync(OtherPower, t => t.Quality == DataQuality.Good && t.Source == "TurbineGateway");
+    }
+
+    /// <summary>A running <see cref="PollingWorker"/> over fake devices.</summary>
+    private sealed class Polling : IAsyncDisposable
+    {
+        private readonly TagStore _store = new();
+        private readonly PollingWorker _worker;
+
+        private Polling(IDeviceReader[] devices) => _worker = new PollingWorker(
+            devices, new QualityOptions(), _store, TimeProvider.System, NullLoggerFactory.Instance);
+
+        public static async Task<Polling> StartAsync(params IDeviceReader[] devices)
+        {
+            var polling = new Polling(devices);
+            await polling._worker.StartAsync(CancellationToken.None);
+            return polling;
+        }
+
+        public TagValue Tag(string name) => _store.Snapshot().Tags.Single(t => t.Name == name);
+
+        public async Task<TagValue> UntilAsync(string name, Func<TagValue, bool> condition)
+        {
+            var deadline = DateTime.UtcNow + Wait;
+            while (true)
+            {
+                var tag = _store.Snapshot().Tags.SingleOrDefault(t => t.Name == name);
+                if (tag is not null && condition(tag))
+                {
+                    return tag;
+                }
+
+                Assert.True(DateTime.UtcNow < deadline, $"Timed out; {name} is {tag?.Quality} ({tag?.Reason}).");
+                await Task.Delay(5);
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _worker.StopAsync(CancellationToken.None);
+            _worker.Dispose();
+        }
+    }
+
+    /// <summary>A device that answers every read, until a test switches a fault on.</summary>
+    private sealed class FakeDevice(string name, params string[] tags) : IDeviceReader
+    {
+        public const double Value = 1026.46;
+
+        private readonly TaskCompletionSource _hanging = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private volatile string? _brokenTag;
+        private volatile bool _brokenHeartbeat;
+        private volatile bool _hangUntilCancelled;
+        private volatile int _reads;
+
+        public string? BrokenTag { get => _brokenTag; set => _brokenTag = value; }
+
+        public bool BrokenHeartbeat { get => _brokenHeartbeat; set => _brokenHeartbeat = value; }
+
+        public bool HangUntilCancelled { get => _hangUntilCancelled; set => _hangUntilCancelled = value; }
+
+        /// <summary>Completes when a read has started to hang.</summary>
+        public Task Hanging => _hanging.Task;
+
+        public int Reads => _reads;
+
+        public string Name => name;
+
+        public string Endpoint => "fake";
+
+        public TimeSpan PollPeriod => TimeSpan.FromMilliseconds(10);
+
+        public IReadOnlyList<TagDefinition> Tags { get; } = [.. tags.Select(t => new TagDefinition(t, "kW"))];
+
+        public Task<HeartbeatReading> ReadHeartbeatAsync(CancellationToken cancellationToken) => BrokenHeartbeat
+            ? throw new IndexOutOfRangeException("A bug in the heartbeat read.")
+            : Task.FromResult<HeartbeatReading>(new HeartbeatReading.NotConfigured());
+
+        public async Task<ReadOutcome> ReadAsync(TagDefinition tag, CancellationToken cancellationToken)
+        {
+            if (HangUntilCancelled)
+            {
+                _hanging.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            if (tag.Name == BrokenTag)
+            {
+                throw new IndexOutOfRangeException("A bug in the tag read.");
+            }
+
+            Interlocked.Increment(ref _reads);
+            return new ReadOutcome.Read(Value);
+        }
+
+        public void Dispose() { }
+    }
+}

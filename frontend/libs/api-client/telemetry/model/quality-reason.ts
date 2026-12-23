@@ -16,6 +16,9 @@ export const QualityReason = {
     ConfigError: 'ConfigError',
     InvalidValue: 'InvalidValue',
     DeviceStale: 'DeviceStale',
+    InternalError: 'InternalError',
+    DeviceUnreachable: 'DeviceUnreachable',
+    SourceError: 'SourceError',
 } as const;
 export type QualityReason = typeof QualityReason[keyof typeof QualityReason];
 

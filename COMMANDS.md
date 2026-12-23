@@ -230,7 +230,7 @@ The whole demo farm through the turbine gateway (ADR-0034, step 2) with the laun
 dotnet run --project scada/ScadaLab.Scada --launch-profile farm
 ```
 
-Expected: one line `Polling TurbineGateway at OPC UA opc.tcp://localhost:4840, every 00:00:01`; `GET /api/v1/tags` returns eight tags, each `Good` once its turbine is up, with the `sourceTimestamp` of the gateway's poll (a few hundred ms before `receivedTimestamp`). Stopping one turbine makes only its tag `Bad (CommFailure)` after about 3 s (the gateway reports `Bad_NoCommunication`). Stopping the gateway logs `TurbineGateway: link down (server state 4)` while it shuts down, then all eight tags turn `Bad (CommFailure)` with their last values; after a restart `TurbineGateway: link up` and `Good` within a few seconds. Not yet through the gateway: `scripts/sim freeze WTG03` keeps the tag `Good`, because the gateway does not pass the heartbeat on (step 1c). The OPC UA stack's own log is set to `Critical` in `appsettings.json`: during an outage it writes a stack trace per reconnect attempt; the adapter logs each link change once.
+Expected: one line `Polling TurbineGateway at OPC UA opc.tcp://localhost:4840, every 00:00:01`; `GET /api/v1/tags` returns eight tags, each `Good` once its turbine is up, with the `sourceTimestamp` of the gateway's poll (a few hundred ms before `receivedTimestamp`). Stopping one turbine makes only its tag `Bad (DeviceUnreachable)` after about 3 s (the gateway reports `Bad_NoCommunication`). Stopping the gateway logs `TurbineGateway: link down (server state 4)` while it shuts down, then all eight tags turn `Bad (CommFailure)` with their last values; after a restart `TurbineGateway: link up` and `Good` within a few seconds. Not yet through the gateway: `scripts/sim freeze WTG03` keeps the tag `Good`, because the gateway does not pass the heartbeat on (step 1c). The OPC UA stack's own log is set to `Critical` in `appsettings.json`: during an outage it writes a stack trace per reconnect attempt; the adapter logs each link change once.
 
 Current values over REST (ADR-0015, ADR-0018), in another terminal:
 
@@ -246,7 +246,7 @@ Live changes over SignalR (the telemetry hub, `/hubs/telemetry`), printed with t
 node scripts/hub-watch.mjs          # add --raw to see the frames as they arrive
 ```
 
-Expected: `handshake ok`, then one line per change: `#12  WTG01.ActivePower = 964.37 kW, Good (None), source …`. A reading with the same value and quality prints nothing (report by exception, ADR-0006). Stop the simulator: within about 3 s one line `… Bad (CommFailure)` with the last value, then silence until the link is back. The SCADA log shows `Broadcasting tag changes on /hubs/telemetry, telemetry hub 1.0.0` at start.
+Expected: `handshake ok`, then one line per change: `#12  WTG01.ActivePower = 964.37 kW, Good (None), from WTG01 at …`. A reading with the same value and quality prints nothing (report by exception, ADR-0006). Stop the simulator: within about 3 s one line `… Bad (CommFailure)` with the last value, then silence until the link is back. The SCADA log shows `Broadcasting tag changes on /hubs/telemetry, telemetry hub 1.0.0` at start.
 
 Is the server process up (for Docker and monitoring; it says nothing about the devices):
 

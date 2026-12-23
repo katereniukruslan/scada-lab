@@ -11,7 +11,7 @@ public class QualityRulesTests
 
     private static DateTimeOffset At(double seconds) => T0.AddSeconds(seconds);
 
-    private static TagValue Start() => TagValue.NoDataYet("WTG01.ActivePower", "kW");
+    private static TagValue Start() => TagValue.NoDataYet("WTG01.ActivePower", "kW", "WTG01");
 
     private static TagValue Next(TagValue previous, ReadOutcome outcome, double seconds, bool deviceStale = false) =>
         QualityRules.Next(previous, outcome, deviceStale, At(seconds), Options);
@@ -161,6 +161,59 @@ public class QualityRulesTests
         Assert.Equal(1100, value.Value);
     }
 
+    // ADR-0002, D8, examples G1–G5: the source answers, the value is missing for a reason on its side.
+    private static readonly ReadOutcome Unreachable = new ReadOutcome.DeviceUnreachable();
+
+    [Fact]
+    public void G1_a_device_lost_behind_the_gateway_for_less_than_CommLossAfter_keeps_the_value_as_it_was()
+    {
+        var previous = GoodAt10();
+
+        Assert.Equal(previous, Next(previous, Unreachable, 12.999));
+    }
+
+    [Fact]
+    public void G2_from_CommLossAfter_on_it_is_Bad_with_a_reason_of_its_own_and_the_last_value()
+    {
+        var value = Next(GoodAt10(), Unreachable, 13);
+
+        Assert.Equal(DataQuality.Bad, value.Quality);
+        Assert.Equal(QualityReason.DeviceUnreachable, value.Reason);
+        Assert.Equal(1026.46, value.Value);
+        Assert.Equal(At(10), value.ReceivedTimestamp);
+    }
+
+    [Fact]
+    public void G3_a_device_unreachable_before_any_value_is_Bad_at_once()
+    {
+        var value = Next(Start(), Unreachable, 0);
+
+        Assert.Equal(QualityReason.DeviceUnreachable, value.Reason);
+        Assert.Null(value.Value);
+    }
+
+    [Fact]
+    public void G4_a_problem_reported_by_the_source_is_Bad_at_once_and_keeps_the_last_value()
+    {
+        var value = Next(GoodAt10(), new ReadOutcome.SourceFailed(), 11);
+
+        Assert.Equal(DataQuality.Bad, value.Quality);
+        Assert.Equal(QualityReason.SourceError, value.Reason);
+        Assert.Equal(1026.46, value.Value);
+    }
+
+    [Fact]
+    public void G5_the_reason_follows_the_link_that_is_lost_now()
+    {
+        // The gateway was down, comes back, but the turbine behind it is still silent.
+        var gatewayDown = Next(GoodAt10(), Failed, 60);
+
+        var value = Next(gatewayDown, Unreachable, 61);
+
+        Assert.Equal(QualityReason.DeviceUnreachable, value.Reason);
+        Assert.Equal(1026.46, value.Value);
+    }
+
     // I5 over many random sequences: going Bad because of the link never changes the value or its timestamps.
     // Other invariants are enforced by the TagValue constructor, so any violation would throw here.
     [Fact]
@@ -174,11 +227,13 @@ public class QualityRulesTests
         for (var i = 0; i < 20_000; i++)
         {
             t += random.Next(1, 3) * 0.5;
-            ReadOutcome outcome = random.Next(10) switch
+            ReadOutcome outcome = random.Next(12) switch
             {
                 < 5 => new ReadOutcome.Read(random.NextDouble() * 3600),
                 < 8 => Failed,
                 8 => new ReadOutcome.Rejected(),
+                9 => Unreachable,
+                10 => new ReadOutcome.SourceFailed(),
                 _ => new ReadOutcome.Read(double.NaN),
             };
             if (outcome is ReadOutcome.Read)
@@ -188,7 +243,7 @@ public class QualityRulesTests
 
             var next = QualityRules.Next(value, outcome, heartbeat.IsStale(Options), At(t), Options);
 
-            if (outcome is ReadOutcome.CommFailed && next.Reason == QualityReason.CommFailure)
+            if (outcome is not ReadOutcome.Read)
             {
                 Assert.Equal(value.Value, next.Value);
                 Assert.Equal(value.SourceTimestamp, next.SourceTimestamp);

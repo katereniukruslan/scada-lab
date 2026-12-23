@@ -7,6 +7,7 @@ describe('overviewTurbines', () => {
             name: 'WTG01.ActivePower',
             value: 0,
             unit: 'kW',
+            source: 'WTG01',
             quality: 'Good',
             reason: 'None',
             sourceTimestamp: null,

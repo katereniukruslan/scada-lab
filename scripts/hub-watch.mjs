@@ -61,7 +61,7 @@ function show(message) {
             if (message.target === 'TagChanged') {
                 const { sequence, tag } = payload;
                 const value = tag.value === null ? 'no value' : `${tag.value} ${tag.unit}`;
-                console.log(`${time()}  #${sequence}  ${tag.name} = ${value}, ${tag.quality} (${tag.reason}), source ${tag.sourceTimestamp ?? '-'}`);
+                console.log(`${time()}  #${sequence}  ${tag.name} = ${value}, ${tag.quality} (${tag.reason}), from ${tag.source} at ${tag.sourceTimestamp ?? '-'}`);
             } else {
                 console.log(`${time()}  ${message.target} ${JSON.stringify(message.arguments)}`);
             }

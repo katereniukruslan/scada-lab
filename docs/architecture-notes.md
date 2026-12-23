@@ -4,6 +4,8 @@ A summary of decisions and techniques from discussions that did not fit into the
 
 ## Data flow
 
+The whole chain with diagrams, protocols per hop and open research: `docs/system-overview.md`.
+
 ```
 Simulator (Modbus server) → adapter (polling, decoding) → TagValue (value, quality, time)
   → current value store (sequence) → SignalR deltas + REST snapshot → Angular (signals)

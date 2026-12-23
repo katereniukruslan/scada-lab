@@ -13,10 +13,10 @@ public class TagStoreTests
     private static DateTimeOffset At(double seconds) => T0.AddSeconds(seconds);
 
     private static TagValue Good(double value, double at, string name = Power) =>
-        new(name, value, "kW", DataQuality.Good, QualityReason.None, At(at), At(at));
+        new(name, value, "kW", "WTG01", DataQuality.Good, QualityReason.None, At(at), At(at));
 
     private static TagValue LostLink(double value, double at) =>
-        new(Power, value, "kW", DataQuality.Bad, QualityReason.CommFailure, At(at), At(at));
+        new(Power, value, "kW", "WTG01", DataQuality.Bad, QualityReason.CommFailure, At(at), At(at));
 
     [Fact]
     public void An_empty_store_is_at_sequence_0_with_no_tags()
@@ -32,7 +32,7 @@ public class TagStoreTests
     {
         var store = new TagStore();
 
-        store.Set(TagValue.NoDataYet(Power, "kW"));
+        store.Set(TagValue.NoDataYet(Power, "kW", "WTG01"));
         store.Set(Good(1026.46, 1));
 
         var snapshot = store.Snapshot();

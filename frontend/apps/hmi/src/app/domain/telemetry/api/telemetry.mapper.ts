@@ -8,6 +8,7 @@ export function toTagValue(wire: TagValueWire): TagValue {
         name: wire.name,
         value: wire.value,
         unit: wire.unit,
+        source: wire.source,
         quality: wire.quality,
         reason: wire.reason,
         sourceTimestamp: toDate(wire.sourceTimestamp),

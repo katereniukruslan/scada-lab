@@ -45,6 +45,13 @@ internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisp
             Disconnect();
             return new RegisterRead.NoAnswer(e.Message);
         }
+        catch
+        {
+            // Unexpected: the poller marks the tag and polls again (ADR-0002, D7). The request may be half done, so
+            // the next poll must not reuse this connection either.
+            Disconnect();
+            throw;
+        }
     }
 
     public void Disconnect()

@@ -12,7 +12,13 @@ public class OpcUaStatusTests
     private const uint BadNoCommunication = 0x80310000;
     private const uint BadWaitingForInitialData = 0x80320000;
     private const uint BadDeviceFailure = 0x808B0000;
+    private const uint BadInternalError = 0x80020000; // the gateway's own bug (ADR-0034, Deviations)
+    private const uint BadDataUnavailable = 0x809E0000; // what OPC Foundation's UA-EdgeTranslator sends for a silent device
+    private const uint BadUserAccessDenied = 0x801F0000;
+    private const uint BadNodeIdInvalid = 0x80330000;
     private const uint BadNodeIdUnknown = 0x80340000;
+    private const uint BadAttributeIdInvalid = 0x80350000;
+    private const uint BadNotReadable = 0x803A0000;
 
     private static readonly DateTimeOffset Source = new(2026, 12, 22, 14, 45, 37, TimeSpan.Zero);
 
@@ -48,18 +54,32 @@ public class OpcUaStatusTests
     [InlineData(BadNoCommunication)]
     [InlineData(BadWaitingForInitialData)]
     [InlineData(BadNoCommunication | 0x0400)] // info bits do not change the code
-    public void The_gateway_lost_or_not_yet_read_its_turbine_is_a_lost_link(uint status)
+    public void The_gateway_lost_or_not_yet_read_its_turbine_is_a_device_unreachable_behind_it(uint status)
     {
-        Assert.IsType<ReadOutcome.CommFailed>(OpcUaStatus.ToOutcome(status, null, Source));
+        Assert.IsType<ReadOutcome.DeviceUnreachable>(OpcUaStatus.ToOutcome(status, null, Source));
+    }
+
+    [Theory]
+    [InlineData(BadNodeIdInvalid)]
+    [InlineData(BadNodeIdUnknown)]
+    [InlineData(BadAttributeIdInvalid)]
+    [InlineData(BadNotReadable)]
+    [InlineData(BadUserAccessDenied)]
+    public void A_refused_request_is_our_configuration(uint status)
+    {
+        Assert.IsType<ReadOutcome.Rejected>(OpcUaStatus.ToOutcome(status, null, Source));
     }
 
     [Theory]
     [InlineData(BadDeviceFailure)]
-    [InlineData(BadNodeIdUnknown)]
+    [InlineData(BadInternalError)]
+    [InlineData(BadDataUnavailable)]
+    [InlineData(0x80FF0000)] // a code nobody knows
+    [InlineData(0xC0000000)] // severity 11, reserved: treat as Bad [UA Part 4 7.38]
     [InlineData(UncertainLastUsableValue)]
-    public void Other_Bad_and_Uncertain_are_rejected_for_now(uint status)
+    public void Every_other_Bad_and_Uncertain_is_a_problem_the_source_reports(uint status)
     {
-        Assert.IsType<ReadOutcome.Rejected>(OpcUaStatus.ToOutcome(status, 1.0, Source));
+        Assert.IsType<ReadOutcome.SourceFailed>(OpcUaStatus.ToOutcome(status, 1.0, Source));
     }
 
     [Theory]

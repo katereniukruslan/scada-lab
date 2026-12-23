@@ -32,25 +32,13 @@ public static class AcquisitionServiceCollectionExtensions
         services.AddSingleton<IValidateOptions<AcquisitionOptions>, AcquisitionOptionsValidator>();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<AcquisitionOptions>>().Value.Quality);
 
-        // One reader per configured Modbus device. The container owns them and disposes their connections on shutdown.
-        var modbusDevices = configuration
-            .GetSection($"{AcquisitionOptions.SectionName}:{nameof(AcquisitionOptions.Modbus)}:{nameof(ModbusOptions.Devices)}")
-            .GetChildren()
-            .Count();
-        for (var i = 0; i < modbusDevices; i++)
-        {
-            var index = i;
-            services.AddSingleton<IDeviceReader>(sp =>
-                new ModbusDeviceReader(sp.GetRequiredService<IOptions<AcquisitionOptions>>().Value.Modbus.Devices[index]));
-        }
-
-        // One reader per configured OPC UA server (ADR-0034): a server is one device with many tags.
-        var opcUaServers = configuration
-            .GetSection($"{AcquisitionOptions.SectionName}:{nameof(AcquisitionOptions.OpcUa)}:{nameof(OpcUaOptions.Servers)}")
-            .GetChildren()
-            .Count();
-        OpcUaRegistration.AddOpcUaServers(services, opcUaServers,
-            sp => sp.GetRequiredService<IOptions<AcquisitionOptions>>().Value.OpcUa.Servers);
+        // Each protocol registers its own readers. A new polled protocol is a folder, a subsection and a line here.
+        ModbusRegistration.AddModbusDevices(services,
+            Count(configuration, nameof(AcquisitionOptions.Modbus), nameof(ModbusOptions.Devices)),
+            sp => Options(sp).Modbus.Devices);
+        OpcUaRegistration.AddOpcUaServers(services, // a server is one device with many tags (ADR-0034)
+            Count(configuration, nameof(AcquisitionOptions.OpcUa), nameof(OpcUaOptions.Servers)),
+            sp => Options(sp).OpcUa.Servers);
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TagStore>();
@@ -60,4 +48,11 @@ public static class AcquisitionServiceCollectionExtensions
         services.AddHostedService<TelemetryBroadcaster>();
         return services;
     }
+
+    // How many readers to register must be known before the options are bound.
+    private static int Count(IConfiguration configuration, string protocol, string list) =>
+        configuration.GetSection($"{AcquisitionOptions.SectionName}:{protocol}:{list}").GetChildren().Count();
+
+    private static AcquisitionOptions Options(IServiceProvider services) =>
+        services.GetRequiredService<IOptions<AcquisitionOptions>>().Value;
 }

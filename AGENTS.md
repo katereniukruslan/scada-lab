@@ -55,6 +55,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 
 | Task | Read |
 | --- | --- |
+| See how all parts connect: processes, protocols, failures, open research | `docs/system-overview.md` |
 | Run, build or check what exists | `COMMANDS.md` (commands with expected results, troubleshooting) |
 | Start a step, pick the next one | `docs/plan/stage-0.md`, `docs/plan/process.md` (step cycle), command `/next-step` |
 | Check whether a stage is done | `docs/concept/01-concept.md`, the stage section — acceptance criteria, the source of truth |

@@ -7,6 +7,7 @@ function tag(name: string, value: number | null): TagValue {
         name,
         value,
         unit: 'kW',
+        source: 'WTG01',
         quality: 'Good',
         reason: 'None',
         sourceTimestamp: null,

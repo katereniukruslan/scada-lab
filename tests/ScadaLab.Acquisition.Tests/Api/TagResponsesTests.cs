@@ -10,7 +10,7 @@ public class TagResponsesTests
     [Fact]
     public void No_data_yet_maps_to_null_value_and_null_timestamps_never_0()
     {
-        var response = TagValueResponse.From(TagValue.NoDataYet("WTG01.ActivePower", "kW"));
+        var response = TagValueResponse.From(TagValue.NoDataYet("WTG01.ActivePower", "kW", "WTG01"));
 
         Assert.Null(response.Value);
         Assert.Null(response.SourceTimestamp);
@@ -22,12 +22,12 @@ public class TagResponsesTests
     [Fact]
     public void A_Bad_value_after_a_lost_link_keeps_the_last_value_and_its_timestamps()
     {
-        var lost = new TagValue("WTG01.ActivePower", 1026.46, "kW", DataQuality.Bad, QualityReason.CommFailure, T0, T0);
+        var lost = new TagValue("WTG01.ActivePower", 1026.46, "kW", "WTG01", DataQuality.Bad, QualityReason.CommFailure, T0, T0);
 
         var response = TagValueResponse.From(lost);
 
         Assert.Equal(
-            new TagValueResponse("WTG01.ActivePower", 1026.46, "kW", DataQuality.Bad, QualityReason.CommFailure, T0, T0),
+            new TagValueResponse("WTG01.ActivePower", 1026.46, "kW", "WTG01", DataQuality.Bad, QualityReason.CommFailure, T0, T0),
             response);
     }
 
@@ -36,8 +36,8 @@ public class TagResponsesTests
     {
         var snapshot = new TagSnapshot(42,
         [
-            TagValue.NoDataYet("WTG01.ActivePower", "kW"),
-            TagValue.NoDataYet("WTG01.WindSpeed", "m/s"),
+            TagValue.NoDataYet("WTG01.ActivePower", "kW", "WTG01"),
+            TagValue.NoDataYet("WTG01.WindSpeed", "m/s", "WTG01"),
         ]);
 
         var response = TagSnapshotResponse.From(snapshot);

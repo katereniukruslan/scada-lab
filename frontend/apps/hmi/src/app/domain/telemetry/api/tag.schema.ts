@@ -11,6 +11,7 @@ const tagValue = z.object({
     name: z.string(),
     value: z.nullable(z.number()),
     unit: z.string(),
+    source: z.string(),
     quality: z.enum(DATA_QUALITIES),
     reason: z.enum(QUALITY_REASONS),
     sourceTimestamp: timestamp,

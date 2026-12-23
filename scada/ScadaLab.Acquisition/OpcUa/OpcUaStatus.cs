@@ -20,6 +20,14 @@ internal static class OpcUaStatus
     // [UA Part 4 7.38] 7.38.2: "Waiting for the Server to obtain values from the underlying data source".
     internal const uint BadWaitingForInitialData = 0x80320000;
 
+    // The server refuses the request itself: a wrong node or no right to read it [UA Part 4 7.38] 7.38.2. Our
+    // configuration is wrong, a retry cannot help. Bad_ConfigurationError is not here: it is about the server's side.
+    private const uint BadUserAccessDenied = 0x801F0000;
+    private const uint BadNodeIdInvalid = 0x80330000;
+    private const uint BadNodeIdUnknown = 0x80340000;
+    private const uint BadAttributeIdInvalid = 0x80350000;
+    private const uint BadNotReadable = 0x803A0000;
+
     /// <summary>The value of one variable, by its StatusCode, value and SourceTimestamp [UA Part 4 7.11].</summary>
     /// <param name="statusCode">The full 32-bit StatusCode.</param>
     /// <param name="value">The value as the stack boxed it, <c>null</c> for a NULL Variant.</param>
@@ -39,16 +47,19 @@ internal static class OpcUaStatus
                 : new ReadOutcome.Rejected();
         }
 
-        // The server is up but has lost its own device, or has not read it yet: for the SCADA this is a lost link,
-        // with the same grace and the last value kept (ADR-0002, D1; ADR-0034 deviations).
-        if (code is BadNoCommunication or BadWaitingForInitialData)
+        return code switch
         {
-            return new ReadOutcome.CommFailed();
-        }
+            // The server is up but has lost its own device, or has not read it yet: the fault is behind the server.
+            BadNoCommunication or BadWaitingForInitialData => new ReadOutcome.DeviceUnreachable(),
 
-        // Any other Bad, and Uncertain for now: shown as Bad (ConfigError) and logged with the real code by the
-        // reader. A reason of their own changes the public contract (QualityReason) — a later step.
-        return new ReadOutcome.Rejected();
+            BadUserAccessDenied or BadNodeIdInvalid or BadNodeIdUnknown or BadAttributeIdInvalid or BadNotReadable =>
+                new ReadOutcome.Rejected(),
+
+            // Any other Bad, known or not, and Uncertain for now: the server reports a problem and we do not guess
+            // which one (ADR-0002, D8). Servers differ: OPC Foundation's UA-EdgeTranslator sends Bad_DataUnavailable
+            // for a silent device. The reader logs the real code.
+            _ => new ReadOutcome.SourceFailed(),
+        };
     }
 
     /// <summary>The link check: the server's <c>ServerStatus/State</c> [UA Part 5 12.6].</summary>

@@ -15,6 +15,7 @@ export interface TagValueResponse {
     name: string;
     value: number | null;
     unit: string;
+    source: string;
     quality: DataQuality;
     reason: QualityReason;
     sourceTimestamp: string | null;

@@ -30,6 +30,9 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
     private Dictionary<string, NodeId>? _nodes;
     private string? _lastFailure;
 
+    // Tag name → the status logged last, so a lasting problem is one line and not one per poll.
+    private readonly Dictionary<string, uint> _loggedStatus = new(StringComparer.Ordinal);
+
     public OpcUaServerReader(OpcUaServerOptions server, OpcUaSessions sessions, ILogger logger)
     {
         _server = server;
@@ -94,8 +97,13 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
                 value.WrappedValue.AsBoxedObject(),
                 source.IsNull ? null : new DateTimeOffset(DateTime.SpecifyKind(source.ToDateTime(), DateTimeKind.Utc)));
 
-            if (outcome is ReadOutcome.Rejected)
+            if (outcome is not (ReadOutcome.Rejected or ReadOutcome.SourceFailed))
             {
+                _loggedStatus.Remove(tag.Name);
+            }
+            else if (!_loggedStatus.TryGetValue(tag.Name, out var logged) || logged != value.StatusCode.Code)
+            {
+                _loggedStatus[tag.Name] = value.StatusCode.Code;
                 _logger.LogWarning("{Tag}: {Server} answered {Status}, value {Value}",
                     tag.Name, _server.Name, value.StatusCode, value.WrappedValue);
             }

@@ -9,6 +9,9 @@ export const QUALITY_REASONS = [
     'ConfigError',
     'InvalidValue',
     'DeviceStale',
+    'InternalError',
+    'DeviceUnreachable',
+    'SourceError',
 ] as const;
 
 export type QualityReason = (typeof QUALITY_REASONS)[number];
@@ -17,6 +20,7 @@ export interface TagValue {
     readonly name: string;
     readonly value: number | null;
     readonly unit: string;
+    readonly source: string;
     readonly quality: DataQuality;
     readonly reason: QualityReason;
     readonly sourceTimestamp: Date | null;

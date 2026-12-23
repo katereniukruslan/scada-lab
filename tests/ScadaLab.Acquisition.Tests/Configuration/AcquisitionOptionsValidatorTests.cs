@@ -140,4 +140,18 @@ public class AcquisitionOptionsValidatorTests
 
         Assert.Equal(3, errors.Count);
     }
+
+    [Fact]
+    public void H8_two_sources_with_one_name_are_rejected()
+    {
+        // The HMI finds the tags of a silent source by its name (ADR-0002, D9).
+        var error = Assert.Single(Errors(o =>
+        {
+            var twin = Valid().Modbus.Devices[0];
+            twin.Tags[0].Name = "WTG02.ActivePower";
+            o.Modbus.Devices.Add(twin);
+        }));
+
+        Assert.Contains("configured twice", error, StringComparison.Ordinal);
+    }
 }

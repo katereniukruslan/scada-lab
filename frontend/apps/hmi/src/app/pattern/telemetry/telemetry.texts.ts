@@ -8,8 +8,11 @@ export const TELEMETRY_TEXTS: Readonly<{ connecting: string; stale: string }> = 
 export const REASON_TEXTS: Record<QualityReason, string> = {
     None: '',
     NoDataYet: 'Not polled yet',
-    CommFailure: 'No communication with the device',
-    ConfigError: 'Configuration error: the device rejects the request',
+    CommFailure: 'No answer from the data source',
+    ConfigError: 'Configuration error: the data source rejects the request',
     InvalidValue: 'The device sent an invalid number',
     DeviceStale: 'Device heartbeat frozen',
+    InternalError: 'SCADA server error: see the server log',
+    DeviceUnreachable: 'The gateway has no communication with the device',
+    SourceError: 'The data source reported an error: see the server log',
 };

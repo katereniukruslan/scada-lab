@@ -11,7 +11,7 @@ const TURBINES: readonly { tag: string; value: number | null; state: ValueState;
     { tag: 'WTG03.ActivePower', value: 1890.03, state: 'questionable', reason: 'Device stopped updating' },
     { tag: 'WTG04.ActivePower', value: 0, state: 'reliable', reason: '' },
     { tag: 'WTG05.ActivePower', value: 3012.7, state: 'reliable', reason: '' },
-    { tag: 'WTG06.ActivePower', value: 2750.4, state: 'unreliable', reason: 'No communication with the device' },
+    { tag: 'WTG06.ActivePower', value: 2750.4, state: 'unreliable', reason: 'No answer from the data source' },
     { tag: 'WTG07.ActivePower', value: null, state: 'unreliable', reason: 'No data yet' },
     { tag: 'WTG08.ActivePower', value: 2988.18, state: 'reliable', reason: '' },
 ];

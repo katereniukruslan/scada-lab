@@ -8,6 +8,7 @@ function power(quality: DataQuality, reason: QualityReason, value: number | null
         name: 'WTG01.ActivePower',
         value,
         unit: 'kW',
+        source: 'WTG01',
         quality,
         reason,
         sourceTimestamp: null,
@@ -42,7 +43,7 @@ describe('TurbineTile', () => {
     it('says why in words when the value is Bad, and marks the tile (S-02 A)', async () => {
         const tile = await render(power('Bad', 'CommFailure', 2701.25));
 
-        expect(tile.querySelector('hmi-status-text')?.textContent.trim()).toBe('No communication with the device');
+        expect(tile.querySelector('hmi-status-text')?.textContent.trim()).toBe('No answer from the data source');
         expect(tile.classList.contains('critical')).toBe(true);
     });
 

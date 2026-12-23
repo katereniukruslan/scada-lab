@@ -53,7 +53,7 @@ Translates protocols into one tag model. The only context that knows about proto
 
 | Term | In code | Definition |
 | --- | --- | --- |
-| Data source | `DataSource` | A connection to one device over one protocol: address, port, parameters |
+| Data source | `DataSource` | A connection to one device, or to a gateway with several devices behind it, over one protocol: address, port, parameters. Its name is the `source` of its tags |
 | Protocol adapter | `ProtocolAdapter` | A component that speaks a protocol and translates its messages into tag values (anti-corruption layer) |
 | Point | `Point` | The address of a quantity inside a protocol: a Modbus register, an information object address (IOA) in IEC 104, an OPC UA node |
 | Tag | `Tag` | A named product quantity with a unit, e.g. `WTG01.ActivePower`; independent of the protocol |

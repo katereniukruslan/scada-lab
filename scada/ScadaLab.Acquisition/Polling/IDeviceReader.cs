@@ -13,6 +13,7 @@ namespace ScadaLab.Acquisition.Polling;
 /// </remarks>
 internal interface IDeviceReader : IDisposable
 {
+    /// <summary>The configured name, unique among all readers: the <c>source</c> of its tags (ADR-0002, D9).</summary>
     string Name { get; }
 
     /// <summary>Where the device is, in the adapter's own words, for logs (e.g. <c>localhost:5020, unit 1</c>).</summary>

@@ -25,6 +25,10 @@ public sealed record TagSnapshotResponse(long Sequence, IReadOnlyList<TagValueRe
 /// quality says it cannot be trusted.
 /// </param>
 /// <param name="Unit">The engineering unit, e.g. <c>kW</c>.</param>
+/// <param name="Source">
+/// The data source the tag is read from, e.g. <c>TurbineGateway</c>: a device, or a gateway with many devices behind it.
+/// When every tag of a source is Bad with reason <c>CommFailure</c>, the source itself is silent.
+/// </param>
 /// <param name="Quality">How far the value can be trusted.</param>
 /// <param name="Reason">Why the value is not Good; <c>None</c> exactly when quality is Good.</param>
 /// <param name="SourceTimestamp">
@@ -39,11 +43,12 @@ public sealed record TagValueResponse(
     string Name,
     double? Value,
     string Unit,
+    string Source,
     DataQuality Quality,
     QualityReason Reason,
     DateTimeOffset? SourceTimestamp,
     DateTimeOffset? ReceivedTimestamp)
 {
     public static TagValueResponse From(TagValue value) =>
-        new(value.Name, value.Value, value.Unit, value.Quality, value.Reason, value.SourceTimestamp, value.ReceivedTimestamp);
+        new(value.Name, value.Value, value.Unit, value.Source, value.Quality, value.Reason, value.SourceTimestamp, value.ReceivedTimestamp);
 }

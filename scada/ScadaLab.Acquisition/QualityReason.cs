@@ -9,10 +9,15 @@ public enum QualityReason
     /// <summary>Nothing has been polled yet.</summary>
     NoDataYet,
 
-    /// <summary>No successful read for the configured time: timeout, connection refused or broken.</summary>
+    /// <summary>
+    /// The data source itself (a device or a gateway) has not answered for the configured time: timeout, connection
+    /// refused or broken. Whether the source or the network failed cannot be told from here.
+    /// </summary>
     CommFailure,
 
-    /// <summary>The device answered but rejected the request, e.g. a wrong address: retrying cannot help.</summary>
+    /// <summary>
+    /// The data source answered but rejected the request, e.g. a wrong address or node: retrying cannot help.
+    /// </summary>
     ConfigError,
 
     /// <summary>The device sent a value that is not a finite number (NaN, infinity).</summary>
@@ -20,4 +25,22 @@ public enum QualityReason
 
     /// <summary>The device answers, but its heartbeat has stopped changing.</summary>
     DeviceStale,
+
+    /// <summary>
+    /// The SCADA itself failed while reading or processing the tag: a bug, not the device or the link. The details
+    /// are in the server log.
+    /// </summary>
+    InternalError,
+
+    /// <summary>
+    /// The data source (a gateway) answers, but says it has no data from the device behind it: the fault is on the far
+    /// side of the gateway (ADR-0002, D8).
+    /// </summary>
+    DeviceUnreachable,
+
+    /// <summary>
+    /// The data source answers and reports a problem with this value, for a reason the SCADA does not tell apart. The
+    /// source's own code is in the server log (ADR-0002, D8).
+    /// </summary>
+    SourceError,
 }

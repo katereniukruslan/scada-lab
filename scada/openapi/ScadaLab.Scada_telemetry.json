@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "ScadaLab.Scada | telemetry",
-    "version": "2.0.0"
+    "version": "3.1.0"
   },
   "paths": {
     "/api/v1/tags": {
@@ -43,7 +43,10 @@
           "CommFailure",
           "ConfigError",
           "InvalidValue",
-          "DeviceStale"
+          "DeviceStale",
+          "InternalError",
+          "DeviceUnreachable",
+          "SourceError"
         ]
       },
       "TagSnapshotResponse": {
@@ -70,6 +73,7 @@
           "name",
           "value",
           "unit",
+          "source",
           "quality",
           "reason",
           "sourceTimestamp",
@@ -88,6 +92,9 @@
             "format": "double"
           },
           "unit": {
+            "type": "string"
+          },
+          "source": {
             "type": "string"
           },
           "quality": {

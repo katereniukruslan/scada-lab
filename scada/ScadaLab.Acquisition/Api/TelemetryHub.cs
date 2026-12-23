@@ -21,7 +21,7 @@ public sealed class TelemetryHub : Hub<ITelemetryClient>
     /// The contract version of the telemetry hub, not of the REST API: they change independently (ADR-0018). Raise it
     /// with every change of a message and add an entry to <c>docs/api/telemetry-hub-changelog.md</c>.
     /// </summary>
-    public const string Version = "1.0.0";
+    public const string Version = "2.1.0";
 }
 
 /// <summary>The messages a client of <see cref="TelemetryHub"/> receives. Each method name is the message name on the wire.</summary>

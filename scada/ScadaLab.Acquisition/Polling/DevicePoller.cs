@@ -11,12 +11,15 @@ namespace ScadaLab.Acquisition.Polling;
 /// <remarks>
 /// Design: functional core, imperative shell. The decisions are in <see cref="QualityRules"/> and
 /// <see cref="HeartbeatState"/>; this class only does the I/O around them.
+/// Design: a recovery point. The adapters already turn lost links and rejections into outcomes, so an exception that
+/// arrives here is a bug. It is logged and the tag becomes Bad (ADR-0002, D7): if it left the poll loop, the loop would
+/// end and the last value would look Good for ever.
 /// </remarks>
 internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality, TagStore store, ILogger logger)
 {
     private HeartbeatState _heartbeat = HeartbeatState.Initial;
     private readonly Dictionary<string, TagValue> _values =
-        device.Tags.ToDictionary(t => t.Name, t => TagValue.NoDataYet(t.Name, t.Unit), StringComparer.Ordinal);
+        device.Tags.ToDictionary(t => t.Name, t => TagValue.NoDataYet(t.Name, t.Unit, device.Name), StringComparer.Ordinal);
 
     public void PublishInitialValues()
     {
@@ -28,7 +31,26 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
 
     public async Task PollAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var heartbeat = await device.ReadHeartbeatAsync(cancellationToken);
+        HeartbeatReading heartbeat;
+        try
+        {
+            heartbeat = await device.ReadHeartbeatAsync(cancellationToken);
+        }
+        catch (Exception e) when (!IsShutdown(e, cancellationToken))
+        {
+            // Without the heartbeat nothing is known about the device: every tag is affected (D7).
+            if (_values.Values.Any(v => v.Reason != QualityReason.InternalError))
+            {
+                logger.LogError(e, "{Device}: internal error while reading the heartbeat", device.Name);
+            }
+
+            foreach (var tag in device.Tags)
+            {
+                Publish(QualityRules.AfterInternalError(_values[tag.Name]));
+            }
+
+            return;
+        }
 
         // Only a successful read moves the heartbeat state; a failed read is the link rule's business (ADR-0002, D6).
         if (heartbeat is HeartbeatReading.Value value)
@@ -41,16 +63,40 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
 
         foreach (var tag in device.Tags)
         {
-            // The heartbeat got no answer: the link is down, so do not wait for one more timeout per tag.
-            var outcome = linkDown ? new ReadOutcome.CommFailed() : await device.ReadAsync(tag, cancellationToken);
-
             var previous = _values[tag.Name];
-            var next = QualityRules.Next(previous, outcome, stale, now, quality);
-            _values[tag.Name] = next;
-            store.Set(next);
-            Log(previous, next);
+            TagValue next;
+            try
+            {
+                // The heartbeat got no answer: the link is down, so do not wait for one more timeout per tag.
+                var outcome = linkDown ? new ReadOutcome.CommFailed() : await device.ReadAsync(tag, cancellationToken);
+                next = QualityRules.Next(previous, outcome, stale, now, quality);
+            }
+            catch (Exception e) when (!IsShutdown(e, cancellationToken))
+            {
+                // Only this tag is affected (D7). Logged when it starts, not on every poll.
+                if (previous.Reason != QualityReason.InternalError)
+                {
+                    logger.LogError(e, "{Tag}: internal error while polling", tag.Name);
+                }
+
+                next = QualityRules.AfterInternalError(previous);
+            }
+
+            Publish(next);
         }
     }
+
+    private void Publish(TagValue next)
+    {
+        var previous = _values[next.Name];
+        _values[next.Name] = next;
+        store.Set(next);
+        Log(previous, next);
+    }
+
+    // The server is stopping: the cancellation must leave the loop, it is not an error.
+    private static bool IsShutdown(Exception exception, CancellationToken stopping) =>
+        exception is OperationCanceledException && stopping.IsCancellationRequested;
 
     private void Log(TagValue previous, TagValue next)
     {

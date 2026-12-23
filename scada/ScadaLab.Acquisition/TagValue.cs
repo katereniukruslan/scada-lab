@@ -16,6 +16,7 @@ public sealed record TagValue
         string name,
         double? value,
         string unit,
+        string source,
         DataQuality quality,
         QualityReason reason,
         DateTimeOffset? sourceTimestamp,
@@ -23,6 +24,7 @@ public sealed record TagValue
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(unit);
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
 
         // I3: a value is never NaN or infinity.
         if (value is double v && !double.IsFinite(v))
@@ -59,6 +61,7 @@ public sealed record TagValue
         Name = name;
         Value = value;
         Unit = unit;
+        Source = source;
         Quality = quality;
         Reason = reason;
         SourceTimestamp = sourceTimestamp;
@@ -74,6 +77,13 @@ public sealed record TagValue
     /// <summary>The engineering unit, e.g. <c>kW</c>.</summary>
     public string Unit { get; }
 
+    /// <summary>
+    /// The data source the tag is read from, by its configured name: a device, or a gateway with many devices behind it.
+    /// Fixed like the unit. Tags of one source share its link, so when all of them are <c>CommFailure</c> the source is
+    /// silent (ADR-0002, D9).
+    /// </summary>
+    public string Source { get; }
+
     public DataQuality Quality { get; }
 
     public QualityReason Reason { get; }
@@ -87,6 +97,6 @@ public sealed record TagValue
     private static bool IsUtcOrNone(DateTimeOffset? timestamp) => timestamp is null || timestamp.Value.Offset == TimeSpan.Zero;
 
     /// <summary>The state before the first poll (ADR-0002, A1).</summary>
-    public static TagValue NoDataYet(string name, string unit) =>
-        new(name, null, unit, DataQuality.Bad, QualityReason.NoDataYet, null, null);
+    public static TagValue NoDataYet(string name, string unit, string source) =>
+        new(name, null, unit, source, DataQuality.Bad, QualityReason.NoDataYet, null, null);
 }

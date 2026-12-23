@@ -12,7 +12,16 @@ import type { TagDelta, TagSnapshot, TagValue } from '../model/tag';
 import { TagStore } from './tag.store';
 
 function tag(name: string, value: number): TagValue {
-    return { name, value, unit: 'kW', quality: 'Good', reason: 'None', sourceTimestamp: null, receivedTimestamp: null };
+    return {
+        name,
+        value,
+        unit: 'kW',
+        source: 'WTG01',
+        quality: 'Good',
+        reason: 'None',
+        sourceTimestamp: null,
+        receivedTimestamp: null,
+    };
 }
 
 function change(sequence: number, name: string, value: number): ParseResult<TagDelta> {
