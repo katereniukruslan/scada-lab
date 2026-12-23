@@ -23,7 +23,8 @@
     "module": "preserve",
     "rootDir": ".",
     "paths": {
-      "@scadalab/api-client/*": ["./dist/api-client/*"]
+      "@scadalab/api-client/*": ["./dist/api-client/*"],
+      "@scadalab/mimic": ["./libs/mimic/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

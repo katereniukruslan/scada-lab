@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "check:agents": "sh scripts/agents/check.sh",
-    "check:cycles": "madge --circular apps/hmi/src/app",
+    "check:cycles": "madge --circular apps/hmi/src/app libs/mimic/src",
     "ng": "ng",
     "api:generate": "rm -rf libs/api-client/*/ && openapi-generator-cli generate",
     "start": "nx serve hmi",

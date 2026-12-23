@@ -19,3 +19,7 @@ Ready-made HMI widget libraries are mostly skeuomorphic gauges, which ISA-101 hi
 
 - More frontend work than a widget library, but this is where frontend depth shows.
 - FUXA is used as an independent Modbus client and as a reference, not as a base.
+
+## Deviations
+
+- 2026-12-23 — Amended by ADR-0036: the drawing becomes a library that knows no tags, and behind a breaker in an unknown position the energised state is "unknown", not "off".

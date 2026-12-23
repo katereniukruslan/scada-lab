@@ -9,7 +9,7 @@
 | 0005 | Network isolation in docker compose | Accepted |
 | 0006 | Live data: snapshot + version + deltas | Accepted |
 | 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12, amended by 0022 and 0033) |
-| 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2) |
+| 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2; amended by 0036) |
 | 0009 | Storage: none → SQLite → TimescaleDB | Accepted |
 | 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 3) |
 | 0011 | Development inside a dev container | Accepted |
@@ -37,5 +37,6 @@
 | 0033 | Angular Aria and our own egui-style kit inside the app, instead of Siemens iX | Accepted |
 | 0034 | Turbines reach the plant SCADA through a turbine operator gateway over OPC UA | Accepted |
 | 0035 | Lab service: faults from the UI through a process outside the SCADA | Accepted |
+| 0036 | Diagram engine: graph, layout and SVG in one library | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

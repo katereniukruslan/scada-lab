@@ -246,6 +246,16 @@ const appBoundaries = [
       restrict([`${path}/**/*.ts`], [...base, notClient, notZod, notStateLibrary], [`${path}/{api,state,model}/**`]),
     ];
   }),
+  // The diagram engine (ADR-0036): svg/ → scheme/ → topology/, and nothing of the app. The graph and the layout are
+  // plain TypeScript.
+  restrict(
+    ['libs/mimic/src/topology/**/*.ts'],
+    [{ regex: '^(?!\\./)', message: 'The topology knows nothing but itself (ADR-0036).' }],
+  ),
+  restrict(
+    ['libs/mimic/src/scheme/**/*.ts'],
+    [{ regex: '^(?!\\./|\\.\\./topology/)', message: 'The scheme knows only the topology (ADR-0036).' }],
+  ),
   // Model files use only local imports. Parent traversal would allow dependencies on adapters or state.
   restrict(
     [`${APP}/domain/*/model/**/*.ts`],
@@ -337,13 +347,26 @@ export default defineConfig([
             {
               // Which layers may import Angular Aria is checked by no-restricted-imports above (ADR-0033).
               sourceTag: 'type:app',
-              onlyDependOnLibsWithTags: ['type:api-client'],
+              onlyDependOnLibsWithTags: ['type:api-client', 'type:mimic'],
               bannedExternalImports: ['@siemens/ix*'],
             },
             { sourceTag: 'type:api-client', onlyDependOnLibsWithTags: [] },
+            {
+              sourceTag: 'type:mimic',
+              onlyDependOnLibsWithTags: [],
+              bannedExternalImports: ['@microsoft/signalr', '@ngrx/*', 'zod'],
+            },
           ],
         },
       ],
+    },
+  },
+  {
+    // SVG allows no custom elements: a symbol of a diagram is an attribute on <g> (ADR-0008).
+    basePath: import.meta.dirname,
+    files: [`${APP}/**/*-symbol.component.ts`],
+    rules: {
+      '@angular-eslint/component-selector': ['error', { type: 'attribute', prefix: 'hmi', style: 'kebab-case' }],
     },
   },
   ...appBoundaries.flatMap((config) => {

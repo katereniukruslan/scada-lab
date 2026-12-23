@@ -1,0 +1,30 @@
+<div class="hmi-card">
+    <h3>{{ texts.title }}</h3>
+    <p class="weak">{{ texts.hint }}</p>
+
+    <div class="row" role="group" [attr.aria-label]="texts.cut">
+        <span>{{ texts.cut }}</span>
+        @for (link of links; track link) {
+            <label class="hmi-checkbox">
+                <input type="checkbox" [checked]="cut().has(link)" (change)="cut.set(toggled(cut(), link))" />
+                {{ link }}
+            </label>
+        }
+    </div>
+
+    <div class="row" role="group" [attr.aria-label]="texts.unknown">
+        <span>{{ texts.unknown }}</span>
+        @for (link of links; track link) {
+            <label class="hmi-checkbox">
+                <input
+                    type="checkbox"
+                    [checked]="unknown().has(link)"
+                    (change)="unknown.set(toggled(unknown(), link))"
+                />
+                {{ link }}
+            </label>
+        }
+    </div>
+
+    <hmi-mimic [scheme]="scheme" [symbols]="symbols" [states]="states()" [label]="texts.title" />
+</div>

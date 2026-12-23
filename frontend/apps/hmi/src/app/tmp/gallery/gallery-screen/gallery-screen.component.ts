@@ -8,6 +8,7 @@ import { GalleryFonts } from '../gallery-fonts/gallery-fonts.component';
 import { GalleryIndicators } from '../gallery-indicators/gallery-indicators.component';
 import { GalleryInputs } from '../gallery-inputs/gallery-inputs.component';
 import { GalleryLegibility } from '../gallery-legibility/gallery-legibility.component';
+import { GalleryMimic } from '../gallery-mimic/gallery-mimic.component';
 import { GalleryTable } from '../gallery-table/gallery-table.component';
 import { GALLERY_TEXTS } from '../gallery.texts';
 
@@ -56,6 +57,7 @@ type WordOrder = (typeof GALLERY_TEXTS.radioSamples)[number];
         GalleryIndicators,
         GalleryInputs,
         GalleryLegibility,
+        GalleryMimic,
         GalleryTable,
         StatusText,
         Toolbar,

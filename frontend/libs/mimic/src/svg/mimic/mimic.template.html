@@ -1,0 +1,79 @@
+<div class="canvas" role="region" tabindex="0" [attr.aria-label]="label()">
+    <svg [attr.viewBox]="'0 0 ' + scheme().size.width + ' ' + scheme().size.height" [style.min-width.px]="minWidth()">
+        @for (link of links(); track link.id) {
+            @if (link.state; as state) {
+                <g
+                    class="link"
+                    role="img"
+                    [attr.aria-label]="state.label"
+                    [attr.data-link]="link.id"
+                    [attr.data-condition]="state.condition"
+                    [attr.data-reached]="state.reached"
+                >
+                    <polyline [attr.points]="link.points" />
+
+                    <g [attr.transform]="link.middle">
+                        @switch (state.passes) {
+                            @case ('unknown') {
+                                <circle class="question" r="10" />
+                                <text y="5">?</text>
+                            }
+
+                            @case ('no') {
+                                @if (state.condition === 'normal') {
+                                    <path class="bar" [attr.d]="link.along === 'x' ? 'M0 -10 L0 10' : 'M-10 0 L10 0'" />
+                                } @else {
+                                    <path class="cross" d="M-7 -7 L7 7 M-7 7 L7 -7" />
+                                }
+                            }
+                        }
+
+                        @if (link.along === 'x') {
+                            <text y="-16">{{ state.caption }}</text>
+                        } @else {
+                            <text class="beside" x="18" y="5">{{ state.caption }}</text>
+                        }
+                    </g>
+                </g>
+            } @else {
+                <g class="link" [attr.data-link]="link.id">
+                    <polyline [attr.points]="link.points" />
+                </g>
+            }
+        }
+
+        @for (node of nodes(); track node.id) {
+            @if (node.selectable) {
+                <g
+                    #element
+                    class="selectable"
+                    role="button"
+                    [attr.aria-label]="node.label"
+                    [attr.aria-pressed]="selected() === node.id"
+                    [attr.data-node]="node.id"
+                    [attr.tabindex]="tabStop() === node.id ? 0 : -1"
+                    [attr.transform]="node.place"
+                    (click)="toggle(node.id)"
+                    (keydown)="onKey($event, node.id)"
+                >
+                    @if (node.frame; as frame) {
+                        <rect
+                            class="frame"
+                            rx="4"
+                            [attr.x]="frame.x"
+                            [attr.y]="frame.y"
+                            [attr.width]="frame.width"
+                            [attr.height]="frame.height"
+                        />
+                    }
+
+                    <ng-container *ngComponentOutlet="node.component; inputs: node.inputs" />
+                </g>
+            } @else {
+                <g role="img" [attr.aria-label]="node.label" [attr.data-node]="node.id" [attr.transform]="node.place">
+                    <ng-container *ngComponentOutlet="node.component; inputs: node.inputs" />
+                </g>
+            }
+        }
+    </svg>
+</div>

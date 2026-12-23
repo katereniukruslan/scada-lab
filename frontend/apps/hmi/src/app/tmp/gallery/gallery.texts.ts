@@ -73,6 +73,12 @@ export const GALLERY_TEXTS = {
         toggleButton: 'Selected button',
         link: 'egui widget gallery (external)',
     },
+    mimic: {
+        title: 'Diagram engine: a ring of switches',
+        hint: 'Made-up states. One cut opens the standby port, two cuts lose what is between them.',
+        cut: 'Cut:',
+        unknown: 'State unknown:',
+    },
     indicators: {
         title: 'Labels and indicators',
         weak: 'Weak text: secondary information',

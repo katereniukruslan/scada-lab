@@ -1,0 +1,36 @@
+:host {
+    --symbol-color: var(--hmi-color-text-primary);
+}
+
+:host([data-condition='affected']) {
+    --symbol-color: var(--hmi-color-text-secondary);
+}
+
+.body {
+    fill: var(--hmi-color-card);
+    stroke: var(--symbol-color);
+    stroke-width: 2;
+}
+
+:host(:not([data-condition='normal'])) .body {
+    stroke-dasharray: 5 4;
+}
+
+text {
+    font-size: 14px;
+    fill: var(--hmi-color-text-primary);
+}
+
+.name {
+    font-weight: var(--hmi-font-weight-strong);
+    text-anchor: middle;
+}
+
+.side {
+    text-anchor: start;
+}
+
+.line {
+    font-size: 12px;
+    fill: var(--symbol-color);
+}

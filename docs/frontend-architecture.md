@@ -2,7 +2,7 @@
 
 Angular 22: standalone, signals, zoneless, `OnPush`. Decisions: ADR-0014 (structure and boundaries), ADR-0007 (library wrappers by meaning), ADR-0006 (snapshot + deltas), ADR-0008 (mimic diagram), ADR-0016 (accessibility).
 
-An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with the folders below; libraries only for the generated client and the UI kit adapter.
+An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with the folders below; libraries only for the generated client and the diagram engine (ADR-0036).
 
 ## Folder structure
 
@@ -31,6 +31,7 @@ apps/hmi/src/app/
   app.routes.ts, app.config.ts
 libs/
   api-client/        generated REST client (ADR-0019), used only by domain/<name>/api/      @scadalab/api-client/<document>
+  mimic/             the diagram engine (ADR-0036): topology/ (graph), scheme/ (layout), svg/ (<hmi-mimic>)     @scadalab/mimic
 apps/hmi/src/styles/ the kit (ADR-0033): --hmi-* tokens, base, one CSS file per egui widget, in cascade layers
 apps/hmi/public/fonts/ IBM Plex Sans and Mono with their OFL.txt
 ```
@@ -305,10 +306,11 @@ Tag names: `Object.Parameter`, e.g. `WTG01.ActivePower`, `Q1.Position`.
 
 ## Mimic diagram (stage 2, ADR-0008)
 
-- **The diagram is data:** `SchemeElement { id, kind, x, y, rotation, tags }` and `SchemeConnection { from, to, points }` from the `station-layout` endpoint.
-- **Symbols are components** with an attribute selector on `<g>`: `g[hmi-breaker]`, `g[hmi-turbine]` (arbitrary HTML tags are not allowed inside SVG).
+- **The engine is `libs/mimic`** (ADR-0036): graph → layout → SVG. It knows no tags; a pure function in `pattern/` turns tags into element states by id.
+- **The diagram is data:** `SchemeNode { id, kind, x, y, length? }` and `SchemeLink { id, from, to, bends }`, an end is `{ node, port? }`; from the `station-layout` endpoint later, a constant now. `linkLines()` computes the lines from the ports of the symbols, `schemeProblems()` says what is wrong with a scheme.
+- **Symbols are components** given to `<hmi-mimic>` by kind (`MimicSymbols`), with an attribute selector on `<g>`: `g[hmi-breaker]`, `g[hmi-turbine]` (arbitrary HTML tags are not allowed inside SVG).
 - **A symbol's state is a pure function** `(TagValue) → BreakerState`. Double-point position: 01 open, 10 closed, 00 intermediate, 11 faulty; plus quality.
-- **Topology colouring:** graph traversal from the sources; we do not pass through an open breaker or a breaker with Bad quality. A `computed()` over switch positions, not over all measurements.
+- **Topology colouring:** `reach()` from the sources answers `yes`, `no` or `unknown`; behind a breaker with Bad quality it is `unknown`, never "off". A `computed()` over switch positions, not over all measurements.
 - **Control:** a click only selects → panel → "Select" → confirmation → "Execute" → wait for the position change from telemetry. The server checks interlocks; the UI shows why a command is refused.
 - **Zoom and pan** through `viewBox`. The single-line diagram is for a large monitor; on a phone only the overview and alarms.
 - Order: one line (busbar → breaker → turbine) from hard-coded JSON → state function + tests → colouring on the wind farm feeders → the 110/35 substation and control.

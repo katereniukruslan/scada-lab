@@ -1,0 +1,104 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+/* The diagram is for a large screen: a narrow one scrolls it (WCAG 1.4.10, the exception for diagrams). */
+.canvas {
+    overflow-x: auto;
+    background: var(--hmi-color-card);
+    border: 1px solid var(--hmi-color-border);
+    border-radius: var(--hmi-radius);
+}
+
+.canvas:focus-visible {
+    outline: 2px solid var(--hmi-color-selection-active);
+    outline-offset: 2px;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    font-family: var(--hmi-font-family);
+}
+
+.link {
+    --link-color: var(--hmi-color-text-primary);
+
+    fill: none;
+    stroke: var(--link-color);
+    stroke-width: 2;
+}
+
+.link[data-condition='warning'] {
+    --link-color: var(--hmi-color-quality-questionable);
+}
+
+.link[data-condition='critical'] {
+    --link-color: var(--hmi-color-quality-unreliable);
+}
+
+.link[data-condition='affected'] {
+    --link-color: var(--hmi-color-text-secondary);
+}
+
+/* Shape first, colour only for a deviation (ADR-0008, ADR-0016). */
+.link[data-reached='no'] polyline {
+    stroke-dasharray: 8 6;
+}
+
+.link[data-reached='unknown'] polyline {
+    stroke-dasharray: 2 5;
+}
+
+.cross {
+    stroke-width: 3;
+}
+
+.bar {
+    stroke-width: 5;
+}
+
+.question {
+    fill: var(--hmi-color-card);
+}
+
+text {
+    font-size: 14px;
+    text-anchor: middle;
+    fill: var(--link-color);
+    stroke: none;
+}
+
+.beside {
+    text-anchor: start;
+}
+
+.selectable {
+    cursor: pointer;
+}
+
+.selectable:focus {
+    outline: none;
+}
+
+/* The whole box takes the click, not only the thin lines of the symbol. */
+.frame {
+    fill: transparent;
+    stroke: none;
+}
+
+.selectable:hover .frame {
+    stroke: var(--hmi-color-control-border);
+}
+
+.selectable[aria-pressed='true'] .frame {
+    stroke: var(--hmi-color-text-primary);
+    stroke-width: 2;
+}
+
+/* The same frame: focus changes its line, not its size. Its outer edge stays inside the cell. */
+.selectable:focus-visible .frame {
+    stroke: var(--hmi-color-selection-active);
+    stroke-width: 3;
+}

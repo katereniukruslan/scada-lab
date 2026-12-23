@@ -1,0 +1,9 @@
+{
+  "name": "mimic",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "tags": ["type:mimic"],
+  "sourceRoot": "libs/mimic/src",
+  "prefix": "hmi",
+  "targets": {}
+}
