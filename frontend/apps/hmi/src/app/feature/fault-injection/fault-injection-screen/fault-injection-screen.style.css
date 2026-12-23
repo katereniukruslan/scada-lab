@@ -1,0 +1,23 @@
+/* The panel stands beside the diagram when both fit, below it otherwise. */
+.columns {
+    display: grid;
+    gap: 1.5rem;
+}
+
+@media (width >= 80rem) {
+    .columns {
+        grid-template-columns: minmax(0, 1fr) 17rem;
+    }
+}
+
+section {
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr);
+    gap: 0.75rem;
+    align-content: start;
+}
+
+h2 {
+    margin: 0;
+    font: var(--hmi-font-section-title);
+}

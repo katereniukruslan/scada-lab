@@ -1,0 +1,26 @@
+<label class="choice">
+    {{ texts.choose }}
+    <select
+        #choice
+        class="hmi-combo-box"
+        [disabled]="turbines().length === 0"
+        (change)="selected.set(choice.value === '' ? null : choice.value)"
+    >
+        <option value="" [selected]="selected() === null">{{ texts.none }}</option>
+        @for (item of turbines(); track item.id) {
+            <option [value]="item.id" [selected]="selected() === item.id">{{ item.id }}</option>
+        }
+    </select>
+</label>
+
+<hmi-turbine-faults
+    [turbine]="turbine()"
+    [placeholder]="placeholder()"
+    [busy]="busy()"
+    (offlineChange)="setOffline($event)"
+    (windChange)="setWind($event)"
+/>
+
+<p>{{ texts.active }}: {{ activeFaults() }}</p>
+
+<hmi-status-line [message]="status()" />

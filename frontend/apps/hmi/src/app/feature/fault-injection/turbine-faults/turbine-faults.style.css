@@ -1,0 +1,30 @@
+:host {
+    display: grid;
+    grid-template-rows: auto minmax(2lh, auto) auto; /* the state takes one line or two */
+    gap: 0.5rem;
+    padding: var(--hmi-card-padding);
+    background: var(--hmi-color-card);
+    border: 1px solid var(--hmi-color-border);
+    border-radius: var(--hmi-radius);
+    font: var(--hmi-font-body);
+    color: var(--hmi-color-text-primary);
+}
+
+h3,
+p {
+    margin: 0;
+}
+
+h3 {
+    font: var(--hmi-font-label);
+}
+
+p {
+    font-variant-numeric: tabular-nums;
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* the words on the buttons change */
+    gap: 0.5rem;
+}

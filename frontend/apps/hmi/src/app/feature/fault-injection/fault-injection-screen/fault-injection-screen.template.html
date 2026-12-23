@@ -1,0 +1,18 @@
+<hmi-telemetry-frame>
+    <div class="columns">
+        <section>
+            <h2>{{ texts.diagram }}</h2>
+            <hmi-farm-diagram
+                [tags]="telemetry.tags()"
+                [waiting]="!telemetry.hasData()"
+                [selectable]="true"
+                [(selected)]="selected"
+            />
+        </section>
+
+        <section>
+            <h2>{{ texts.controls }}</h2>
+            <hmi-fault-panel [(selected)]="selected" />
+        </section>
+    </div>
+</hmi-telemetry-frame>

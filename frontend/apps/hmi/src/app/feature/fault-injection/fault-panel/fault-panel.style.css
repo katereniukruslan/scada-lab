@@ -1,0 +1,17 @@
+:host {
+    display: grid;
+    grid-template: auto auto auto minmax(var(--hmi-status-line-height), auto) / minmax(0, 1fr);
+    gap: 0.75rem;
+    font: var(--hmi-font-body);
+    color: var(--hmi-color-text-primary);
+}
+
+p {
+    margin: 0;
+}
+
+.choice {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}

@@ -8,7 +8,7 @@ describe('app routes', () => {
     it('puts every screen in the menu: a screen without a route is unreachable', () => {
         const links = screenMenu(routes).flatMap((section) => section.items.map((item) => item.link));
 
-        expect(links).toEqual(['/overview', '/farm-diagram', '/tags', '/gallery']);
+        expect(links).toEqual(['/overview', '/farm-diagram', '/tags', '/lab/faults', '/gallery']);
     });
 
     it.each(routes.filter((route) => route.loadChildren !== undefined).map((route) => [route.path ?? '']))(

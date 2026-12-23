@@ -29,6 +29,14 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/tags').then((m) => m.TAGS_ROUTES),
     },
     {
+        path: 'lab/faults',
+        ...describeScreen({
+            ...ROUTE_TEXTS.faultInjection,
+            category: 'Lab',
+        }),
+        loadChildren: () => import('./feature/fault-injection').then((m) => m.FAULT_INJECTION_ROUTES),
+    },
+    {
         path: 'gallery',
         ...describeScreen({
             ...ROUTE_TEXTS.gallery,

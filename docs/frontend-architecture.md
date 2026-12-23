@@ -15,6 +15,7 @@ apps/hmi/src/app/
     navigation/      the screen the router shows: tab title, title and description for the shell (CurrentScreen)
   domain/            headless domain modules (ADR-0027)
     telemetry/       model/ (TagValue, DataQuality, device), state/ (TagStore, sync), api/ (REST, SignalR adapters)
+    lab/             the simulated turbines, through the Lab service (ADR-0035)
     station/         plant equipment and diagram (stage 2)
     operations/      commands, alarms (stages 2–4)
   layout/            frames around <router-outlet />, only frames: shell now; auth (stage 3), wall screen later

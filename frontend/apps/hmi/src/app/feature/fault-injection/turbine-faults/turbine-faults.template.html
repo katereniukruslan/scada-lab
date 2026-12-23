@@ -1,0 +1,22 @@
+<h3>{{ turbine()?.id ?? texts.none }}</h3>
+<p>{{ state() }}</p>
+<div class="actions">
+    <button
+        class="hmi-button"
+        type="button"
+        [disabled]="disabled()"
+        [attr.aria-label]="actionLabel(linkAction())"
+        (click)="toggleLink()"
+    >
+        {{ linkAction() }}
+    </button>
+    <button
+        class="hmi-button"
+        type="button"
+        [disabled]="disabled()"
+        [attr.aria-label]="actionLabel(windAction())"
+        (click)="toggleWind()"
+    >
+        {{ windAction() }}
+    </button>
+</div>

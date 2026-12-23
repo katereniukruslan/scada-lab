@@ -211,3 +211,15 @@ These run in the `plant` machine, on the field of `plant/field/` (ADR-0031): eve
 | Why | ADR-0031 (one RSTP ring per string, `sub` the root with priority 4096); `plant/network-lab/` E2 and E3 |
 | Automated by | — |
 | Available | Now (the paths); breaking a ring link after `ring-cut` |
+
+### S-16. A turbine disconnected from the Lab
+
+| Field | Content |
+| --- | --- |
+| Situation | One turbine disappears from the network, another stops in a storm. On the diagram both have stopped producing: what tells them apart? |
+| Predict | How long after "Disconnect" does the diagram change, and why not at once? What number stays on WTG05? What does WTG03 show in the storm, and is it marked? What happens to the sum of the farm in each case? |
+| Run | `scripts/dev.sh farm`, open `http://localhost:4200/lab/faults`; select WTG05 on the diagram, "Disconnect"; select WTG03, "Storm"; then "Connect" and "Normal wind". The same from a terminal: `scripts/sim offline WTG05`, `scripts/sim wind WTG03 26` |
+| Expected | WTG05: the control says "Disconnected" at once, the diagram follows after about 3 s: dashed outline, "No connection", the last value stays; the sum counts 7 of 8 turbines. WTG03: 0 kW within about 2 s, no mark: a real value, still counted. After "Connect" WTG05 shows its current power, not the old one: the turbine ran on meanwhile |
+| Why | ADR-0035; ADR-0002 (D1: 3 s before a link is lost, D8: `DeviceUnreachable`); architecture rule 2 (missing data is not 0) |
+| Automated by | `ModbusLinkTests.Offline_…`, `LabEndpointsTests`, `farm-diagram-screen.component.spec.ts` |
+| Available | Now, for the local farm. Through the gateway not run yet: seen 2026-12-23 with one turbine read directly over Modbus (reason `CommFailure`) |

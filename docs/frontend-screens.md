@@ -38,7 +38,7 @@ Sources: features OPS-01…11 and LAB-01…09 (`docs/concept/01-concept.md`), IS
 | Modbus inspector | LAB-02, 1 | — | `/lab/modbus` | lab: request/response (REST), frames | frames, on demand, may drop | request form | feature |
 | IEC 104 inspector | LAB-03, 3 | — | `/lab/iec104` | lab: APDU stream | frames, on demand, may drop | filters | feature |
 | Lesson scenarios | LAB-04, 1 | — | `/lab/scenarios/:id` | scenarios, simulator control (ADR-0024) | scenario progress, on demand | current step (URL) | feature |
-| Fault injection | LAB-05, 1, 4 | — | `/lab/faults` | simulator control | — | form | feature |
+| Fault injection | LAB-05, 0, 1, 4 | — | `/lab/faults` | lab (Lab service, ADR-0035), telemetry | telemetry | — | lab: screen instance |
 | Glossary | LAB-06, 1 | — | `/lab/glossary/:term` | static content | — | — | none |
 | Mapping table | LAB-08, 3 | — | `/lab/mapping` | configuration (REST) | — | filters (URL) | feature |
 

@@ -1,0 +1,87 @@
+import { TestBed } from '@angular/core/testing';
+
+import { Subject, throwError, type Observable } from 'rxjs';
+
+import { LabApi } from '../api/lab.api';
+import type { LabTurbine } from '../model/lab-turbine';
+import { LabStore } from './lab.store';
+
+const WTG01: LabTurbine = { id: 'WTG01', reachable: true, offline: false, windSpeedMs: 9, windHeldMs: null };
+
+function setUp() {
+    vi.useFakeTimers();
+    const lists: Subject<readonly LabTurbine[]>[] = [];
+    const commands: Subject<void>[] = [];
+    const calls: string[] = [];
+    const command = (name: string): Observable<void> => {
+        calls.push(name);
+        const answer = new Subject<void>();
+        commands.push(answer);
+
+        return answer;
+    };
+    const api = {
+        list: (): Observable<readonly LabTurbine[]> => {
+            const answer = new Subject<readonly LabTurbine[]>();
+            lists.push(answer);
+
+            return answer;
+        },
+        setOffline: (id: string, offline: boolean) => command(`${id} offline ${String(offline)}`),
+        setWind: (id: string, speedMs: number | null) => command(`${id} wind ${String(speedMs)}`),
+    };
+    TestBed.configureTestingModule({ providers: [LabStore, { provide: LabApi, useValue: api }] });
+    const store = TestBed.inject(LabStore);
+    vi.advanceTimersByTime(0);
+
+    return { store, api, lists, commands, calls };
+}
+
+describe('LabStore', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('a command makes the turbine busy, then asks for a fresh list and ignores the one asked for before', () => {
+        const { store, lists, commands, calls } = setUp();
+        lists[0]?.next([WTG01]);
+        vi.advanceTimersByTime(2_000); // a poll is on its way when the command is sent
+
+        store.setOffline('WTG01', true);
+        expect(calls).toEqual(['WTG01 offline true']);
+        expect(store.busy()).toEqual(['WTG01']);
+
+        commands[0]?.next();
+        commands[0]?.complete();
+        lists[1]?.next([WTG01]); // the old answer: still online
+        lists[2]?.next([{ ...WTG01, offline: true }]);
+
+        expect(store.busy()).toEqual([]);
+        expect(store.turbines()?.[0]?.offline).toBe(true);
+    });
+
+    it('keeps the list and says so when the Lab service stops, and recovers by itself', () => {
+        const { store, lists } = setUp();
+        expect(store.isLoading()).toBe(true);
+        lists[0]?.next([WTG01]);
+        vi.advanceTimersByTime(2_000);
+        lists[1]?.error(new Error('no answer'));
+
+        expect(store.available()).toBe(false);
+        expect(store.turbines()).toEqual([WTG01]);
+
+        vi.advanceTimersByTime(2_000);
+        lists[2]?.next([WTG01]);
+        expect(store.available()).toBe(true);
+    });
+
+    it('a failed command names its turbine and frees the button', () => {
+        const { store, api } = setUp();
+        api.setWind = () => throwError(() => new Error('502'));
+
+        store.setWind('WTG01', 26);
+
+        expect(store.failed()).toBe('WTG01');
+        expect(store.busy()).toEqual([]);
+    });
+});

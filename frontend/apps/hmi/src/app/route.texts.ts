@@ -11,6 +11,10 @@ export const ROUTE_TEXTS = {
         title: 'Tags',
         description: 'Diagnostics: every tag with its quality and source time (UTC)',
     },
+    faultInjection: {
+        title: 'Fault injection',
+        description: 'Break the simulated field and watch the SCADA find out',
+    },
     gallery: {
         title: 'Gallery',
         description: 'The design system: every element in both themes, as egui shows its widgets',
