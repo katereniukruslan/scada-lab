@@ -1,7 +1,6 @@
 :host {
     display: block;
     padding-block: 0.75rem 1rem;
-    margin-block-end: 1rem;
     border-block-end: 1px solid var(--hmi-color-border);
 }
 

@@ -1,6 +1,6 @@
 export { EmptyState } from './empty-state/empty-state.component';
-export { ErrorMessage } from './error-message/error-message.component';
-export { Loading } from './loading/loading.component';
+export { StatusLine } from './status-line/status-line.component';
+export type { StatusMessage } from './status-line/status-line.component';
 export { StatusText } from './status-text/status-text.component';
 export type { StatusLevel } from './status-text/status-text.component';
 export { UtcTime } from './utc-time/utc-time.component';

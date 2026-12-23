@@ -38,5 +38,6 @@
 | 0034 | Turbines reach the plant SCADA through a turbine operator gateway over OPC UA | Accepted |
 | 0035 | Lab service: faults from the UI through a process outside the SCADA | Accepted |
 | 0036 | Diagram engine: graph, layout and SVG in one library | Accepted |
+| 0037 | Stable layout: the parent gives the places, the child fills its own | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

@@ -3,11 +3,6 @@
  * the kit does not do, on --hmi-* tokens (ADR-0007). Calm when normal (ISA-101): no stripes or colour; numbers and
  * times line up by digit.
  */
-:host {
-    display: block;
-    min-width: 0; /* never wider than the central panel */
-}
-
 .panel {
     background: var(--hmi-color-card);
     border: 1px solid var(--hmi-color-border);
@@ -15,8 +10,11 @@
     overflow-x: auto;
 }
 
+/* The table sets the columns, not the longest value of the moment: a new value moves nothing (ADR-0037). */
 table {
+    min-width: 52rem;
     margin: 0; /* the panel frames it */
+    table-layout: fixed;
 }
 
 caption {
@@ -38,6 +36,8 @@ thead th {
 }
 
 tbody th {
+    overflow-wrap: anywhere;
+    white-space: normal;
     font: var(--hmi-font-code);
     font-weight: normal;
 }
@@ -51,16 +51,16 @@ tbody tr:hover {
     font-variant-numeric: tabular-nums;
 }
 
-/* Tag, value and time shrink to their content; the reason takes what is left and wraps. */
-.fit {
-    width: 1%;
+/* The reason takes what is left and wraps. */
+.tag,
+.value {
+    width: 14rem;
+}
+
+.time {
+    width: 10rem;
 }
 
 .reason {
     white-space: normal;
-}
-
-.notice {
-    display: block;
-    margin-block: 0.5rem;
 }

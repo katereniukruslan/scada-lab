@@ -22,10 +22,8 @@
         </div>
     }
 
-    <div class="header-status">
-        <hmi-connection-status [state]="connectionState()" />
-        <hmi-utc-clock />
-    </div>
+    <hmi-connection-status class="connection" [state]="connectionState()" />
+    <hmi-utc-clock class="clock" />
 </header>
 
 <nav class="side-panel" [attr.aria-label]="texts.screens">

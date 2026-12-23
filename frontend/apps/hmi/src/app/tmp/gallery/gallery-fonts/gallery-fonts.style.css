@@ -3,7 +3,6 @@
     flex-wrap: wrap;
     gap: var(--hmi-space-sm) var(--hmi-space-lg);
     align-items: center;
-    margin-block-end: var(--hmi-space-lg);
 }
 
 .options {

@@ -1,13 +1,14 @@
+@let tag = power();
 <h2>{{ device() }}</h2>
 
-@let tag = power();
 @if (tag === null) {
     <p class="secondary">{{ texts.noPowerTag }}</p>
 } @else {
     <p class="power"><hmi-live-value [tag]="tag" /></p>
-
-    @let deviation = level();
-    @if (deviation !== null) {
-        <hmi-status-text [level]="deviation" [text]="reasonText(tag.reason)" />
-    }
 }
+
+<p>
+    @if (level(); as deviation) {
+        <hmi-status-text [level]="deviation" [text]="reasonText(tag?.reason ?? 'None')" />
+    }
+</p>

@@ -21,6 +21,9 @@
     --hmi-shell-header-height: 58px;
     --hmi-shell-header-padding: 10px 20px;
     --hmi-shell-navigation-width: 196px;
+    --hmi-shell-status-width: 104px; /* the longest state, "Reconnecting…", in either typeface */
+    --hmi-shell-clock-width: 96px;
+    --hmi-status-line-height: calc(1.4 * var(--hmi-font-size-body));
     --hmi-status-badge-radius: 4px;
     --hmi-status-badge-padding: 8px 12px;
     --hmi-status-badge-fill-alpha: 18%;

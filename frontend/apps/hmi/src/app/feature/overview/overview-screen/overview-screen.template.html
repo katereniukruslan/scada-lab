@@ -1,17 +1,5 @@
-@if (store.isLoading()) {
-    <hmi-loading [message]="telemetryTexts.connecting" />
-}
-
-@if (store.error(); as error) {
-    <hmi-error-message [message]="error" />
-}
-
-@if (store.hasData()) {
-    @if (!store.isLive()) {
-        <hmi-status-text class="notice" level="warning" [text]="telemetryTexts.stale" announce />
-    }
-
-    @if (turbines().length === 0) {
+<hmi-telemetry-frame>
+    @if (store.hasData() && turbines().length === 0) {
         <hmi-empty-state [message]="texts.empty" />
     } @else {
         <ul class="tiles" [attr.aria-label]="texts.turbines">
@@ -20,4 +8,4 @@
             }
         </ul>
     }
-}
+</hmi-telemetry-frame>

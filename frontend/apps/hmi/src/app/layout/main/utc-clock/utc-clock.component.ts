@@ -6,7 +6,6 @@ import { UtcTime } from '../../../ui';
     selector: 'hmi-utc-clock',
     imports: [UtcTime],
     template: `<hmi-utc-time [time]="now()" zone />`,
-    styleUrl: './utc-clock.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UtcClock {

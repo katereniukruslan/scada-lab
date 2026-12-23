@@ -1,3 +1,9 @@
 {
-  "extends": "stylelint-config-standard"
+  "extends": "stylelint-config-standard",
+  "rules": {
+    "rule-selector-property-disallowed-list": [
+      { "/^:host(\\(.*\\))?$/": ["/^margin/"] },
+      { "message": "The parent places a component: no outer margin on :host (ADR-0037)." }
+    ]
+  }
 }

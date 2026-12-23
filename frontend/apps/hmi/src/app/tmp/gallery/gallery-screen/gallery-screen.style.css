@@ -15,6 +15,10 @@
     margin-block-end: var(--hmi-space-lg);
 }
 
+hmi-gallery-fonts {
+    margin-block-end: var(--hmi-space-lg);
+}
+
 .density-options {
     display: flex;
     gap: var(--hmi-space-xs);

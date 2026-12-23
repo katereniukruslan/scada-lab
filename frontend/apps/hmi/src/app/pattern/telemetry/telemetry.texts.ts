@@ -1,8 +1,13 @@
 import type { QualityReason } from '../../domain/telemetry';
 
-export const TELEMETRY_TEXTS: Readonly<{ connecting: string; stale: string }> = {
+export const TELEMETRY_TEXTS: Readonly<{
+    connecting: string;
+    stale: string;
+    sourceSilent: (source: string, turbines: number) => string;
+}> = {
     connecting: 'Connecting to the SCADA server…',
     stale: 'Not live. Showing the last received values.',
+    sourceSilent: (source, turbines) => `${source}: no answer. ${String(turbines)} turbines affected.`,
 };
 
 export const REASON_TEXTS: Record<QualityReason, string> = {

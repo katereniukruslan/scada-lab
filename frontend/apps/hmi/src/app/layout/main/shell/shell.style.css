@@ -28,15 +28,19 @@
 
 .top-panel {
     grid-area: top;
-    display: flex;
+    display: grid;
+    grid-template: 'product toolbar connection clock' auto / 1fr auto var(--hmi-shell-status-width) var(
+            --hmi-shell-clock-width
+        );
     align-items: center;
-    gap: var(--hmi-space-lg);
+    column-gap: var(--hmi-space-lg);
     padding: var(--hmi-shell-header-padding);
     background: var(--hmi-color-panel);
     border-block-end: var(--hmi-border-width) solid var(--hmi-color-border);
 }
 
 .product {
+    grid-area: product;
     display: flex;
     gap: var(--hmi-space-sm);
     align-items: baseline;
@@ -52,14 +56,17 @@
 /* egui's top bar: a row of selectable labels, one of them selected. */
 .toolbar {
     display: flex;
+    grid-area: toolbar;
     gap: var(--hmi-space-xs);
-    margin-inline-start: auto;
 }
 
-.header-status {
-    display: flex;
-    align-items: center;
-    gap: var(--hmi-space-lg);
+.connection {
+    grid-area: connection;
+}
+
+.clock {
+    grid-area: clock;
+    text-align: end;
 }
 
 .side-panel {
@@ -90,11 +97,21 @@ ul a {
 
 .central-panel {
     grid-area: central;
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr); /* the title, then the screen */
+    row-gap: var(--hmi-space-sm);
+    align-content: start;
     overflow: auto;
+    scrollbar-gutter: stable;
     padding: 0 var(--hmi-page-padding) var(--hmi-page-padding);
     background: var(--hmi-color-canvas);
 }
 
 .central-panel:focus {
     outline: none; /* focus arrives here only from the skip link */
+}
+
+/* Only marks the place: the router puts the screen after it, and the grid must not give it a row. */
+router-outlet {
+    display: none;
 }

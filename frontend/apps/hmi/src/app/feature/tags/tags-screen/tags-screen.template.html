@@ -1,17 +1,5 @@
-@if (store.isLoading()) {
-    <hmi-loading [message]="telemetryTexts.connecting" />
-}
-
-@if (store.error(); as error) {
-    <hmi-error-message [message]="error" />
-}
-
-@if (store.hasData()) {
-    @if (!store.isLive()) {
-        <hmi-status-text class="notice" level="warning" [text]="telemetryTexts.stale" announce />
-    }
-
-    @if (store.tags().length === 0) {
+<hmi-telemetry-frame>
+    @if (store.hasData() && store.tags().length === 0) {
         <hmi-empty-state [message]="texts.empty" />
     } @else {
         <div class="panel">
@@ -23,10 +11,10 @@
                 </caption>
                 <thead>
                     <tr>
-                        <th scope="col" class="fit">{{ texts.tag }}</th>
-                        <th scope="col" class="fit number">{{ texts.value }}</th>
+                        <th scope="col" class="tag">{{ texts.tag }}</th>
+                        <th scope="col" class="value number">{{ texts.value }}</th>
                         <th scope="col" class="reason">{{ texts.reason }}</th>
-                        <th scope="col" class="fit">{{ texts.sourceTime }}</th>
+                        <th scope="col" class="time">{{ texts.sourceTime }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -42,4 +30,4 @@
             </table>
         </div>
     }
-}
+</hmi-telemetry-frame>

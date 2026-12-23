@@ -214,13 +214,15 @@ Replay mode is for the static demo on GitHub Pages: the same two ports (`TELEMET
 
 ## Errors and loading
 
+**Places come from above (ADR-0037).** The shell, the frame and the screen define the grid; a component fills the place it is given: no outer margin on `:host` (stylelint), no outer size of its own, nested rows through `subgrid`. New data never moves what is already on the screen.
+
 A **state** is shown where it lives and stays while it lasts; only an **event** may be a toast. An operator who looked away must still see that data is missing: a toast that faded is a missed "no data".
 
 | What happened | State or event | Where it is shown |
 | --- | --- | --- |
 | No link from the browser to the SCADA | state | the header (`ConnectionStore`), always |
-| A screen's data not loaded yet, or failed | state | in the place of the data, until it loads (`ui/loading`, `ui/error-message`) |
-| Data here but not live | state | above the data; the last values stay (AGENTS.md, rule 2) |
+| A screen's data not loaded yet, or failed | state | in the status line of the screen (`<hmi-telemetry-frame>`); the structure stands below it, values on their way are "…" |
+| Data here but not live, or a source is silent | state | in the same status line; the last values stay (AGENTS.md, rule 2) |
 | Bad quality of a value | state of the value, not an error | at the value (`pattern/telemetry`) |
 | Result of an operator action (command, acknowledgement) | event and state | in the action's dialog and the event log; a toast only in addition (stage 2) |
 | A small confirmation (copied, exported) | event | a toast (a popover of the kit, when the first one is needed) |
@@ -229,7 +231,7 @@ A **state** is shown where it lives and stays while it lasts; only an **event** 
 
 **Telemetry (ADR-0028).** TagStore owns the sync phase, previous snapshot and error. The header reports transport connectivity. A screen reads computed signals and chooses the presentation.
 
-- While `isLoading()` is true, show Loading. Show ErrorMessage for `error()`, including during recovery.
+- Wrap the content of a screen with live data in `<hmi-telemetry-frame>`. It shows error, loading, not live or a silent source, one at a time, and never hides the content.
 - `hasData()` means a snapshot exists. An empty successful snapshot shows EmptyState.
 - When data exists but `isLive()` is false, keep the last values and warn above them. Only a connected stream and a synchronized sequence make the values live. The server still owns tag quality.
 - `core/errors` translates HTTP failures and timeouts into messages. UI components accept a message and have no dependency on the store.
