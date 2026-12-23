@@ -21,7 +21,7 @@ They hold without exception until I lift one for a specific case. Some are backe
 - **Commit, push, merge, rebase, tag, creating or switching a branch — only when I explicitly ask, this time.** Approval for one commit does not approve the next. Finished work stays in the working tree: report what was done and suggest a commit message.
 - **Never destroy uncommitted work:** `git reset --hard`, `git checkout -- <path>`, `git restore`, `git stash`, `git clean` — only if I explicitly asked to throw changes away, and first name what will be lost. Fix a bad edit with a new edit, not by reverting the file.
 - **Dependencies only with consent.** Before adding a NuGet or npm package (or a tool in the dev container), name it, its license and why it is needed. `pnpm install --frozen-lockfile` and restoring already recorded dependencies are fine.
-- **Never hand-edit generated files:** `scada/openapi/`, `frontend/libs/api-client/*/` (ADR-0015, ADR-0019), lock files. Change the source, then run the generator.
+- **Never hand-edit generated files:** `scada/openapi/`, `lab/openapi/`, `frontend/libs/api/generated/` (ADR-0015, ADR-0019), lock files. Change the source, then run the generator.
 - **Two conflicting instructions mean one of them is a bug.** Name both and ask; do not choose silently. If a rule was broken anyway, say which one and what it cost.
 - **Do not truncate build and test output** with `head`/`tail`: save long output to a file in the scratchpad, check the exit code, read what matters.
 - **Agent memory is for external context only** (people, environment, external systems). A rule about code, process or documentation goes into the repository (this file, an ADR, `docs/`), not into memory: there everyone sees it and it is in git history.
@@ -156,7 +156,7 @@ What to run at the end of a step. Per the step cycle (`docs/plan/process.md`) I 
 | --- | --- | --- |
 | `*.cs`, `*.csproj`, `Directory.Build.props`, `global.json` | `dotnet build`, `dotnet test` | No warnings (nullable are errors), tests green |
 | Register decoding, Modbus map | + `mbpoll` per `docs/modbus-map.md` | Value matches the test and the simulator model |
-| Endpoint or DTO | `dotnet build`, review the diff of `scada/openapi/` | Only the expected contract changes (from week 3) |
+| Endpoint or DTO | `dotnet build`, review the diff of `scada/openapi/` and `lab/openapi/` | Only the expected contract changes (from week 3) |
 | `compose.yaml`, Dockerfile | `docker compose config`, `docker compose up --build` | Services start, only web is published (from week 4) |
 | `docs/**`, ADR | — | ADR index, `docs/open-questions.md`, the table above and the Russian mirror updated in the same change |
 

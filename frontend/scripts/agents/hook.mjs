@@ -7,7 +7,7 @@ import rules from './governed-paths.json' with { type: 'json' };
 const root = resolve(import.meta.dirname, '../..');
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const read = (file) => readFileSync(file, 'utf8');
-const generated = (file) => /^libs\/api-client\/[^/]+\//.test(file);
+const generated = (file) => /^libs\/api\/[^/]+\//.test(file);
 const source = (file) => /^(apps|libs)\/[^/]+\/src\/.*\.(ts|html|css)$/.test(file);
 const skills = (files) =>
   Object.entries(rules)

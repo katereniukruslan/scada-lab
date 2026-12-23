@@ -3,8 +3,26 @@
   <!--
     The Lab service (ADR-0035): breaks the simulated field on request of the Lab screens. Development only.
     It references neither the SCADA nor the simulator: the SCADA does not know it exists, the simulator is reached
-    through its service port (ADR-0032). No packages: ASP.NET Core is part of the shared framework.
+    through its service port (ADR-0032).
   -->
+
+  <!--
+    The OpenAPI document is generated at build time and committed, as for the SCADA (ADR-0015), but in a folder of its
+    own: this is another process, and the SCADA build must not write its contract. Version 3.1 for the client generator
+    (ADR-0019).
+  -->
+  <PropertyGroup>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../openapi</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="ScadaLab.Lab.Tests" />

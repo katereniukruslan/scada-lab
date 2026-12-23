@@ -1,0 +1,17 @@
+{
+  "name": "@scadalab/api",
+  "version": "0.0.0",
+  "private": true,
+  "peerDependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/core": "^22.3.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.ts",
+    "./lab": "./generated/lab/api.ts",
+    "./lab/model": "./generated/lab/model/models.ts",
+    "./telemetry": "./generated/telemetry/api.ts",
+    "./telemetry/model": "./generated/telemetry/model/models.ts"
+  }
+}

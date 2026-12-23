@@ -28,9 +28,15 @@ const viaFolder = (name, message) => ({ regex: `^\\.{1,2}/(?:.+/)?${name}(?:/|$)
 
 const layer = (name, why) => viaFolder(name, `${why} (ADR-0014).`);
 const notClient = {
-  group: ['@scadalab/api-client/*'],
+  regex: '^@scadalab/api(?:/|$)',
   message: 'Only domain/<name>/api/ calls the generated client; the rest uses our models (ADR-0015, ADR-0019).',
 };
+/** The app root sets up what the clients share (`provideApi` from `@scadalab/api`) and calls none of them. */
+const notDomainClient = { ...notClient, regex: '^@scadalab/api/' };
+const ownClientOnly = (name) => ({
+  regex: `^@scadalab/api(?!/${name}(?:/|$))(?:/|$)`,
+  message: `domain/${name}/api/ calls only its own client, @scadalab/api/${name} (ADR-0019).`,
+});
 const notZod = {
   group: ['zod'],
   message: 'Zod only in domain/<name>/api/: schemas stay inside the domain (ADR-0015).',
@@ -128,7 +134,7 @@ const appBoundaries = [
     [`${APP}/*.ts`],
     [
       layer('feature', 'A feature is loaded lazily from app.routes.ts'),
-      notClient,
+      notDomainClient,
       notZod,
       notTransport,
       notStateLibrary,
@@ -241,7 +247,7 @@ const appBoundaries = [
       notThirdPartyUi,
     ];
     return [
-      restrict([`${path}/api/**/*.ts`], [...base, notStateLibrary, layer('state', 'API cannot import state')]),
+      restrict([`${path}/api/**/*.ts`], [...base, ownClientOnly(name), notStateLibrary, layer('state', 'API cannot import state')]),
       restrict([`${path}/state/**/*.ts`], [...base, notClient, notZod]),
       restrict([`${path}/**/*.ts`], [...base, notClient, notZod, notStateLibrary], [`${path}/{api,state,model}/**`]),
     ];
@@ -289,7 +295,7 @@ const appBoundaries = [
 export default defineConfig([
   {
     // Generated code (ADR-0015, ADR-0019) and build output are never linted.
-    ignores: ['**/dist', '**/out-tsc', '**/.angular', 'libs/api-client/**'],
+    ignores: ['**/dist', '**/out-tsc', '**/.angular', 'libs/api/**'],
   },
   {
     files: ['**/*.ts'],
@@ -340,17 +346,17 @@ export default defineConfig([
         'error',
         {
           enforceBuildableLibDependency: true,
-          // The api-client alias points into dist/ (ADR-0019), which Nx maps to the root project and reports as
+          // The api alias points into dist/ (ADR-0019), which Nx maps to the root project and reports as
           // "imports of apps". Who may import the client is checked by no-restricted-imports above.
-          allow: ['^.*/eslint\\.config\\.mjs$', '^@scadalab/api-client/.*$'],
+          allow: ['^.*/eslint\\.config\\.mjs$', '^@scadalab/api(/.*)?$'],
           depConstraints: [
             {
               // Which layers may import Angular Aria is checked by no-restricted-imports above (ADR-0033).
               sourceTag: 'type:app',
-              onlyDependOnLibsWithTags: ['type:api-client', 'type:mimic'],
+              onlyDependOnLibsWithTags: ['type:api', 'type:mimic'],
               bannedExternalImports: ['@siemens/ix*'],
             },
-            { sourceTag: 'type:api-client', onlyDependOnLibsWithTags: [] },
+            { sourceTag: 'type:api', onlyDependOnLibsWithTags: [] },
             {
               sourceTag: 'type:mimic',
               onlyDependOnLibsWithTags: [],

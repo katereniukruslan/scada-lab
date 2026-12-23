@@ -1,18 +1,18 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "name": "api-client",
+  "name": "api",
   "projectType": "library",
   "tags": [
-    "type:api-client",
+    "type:api",
     "scope:shared"
   ],
-  "sourceRoot": "libs/api-client",
+  "sourceRoot": "libs/api",
   "prefix": "hmi",
   "targets": {
     "build": {
       "executor": "@angular/build:library",
       "options": {
-        "tsConfig": "libs/api-client/tsconfig.lib.json"
+        "tsConfig": "libs/api/tsconfig.lib.json"
       },
       "configurations": {
         "production": {},

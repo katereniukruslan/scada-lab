@@ -31,7 +31,7 @@ apps/hmi/src/app/
   tmp/               throwaway screens outside the product (gallery: the styles and Angular Aria primitives); feature rules, nothing imports tmp/
   app.routes.ts, app.config.ts
 libs/
-  api-client/        generated REST client (ADR-0019), used only by domain/<name>/api/      @scadalab/api-client/<document>
+  api/        generated REST client (ADR-0019), used only by domain/<name>/api/      @scadalab/api/<document>
   mimic/             the diagram engine (ADR-0036): topology/ (graph), scheme/ (layout), svg/ (<hmi-mimic>)     @scadalab/mimic
 apps/hmi/src/styles/ the kit (ADR-0033): --hmi-* tokens, base, one CSS file per egui widget, in cascade layers
 apps/hmi/public/fonts/ IBM Plex Sans and Mono with their OFL.txt
@@ -105,7 +105,7 @@ domain  → core
 - `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/telemetry`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
 - Import shared UI components and utilities through `app/ui/index.ts`. The kit is CSS classes on native elements (`class="hmi-button"`), written in templates. Approved Angular Aria and CDK entry points are imported directly by the presentation layers, without a re-export (`approvedAngularUi` in `eslint.config.mjs`, ADR-0033).
 
-Nx checks project imports. ESLint checks static imports within the app, including domain and UI public entry points, HTTP clients, the approved Angular Aria and CDK entry points and NgRx placement. Only domain API adapters import the generated client and Zod. SignalR stays in core/channels/signalr.
+Nx checks project imports. `pnpm build` runs lint first (`dependsOn` in `apps/hmi/project.json`), so a forbidden import does not build; `pnpm start` does not lint, the editor shows it there. ESLint checks static imports within the app, including domain and UI public entry points, HTTP clients, the approved Angular Aria and CDK entry points and NgRx placement. A domain API adapter imports only its own generated client (`domain/lab/api/` → `@scadalab/api/lab`); `@scadalab/api` itself, with `provideApi`, is for `app.config.ts`. Zod is for domain API adapters too. SignalR stays in core/channels/signalr.
 
 Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs keep the kit's tags and API, imported into TypeScript through `app/ui/index.ts`.
 
@@ -140,7 +140,7 @@ feature/
 | What | Where |
 | --- | --- |
 | Domain types and behavior | `domain/<name>/model/` (plain TypeScript). Synchronization lives in `state/`. |
-| Server contract and its validation | `domain/<name>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI into the library `@scadalab/api-client/<domain>` (ADR-0019), imported only by `api/`, + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
+| Server contract and its validation | `domain/<name>/`, two kinds (ADR-0015). REST: a client generated from OpenAPI into the library `@scadalab/api/<domain>` (ADR-0019), imported only by `api/`, + DTO → model mapping. SignalR: data arrives as `unknown`, a Zod schema checks every field and the parser builds the model; tests follow a table of examples. No `as` |
 | HTTP and live calls | `domain/<name>/api/`; live channels come from `core/channels/` (`ChannelRegistry`) |
 | Shared server state | A root `signalStore` in `domain/<name>/state/`; one subscription per tag for the whole application |
 | Feature state | Applied filters, sort order and page in the URL. Local signals for drafts. Optional component service for coordination. |
@@ -166,7 +166,7 @@ apps/hmi/src/app/domain/telemetry/
   api/                           the only place that knows the server's shapes; Zod only here
     tag.schema.ts                Zod Mini schema for the hub message, wire types; unknown → model; fails at the boundary
     telemetry.mapper.ts          wire → model for both transports (REST DTO, hub message)
-    telemetry.api.ts             GET /api/v1/tags through @scadalab/api-client/telemetry (ADR-0019); DTO → model
+    telemetry.api.ts             GET /api/v1/tags through @scadalab/api/telemetry (ADR-0019); DTO → model
     live-telemetry-stream.ts     the stream over its live channel: open('/hubs/telemetry').feed('TagChanged', parse)
     telemetry.provider.ts        both transports for app.config.ts
 apps/hmi/src/app/core/channels/

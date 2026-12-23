@@ -17,7 +17,7 @@ import { Observable }                                        from 'rxjs';
 import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
-import { TagSnapshotResponse } from '../model/tag-snapshot-response';
+import { TagSnapshotResponse } from '../telemetry/model/tag-snapshot-response';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -26,9 +26,7 @@ import { BaseService } from '../api.base.service';
 
 
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable()
 export class TelemetryService extends BaseService {
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {

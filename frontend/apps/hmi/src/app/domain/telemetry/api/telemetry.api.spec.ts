@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { NEVER, TimeoutError } from 'rxjs';
 
-import { TelemetryService } from '@scadalab/api-client/telemetry';
+import { TelemetryService } from '@scadalab/api/telemetry';
 
 import { SNAPSHOT_TIMEOUT_MS, TelemetryApi } from './telemetry.api';
 
@@ -14,7 +14,7 @@ describe('TelemetryApi (ADR-0025)', () => {
     it('gives up on a snapshot the server never answers, after 5 s and not before', () => {
         vi.useFakeTimers();
         TestBed.configureTestingModule({
-            providers: [{ provide: TelemetryService, useValue: { getTags: () => NEVER } }],
+            providers: [TelemetryApi, { provide: TelemetryService, useValue: { getTags: () => NEVER } }],
         });
         const errors: unknown[] = [];
         TestBed.inject(TelemetryApi)

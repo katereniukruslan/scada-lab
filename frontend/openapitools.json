@@ -4,14 +4,42 @@
   "generator-cli": {
     "version": "7.28.0",
     "generators": {
-      "telemetry": {
+      "shared": {
         "generatorName": "typescript-angular",
         "inputSpec": "../scada/openapi/ScadaLab.Scada_telemetry.json",
-        "output": "libs/api-client/telemetry",
-        "openapiGeneratorIgnoreList": ["README.md", "git_push.sh", ".gitignore"],
+        "output": "libs/api/generated",
+        "globalProperty": {
+          "supportingFiles": "configuration.ts:variables.ts:encoder.ts:param.ts:query.params.ts:api.base.service.ts:provide-api.ts"
+        },
         "additionalProperties": {
           "fileNaming": "kebab-case",
           "supportsES6": true
+        }
+      },
+      "telemetry": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../scada/openapi/ScadaLab.Scada_telemetry.json",
+        "output": "libs/api/generated",
+        "globalProperty": { "apis": "", "models": "", "supportingFiles": "api.ts:models.ts" },
+        "additionalProperties": {
+          "apiPackage": "telemetry",
+          "modelPackage": "telemetry/model",
+          "fileNaming": "kebab-case",
+          "supportsES6": true,
+          "providedIn": "none"
+        }
+      },
+      "lab": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../lab/openapi/ScadaLab.Lab_lab.json",
+        "output": "libs/api/generated",
+        "globalProperty": { "apis": "", "models": "", "supportingFiles": "api.ts:models.ts" },
+        "additionalProperties": {
+          "apiPackage": "lab",
+          "modelPackage": "lab/model",
+          "fileNaming": "kebab-case",
+          "supportsES6": true,
+          "providedIn": "none"
         }
       }
     }

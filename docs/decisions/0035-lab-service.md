@@ -39,3 +39,4 @@ Lab screen ──/api/v1/lab──► Lab service ──Unix socket──► sim
 ## Deviations
 
 - 2026-12-23 — The API is not in an OpenAPI document and the client is written by hand with a Zod schema, unlike ADR-0015 and ADR-0019: five endpoints of a development tool, one shape. Generate it when the Lab gets scenarios or inspectors.
+- 2026-12-23 — The entry above no longer holds: the service writes its contract to `lab/openapi/` at build time (`Microsoft.AspNetCore.OpenApi`, `Microsoft.Extensions.ApiDescription.Server`, MIT, developer's consent) and the client is generated (ADR-0019). Not in `scada/openapi/`: it is another process, unknown to the SCADA. The Zod schema is gone, REST is not validated at run time (ADR-0015).

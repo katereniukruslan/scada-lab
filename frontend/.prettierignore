@@ -1,5 +1,5 @@
 # Generated API clients (ADR-0015): never formatted or edited by hand.
-libs/api-client/*/
+libs/api/generated/
 dist/
 
 .angular

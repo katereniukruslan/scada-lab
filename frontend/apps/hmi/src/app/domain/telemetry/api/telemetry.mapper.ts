@@ -1,4 +1,4 @@
-import type { TagSnapshotResponse } from '@scadalab/api-client/telemetry';
+import type { TagSnapshotResponse } from '@scadalab/api/telemetry/model';
 
 import type { TagDelta, TagSnapshot, TagValue } from '../model/tag';
 import type { TagChangedWire, TagValueWire } from './tag.schema';

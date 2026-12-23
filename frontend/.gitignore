@@ -52,3 +52,6 @@ Thumbs.db
 
 # Local agent verification and per-session edit state
 .agent-state/
+
+# Lists only what the last of the generators wrote, so it changes from run to run (ADR-0019)
+libs/api/generated/.openapi-generator/

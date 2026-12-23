@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+
 namespace ScadaLab.Lab;
 
 /// <summary>The REST API of the Lab screens (ADR-0035).</summary>
@@ -10,40 +12,72 @@ internal static class LabEndpoints
     // The same bound as the simulator's service port: checked here to answer 400 with a reason.
     private const double MaxWindMs = 60;
 
+    /// <summary>The OpenAPI document, group and frontend domain name (ADR-0015).</summary>
+    public const string DocumentName = "lab";
+
+    /// <summary>The contract version of the <c>lab</c> document (ADR-0018); its changes are in <c>docs/api/lab-changelog.md</c>.</summary>
+    public const string Version = "1.0.0";
+
     public static void MapLab(this IEndpointRouteBuilder app)
     {
-        var turbines = app.MapGroup("/api/v1/lab/turbines");
+        var turbines = app.MapGroup("/api/v1/lab/turbines")
+            .WithGroupName(DocumentName)
+            .WithTags("Lab");
 
-        turbines.MapGet("", (TurbineServicePort port, CancellationToken stop) => port.ListAsync(stop));
+        turbines.MapGet("", (TurbineServicePort port, CancellationToken stop) => port.ListAsync(stop))
+            .WithName("GetTurbines")
+            .WithSummary("The simulated turbines of this machine and what the Lab did to them.");
 
-        turbines.MapPut("{id}/offline", (string id, TurbineServicePort port, CancellationToken stop) =>
-            RunAsync(id, port, () => port.SetOfflineAsync(id, offline: true, stop)));
-        turbines.MapDelete("{id}/offline", (string id, TurbineServicePort port, CancellationToken stop) =>
-            RunAsync(id, port, () => port.SetOfflineAsync(id, offline: false, stop)));
+        Command(turbines.MapPut("{id}/offline", (string id, TurbineServicePort port, CancellationToken stop) =>
+                RunAsync(id, port, () => port.SetOfflineAsync(id, offline: true, stop))))
+            .WithName("DisconnectTurbine")
+            .WithSummary("Closes the Modbus port of a turbine; the turbine runs on.");
+        Command(turbines.MapDelete("{id}/offline", (string id, TurbineServicePort port, CancellationToken stop) =>
+                RunAsync(id, port, () => port.SetOfflineAsync(id, offline: false, stop))))
+            .WithName("ConnectTurbine")
+            .WithSummary("Opens the Modbus port of a turbine again.");
 
-        turbines.MapPut("{id}/wind", (string id, WindRequest wind, TurbineServicePort port, CancellationToken stop) =>
-            wind.SpeedMs is >= 0 and <= MaxWindMs
-                ? RunAsync(id, port, () => port.SetWindAsync(id, wind.SpeedMs, stop))
-                : Task.FromResult(Results.Problem($"Wind speed must be from 0 to {MaxWindMs} m/s.",
-                    statusCode: StatusCodes.Status400BadRequest)));
-        turbines.MapDelete("{id}/wind", (string id, TurbineServicePort port, CancellationToken stop) =>
-            RunAsync(id, port, () => port.SetWindAsync(id, speedMs: null, stop)));
+        Command(turbines.MapPut("{id}/wind", (string id, WindRequest wind, TurbineServicePort port, CancellationToken stop) =>
+                HoldWindAsync(id, wind.SpeedMs, port, stop)))
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .WithName("HoldWind")
+            .WithSummary("Holds the wind of a turbine at a speed from 0 to 60 m/s.");
+
+
+
+        Command(turbines.MapDelete("{id}/wind", (string id, TurbineServicePort port, CancellationToken stop) =>
+                RunAsync(id, port, () => port.SetWindAsync(id, speedMs: null, stop))))
+            .WithName("ReleaseWind")
+            .WithSummary("Gives the wind of a turbine back to the wind model.");
     }
 
-    private static async Task<IResult> RunAsync(string id, TurbineServicePort port, Func<Task<LabTurbine>> command)
+    /// <summary>What every command can answer besides the new state of the turbine.</summary>
+    private static RouteHandlerBuilder Command(RouteHandlerBuilder endpoint) => endpoint
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status502BadGateway);
+
+    private static async Task<Results<Ok<LabTurbine>, ProblemHttpResult>> HoldWindAsync(
+        string id, double speedMs, TurbineServicePort port, CancellationToken stop) =>
+        speedMs is >= 0 and <= MaxWindMs
+            ? await RunAsync(id, port, () => port.SetWindAsync(id, speedMs, stop))
+            : TypedResults.Problem($"Wind speed must be from 0 to {MaxWindMs} m/s.",
+                statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<Results<Ok<LabTurbine>, ProblemHttpResult>> RunAsync(
+        string id, TurbineServicePort port, Func<Task<LabTurbine>> command)
     {
         if (!port.Exists(id))
         {
-            return Results.Problem("No such turbine runs on this machine.", statusCode: StatusCodes.Status404NotFound);
+            return TypedResults.Problem("No such turbine runs on this machine.", statusCode: StatusCodes.Status404NotFound);
         }
 
         try
         {
-            return Results.Ok(await command());
+            return TypedResults.Ok(await command());
         }
         catch (TurbineUnavailableException e)
         {
-            return Results.Problem(e.Message, statusCode: StatusCodes.Status502BadGateway);
+            return TypedResults.Problem(e.Message, statusCode: StatusCodes.Status502BadGateway);
         }
     }
 }

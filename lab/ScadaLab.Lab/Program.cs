@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ScadaLab.Lab;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,16 @@ builder.WebHost.ConfigureKestrel(kestrel => kestrel.ListenLocalhost(options.Port
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton<TurbineServicePort>();
 builder.Services.AddProblemDetails();
+
+// A number is a number, not also a string: otherwise the contract gives every number the type "number or string".
+builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+
+// Written to lab/openapi/ at build time (ADR-0015), see the .csproj. The running service does not serve it.
+builder.Services.AddOpenApi(LabEndpoints.DocumentName, openApi => openApi.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Version = LabEndpoints.Version;
+    return Task.CompletedTask;
+}));
 
 var app = builder.Build();
 app.MapLab();

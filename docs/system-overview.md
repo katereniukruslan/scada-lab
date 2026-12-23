@@ -189,7 +189,7 @@ flowchart TB
 sequenceDiagram
   participant SR as core/channels (SignalR)
   participant SY as domain/telemetry state (sync)
-  participant API as libs/api-client (generated REST)
+  participant API as libs/api (generated REST)
   participant ST as TagStore (signals)
   participant V as feature/overview, feature/tags
   SR->>SY: connected, TagChanged deltas start arriving → buffered

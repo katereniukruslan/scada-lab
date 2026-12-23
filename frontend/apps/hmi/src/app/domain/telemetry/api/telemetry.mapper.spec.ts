@@ -1,4 +1,4 @@
-import type { TagSnapshotResponse } from '@scadalab/api-client/telemetry';
+import type { TagSnapshotResponse } from '@scadalab/api/telemetry/model';
 
 import { toTagSnapshot } from './telemetry.mapper';
 

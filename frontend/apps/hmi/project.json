@@ -5,11 +5,12 @@
   "tags": ["type:app"],
   "sourceRoot": "apps/hmi/src",
   "prefix": "hmi",
-  "implicitDependencies": ["api-client"],
+  "implicitDependencies": ["api"],
   "generators": {},
   "targets": {
     "build": {
       "executor": "@angular/build:application",
+      "dependsOn": ["^build", "lint"],
       "defaultConfiguration": "production",
       "outputs": ["{options.outputPath}"],
       "options": {
