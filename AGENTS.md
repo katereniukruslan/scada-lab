@@ -80,7 +80,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 
 - Acceptance criteria — `docs/concept/01-concept.md`, section "Stage 0. Walking skeleton". This is the source of truth.
 - Weekly plan — `docs/plan/stage-0.md`.
-- **Not in stage 0:** database and history, authentication, protocol inspector, mimic diagram, UI design beyond the kit and the shell (exceptions: ADR-0022, replaced by ADR-0033; the Overview screen and the SCADA reading the demo farm of 8 turbines, both moved from stage 1; the turbine operator gateway over OPC UA, moved from stage 7, ADR-0034 — `docs/plan/stage-0.md`), IEC 104.
+- **Not in stage 0:** database and history, authentication, protocol inspector, mimic diagram, UI design beyond the kit and the shell (exceptions: ADR-0022, replaced by ADR-0033; the Overview screen and the SCADA reading the demo farm of 8 turbines, both moved from stage 1; the turbine operator gateway over OPC UA, moved from stage 7, ADR-0034; the wind farm diagram, moved from stage 2, ADR-0008 — `docs/plan/stage-0.md`), IEC 104.
 
 ## Stack
 

@@ -1,0 +1,15 @@
+@let sum = output();
+<p class="output">
+    {{ texts.output }}:
+    <strong>{{ sum.powerKw === null ? missing() : (sum.powerKw | number: '1.0-0') + ' ' + texts.unit }}</strong>
+    ({{ sum.ratedKw | number }} {{ texts.unit }} {{ texts.installed }}). {{ texts.reliable(sum.reliable, sum.total) }}.
+</p>
+
+<hmi-mimic
+    [scheme]="scheme"
+    [symbols]="symbols"
+    [states]="states()"
+    [label]="texts.diagram"
+    [selectable]="selectableIds()"
+    [(selected)]="selected"
+/>

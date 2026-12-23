@@ -22,6 +22,7 @@ Sources: features OPS-01…11 and LAB-01…09 (`docs/concept/01-concept.md`), IS
 | Screen | Feature, stage | ISA-101 | URL (draft) | Domains | Live channels | View state | State scope |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Overview | OPS-01, 1 | L1 | `/overview` | telemetry (power, wind, modes), alarms (per turbine), energy of the day | telemetry, alarms | — | app |
+| Wind farm diagram | OPS-02 (first part), 0 | L2 | `/farm-diagram` | telemetry (power per turbine), layout (constant) | telemetry | — | app |
 | Single-line diagram | OPS-02, 2 | L2 | `/diagram` | topology (config), telemetry (switch positions), alarms | telemetry, alarms | zoom, pan, selected element | app; zoom — screen instance |
 | Turbine faceplate | —, 2 | L3 | `/turbines/:id` + tabs `overview`, `events`, `diagnostics` (child routes) | telemetry of one turbine, alarms, events | telemetry (one turbine? **5**) | tab (URL) | app |
 | Breaker faceplate | OPS-03, 2–3 | L3 | overlay over `/diagram`? **1** | telemetry (position), interlocks, commands | telemetry, command results | select → execute in progress | command — app? **6** |

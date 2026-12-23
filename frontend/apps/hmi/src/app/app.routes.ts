@@ -13,6 +13,14 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/overview').then((m) => m.OVERVIEW_ROUTES),
     },
     {
+        path: 'farm-diagram',
+        ...describeScreen({
+            ...ROUTE_TEXTS.farmDiagram,
+            category: 'Operations',
+        }),
+        loadChildren: () => import('./feature/farm-diagram').then((m) => m.FARM_DIAGRAM_ROUTES),
+    },
+    {
         path: 'tags',
         ...describeScreen({
             ...ROUTE_TEXTS.tags,

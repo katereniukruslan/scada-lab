@@ -1,0 +1,62 @@
+.tap,
+.body,
+.rotor {
+    fill: none;
+    stroke: var(--hmi-color-text-primary);
+    stroke-width: 2;
+}
+
+.scale {
+    fill: none;
+    stroke: var(--hmi-color-control-border);
+}
+
+.load {
+    fill: var(--hmi-color-text-secondary);
+}
+
+text {
+    font-size: 14px;
+    text-anchor: middle;
+    fill: var(--hmi-color-text-primary);
+}
+
+.name {
+    font-weight: var(--hmi-font-weight-strong);
+}
+
+.value {
+    font-variant-numeric: tabular-nums;
+}
+
+.mark {
+    font-size: 12px;
+}
+
+/* Not colour alone: a dashed outline and words say it too (ADR-0008, ADR-0016). */
+:host([data-condition='critical']) .body,
+:host([data-condition='unknown']) .body,
+:host([data-condition='warning']) .body {
+    stroke-dasharray: 5 4;
+}
+
+:host([data-condition='critical']) .body {
+    stroke: var(--hmi-color-quality-unreliable);
+}
+
+:host([data-condition='warning']) .body {
+    stroke: var(--hmi-color-quality-questionable);
+}
+
+:host([data-condition='critical']) .mark {
+    fill: var(--hmi-color-quality-unreliable);
+}
+
+:host([data-condition='warning']) .mark {
+    fill: var(--hmi-color-quality-questionable);
+}
+
+:host([data-condition='critical']) .value,
+:host([data-condition='unknown']) .value {
+    fill: var(--hmi-color-text-secondary);
+}

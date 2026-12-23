@@ -1,0 +1,19 @@
+@switch (node().kind) {
+    @case ('grid') {
+        <svg:rect class="shape" x="-24" y="-24" width="48" height="48" />
+        <svg:path class="shape" d="M-24 24 L24 -24 M-24 0 L0 -24 M0 24 L24 0" />
+        <svg:text y="50">{{ state().lines[0] }}</svg:text>
+    }
+    @case ('transformer') {
+        <svg:circle class="shape" cx="-14" cy="0" r="26" />
+        <svg:circle class="shape" cx="14" cy="0" r="26" />
+        <svg:text y="50">{{ state().lines[0] }}</svg:text>
+    }
+    @case ('busbar') {
+        <svg:line class="shape busbar" x1="0" [attr.y1]="-half()" x2="0" [attr.y2]="half()" />
+        <svg:text [attr.y]="-half() - 16">{{ state().lines[0] }}</svg:text>
+    }
+    @default {
+        <svg:text>{{ state().lines[0] }}</svg:text>
+    }
+}

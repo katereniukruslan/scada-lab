@@ -1,0 +1,10 @@
+<svg:g [attr.transform]="fromTop()">
+    <svg:line class="tap" x1="0" y1="0" x2="0" y2="24" />
+    <svg:circle class="body" cx="0" cy="48" r="24" />
+    <svg:path class="rotor" d="M0 48 L0 31 M0 48 L14.7 56.5 M0 48 L-14.7 56.5" />
+    <svg:rect class="scale" y="82" height="8" [attr.x]="-barWidth / 2" [attr.width]="barWidth" />
+    <svg:rect class="load" y="82" height="8" [attr.x]="-barWidth / 2" [attr.width]="filled()" />
+    <svg:text class="name" y="110">{{ node().id }}</svg:text>
+    <svg:text class="value" y="128">{{ state().lines[0] }}</svg:text>
+    <svg:text class="mark" y="144">{{ state().lines[1] }}</svg:text>
+</svg:g>

@@ -24,9 +24,8 @@ apps/hmi/src/app/
     status-text/     a status in words with a level: normal, warning, critical (stage 0)
     utc-time/        a time of day in UTC, "No data" for a missing one (stage 0)
     charts/          chart wrappers (ECharts or uPlot)
-    mimic/           SVG symbols of the mimic diagram: g[hmi-breaker], g[hmi-turbine]
-  pattern/           shared presentation of application data (live-value)
-  feature/           lazy screens for overview and tags (stage 0)
+  pattern/           shared presentation of application data (live-value, mimic: the wind farm diagram)
+  feature/           lazy screens for overview, the farm diagram and tags (stage 0)
   tmp/               throwaway screens outside the product (gallery: the styles and Angular Aria primitives); feature rules, nothing imports tmp/
   app.routes.ts, app.config.ts
 libs/

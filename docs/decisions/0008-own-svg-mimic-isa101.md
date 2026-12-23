@@ -23,3 +23,4 @@ Ready-made HMI widget libraries are mostly skeuomorphic gauges, which ISA-101 hi
 ## Deviations
 
 - 2026-12-23 — Amended by ADR-0036: the drawing becomes a library that knows no tags, and behind a breaker in an unknown position the energised state is "unknown", not "off".
+- 2026-12-23 — The first diagram comes in stage 0 and is the wind farm, not the substation: its data (power and quality per turbine) is already collected. The layout is a constant in `pattern/mimic` (shared by the operator's and the Lab's screen), not a `station-layout` endpoint; the symbol is there too, until a second diagram needs it. No breakers and no energised colouring: the SCADA has no switch positions yet, and the diagram must not show a position nobody measured.
