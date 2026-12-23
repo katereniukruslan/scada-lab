@@ -114,3 +114,4 @@ Other choices kept from egui: table stripes off by default, calm when normal (IS
 ## Deviations
 
 - 2026-12-21 — `@angular/aria/accordion`, `/grid`, `/toolbar` approved: the shell menu (accordion, toolbar for the theme switch) and the Gallery table (grid).
+- 2026-12-23 — `core/storage/` is now `core/browser/`: wrappers of browser APIs in one module (`BrowserStorage`, `wakeUps`), instead of a folder for one class or function each.

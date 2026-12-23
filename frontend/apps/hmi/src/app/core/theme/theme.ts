@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 
-import { BrowserStorage } from '../storage';
+import { BrowserStorage } from '../browser';
 
 export const HMI_THEMES = ['light', 'dark'] as const;
 export type HmiTheme = (typeof HMI_THEMES)[number];

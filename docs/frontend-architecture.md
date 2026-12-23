@@ -9,6 +9,7 @@ An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with th
 ```
 apps/hmi/src/app/
   core/              shared application infrastructure
+    browser/         wrappers of browser APIs that know nothing of the SCADA: storage, wake-ups (network back, page shown again)
     channels/        live channels to the SCADA server, the transport every domain uses; SignalR only in signalr/
       state/         includes ConnectionStore, the worst state of all open channels
     errors/          shared messages for HTTP and timeout failures
@@ -97,7 +98,7 @@ domain  → core
 
 - Dependencies point down only. `core/` does not import `feature/`, `pattern/`, `layout/`, `ui/`: data goes up as signals (read-only), calls go down as methods.
 - Domains are independent. Compose them in `feature/` and `pattern/`. Infrastructure in `core/` cannot import domains.
-- Slices of `core/` may depend on each other, as infrastructure does (`core/theme` keeps the theme through `core/storage`), but only through the other slice's `index.ts` (ESLint) and without cycles (madge, `pnpm check:cycles`).
+- Slices of `core/` may depend on each other, as infrastructure does (`core/theme` keeps the theme through `core/browser`), but only through the other slice's `index.ts` (ESLint) and without cycles (madge, `pnpm check:cycles`).
 - **`index.ts` only at a boundary with a public API:** each `domain/<name>/`, `core/<folder>/`, `feature/<name>/` (its routes only), `pattern/<name>/`, and one for the whole `ui/`. Every slice of `core`, `domain`, `pattern` and `feature` has one: `pnpm check:agents` fails on a slice without `index.ts`. Not in a component's folder inside a feature: nothing outside imports it, so a barrel there hides nothing and invites import cycles.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
