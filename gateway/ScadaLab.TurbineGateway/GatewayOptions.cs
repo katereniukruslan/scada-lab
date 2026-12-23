@@ -1,8 +1,12 @@
 using System.Text.RegularExpressions;
+using ScadaLab.TurbineGateway.Modbus;
 
 namespace ScadaLab.TurbineGateway;
 
-/// <summary>Gateway settings, section <c>Gateway</c> in appsettings.json.</summary>
+/// <summary>
+/// Gateway settings, section <c>Gateway</c> in appsettings.json: what all protocols share, then one subsection per
+/// turbine protocol, which its adapter owns.
+/// </summary>
 internal sealed partial class GatewayOptions
 {
     public const string SectionName = "Gateway";
@@ -19,50 +23,27 @@ internal sealed partial class GatewayOptions
     /// <summary>How often each turbine is polled.</summary>
     public TimeSpan PollPeriod { get; set; } = TimeSpan.FromSeconds(1);
 
-    /// <summary>How long one Modbus request (and a connect) may take before the turbine counts as not answering.</summary>
+    /// <summary>How long one request (and a connect) may take before the turbine counts as not answering.</summary>
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(1);
 
-    /// <summary>Where the turbine controller keeps its values: the same map for every turbine (docs/modbus-map.md).</summary>
-    public RegisterOptions Registers { get; set; } = new();
+    /// <summary>The turbines polled over Modbus TCP.</summary>
+    public ModbusOptions Modbus { get; set; } = new();
 
-    /// <summary>The turbines behind the gateway, in the order the address space lists them.</summary>
-    public List<TurbineOptions> Turbines { get; set; } = [];
+    /// <summary>
+    /// The turbines behind the gateway, whatever their protocol, in the order the address space lists them.
+    /// A new protocol adds its turbines here.
+    /// </summary>
+    public IReadOnlyList<string> TurbineIds => Modbus.Turbines.Select(t => t.Id).ToList();
 
     public bool IsValid() =>
         Port is > 0 and <= 65535
         && !string.IsNullOrWhiteSpace(Host)
         && PollPeriod > TimeSpan.Zero
         && RequestTimeout > TimeSpan.Zero
-        && Turbines.Count > 0
-        && Turbines.All(t => t.IsValid())
-        && Turbines.Select(t => t.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Turbines.Count;
-
-    /// <summary>The register map of the turbine controller.</summary>
-    internal sealed class RegisterOptions
-    {
-        /// <summary>The Unit Identifier the controller answers to.</summary>
-        public byte UnitId { get; set; } = 1;
-
-        /// <summary>0-based protocol address of the float32 active power, kW (HR 40001–40002).</summary>
-        public ushort ActivePowerAddress { get; set; }
-
-        /// <summary>Word order of the float32: the high word in the lower register (ABCD), ADR-0001.</summary>
-        public bool HighWordFirst { get; set; } = true;
-    }
-
-    /// <summary>One turbine controller the gateway polls over Modbus TCP.</summary>
-    internal sealed class TurbineOptions
-    {
-        /// <summary>Turbine id, the same as the simulator's (WTG01): it becomes a browse name in the address space.</summary>
-        public string Id { get; set; } = "";
-
-        public string ModbusHost { get; set; } = "localhost";
-
-        public int ModbusPort { get; set; } = 5020;
-
-        public bool IsValid() =>
-            IdPattern().IsMatch(Id) && !string.IsNullOrWhiteSpace(ModbusHost) && ModbusPort is > 0 and <= 65535;
-    }
+        && Modbus.IsValid()
+        && TurbineIds.Count > 0
+        && TurbineIds.All(id => IdPattern().IsMatch(id))
+        && TurbineIds.Distinct(StringComparer.OrdinalIgnoreCase).Count() == TurbineIds.Count;
 
     // The simulator's rule for a turbine id (TurbineOptions in the simulator): 1-32 letters, digits or '-'.
     [GeneratedRegex("^[A-Za-z0-9-]{1,32}$")]

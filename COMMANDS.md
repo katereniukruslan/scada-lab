@@ -199,7 +199,7 @@ Expected: after `deploy` every turbine answers in `status` and every ring has ex
 
 ## Turbine operator gateway (ADR-0034)
 
-The OEM's gateway between the turbines and the plant SCADA: an OPC UA server on TCP 4840. It polls every turbine of its list over Modbus (`Gateway:Turbines`, ports 5020–5027 = the demo-8 farm) once per second.
+The OEM's gateway between the turbines and the plant SCADA: an OPC UA server on TCP 4840. It polls every turbine of its list over Modbus (`Gateway:Modbus:Turbines`, ports 5020–5027 = the demo-8 farm) once per second.
 
 ```bash
 dotnet run --project gateway/ScadaLab.TurbineGateway

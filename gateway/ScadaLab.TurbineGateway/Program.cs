@@ -1,6 +1,7 @@
 using Opc.Ua;
 using Opc.Ua.Server.Hosting;
 using ScadaLab.TurbineGateway;
+using ScadaLab.TurbineGateway.Modbus;
 using ScadaLab.TurbineGateway.OpcUa;
 using ScadaLab.TurbineGateway.Polling;
 
@@ -15,7 +16,7 @@ if (!gateway.IsValid())
 {
     throw new InvalidOperationException(
         "Gateway has an invalid value: Port 1-65535, a Host, PollPeriod and RequestTimeout above 0, at least one turbine, "
-        + "each with a unique Id of 1-32 letters, digits or '-', a ModbusHost and a ModbusPort 1-65535.");
+        + "in Gateway:Modbus:Turbines, each with a unique Id of 1-32 letters, digits or '-', a Host and a Port 1-65535.");
 }
 
 // The poller reads the same options through IOptions; the address space and the poller share the variable handles.
@@ -23,6 +24,9 @@ builder.Services.AddOptions<GatewayOptions>().Bind(builder.Configuration.GetSect
 var variables = new TurbineVariables();
 builder.Services.AddSingleton(variables);
 builder.Services.AddSingleton(TimeProvider.System);
+
+// Each turbine protocol registers its own readers; the rest of the gateway sees only ITurbineReader.
+builder.Services.AddModbusTurbines(gateway);
 
 const string applicationName = "ScadaLab.TurbineGateway";
 builder.Services

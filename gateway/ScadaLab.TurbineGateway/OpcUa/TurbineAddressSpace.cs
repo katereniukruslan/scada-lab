@@ -9,7 +9,7 @@ namespace ScadaLab.TurbineGateway.OpcUa;
 /// The gateway's address space: <c>Objects/Turbines/WTG01/ActivePower</c> … one folder per configured turbine.
 /// </summary>
 /// <remarks>
-/// Design: anti-corruption layer, seen from the other side — the turbines' Modbus registers stay inside the gateway,
+/// Design: anti-corruption layer, seen from the other side — the turbines' protocol stays inside the gateway,
 /// clients see only named OPC UA variables with a status and timestamps.
 /// </remarks>
 internal static class TurbineAddressSpace
@@ -28,11 +28,11 @@ internal static class TurbineAddressSpace
         ArgumentNullException.ThrowIfNull(variables);
 
         var turbines = nodes.AddFolder("Turbines").Node;
-        foreach (var turbine in options.Turbines)
+        foreach (var turbineId in options.TurbineIds)
         {
-            var folder = nodes.AddFolder(turbine.Id, turbines.NodeId).Node;
+            var folder = nodes.AddFolder(turbineId, turbines.NodeId).Node;
             var activePower = nodes.AddVariable<double>("ActivePower", folder.NodeId).Node;
-            variables.AddActivePower(turbine.Id, new VariableWriter(activePower, nodes.Context));
+            variables.AddActivePower(turbineId, new VariableWriter(activePower, nodes.Context));
 
             // Until the first poll: no value, and the status says why.
             // [UA Part 4 7.38] 7.38.2: Bad_WaitingForInitialData: "Waiting for the Server to obtain values

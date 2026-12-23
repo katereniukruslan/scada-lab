@@ -8,11 +8,14 @@ public class GatewayOptionsTests
     {
         Port = 4840,
         Host = "localhost",
-        Turbines =
-        [
-            new() { Id = "WTG01", ModbusHost = "localhost", ModbusPort = 5020 },
-            new() { Id = "WTG02", ModbusHost = "localhost", ModbusPort = 5021 },
-        ],
+        Modbus = new()
+        {
+            Turbines =
+            [
+                new() { Id = "WTG01", Host = "localhost", Port = 5020 },
+                new() { Id = "WTG02", Host = "localhost", Port = 5021 },
+            ],
+        },
     };
 
     [Fact]
@@ -22,7 +25,7 @@ public class GatewayOptionsTests
     public void A_gateway_without_turbines_is_invalid()
     {
         var options = Valid();
-        options.Turbines.Clear();
+        options.Modbus.Turbines.Clear();
         Assert.False(options.IsValid());
     }
 
@@ -31,7 +34,7 @@ public class GatewayOptionsTests
     {
         // The id becomes a browse name: two folders with one name would make a browse path ambiguous.
         var options = Valid();
-        options.Turbines[1].Id = "wtg01";
+        options.Modbus.Turbines[1].Id = "wtg01";
         Assert.False(options.IsValid());
     }
 
@@ -42,7 +45,7 @@ public class GatewayOptionsTests
     public void A_turbine_id_outside_letters_digits_and_dash_is_invalid(string id)
     {
         var options = Valid();
-        options.Turbines[0].Id = id;
+        options.Modbus.Turbines[0].Id = id;
         Assert.False(options.IsValid());
     }
 
@@ -56,7 +59,7 @@ public class GatewayOptionsTests
         Assert.False(server.IsValid());
 
         var turbine = Valid();
-        turbine.Turbines[0].ModbusPort = port;
+        turbine.Modbus.Turbines[0].Port = port;
         Assert.False(turbine.IsValid());
     }
 }

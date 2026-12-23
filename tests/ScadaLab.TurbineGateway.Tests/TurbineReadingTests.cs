@@ -52,7 +52,7 @@ public class TurbineReadingTests
     [Fact]
     public void An_exception_response_becomes_Bad_DeviceFailure_with_no_value()
     {
-        var (value, status, _) = TurbinePoller.ToDataValue(new TurbineReading.DeviceError(2, At));
+        var (value, status, _) = TurbinePoller.ToDataValue(new TurbineReading.DeviceError("Modbus exception 2", At));
 
         Assert.Null(value);
         Assert.Equal(StatusCodes.BadDeviceFailure, status);
