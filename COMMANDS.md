@@ -51,6 +51,14 @@ scripts/dev.sh farm
 
 Expected: six panes. `lab` prints `Lab service on http://localhost:5061` (ADR-0035): the screen `http://localhost:4200/lab/faults` disconnects a turbine or calls a storm. `farm` shows the table of eight turbines with `up`; `gateway` prints `WTGnn: answering` for each; `scada (farm)` shows only quality and link changes (`Polling TurbineGateway at OPC UA …`, `quality Bad → Good`, `link down` / `link up`); `tags` is a table of the eight tags (name, quality, reason, value, source time) refreshed every second; `web` serves the HMI. Ctrl+C in `gateway` makes all eight tags `Bad (CommFailure)` with their last values within about 3 s, Enter brings them back. Both sessions use the same ports: run one at a time (Ctrl+Q in the other). The step-by-step version with expected output per fault: "SCADA server", farm profile.
 
+Stop everything, whichever window runs:
+
+```bash
+scripts/dev.sh stop
+```
+
+Expected: `stopping the window scada-lab-farm`, then `everything is stopped` (up to about 20 s). It also stops services of this repository started by hand or left behind on ports 5020–5027, 4840, 5059, 5061 and 4200. A program from elsewhere on such a port is only listed, not stopped (exit code 1).
+
 ## The HMI in kiosk mode
 
 ```bash

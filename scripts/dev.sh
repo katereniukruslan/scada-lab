@@ -7,10 +7,11 @@
 #   - on the Mac (Terminal, iTerm, Ghostty): it finds the running dev container and opens the window inside it;
 #   - inside the dev container: it opens the window right there.
 # Closing the window leaves the processes running; running the script again returns to the same session.
-# To stop everything: Ctrl+Q (quit Zellij), or `zellij kill-session scada-lab` inside the container.
+# To stop everything: `scripts/dev.sh stop`, or Ctrl+Q in the window.
 #
 # Usage: scripts/dev.sh          one turbine over Modbus (dev-layout.kdl)
 #        scripts/dev.sh farm     the demo farm through the turbine gateway over OPC UA (farm-layout.kdl, ADR-0034)
+#        scripts/dev.sh stop     stop everything: both windows and any service of this repository left on its port
 
 set -euo pipefail
 
@@ -18,7 +19,8 @@ MODE="${1:-dev}"
 case "$MODE" in
   dev)  SESSION="scada-lab";      LAYOUT="dev-layout.kdl" ;;
   farm) SESSION="scada-lab-farm"; LAYOUT="farm-layout.kdl" ;;
-  *)    echo "Usage: scripts/dev.sh [farm]" >&2; exit 2 ;;
+  stop) ;;
+  *)    echo "Usage: scripts/dev.sh [farm|stop]" >&2; exit 2 ;;
 esac
 WORKSPACE="/workspaces/scada-lab"
 
@@ -39,6 +41,65 @@ if ! command -v zellij >/dev/null; then
   echo "zellij is not installed: rebuild the dev container (it is installed by .devcontainer/post-create.sh)." >&2
   exit 1
 fi
+
+# ---------- stop ----------
+
+PORTS=(5020 5021 5022 5023 5024 5025 5026 5027 4840 5059 5061 4200) # turbines, gateway, SCADA, Lab service, HMI
+
+# The processes that hold our ports, one "pid" per line.
+holders() {
+  local filter="" port
+  for port in "${PORTS[@]}"; do filter+="${filter:+ or }sport = :$port"; done
+  ss -ltnpH "( $filter )" | grep -Eo 'pid=[0-9]+' | cut -d= -f2 | sort -un || true
+}
+
+# Whether a process was started from this repository: another program on the same port is not ours to stop.
+is_ours() {
+  [[ "$(readlink "/proc/$1/cwd" 2>/dev/null)/" == "$WORKSPACE"/* ]] || tr '\0' ' ' <"/proc/$1/cmdline" 2>/dev/null | grep -qF "$WORKSPACE/"
+}
+
+ours() { local pid; for pid in $(holders); do ! is_ours "$pid" || echo "$pid"; done; }
+
+wait_until_stopped() { # seconds
+  local end=$((SECONDS + $1))
+  while [ -n "$(ours)" ] && ((SECONDS < end)); do sleep 0.5; done
+}
+
+stop_all() {
+  local session pid pids
+  for session in scada-lab scada-lab-farm; do
+    if zellij list-sessions --short 2>/dev/null | grep -qx "$session"; then
+      echo "stopping the window $session"
+      zellij delete-session --force "$session" >/dev/null
+    fi
+  done
+  wait_until_stopped 10
+
+  # Started by hand in a terminal, or left behind by a closed window. farm.sh first: it stops its own turbines.
+  for pid in $(pgrep -f '^bash (.*/)?scripts/farm\.sh') $(ours); do
+    if is_ours "$pid"; then
+      echo "stopping pid $pid: $(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null | cut -c1-120)"
+      kill "$pid" 2>/dev/null || true
+    fi
+  done
+  wait_until_stopped 10
+
+  pids="$(holders)"
+  if [ -z "$pids" ]; then
+    echo "everything is stopped"
+    return 0
+  fi
+  echo "these processes still hold our ports; check them before you stop them yourself:" >&2
+  for pid in $pids; do ps -o pid=,args= -p "$pid" | cut -c1-160 >&2; done
+  return 1
+}
+
+if [ "$MODE" = stop ]; then
+  stop_all
+  exit
+fi
+
+# ---------- start ----------
 
 # A running session: attach to it. An exited one (e.g. after the container restarted): delete it and start fresh,
 # so that the processes run again from the layout.
