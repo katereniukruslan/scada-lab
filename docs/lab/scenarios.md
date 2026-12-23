@@ -223,3 +223,15 @@ These run in the `plant` machine, on the field of `plant/field/` (ADR-0031): eve
 | Why | ADR-0035; ADR-0002 (D1: 3 s before a link is lost, D8: `DeviceUnreachable`); architecture rule 2 (missing data is not 0) |
 | Automated by | `ModbusLinkTests.Offline_…`, `LabEndpointsTests`, `farm-diagram-screen.component.spec.ts` |
 | Available | Now, for the local farm. Through the gateway not run yet: seen 2026-12-23 with one turbine read directly over Modbus (reason `CommFailure`) |
+
+### S-17. The laptop sleeps with the HMI open
+
+| Field | Content |
+| --- | --- |
+| Situation | The laptop with the HMI goes to sleep and wakes up. The browser may still hold a connection that no longer exists: nobody told it |
+| Predict | What does the header show right after waking up, and for how long can it be wrong? Do old values look live? Does it recover by itself? |
+| Run | `scripts/dev.sh farm`, open `http://localhost:4200/farm-diagram`; put the laptop to sleep for a few minutes, wake it up, do not reload; watch the header and the status line |
+| Expected | `Connected` for at most 10 s if the old connection is dead, then `Reconnecting…` and "Not live"; `Connected` within about 15 s after the server is reachable, with fresh values, no reload |
+| Why | ADR-0025 (deviation of 2026-12-23): every attempt has a limit and is a new connection; ADR-0006: a new snapshot after every reconnect |
+| Automated by | `signalr-channels.spec.ts` (an unanswered attempt, the network is back); the sleep itself only by this scenario |
+| Available | Now |
