@@ -36,4 +36,4 @@ How the simulator answers, like a real device would (ADR-0003; code: `simulator/
 ## Open points
 
 - Word order for float32 (ADR-0001): the Modbus spec only defines big-endian byte order inside one 16-bit register; the order of the two registers of a 32-bit value is not standardized, and real devices use both "ABCD" (high word first) and "CDAB" (low word first). The SCADA tag config must support both; the simulator picks one and documents it here.
-- Later stages: compare with public register maps (SunSpec models, Eastron SDM630) collected in `docs/research/inverters-meters/` before extending this map.
+- Later stages: compare with public register maps (SunSpec models, Eastron SDM630) (not collected yet) before extending this map.

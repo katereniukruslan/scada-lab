@@ -14,7 +14,7 @@ Alongside the code: modules 1–3 of `docs/concept/03-domain-learning-plan.md` (
 - [x] Create the solution: `dotnet new sln -n ScadaLab --format slnx`
 - License deferred: the repository is private; chosen before it goes public (`docs/open-questions.md`)
 - [x] ADR-0012: monorepo without Nx/Turborepo
-- [x] Working process: `docs/plan/process.md`, `docs/open-questions.md`, `docs/journal/`, `docs/questions-for-expert.md`
+- [x] Working process: `docs/plan/process.md`, `docs/open-questions.md`, the journal, `docs/questions-for-expert.md`
 - [x] Documentation languages: English in the repository, Russian mirror in `private/ru/` (`AGENTS.md`)
 
 ## Week 1. Simulator of one turbine

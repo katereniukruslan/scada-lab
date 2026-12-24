@@ -31,11 +31,11 @@ True on their date and not rewritten later; an older name or number in them is n
 
 ## Drafts and plans for later
 
-[Screens and routes](frontend-screens.md), [architecture notes](architecture-notes.md), [hosting](deployment.md), [HMI references](concept/04-hmi-references.md).
+[Screens and routes](frontend-screens.md), [hosting](deployment.md), [HMI references](concept/04-hmi-references.md).
 
 ## Learning
 
-[Domain learning plan](concept/03-domain-learning-plan.md), [what to collect](concept/05-research-collection.md), [research by topic](research/README.md), [journal format](journal/README.md).
+[Domain learning plan](concept/03-domain-learning-plan.md), [what to collect](concept/05-research-collection.md), [research by topic](research/README.md).
 
 ## Keeping it small
 

@@ -27,7 +27,7 @@ Why: the assistant writes the code, so the bottleneck is understanding, not spee
 | What | Where |
 | --- | --- |
 | Stage progress | `docs/plan/stage-0.md` (checkboxes) |
-| Learning journal | `private/ru/docs/journal/` (gitignored; format in `docs/journal/README.md`) |
+| Learning journal | `private/ru/docs/journal/` (gitignored) |
 | Open questions and deadlines | `docs/open-questions.md` |
 | Questions for a power-industry practitioner | `docs/questions-for-expert.md` |
 | Decisions | `docs/decisions/` (ADR) |
