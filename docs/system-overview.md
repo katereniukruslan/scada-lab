@@ -21,7 +21,7 @@ flowchart LR
 
   subgraph GW["Turbine operator gateway (OEM product)<br/>gateway/ScadaLab.TurbineGateway"]
     GP["TurbinePoller<br/>Modbus TCP client, 1 s"]
-    GA["OPC UA server :4840<br/>Objects/Turbines/WTGnn/ActivePower"]
+    GA["OPC UA server :4840<br/>Objects/Turbines/WTGnn/ActivePower, WindSpeed"]
     GP --> GA
   end
 
@@ -37,7 +37,7 @@ flowchart LR
     UI["Overview tiles, tag table"]
   end
 
-  W1 & W2 & WN -- "Modbus TCP<br/>FC 03, HR 0–1 float32" --> GP
+  W1 & W2 & WN -- "Modbus TCP<br/>FC 03, HR 0–3: 2 × float32" --> GP
   GA -- "OPC UA binary<br/>opc.tcp, security None" --> AD
   API -- "HTTP + WebSocket<br/>(dev proxy :4200 → :5059)" --> UI
 ```
@@ -46,7 +46,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  S["WTG01 simulator<br/>Modbus TCP :5020"] -- "Modbus TCP<br/>FC 03: HR 0–1 power, HR 9 heartbeat" --> M["Modbus adapter<br/>(SCADA Acquisition)"]
+  S["WTG01 simulator<br/>Modbus TCP :5020"] -- "Modbus TCP<br/>FC 03: HR 0–3 power and wind, HR 9 heartbeat" --> M["Modbus adapter<br/>(SCADA Acquisition)"]
   M --> Q["Quality rules"] --> T["TagStore"] --> A["REST + SignalR :5059"] --> B["HMI :4200"]
 ```
 
@@ -66,10 +66,10 @@ The SCADA never uses these: a fault is caused on the plant side and the SCADA on
 
 | Hop | Protocol | Who is client / server | Pull or push | Port | What is on the wire | Time on the value | Quality on the value |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Turbine → gateway (or → SCADA in `http`) | Modbus TCP (ADR-0003, FluentModbus) | Gateway/SCADA client, turbine server | Pull, every 1 s | 5020–5027 (502 in a container) | FC 03 Read Holding Registers; power float32 in HR 0–1, word order ABCD (ADR-0001, `docs/modbus-map.md`); heartbeat uint16 in HR 9 | **None** — Modbus carries no time; the reader stamps the response time (ADR-0002 D3) | **None** — an answer, an exception (01, 02) or silence |
+| Turbine → gateway (or → SCADA in `http`) | Modbus TCP (ADR-0003, FluentModbus) | Gateway/SCADA client, turbine server | Pull, every 1 s | 5020–5027 (502 in a container) | FC 03 Read Holding Registers; power and wind speed float32 in HR 0–1 and 2–3, one request, word order ABCD (ADR-0001, `docs/modbus-map.md`); heartbeat uint16 in HR 9 | **None** — Modbus carries no time; the reader stamps the response time (ADR-0002 D3) | **None** — an answer, an exception (01, 02) or silence |
 | Gateway → SCADA | OPC UA binary over TCP (UA-.NETStandard 2.0.4, ADR-0034) | SCADA client, gateway server | Pull: Read service every 1 s (subscriptions later) | 4840 | Session; `TranslateBrowsePathsToNodeIds` once, then `Read` of `ServerStatus/State` and of each variable | DataValue SourceTimestamp = gateway's poll time; ServerTimestamp = gateway's clock [UA Part 4 7.11] | StatusCode: `Good`, `Bad_NoCommunication`, `Bad_WaitingForInitialData`, `Bad_DeviceFailure` [UA Part 8 7.3] |
 | SCADA → browser (snapshot) | HTTP REST, JSON (ADR-0015, OpenAPI 3.1) | Browser client | Pull, on start and after a reconnect | 5059 (dev proxy on 4200) | `GET /api/v1/tags` → `{ sequence, tags[] }` | `sourceTimestamp`, `receivedTimestamp`, UTC | `quality` Good/Uncertain/Bad + `reason` |
-| SCADA → browser (live) | SignalR JSON over WebSocket (ADR-0006) | Browser client, hub server | **Push**, only on change (report by exception) | same | `TagChanged { sequence, tag }`; keep-alive ping every 3 s, silent client dropped after 10 s (ADR-0025) | same | same |
+| SCADA → browser (live) | SignalR JSON over WebSocket (ADR-0006) | Browser client, hub server | **Push**, only on change (report by exception) | same | `TagsChanged { topic, previous, sequence, changes }`; keep-alive ping every 3 s, silent client dropped after 10 s (ADR-0025) | same | same |
 
 ## 3. One value, end to end (profile `farm`)
 
@@ -83,17 +83,17 @@ sequenceDiagram
   participant H as SignalR hub
   participant B as Browser (HMI)
 
-  Note over T: every 1 s: wind → power, writes HR 0–1, HR 9 += 1
-  G->>T: Modbus FC 03, HR 0, count 2
+  Note over T: every 1 s: wind → power, writes HR 0–3, HR 9 += 1
+  G->>T: Modbus FC 03, HR 0, count 4
   T-->>G: 0x4561 0x0000 (3600.0, ABCD)
   Note over G: Variable ActivePower = 3600.0, Good, SourceTimestamp = now
   S->>G: Read Server/ServerStatus/State
   G-->>S: 0 (RUNNING) → link alive
-  S->>G: Read ns=2#59;i=… (WTG02 ActivePower)
+  S->>G: one Read of all tags (WTG02 ActivePower, …)
   G-->>S: DataValue {3600.0, Good, SourceTimestamp}
   S->>R: ReadOutcome.Read(3600.0, SourceTimestamp)
   Note over R: Good, value changed? → sequence += 1
-  R->>H: TagChanged {sequence: 42, tag}
+  R->>H: TagsChanged {previous: 26, sequence: 42, changes}
   H-->>B: WebSocket frame
   Note over B: apply if sequence > snapshot.sequence → tile updates
 ```
@@ -112,11 +112,11 @@ sequenceDiagram
   participant B as Browser
   T--xG: no answer within 1 s (or connection refused)
   Note over G: WTG03: no answer → Bad_NoCommunication, value NULL
-  S->>G: Read WTG03 ActivePower
+  S->>G: one Read of all tags, WTG03 among them
   G-->>S: Bad_NoCommunication
   Note over S: DeviceUnreachable — keeps Good for up to CommLossAfter = 3 s (one lost reply is not a lost link)
   Note over S: after 3 s: Bad (DeviceUnreachable), last value and its timestamps kept — never 0 (rule 2)
-  S-->>B: TagChanged → tile shows the last value marked unreliable
+  S-->>B: TagsChanged → tile shows the last value marked unreliable
 ```
 
 ### The gateway stops (seen live 2026-12-22)
@@ -139,7 +139,7 @@ sequenceDiagram
 
 ### The SCADA stops
 
-The browser's SignalR misses pings; after 10 s the header shows the server as lost (ADR-0025), the last values stay on screen marked as such, and the client reconnects and takes a new snapshot by itself.
+The browser's SignalR misses pings; after 10 s the header shows the server as lost (ADR-0025), the last values stay on screen marked as such, and the client waits for the network to come back, the page to be shown again or a reload; then it connects and takes a new snapshot. No retries for now (`docs/open-questions.md`).
 
 ### Quality translated at every hop
 
@@ -190,13 +190,13 @@ sequenceDiagram
   participant SR as core/channels (SignalR)
   participant SY as domain/telemetry state (sync)
   participant API as libs/api (generated REST)
-  participant ST as TagStore (signals)
+  participant ST as TelemetryStore (signals)
   participant V as feature/overview, feature/tags
-  SR->>SY: connected, TagChanged deltas start arriving → buffered
+  SR->>SY: connected, Subscribe(all) confirmed, TagsChanged deltas start arriving → buffered
   SY->>API: GET /api/v1/tags
   API-->>SY: snapshot {sequence: 40, tags}
   SY->>ST: load snapshot, then apply buffered deltas with sequence > 40
-  SR->>SY: TagChanged {sequence: 41}
+  SR->>SY: TagsChanged {previous: 40, sequence: 56}
   SY->>ST: apply (in order, a gap or a malformed message → new snapshot)
   ST-->>V: signals → tiles and table re-render
 ```
@@ -213,7 +213,7 @@ The process that listens on a port is the server; the one that connects is the c
 
 | Listens (server) | Port | Connects (client) | Who starts each message |
 | --- | --- | --- | --- |
-| Turbine simulator WTGnn | 5020–5027 | Gateway (in `http`: the SCADA) | Client: "FC 03, give me HR 0–1" |
+| Turbine simulator WTGnn | 5020–5027 | Gateway (in `http`: the SCADA) | Client: "FC 03, give me HR 0–3" |
 | Gateway | 4840 | SCADA | Client: "Read this variable" |
 | SCADA | 5059 | Browser (through the dev proxy on 4200) | REST: the browser. SignalR: **the server**, after the browser connected |
 
@@ -226,11 +226,11 @@ flowchart TB
   S["SCADA<br/>DevicePoller timer 1 s → QualityRules → TagStore.Set"]
   C["TagStore: changed?<br/>yes → sequence + 1 → one Channel per subscriber"]
   BR["TelemetryBroadcaster<br/>await foreach Changes() → hub"]
-  B["Browser<br/>SignalR → telemetry-sync → TagStore (signals) → computed → tiles"]
+  B["Browser<br/>SignalR → telemetry-sync → TelemetryStore (signals) → computed → tiles"]
   G -- "pull 1 s: Modbus FC 03" --> T
   S -- "pull 1 s: OPC UA Read State + 8 variables" --> G
   S --> C --> BR
-  BR -- "push on change: TagChanged over WebSocket" --> B
+  BR -- "push on change: TagsChanged over WebSocket" --> B
   B -- "pull on (re)connect: GET /api/v1/tags (snapshot)" --> S
 ```
 
@@ -240,7 +240,7 @@ flowchart TB
 | Gateway reads a turbine | Modbus request/response every second | `interval(1000).pipe(switchMap(() => http.get(…)))` |
 | SCADA reads the gateway | OPC UA `Read` every second; NodeIds resolved once by browse path | The same polling; an OPC UA **subscription** (later) would be like switching to a WebSocket |
 | `TagStore` → broadcaster | `Channel<TagChange>` per subscriber, read as `IAsyncEnumerable` with `await foreach` | A `Subject` per subscriber, consumed like `for await` over an `Observable` |
-| Hub → browser | `Clients.All.TagChanged(…)` over WebSocket | A server-sent stream you `subscribe` to |
+| Hub → browser | `Clients.Group(topic).TagsChanged(…)` over WebSocket | A server-sent stream you `subscribe` to |
 | Browser state | Snapshot + buffered deltas, applied if `sequence` is newer; a gap → new snapshot (ADR-0006) | NgRx-like reducer (`telemetry-sync`) feeding signals; components read signals, no manual subscriptions |
 
 Consequences:
@@ -277,7 +277,7 @@ flowchart LR
 Where the parts are coupled anyway:
 
 - **Names are a convention, repeated in three places.** The turbine id (`WTG03`) appears in the farm list (`simulator/farms/demo-8.yaml`), in the gateway's `Gateway:Modbus:Turbines` and in the SCADA's tag names and browse paths (`appsettings.Farm.json`). Nothing checks that they agree: a typo shows up only as `browse path not found` in the SCADA log. A single source of truth (a generated configuration, or the plant layout of stage 1) is not built yet.
-- **The HMI reads meaning from tag names.** Overview groups tags by the part before the dot (`WTG03.ActivePower` → device `WTG03`). Another naming scheme (e.g. IEC 61400-25) changes the frontend too, unless the SCADA serves the plant layout explicitly (planned as `station-layout`, `docs/architecture-notes.md`).
+- **The HMI reads meaning from tag names.** Overview groups tags by the part before the dot (`WTG03.ActivePower` → device `WTG03`). Another naming scheme (e.g. IEC 61400-25) changes the frontend too, although the turbines themselves now come from `GET /api/v1/station-layout` (ADR-0039; the frontend does not read it yet).
 - **Ports are in configuration on both sides**: farm list, gateway turbines, SCADA endpoint. In Docker they become service names on internal networks (week 4).
 - **Time is trusted, not synchronised**: the SCADA keeps the gateway's SourceTimestamp as it comes (section 9).
 - **Quality meanings travel across two vocabularies**: OPC UA status codes in the gateway, `QualityReason` in the SCADA. The mapping lives in one place (`OpcUa/OpcUaStatus.cs`, unit-tested), but each new code the gateway may send needs a decision there.

@@ -19,7 +19,7 @@ Simulator (Modbus server) → adapter (polling, decoding) → TagValue (value, q
 
 | Data | How it changes | How we serve it |
 | --- | --- | --- |
-| Plant layout (station-layout) | Almost never | REST, cache + ETag |
+| Plant layout (station-layout) | Almost never | REST, asked once per page load (ADR-0039) |
 | Current values | Constantly | Snapshot with a sequence number + SignalR deltas (ADR-0006) |
 | Alarms | On events | Snapshot of active alarms + events |
 | Energy production, reports | Aggregates | REST with period parameters |

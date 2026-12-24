@@ -35,6 +35,7 @@ The physical model of the power facility and the field devices. Answers the ques
 | --- | --- | --- |
 | Power facility | `PowerFacility` | The renewable plant together with its substation; the root of the model |
 | Wind turbine (WTG) | `WindTurbine` | A generating unit of the wind farm with a rated power and an operating mode |
+| Wind turbine type | `WindTurbineType` | What turbines of one model share, from the manufacturer: rated power, cut-in and cut-out wind speed. Not alarm limits |
 | Power curve | `PowerCurve` | Active power of a turbine as a function of hub-height wind speed: zero below cut-in speed, growing up to rated power at rated speed, zero again from cut-out speed (protective stop) |
 | Bay | `Bay` | A part of the diagram connected to a busbar through its own breaker: a line, a transformer, a wind farm feeder |
 | Busbar | `Busbar` | A node of the diagram at one voltage level, to which bays are connected |
@@ -45,6 +46,8 @@ The physical model of the power facility and the field devices. Answers the ques
 | Turbine mode | `TurbineMode` | Running, waiting for wind, fault, maintenance |
 | Protection function | `ProtectionFunction` | A protection relay function that trips the breaker when a quantity exceeds its setting |
 | Field device | `FieldDevice` | A data source at the plant: turbine controller, meter, protection relay |
+| Feeder | `Feeder` | The cable from the busbar of the substation to a group of turbines. Not "string", which in code reads as text; the turbines are connected one after another |
+| Station layout | `StationLayout` | What the SCADA has been told about the plant: substation, voltage levels, transformers, feeders, turbines. Names after the CIM (IEC 61970). Configuration, not a measurement (ADR-0039) |
 | Injected fault | `InjectedFault` | A fault added by the Lab: short circuit, lost communication, stuck sensor |
 
 ### Acquisition
@@ -78,6 +81,9 @@ The operator's work: monitoring, commands, alarms. Knows nothing about protocols
 | --- | --- | --- |
 | Command | `Command` | An operator's request to change a switch position or a mode (telecontrol at the acquisition level) |
 | Setpoint | `Setpoint` | A target value of a quantity, e.g. a power limit of 15 MW |
+| Calculated tag | `ICalculatedTags` | A tag the server calculates from other tags instead of reading it from a device; its quality is the worst of its inputs (ADR-0040) |
+| Expected power | `ExpectedPower` | The power a turbine should give at the current wind, by the power curve of its type |
+| Over power | `OverPower` | Power above the rated power of the turbine (warning) or above the maximum of its type (critical) |
 | Select before operate | `SelectBeforeOperate` | Two-step command execution: first select the device, then execute |
 | Interlock | `Interlock` | A rule that forbids a dangerous command, e.g. opening a disconnector under load |
 | Alarm | `Alarm` | A message to the operator about an abnormal state that needs attention |
@@ -132,7 +138,7 @@ These words mean different things in the industry and in programming. In the pro
 | Failure, emergency | In the power industry, a disturbance with serious consequences; in everyday speech, any breakdown | Turbine mode — "fault" (`Fault`); a training event — "incident"; "emergency" is not a model term |
 | Object | Power facility, IEC 104 information object, or an object in code | "Power facility" and "information object (IOA)"; never a bare "object" |
 | Point and tag | Often synonyms in the industry, sometimes also "signal" or "parameter" | A point is an address in a protocol, a tag is a product quantity; one tag can be bound to points in several protocols |
-| State, status | Switch position, turbine mode, data quality, alarm state | "Position" for switching devices, "mode" for turbines, "quality" for data, "state" only for alarms. Outside the plant domain: "state" for a technical connection (`ChannelState` for one channel or the aggregate connection), "status" only for display (`StatusText`, `StatusLevel` in `ui/`) |
+| State, status | Switch position, turbine mode, data quality, alarm state | "Position" for switching devices, "mode" for turbines, "quality" for data, "state" only for alarms. Outside the plant domain: "state" for a technical connection (`ChannelState` for one channel or the aggregate connection), "status" only for display (`StatusText`, `StatusLevel` in `ui/`, `NodeStatus` of a diagram) |
 | Event | SOE record, DDD domain event or `event` in C# | Log record — `EventRecord`; domain events end in `…Occurred` (`BreakerTripOccurred`) |
 | Command | Telecontrol of a device or a command in CQRS | `Command` only for controlling equipment; application use cases are `…Request` and `…Handler` |
 | Alarm and incident | In IT an "incident" is a service outage | An alarm is a message to the operator in Operations; an incident is only a training scenario in the Lab |

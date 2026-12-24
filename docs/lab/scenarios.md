@@ -45,8 +45,8 @@ Two different links can break, and the operator must be able to tell them apart:
 | Situation | A: the cable to the turbine is cut, or the turbine controller is powered off. B: the SCADA server stops or restarts while the operator watches the screen. C: during B the turbine link breaks as well |
 | Predict | A: what does the operator see after 3 s and after 10 s? What value stays on the screen? Does anything change in the header? What happens when the link is back? B: what do the header and the table show? Do the values stay? What does the table show right after the SCADA is back? C: can the screen show that the turbine is lost while the SCADA is down? What does the table show when the SCADA is back? |
 | Run | A: `docker compose stop simulator`, wait, `docker compose start simulator`; before week 4 — `Ctrl+C` in the `sim` pane of `scripts/dev.sh`, wait, `Enter` in the pane. B: the same with the `scada` pane, browser on `http://localhost:4200/tags`. C: stop `scada`, then `sim`; start `scada` first, `sim` later |
-| Expected | A: quality `Bad` within ≤ 5 s; the last value stays with the mark "(unreliable)" and the reason "No communication with the device", never zero; the header stays `Connected`; after the start — `Good` within ≤ 5 s without restarting the SCADA. B: the header leaves `Connected` at once: `Reconnecting…` for about 7 s (quick retries at 0, 2, 5 s), then `No connection` (observed 2026-12-15, also after `Ctrl+C`, a graceful stop); the table keeps the last values under the notice "Not live"; after the start — `Live` within ≤ 10 s by itself, without reloading the page, and the table is replaced by a fresh snapshot. C: while the SCADA is down the table cannot know: the values keep the quality they had, which is why the notice says "Not live"; after the start the snapshot shows the tag `Bad` |
-| Why | Architecture rules 2 and 6; ADR-0002; ADR-0006 (a reconnect starts over from a snapshot); ADR-0023 (the SCADA link in the header, device links as tag quality); neither Modbus library reconnects by itself (experiment of 2026-12-13, ADR-0003) — reconnecting is the adapter's job; [TCP 4.2]; browser reconnect timing — `signalr-channels.ts` (quick retries 0, 2, 5 s, then every 10 s) |
+| Expected | A: quality `Bad` within ≤ 5 s; the last value stays with the mark "(unreliable)" and the reason "No communication with the device", never zero; the header stays `Connected`; after the start — `Good` within ≤ 5 s without restarting the SCADA. B: the header leaves `Connected` at once: `Offline` (no retries for now, `docs/open-questions.md`; not observed yet); the table keeps the last values under the notice "Not live"; the page needs a reload, or hiding and showing the tab; then it is `Connected` with a fresh snapshot. C: while the SCADA is down the table cannot know: the values keep the quality they had, which is why the notice says "Not live"; after the start the snapshot shows the tag `Bad` |
+| Why | Architecture rules 2 and 6; ADR-0002; ADR-0006 (a reconnect starts over from a snapshot); ADR-0023 (the SCADA link in the header, device links as tag quality); neither Modbus library reconnects by itself (experiment of 2026-12-13, ADR-0003) — reconnecting is the adapter's job; [TCP 4.2]; browser reconnect timing — `signalr-channels.ts` (no retries for now) |
 | Automated by | A: quality rule unit tests (timeout → Bad, recovery → Good) with `TimeProvider`. B: `tag-store.spec.ts` (starts over on every reconnect, keeps the last values meanwhile), `connection-status.component.spec.ts` |
 | Available | A: week 2 (log), week 3 (screen), week 4 (compose). B and C: week 3 |
 
@@ -105,9 +105,9 @@ Two different links can break, and the operator must be able to tell them apart:
 | Situation | The SCADA server process hangs: its sockets stay open, but nothing answers (a deadlock, a frozen VM, a cable cut far from both ends). Unlike S-02 B, no one closes the connection |
 | Predict | What does the header show after 5 s, 20 s and 40 s? Does the quality of the tags change? What does a page reload show while the server hangs? What happens when it resumes? |
 | Run | `pgrep -af ScadaLab.Scada` — take the PID of `…/bin/Debug/net11.0/ScadaLab.Scada`, not of `dotnet run`; `kill -STOP <PID>`, watch the header (DevTools → Network → WS → `/hubs/telemetry` → Messages: the server's pings stop); reload the page; `kill -CONT <PID>` |
-| Expected | ADR-0025: `Connected` for at most 10 s after the last message, the tags keep their last quality; then `Reconnecting…` and `No connection` after about 30 s; after a reload `Connecting…` for at most 5 s, then `No connection` and "The SCADA server does not answer."; after `kill -CONT` `Connected` within about 15 s without a reload. Before ADR-0025 (observed 2026-12-15): `Live` for about 30 s, `Reconnecting…` for minutes (every attempt waited 100 s for negotiate), `Connecting…` after a reload until the process resumed |
+| Expected | ADR-0025: `Connected` for at most 10 s after the last message, the tags keep their last quality; then `Offline`; after a reload `Connecting` for at most 5 s, then `Offline` and "The SCADA server does not answer."; after `kill -CONT` `Connected` after a reload. Before ADR-0025 (observed 2026-12-15): `Live` for about 30 s, `Reconnecting…` for minutes (every attempt waited 100 s for negotiate), `Connecting` after a reload until the process resumed |
 | Why | ADR-0006 (report by exception: silence is normal, so only a keep-alive tells a dead link from a quiet one); ADR-0025; NFR-02; `signalr-channels.ts` (the slow loop starts only after `start()` fails) |
-| Automated by | `telemetry.api.spec.ts` (a snapshot gives up after 5 s), `tag-store.spec.ts` (a timed-out snapshot reads "does not answer"); the SignalR timeouts only by this scenario |
+| Automated by | `telemetry.store.spec.ts` (a link lost while the snapshot is awaited reads "does not answer"); the SignalR timeouts only by this scenario |
 | Available | Week 3; in compose — `docker compose pause scada` (week 4) |
 
 ### S-08. Two turbines of different types
@@ -221,7 +221,7 @@ These run in the `plant` machine, on the field of `plant/field/` (ADR-0031): eve
 | Run | `scripts/dev.sh farm`, open `http://localhost:4200/lab/faults`; select WTG05 on the diagram, "Disconnect"; select WTG03, "Storm"; then "Connect" and "Normal wind". The same from a terminal: `scripts/sim offline WTG05`, `scripts/sim wind WTG03 26` |
 | Expected | WTG05: the control says "Disconnected" at once, the diagram follows after about 3 s: dashed outline, "No connection", the last value stays; the sum counts 7 of 8 turbines. WTG03: 0 kW within about 2 s, no mark: a real value, still counted. After "Connect" WTG05 shows its current power, not the old one: the turbine ran on meanwhile |
 | Why | ADR-0035; ADR-0002 (D1: 3 s before a link is lost, D8: `DeviceUnreachable`); architecture rule 2 (missing data is not 0) |
-| Automated by | `ModbusLinkTests.Offline_…`, `LabEndpointsTests`, `farm-diagram-screen.component.spec.ts` |
+| Automated by | `ModbusLinkTests.Offline_…`, `LabEndpointsTests`, `farm-diagram.component.spec.ts` |
 | Available | Now, for the local farm. Through the gateway not run yet: seen 2026-12-23 with one turbine read directly over Modbus (reason `CommFailure`) |
 
 ### S-17. The laptop sleeps with the HMI open
@@ -230,8 +230,20 @@ These run in the `plant` machine, on the field of `plant/field/` (ADR-0031): eve
 | --- | --- |
 | Situation | The laptop with the HMI goes to sleep and wakes up. The browser may still hold a connection that no longer exists: nobody told it |
 | Predict | What does the header show right after waking up, and for how long can it be wrong? Do old values look live? Does it recover by itself? |
-| Run | `scripts/dev.sh farm`, open `http://localhost:4200/farm-diagram`; put the laptop to sleep for a few minutes, wake it up, do not reload; watch the header and the status line |
-| Expected | `Connected` for at most 10 s if the old connection is dead, then `Reconnecting…` and "Not live"; `Connected` within about 15 s after the server is reachable, with fresh values, no reload |
+| Run | `scripts/dev.sh farm`, open `http://localhost:4200/overview`; put the laptop to sleep for a few minutes, wake it up, do not reload; watch the header and the status line |
+| Expected | `Connected` for at most 10 s if the old connection is dead, then `Offline` and "Not live"; showing the page or the network coming back starts one new attempt: `Connected` with fresh values and no reload if the server is reachable by then |
 | Why | ADR-0025 (deviation of 2026-12-23): every attempt has a limit and is a new connection; ADR-0006: a new snapshot after every reconnect |
 | Automated by | `signalr-channels.spec.ts` (an unanswered attempt, the network is back); the sleep itself only by this scenario |
 | Available | Now |
+
+### S-18. A turbine makes less or more than the wind allows
+
+| Field | Content |
+| --- | --- |
+| Situation | One turbine works, answers and reports no fault, but makes less power than it should at this wind: ice on the blades, a wrong pitch angle, a limit someone forgot |
+| Predict | The wind is 12 m/s and a 3.6 MW turbine makes 90 % of what it could: in which zone is the pointer, blue or grey? At 70 %? Then the wind falls to 8 m/s and it still makes 70 %: do the zones move, does the pointer change its zone? Does anything turn yellow or red? What is the quality of the power all this time? And at 12 m/s with 105 %, then 119 %: what is different from too little? |
+| Run | `scripts/dev.sh farm`, then `scripts/sim wind WTG01 12` and `scripts/sim power WTG01 90`. Open `http://localhost:4200/overview`, look at WTG01. `scripts/sim power WTG01 70`, look again. `scripts/sim wind WTG01 8`, look again. Then `scripts/sim power WTG01 full` and `scripts/sim wind WTG01 auto` Last: `scripts/sim wind WTG05 12`, `scripts/sim power WTG05 105`, then 119, then `full` and wind `auto` |
+| Expected | At 12 m/s 3,600 kW are expected, normal starts at 3,060 kW. 90 %: 3,240 kW, in the blue zone. 70 %: 2,520 kW, in the grey one. At 8 m/s 1,965 kW are expected, normal starts at about 1,670 kW; 70 % are about 1,375 kW: grey again, because the zones follow the wind. No yellow, no red, no text: lost energy is not a danger. Quality stays `Good`: the value is right, the turbine is not. WTG05 at 105 %: 4,410 kW, in the yellow zone, "Above rated". At 119 %: 4,998 kW, in the red zone, yellow and red are lit, "Above maximum" |
+| Why | ADR-0040 (15 % below the expected power is still normal, a constant of ice loss studies); architecture rule 2 (a bad state is not a bad value) |
+| Automated by | `ExpectedPowerTests` (curve, limit, quality), `TurbineStateTests` (reduced power), `power-zones.spec.ts`, `OverPowerTests` |
+| Available | Now, for the local farm |

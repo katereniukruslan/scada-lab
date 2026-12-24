@@ -337,6 +337,9 @@ The main direction is chosen; the license, the name and how to implement IEC 104
 The model is for learning: it is correct in principle, but not for engineering calculations. The list grows at every stage and is published in the README.
 
 - The turbine power curve and the wind model are simplified; aerodynamics, turbulence and wake effects between turbines are not modelled. The curve is the steady-state table of an open reference design (IEA Wind Task 37, 3.4 MW) scaled by each type's rated power, not a measured curve of a real 3.6 or 4.2 MW model, so both turbine types reach rated power at the same wind speed (ADR-0030); and the turbine restarts right below cut-out speed, without the restart hysteresis of real turbines (planned with the operating modes). The wind is a generic mean-reverting random process (Ornstein–Uhlenbeck), not fitted to measured wind, without a daily cycle (`docs/research/wind-turbine/notes.md`).
+- The expected power (ADR-0040) comes from the steady-state power curve; air density, wake and power limits are not considered. "15 % below is still normal" is a constant from ice loss studies that we use for any shortfall.
+- The maximum power of a turbine type is 110 % of rated, our assumption: the turbines are fictional. The power above rated comes only from the Lab; the turbine model does not exceed it by itself.
+- The wind speed a turbine reports is the wind of the model itself: no sensor error and no disturbance by the rotor.
 - The electrical network has no load-flow calculation: currents and voltages are derived from power in a simplified way.
 - Protection is represented by one overcurrent function with nominal settings; selectivity and auto-reclosing are not modelled.
 - Interlocks are implemented as rules in code, not computed from the diagram topology.

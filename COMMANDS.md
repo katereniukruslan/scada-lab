@@ -20,7 +20,7 @@ dotnet test       # expected: all tests passed
 dotnet test --filter PowerCurveTests   # one test class
 ```
 
-`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
+`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
 
 ## Everything at once
 
@@ -172,6 +172,7 @@ scripts/sim watch WTG03        # one line a second, Ctrl+C stops
 scripts/sim unfreeze WTG03
 scripts/sim offline WTG03      # close its Modbus port: the SCADA loses it, the turbine runs on; back: scripts/sim online WTG03
 scripts/sim wind WTG03 26      # hold the wind: above cut-out (25 m/s) the power drops to 0; 'auto' releases it
+scripts/sim power WTG03 70     # make 70 % of the power the wind gives: below the normal zone on Overview (S-18); up to 130 %; 'full' restores it
 scripts/sim help               # all commands; --json prints the service port's answer
 ```
 
@@ -217,7 +218,7 @@ dotnet run --project gateway/ScadaLab.TurbineGateway -- --Gateway:Port=4941   # 
 
 Expected: `OPC UA server listening at (null).` (the stack 2.0.4 logs the URL as null); `ss -ltn | grep 4840` shows the port. On first start the stack creates the application certificates in `~/.local/share/scada-lab/turbine-gateway/pki`.
 
-Look at it with UaExpert on the Mac (VS Code forwards port 4840 from the dev container): add the server `opc.tcp://localhost:4840`, security None, anonymous. Expected: `Objects/Turbines/WTG01 … WTG08`, each with `ActivePower`. A running turbine: status `Good`, the value in kW, SourceTimestamp = the gateway's poll time. A turbine that does not answer: `BadNoCommunication` and no value (NULL), never a zero. Before the first poll: `BadWaitingForInitialData`.
+Look at it with UaExpert on the Mac (VS Code forwards port 4840 from the dev container): add the server `opc.tcp://localhost:4840`, security None, anonymous. Expected: `Objects/Turbines/WTG01 … WTG08`, each with `ActivePower` (kW) and `WindSpeed` (m/s). A running turbine: status `Good`, a value, SourceTimestamp = the gateway's poll time. A turbine that does not answer: `BadNoCommunication` and no value (NULL), never a zero. Before the first poll: `BadWaitingForInitialData`.
 
 Start the farm first (`scripts/farm.sh`), then the gateway. The log names every change: `WTG03: answering`, `WTG03: no answer (…)`. Stop one turbine (`kill <pid>` from the farm table): only its variable turns `BadNoCommunication` at the next poll, and `Good` again after a restart.
 
@@ -233,29 +234,31 @@ dotnet run --project scada/ScadaLab.Scada
 
 Expected log: `Polling WTG01 at Modbus TCP localhost:5020, unit 1, every 00:00:01`, then `WTG01.ActivePower: quality Bad → Good (None), 1965.12 kW from … UTC`, then one line per second: `WTG01.ActivePower = 1965.12 kW, Good`.
 
-The whole demo farm through the turbine gateway (ADR-0034, step 2) with the launch profile `farm`: start the farm (`scripts/farm.sh`), then the gateway (see "Turbine operator gateway"), then the SCADA. The SCADA knows no Modbus port of a turbine here: one OPC UA server `opc.tcp://localhost:4840` with eight tags, found by browse path `Turbines/WTGnn/ActivePower`.
+The whole demo farm through the turbine gateway (ADR-0034, step 2) with the launch profile `farm`: start the farm (`scripts/farm.sh`), then the gateway (see "Turbine operator gateway"), then the SCADA. The SCADA knows no Modbus port of a turbine here: one OPC UA server `opc.tcp://localhost:4840` with sixteen tags, two per turbine, found by browse path `Turbines/WTGnn/ActivePower` and `…/WindSpeed`.
 
 ```bash
 dotnet run --project scada/ScadaLab.Scada --launch-profile farm
 ```
 
-Expected: one line `Polling TurbineGateway at OPC UA opc.tcp://localhost:4840, every 00:00:01`; `GET /api/v1/tags` returns eight tags, each `Good` once its turbine is up, with the `sourceTimestamp` of the gateway's poll (a few hundred ms before `receivedTimestamp`). Stopping one turbine makes only its tag `Bad (DeviceUnreachable)` after about 3 s (the gateway reports `Bad_NoCommunication`). Stopping the gateway logs `TurbineGateway: link down (server state 4)` while it shuts down, then all eight tags turn `Bad (CommFailure)` with their last values; after a restart `TurbineGateway: link up` and `Good` within a few seconds. Not yet through the gateway: `scripts/sim freeze WTG03` keeps the tag `Good`, because the gateway does not pass the heartbeat on (step 1c). The OPC UA stack's own log is set to `Critical` in `appsettings.json`: during an outage it writes a stack trace per reconnect attempt; the adapter logs each link change once.
+Expected: one line `Polling TurbineGateway at OPC UA opc.tcp://localhost:4840, every 00:00:01`; `GET /api/v1/tags` returns sixteen tags, two per turbine, each `Good` once its turbine is up, with the `sourceTimestamp` of the gateway's poll (a few hundred ms before `receivedTimestamp`). Stopping one turbine makes only its two tags `Bad (DeviceUnreachable)` after about 3 s (the gateway reports `Bad_NoCommunication`). Stopping the gateway logs `TurbineGateway: link down (server state 4)` while it shuts down, then all tags turn `Bad (CommFailure)` with their last values; after a restart `TurbineGateway: link up` and `Good` within a few seconds. Not yet through the gateway: `scripts/sim freeze WTG03` keeps the tag `Good`, because the gateway does not pass the heartbeat on (step 1c). The OPC UA stack's own log is set to `Critical` in `appsettings.json`: during an outage it writes a stack trace per reconnect attempt; the adapter logs each link change once.
 
 Current values over REST (ADR-0015, ADR-0018), in another terminal:
 
 ```bash
 curl -s localhost:5059/api/v1/tags | jq
+curl -s localhost:5059/api/v1/station-layout | jq   # substation, feeders, turbines with rated power (ADR-0039)
 ```
 
-Expected: `sequence` and one tag `WTG01.ActivePower` with `"quality": "Good"`, `"reason": "None"` and both timestamps. With the simulator stopped, within about 3 s: `"quality": "Bad"`, `"reason": "CommFailure"`, the last value and its timestamps unchanged.
+Expected: `sequence` and two tags, `WTG01.ActivePower` and `WTG01.WindSpeed`, with `"quality": "Good"`, `"reason": "None"` and both timestamps. With the simulator stopped, within about 3 s: `"quality": "Bad"`, `"reason": "CommFailure"`, the last value and its timestamps unchanged.
 
 Live changes over SignalR (the telemetry hub, `/hubs/telemetry`), printed with the SignalR protocol underneath:
 
 ```bash
 node scripts/hub-watch.mjs          # add --raw to see the frames as they arrive
+node scripts/hub-watch.mjs --topic=WTG03   # only the tags of one device
 ```
 
-Expected: `handshake ok`, then one line per change: `#12  WTG01.ActivePower = 964.37 kW, Good (None), from WTG01 at …`. A reading with the same value and quality prints nothing (report by exception, ADR-0006). Stop the simulator: within about 3 s one line `… Bad (CommFailure)` with the last value, then silence until the link is back. The SCADA log shows `Broadcasting tag changes on /hubs/telemetry, telemetry hub 1.0.0` at start.
+Expected: `handshake ok`, `subscribe to all: ok`, then about once a second one message: a line `#12 → #14  tags: 2` and one line per changed tag, `WTG01.ActivePower = 964.37 kW, Good (None), from WTG01 at …`. Each message starts at the number where the one before ended. A reading with the same value and quality prints nothing (report by exception, ADR-0006). Stop the simulator: within about 3 s every tag comes once as `… Bad (CommFailure)` with its last value, then silence until the link is back. The SCADA log shows `Broadcasting tag changes on /hubs/telemetry, telemetry hub 3.0.0` at start.
 
 Is the server process up (for Docker and monitoring; it says nothing about the devices):
 
@@ -283,7 +286,8 @@ Run in a second terminal while the simulator runs. Flags: `-m tcp` Modbus TCP, `
 | What | Command | Expected (wind 8 m/s constant) |
 | --- | --- | --- |
 | Active power, HR 40001–40002 | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B -1 localhost` | `[1]: 1965.12` |
-| The same as raw registers | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 2 -t 4:hex -1 localhost` | `0x44F5`, `0xA3E3` |
+| Wind speed, HR 40003–40004 | `mbpoll -m tcp -p 5020 -a 1 -r 3 -c 1 -t 4:float -B -1 localhost` | The wind of the simulator log |
+| Power as raw registers | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 2 -t 4:hex -1 localhost` | `0x44F5`, `0xA3E3` |
 | Heartbeat, HR 40010 | `mbpoll -m tcp -p 5020 -a 1 -r 10 -c 1 -t 4 -1 localhost` | Grows by one per second |
 | Continuous polling, like a SCADA | `mbpoll -m tcp -p 5020 -a 1 -r 1 -c 1 -t 4:float -B localhost` | A new line every second |
 
