@@ -24,7 +24,7 @@ internal sealed class TurbineServicePort(LabOptions options)
             }
             catch (TurbineUnavailableException)
             {
-                return new LabTurbine(id, Reachable: false, Offline: false, WindSpeedMs: null, WindHeldMs: null);
+                return new LabTurbine(id, Reachable: false, Offline: false, WindSpeedMs: null, WindHeldMs: null, PowerPercent: null);
             }
         }));
 
@@ -38,6 +38,11 @@ internal sealed class TurbineServicePort(LabOptions options)
     public Task<LabTurbine> SetWindAsync(string id, double? speedMs, CancellationToken cancellationToken) =>
         SendAsync(id, speedMs is null ? HttpMethod.Delete : HttpMethod.Put, "wind",
             speedMs is { } ms ? JsonContent.Create(new WindBody(ms), options: Json) : null, cancellationToken);
+
+    /// <summary>Changes the power to <paramref name="percent"/> of what the wind gives, or restores it when null.</summary>
+    public Task<LabTurbine> SetPowerAsync(string id, double? percent, CancellationToken cancellationToken) =>
+        SendAsync(id, percent is null ? HttpMethod.Delete : HttpMethod.Put, "faults/power",
+            percent is { } p ? JsonContent.Create(new PowerBody(p), options: Json) : null, cancellationToken);
 
     private IEnumerable<string> Ids() => Directory.Exists(options.SocketDirectory)
         ? Directory.EnumerateFiles(options.SocketDirectory, "*.sock")
@@ -64,7 +69,7 @@ internal sealed class TurbineServicePort(LabOptions options)
             // GET /state answers the state, a command {changed, state}.
             var state = (json.TryGetProperty("state", out var inner) ? inner : json).Deserialize<StateBody>(Json)
                 ?? throw new JsonException("The service port answered with an empty state.");
-            return new LabTurbine(id, Reachable: true, state.Faults.Offline, state.WindSpeedMs, state.WindHeldMs);
+            return new LabTurbine(id, Reachable: true, state.Faults.Offline, state.WindSpeedMs, state.WindHeldMs, state.Faults.PowerPercent);
         }
         catch (Exception e) when (e is HttpRequestException or JsonException
             || (e is TaskCanceledException && !cancellationToken.IsCancellationRequested))
@@ -94,9 +99,11 @@ internal sealed class TurbineServicePort(LabOptions options)
 
     private sealed record WindBody(double SpeedMs);
 
+    private sealed record PowerBody(double Percent);
+
     private sealed record StateBody(double? WindSpeedMs, double? WindHeldMs, FaultsBody Faults);
 
-    private sealed record FaultsBody(bool Offline);
+    private sealed record FaultsBody(bool Offline, double? PowerPercent);
 }
 
 /// <summary>The turbine's service port did not answer, or answered with an error.</summary>
@@ -109,4 +116,5 @@ internal sealed class TurbineUnavailableException(string id, Exception? inner)
 /// <param name="Offline">Whether its Modbus interface is switched off by the Lab.</param>
 /// <param name="WindSpeedMs">The wind the simulator uses now; <c>null</c> when unknown.</param>
 /// <param name="WindHeldMs">The wind held by hand; <c>null</c> while the wind model runs.</param>
-internal sealed record LabTurbine(string Id, bool Reachable, bool Offline, double? WindSpeedMs, double? WindHeldMs);
+/// <param name="PowerPercent">What the turbine makes, % of the power its wind gives, 0 to 130; <c>null</c> when just that.</param>
+internal sealed record LabTurbine(string Id, bool Reachable, bool Offline, double? WindSpeedMs, double? WindHeldMs, double? PowerPercent);

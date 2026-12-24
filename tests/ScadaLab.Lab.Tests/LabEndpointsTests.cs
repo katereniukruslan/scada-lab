@@ -51,8 +51,8 @@ public sealed class LabEndpointsTests : IAsyncLifetime
         var turbines = await _http.GetFromJsonAsync<List<LabTurbine>>("turbines");
 
         Assert.Equal([
-            new LabTurbine("WTG01", Reachable: true, Offline: false, WindSpeedMs: 9, WindHeldMs: null),
-            new LabTurbine("WTG02", Reachable: false, Offline: false, WindSpeedMs: null, WindHeldMs: null),
+            new LabTurbine("WTG01", Reachable: true, Offline: false, WindSpeedMs: 9, WindHeldMs: null, PowerPercent: null),
+            new LabTurbine("WTG02", Reachable: false, Offline: false, WindSpeedMs: null, WindHeldMs: null, PowerPercent: null),
         ], turbines);
     }
 
@@ -75,6 +75,29 @@ public sealed class LabEndpointsTests : IAsyncLifetime
 
         var auto = await _http.DeleteAsync("turbines/WTG01/wind");
         Assert.Null((await auto.Content.ReadFromJsonAsync<LabTurbine>())!.WindHeldMs);
+    }
+
+    [Fact]
+    public async Task Power_is_reduced_and_restored()
+    {
+        var reduced = await _http.PutAsJsonAsync("turbines/WTG01/power", new { percent = 70 });
+        Assert.Equal(70, (await reduced.Content.ReadFromJsonAsync<LabTurbine>())!.PowerPercent);
+
+        var full = await _http.DeleteAsync("turbines/WTG01/power");
+        Assert.Null((await full.Content.ReadFromJsonAsync<LabTurbine>())!.PowerPercent);
+        Assert.Equal(["PUT /faults/power", "DELETE /faults/power"], _requests);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(100)]
+    [InlineData(131)]
+    public async Task A_power_out_of_range_is_400_and_nothing_is_sent(double percent)
+    {
+        var response = await _http.PutAsJsonAsync("turbines/WTG01/power", new { percent });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(_requests);
     }
 
     [Theory]
@@ -121,7 +144,8 @@ public sealed class LabEndpointsTests : IAsyncLifetime
     {
         var offline = false;
         double? held = null;
-        object State() => new { id, windSpeedMs = held ?? 9.0, windHeldMs = held, faults = new { frozen = false, offline } };
+        double? powerPercent = null;
+        object State() => new { id, windSpeedMs = held ?? 9.0, windHeldMs = held, faults = new { frozen = false, offline, powerPercent } };
         IResult Change(HttpRequest request, Action change)
         {
             _requests.Add($"{request.Method} {request.Path}");
@@ -139,6 +163,8 @@ public sealed class LabEndpointsTests : IAsyncLifetime
         app.MapDelete("/faults/offline", (HttpRequest r) => Change(r, () => offline = false));
         app.MapPut("/wind", (HttpRequest r, WindRequest wind) => Change(r, () => held = wind.SpeedMs));
         app.MapDelete("/wind", (HttpRequest r) => Change(r, () => held = null));
+        app.MapPut("/faults/power", (HttpRequest r, PowerRequest power) => Change(r, () => powerPercent = power.Percent));
+        app.MapDelete("/faults/power", (HttpRequest r) => Change(r, () => powerPercent = null));
         await app.StartAsync();
         return app;
     }
