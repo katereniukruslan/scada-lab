@@ -33,8 +33,8 @@ Why: the assistant writes the code, so the bottleneck is understanding, not spee
 | Decisions | `docs/decisions/` (ADR) |
 | Scenarios | `docs/lab/scenarios.md` |
 | Domain material | `docs/research/<topic>/` |
-| Lab logs: architecture reviews, AI development observations, AI review findings, learning method | `docs/lab/` (ADR-0017) |
-| Russian mirror of all documents | `private/ru/` (gitignored, same paths) |
+| Findings of AI reviews | `docs/lab/ai-review-findings.md` (ADR-0017) |
+| Russian versions of the concept, the glossary and domain notes | `private/ru/` (gitignored, same paths) |
 
 ## What is learned in stage 0
 

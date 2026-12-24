@@ -232,7 +232,7 @@ These run in the `plant` machine, on the field of `plant/field/` (ADR-0031): eve
 | Predict | What does the header show right after waking up, and for how long can it be wrong? Do old values look live? Does it recover by itself? |
 | Run | `scripts/dev.sh farm`, open `http://localhost:4200/overview`; put the laptop to sleep for a few minutes, wake it up, do not reload; watch the header and the status line |
 | Expected | `Connected` for at most 10 s if the old connection is dead, then `Offline` and "Not live"; showing the page or the network coming back starts one new attempt: `Connected` with fresh values and no reload if the server is reachable by then |
-| Why | ADR-0025 (deviation of 2026-12-23): every attempt has a limit and is a new connection; ADR-0006: a new snapshot after every reconnect |
+| Why | ADR-0025: every attempt has a limit and is a new connection; ADR-0006: a new snapshot after every reconnect |
 | Automated by | `signalr-channels.spec.ts` (an unanswered attempt, the network is back); the sleep itself only by this scenario |
 | Available | Now |
 
