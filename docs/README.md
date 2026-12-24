@@ -4,7 +4,7 @@ Most of these files are looked up, not read. Four are enough to understand the p
 
 1. [Concept](concept/01-concept.md): what is built, in which stages, how a stage is accepted.
 2. [System overview](system-overview.md): processes, protocols, what each part sees when another fails.
-3. [Decisions](decisions/README.md): the five to read first are marked there.
+3. [Decisions](decisions/README.md): the six to read first are marked there.
 4. [Scenarios](lab/scenarios.md): cause a fault, predict, watch.
 
 ## Kept current

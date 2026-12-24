@@ -1,8 +1,8 @@
 # Frontend architecture
 
-Angular 22: standalone, signals, zoneless, `OnPush`. Decisions: ADR-0014 (structure and boundaries), ADR-0007 (library wrappers by meaning), ADR-0006 (snapshot + deltas), ADR-0008 (mimic diagram), ADR-0016 (accessibility).
+Angular 22: standalone, signals, zoneless, `OnPush`. Decisions: ADR-0041 (structure, state, libraries), ADR-0006 (snapshot + deltas), ADR-0008 (mimic diagram), ADR-0016 (accessibility).
 
-An Nx workspace (ADR-0020, ADR-0021): one Angular application `apps/hmi` with the folders below; libraries only for the generated client and the diagram engine (ADR-0036).
+An Nx workspace (ADR-0041): one Angular application `apps/hmi` with the folders below; libraries only for the generated client and the diagram engine (ADR-0036).
 
 ## Folder structure
 
@@ -14,10 +14,10 @@ apps/hmi/src/app/
       state/         includes ConnectionStore, the worst state of all open channels
     errors/          shared messages for HTTP and timeout failures
     navigation/      the screen the router shows: tab title, title and description for the shell (CurrentScreen)
-  domain/            headless domain modules (ADR-0027)
+  domain/            headless domain modules (ADR-0041)
     telemetry/       model/ (TagValue, DataQuality, device), state/ (TelemetryStore, sync), api/ (REST, SignalR adapters)
     lab/             the simulated turbines, through the Lab service (ADR-0035)
-    station/         plant equipment and diagram (stage 2)
+    station-layout/  what the station consists of (ADR-0039)
     operations/      commands, alarms (stages 2–4)
   layout/            frames around <router-outlet />, only frames: shell now; auth (stage 3), wall screen later
     main/            shell/, connection-status/, clock/, screen-title/, main.texts.ts
@@ -26,7 +26,7 @@ apps/hmi/src/app/
     status-text/     a status in words with a level: normal, warning, critical (stage 0)
     charts/          chart wrappers (ECharts or uPlot)
   pattern/           shared presentation of application data (telemetry: a value, its quality, the state of the link)
-  feature/           lazy screens for overview, the farm diagram and tags (stage 0)
+  feature/           lazy screens for overview, tags, fault-injection (stage 0)
   tmp/               throwaway screens outside the product (gallery: the styles and Angular Aria primitives); feature rules, nothing imports tmp/
   app.routes.ts, app.config.ts
 libs/
@@ -36,11 +36,11 @@ apps/hmi/src/styles/ the kit (ADR-0033): --hmi-* tokens, base, one CSS file per 
 apps/hmi/public/fonts/ IBM Plex Sans and Mono with their OFL.txt
 ```
 
-Each domain keeps its model, state and API together. See ADR-0027 for the boundaries.
+Each domain keeps its model, state and API together. See ADR-0041 for the boundaries.
 
 ### Segments inside a slice
 
-A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. Its files sit in **segments by role**, the idea of Feature-Sliced Design's segments, not its layers (ADR-0014):
+A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. Its files sit in **segments by role**, the idea of Feature-Sliced Design's segments, not its layers (ADR-0041):
 
 | Segment | What is in it | Rule |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. I
 - **Segments are optional.** Small modules such as `core/errors/` and `core/navigation/` keep functions, types, services and tests together at the root. A service can use a signal without a separate `state/` folder. Keep segments where they enforce import boundaries, especially in `domain/`.
 - **No `ui/` segment**: `ui/` is a layer that knows no domain, and a slice's components know it; one word must not have two rules. Angular's style guide also advises against folders by type (`components/`).
 - A library adapter keeps its library's name (`core/channels/signalr/`): lint checks it by that path.
-- [ADR-0028](decisions/0028-frontend-data-flow.md) defines state ownership. Keep transport ports inside domain API adapters.
+- [ADR-0041](decisions/0041-frontend-architecture.md) defines state ownership. Keep transport ports inside domain API adapters.
 
 ### Where types and helpers belong
 
@@ -116,7 +116,7 @@ domain  → core
 
 Nx checks project imports. `pnpm build` runs lint first (`dependsOn` in `apps/hmi/project.json`), so a forbidden import does not build; `pnpm start` does not lint, the editor shows it there. ESLint checks static imports within the app, including domain and UI public entry points, HTTP clients, the approved Angular Aria and CDK entry points and NgRx placement. A domain API adapter imports only its own generated client (`domain/lab/api/` → `@scadalab/api/lab`); `@scadalab/api` itself, with `provideApi`, is for `app.config.ts`. Zod is for domain API adapters too. SignalR stays in core/channels/signalr.
 
-Wrappers are by meaning, not by component (ADR-0007): a value with quality, charts, transport. Buttons, fields and dialogs keep the kit's tags and API, imported into TypeScript through `app/ui/index.ts`.
+Wrappers are by meaning, not by component (ADR-0041): a value with quality, charts, transport. Buttons, fields and dialogs keep the kit's tags and API, imported into TypeScript through `app/ui/index.ts`.
 
 ## Sub-features (the "fractal" structure)
 
@@ -157,7 +157,7 @@ feature/
 | State for a link (tab, filter) | Route query parameters |
 | View models (`ValueState`, a table row) | Next to whoever renders them |
 
-Use SignalStore for event-driven state and recovery. Expose read-only signals and methods. Features use a component or component service for orchestration (ADR-0028).
+Use SignalStore for event-driven state and recovery. Expose read-only signals and methods. Features use a component or component service for orchestration (ADR-0041).
 
 **Wire contracts** stay in domain API adapters. Screens import the domain index. The app root registers providers.
 
@@ -238,7 +238,7 @@ A **state** is shown where it lives and stays while it lasts; only an **event** 
 | A programming error | event | the global `ErrorHandler`: log, a general message |
 | A process alarm | neither: the alarm system (ISA-18.2) | the alarm list and the counts in the header (stage 4) |
 
-**Telemetry (ADR-0028).** TelemetryStore owns the sync phase, previous snapshot and error. The header reports transport connectivity. A screen reads computed signals and chooses the presentation.
+**Telemetry (ADR-0041).** TelemetryStore owns the sync phase, previous snapshot and error. The header reports transport connectivity. A screen reads computed signals and chooses the presentation.
 
 - Wrap the content of a screen with live data in `<hmi-screen-frame [status]="status()">` with `status = telemetryStatus()`: error, loading, not live or a silent source, one at a time. The line stands at the bottom and stays in view; the frame never hides the content. Put `[class.hmi-stale]="store.isStale()"` on the part with live values, not on controls.
 - `hasData()` means a snapshot exists. An empty successful snapshot shows EmptyState.

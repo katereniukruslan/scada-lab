@@ -1,6 +1,6 @@
 # Architecture decision records
 
-**Read first:** 0002 (data quality), 0005 (network isolation), 0006 (live data), 0013 (backend modules), 0034 (gateway and OPC UA). The rest when a task touches them.
+**Read first:** 0002 (data quality), 0005 (network isolation), 0006 (live data), 0013 (backend modules), 0034 (gateway and OPC UA), 0041 (frontend). The rest when a task touches them.
 
 **When to write one:** the decision is expensive to reverse, or other modules, processes or clients must follow it, or a sensible reader would ask why not the obvious way. Otherwise the reason goes where the change is: a comment in the code or the commit message. A small departure from an ADR is one dated line under its "Deviations".
 
@@ -12,28 +12,28 @@
 | 0004 | Stack: C# / ASP.NET Core + Angular (now .NET 11) | Accepted |
 | 0005 | Network isolation in docker compose | Accepted |
 | 0006 | Live data: snapshot + sequence + deltas | Accepted |
-| 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12, amended by 0022 and 0033) |
+| 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Superseded by 0041 |
 | 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2; amended by 0036) |
 | 0009 | Storage: none → SQLite → TimescaleDB | Accepted |
 | 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 3) |
 | 0011 | Development inside a dev container | Accepted |
-| 0012 | Monorepo without Nx or Turborepo | Accepted (frontend part superseded by 0020) |
+| 0012 | Monorepo without Nx or Turborepo | Superseded by 0041 |
 | 0013 | Backend: modular monolith, compiler-enforced acquisition boundary | Accepted |
-| 0014 | Frontend architecture: typed folders, domains in core, enforced boundaries | Accepted (amended by 0020, 0021) |
+| 0014 | Frontend architecture: typed folders, domains in core, enforced boundaries | Superseded by 0041 |
 | 0015 | API contract: code-first OpenAPI per module, generated Angular client | Accepted (amended by 0019) |
 | 0016 | Accessibility: WCAG 2.2 AA with HMI-specific rules | Accepted |
 | 0017 | Project as an engineering lab: four research tracks | Accepted |
 | 0018 | API versioning: fixed /api/v1, semver per module document, changelog | Accepted |
 | 0019 | Angular API client: openapi-generator, built as a workspace library | Accepted |
-| 0020 | Nx for the frontend: the ADR-0014 architecture as tagged libraries | Accepted (layout amended by 0021) |
-| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Accepted (amended by 0022 and 0033; the domain library moved into the app 2026-12-15) |
+| 0020 | Nx for the frontend: the ADR-0014 architecture as tagged libraries | Superseded by 0041 |
+| 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Superseded by 0041 |
 | 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Superseded by 0033 |
 | 0023 | HMI shell: header, navigation by category, screen header; the tag table is Diagnostics | Accepted |
 | 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed (network faults amended by 0031) |
 | 0025 | SCADA link timing: a lost or hung server is noticed within 10 s | Accepted |
-| 0026 | State in core: NgRx SignalStore | Accepted |
-| 0027 | Frontend domain modules | Accepted |
-| 0028 | Frontend data flow and state ownership | Accepted |
+| 0026 | State in core: NgRx SignalStore | Superseded by 0041 |
+| 0027 | Frontend domain modules | Superseded by 0041 |
+| 0028 | Frontend data flow and state ownership | Superseded by 0041 |
 | 0029 | Simulator topology: one turbine per process, a farm of ~100 as many processes | Accepted |
 | 0030 | Turbine model: power from an open reference table, restart hysteresis, turbine types in configuration | Accepted |
 | 0031 | The field in Containerlab: turbines as lab nodes, physical faults as network and power actions, a `field` CLI | Accepted |
@@ -46,5 +46,6 @@
 | 0038 | Live data at scale: every stage carries only what is needed | Accepted |
 | 0039 | Station layout: the server says what the station consists of | Accepted |
 | 0040 | Expected power: the server calculates it, the result travels as tags | Accepted |
+| 0041 | Frontend architecture: layers, domains, state, libraries | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

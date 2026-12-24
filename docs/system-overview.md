@@ -201,7 +201,7 @@ sequenceDiagram
   ST-->>V: signals → tiles and table re-render
 ```
 
-Like a general interrogation in IEC 104: a full picture first, then only the changes (ADR-0006). The layers and import rules are in ADR-0014, ADR-0020, ADR-0021; the kit in ADR-0033.
+Like a general interrogation in IEC 104: a full picture first, then only the changes (ADR-0006). The layers and import rules are in ADR-0041; the kit in ADR-0033.
 
 ## 7. Who asks, who pushes
 
