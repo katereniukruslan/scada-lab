@@ -15,13 +15,16 @@ internal static class RegisterMap
     /// <summary>HR 0–1 (40001–40002): active power, float32, kW, high word first (ABCD).</summary>
     public const ushort ActivePowerKw = 0;
 
+    /// <summary>HR 2–3 (40003–40004): wind speed, float32, m/s, high word first (ABCD).</summary>
+    public const ushort WindSpeedMs = 2;
+
     /// <summary>HR 9 (40010): heartbeat, uint16, +1 every tick, wraps 65535 → 0.</summary>
     public const ushort Heartbeat = 9;
 
     // Blocks of registers that exist, as [start, start + count). A request must lie inside one block.
     private static readonly (ushort Start, ushort Count)[] Blocks =
     [
-        (ActivePowerKw, 2),
+        (ActivePowerKw, 4), // power and wind speed are neighbours: one request may read both
         (Heartbeat, 1),
     ];
 
@@ -38,7 +41,7 @@ internal static class RegisterMap
         }
 
         // [APP 7] exception 02: the address range is not available. A request must not reach past a block,
-        // so reading HR 0–9 in one go is rejected: registers 2–8 do not exist. Real devices differ here (to verify).
+        // so reading HR 0–9 in one go is rejected: registers 4–8 do not exist. Real devices differ here (to verify).
         foreach (var (start, count) in Blocks)
         {
             if (address >= start && address + quantity <= start + count)
@@ -51,10 +54,11 @@ internal static class RegisterMap
     }
 
     /// <summary>Writes the state into the holding registers of one unit.</summary>
-    public static void Write(Span<short> holdingRegisters, float activePowerKw, ushort heartbeat)
+    public static void Write(Span<short> holdingRegisters, float activePowerKw, float windSpeedMs, ushort heartbeat)
     {
         // SetBigEndian puts the most significant byte first across both registers: ABCD (ADR-0001, docs/modbus-map.md).
         holdingRegisters.SetBigEndian(ActivePowerKw, activePowerKw);
+        holdingRegisters.SetBigEndian(WindSpeedMs, windSpeedMs);
         holdingRegisters.SetBigEndian(Heartbeat, heartbeat);
     }
 }

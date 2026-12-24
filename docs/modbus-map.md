@@ -9,13 +9,13 @@ Addresses are given as 0-based protocol addresses (what goes on the wire) and as
 | Protocol address | Reference | Name | Type | Unit | Access | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0–1 | 40001–40002 | `WTG01.ActivePower` | float32 (2 registers) | kW | read | Word order: see ADR-0001 |
+| 2–3 | 40003–40004 | `WTG01.WindSpeed` | float32 (2 registers) | m/s | read | Same word order as power; the wind of the model, without the error of a real sensor (a simplification). Since 2026-12-23 (ADR-0038) |
 | 9 | 40010 | `WTG01.Heartbeat` | uint16 | — | read | +1 every second, wraps at 65535 → 0 |
 
 ## Proposed for stage 0+ (optional, not in criteria)
 
 | Protocol address | Reference | Name | Type | Unit | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 2–3 | 40003–40004 | `WTG01.WindSpeed` | float32 | m/s | Same word order as power |
 | 4 | 40005 | `WTG01.Mode` | uint16 enum | — | 0 = Stopped, 1 = Running, 2 = Idle (low wind), 3 = Fault, 4 = Maintenance — names to match `TurbineMode` in the ubiquitous language |
 
 ## Device behaviour
@@ -24,8 +24,8 @@ How the simulator answers, like a real device would (ADR-0003; code: `simulator/
 
 | Request | Answer | Scenario |
 | --- | --- | --- |
-| Function 03 inside one block (HR 0–1 or HR 9) | Values | S-01 |
-| Function 03 outside the map, or across the gap HR 2–8 (e.g. HR 0–9 in one request) | Exception 02 Illegal Data Address [APP 7] | S-04 |
+| Function 03 inside one block (HR 0–3 or HR 9) | Values | S-01 |
+| Function 03 outside the map, or across the gap HR 4–8 (e.g. HR 0–9 in one request) | Exception 02 Illegal Data Address [APP 7] | S-04 |
 | Any other function (04, 06, 16…) | Exception 01 Illegal Function [APP 7] | — |
 | Another Unit ID | No answer, the client times out | S-06 |
 

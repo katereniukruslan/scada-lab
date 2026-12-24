@@ -45,7 +45,7 @@ s04() {
     client -m tcp -p $PORT -a 1 -r 1 -c 10 -t 4:hex -1 localhost
     unwatch_sim
     expected "Address 100: 'Illegal data address' (exception 02)" \
-             "Registers 0–9 in one read: also exception 02 — the read crosses the gap HR 2–8" \
+             "Registers 0–9 in one read: also exception 02 — the read crosses the gap HR 4–8" \
              "The simulator log does not change: the request never reaches the model"
 }
 

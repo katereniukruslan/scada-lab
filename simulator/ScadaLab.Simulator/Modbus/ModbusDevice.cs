@@ -37,7 +37,8 @@ internal sealed class ModbusDevice : IHostedService, ITurbineStateSink, IDisposa
         // of a float32 consistent (FluentModbus documentation, "Modbus TCP server").
         lock (_server.Lock)
         {
-            RegisterMap.Write(_server.GetHoldingRegisters(_options.UnitId), (float)state.ActivePowerKw, state.Heartbeat);
+            RegisterMap.Write(
+                _server.GetHoldingRegisters(_options.UnitId), (float)state.ActivePowerKw, (float)state.WindSpeedMs, state.Heartbeat);
         }
     }
 
