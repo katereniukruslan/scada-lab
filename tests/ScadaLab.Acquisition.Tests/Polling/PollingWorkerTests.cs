@@ -65,6 +65,30 @@ public class PollingWorkerTests
     }
 
     [Fact]
+    public async Task A_bug_in_the_group_read_makes_every_tag_Bad_and_polling_goes_on()
+    {
+        var device = new FakeDevice("WTG01", Power, Wind);
+        await using var polling = await Polling.StartAsync(device);
+        await polling.UntilAsync(Wind, t => t.Quality == DataQuality.Good);
+
+        device.BrokenRead = true;
+        await polling.UntilAsync(Power, t => t.Reason == QualityReason.InternalError && t.Value == FakeDevice.Value);
+        await polling.UntilAsync(Wind, t => t.Reason == QualityReason.InternalError);
+
+        device.BrokenRead = false;
+        await polling.UntilAsync(Wind, t => t.Quality == DataQuality.Good);
+    }
+
+    [Fact]
+    public async Task A_tag_the_reader_forgot_is_Bad_not_silently_old()
+    {
+        await using var polling = await Polling.StartAsync(new FakeDevice("WTG01", Power, Wind) { ForgottenTag = Power });
+
+        await polling.UntilAsync(Power, t => t.Reason == QualityReason.InternalError);
+        await polling.UntilAsync(Wind, t => t.Quality == DataQuality.Good);
+    }
+
+    [Fact]
     public async Task F5_another_device_is_still_polled()
     {
         var broken = new FakeDevice("WTG01", Power) { BrokenTag = Power };
@@ -106,7 +130,7 @@ public class PollingWorkerTests
     /// <summary>A running <see cref="PollingWorker"/> over fake devices.</summary>
     private sealed class Polling : IAsyncDisposable
     {
-        private readonly TagStore _store = new();
+        private readonly TagStore _store = new(TimeProvider.System);
         private readonly PollingWorker _worker;
 
         private Polling(IDeviceReader[] devices) => _worker = new PollingWorker(
@@ -152,10 +176,16 @@ public class PollingWorkerTests
         private readonly TaskCompletionSource _hanging = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private volatile string? _brokenTag;
         private volatile bool _brokenHeartbeat;
+        private volatile bool _brokenRead;
         private volatile bool _hangUntilCancelled;
         private volatile int _reads;
 
         public string? BrokenTag { get => _brokenTag; set => _brokenTag = value; }
+
+        /// <summary>A tag the reader returns no outcome for.</summary>
+        public string? ForgottenTag { get; init; }
+
+        public bool BrokenRead { get => _brokenRead; set => _brokenRead = value; }
 
         public bool BrokenHeartbeat { get => _brokenHeartbeat; set => _brokenHeartbeat = value; }
 
@@ -178,7 +208,7 @@ public class PollingWorkerTests
             ? throw new IndexOutOfRangeException("A bug in the heartbeat read.")
             : Task.FromResult<HeartbeatReading>(new HeartbeatReading.NotConfigured());
 
-        public async Task<ReadOutcome> ReadAsync(TagDefinition tag, CancellationToken cancellationToken)
+        public async Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken)
         {
             if (HangUntilCancelled)
             {
@@ -186,13 +216,14 @@ public class PollingWorkerTests
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             }
 
-            if (tag.Name == BrokenTag)
+            if (BrokenRead)
             {
-                throw new IndexOutOfRangeException("A bug in the tag read.");
+                throw new IndexOutOfRangeException("A bug in the group read.");
             }
 
             Interlocked.Increment(ref _reads);
-            return new ReadOutcome.Read(Value);
+            return Tags.Where(tag => tag.Name != ForgottenTag).ToDictionary(tag => tag.Name, tag => ReadOutcome.Of(() =>
+                tag.Name == BrokenTag ? throw new IndexOutOfRangeException("A bug in the tag read.") : new ReadOutcome.Read(Value)));
         }
 
         public void Dispose() { }

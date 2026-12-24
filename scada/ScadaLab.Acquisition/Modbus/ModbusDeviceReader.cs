@@ -11,13 +11,13 @@ internal sealed class ModbusDeviceReader : IDeviceReader
 {
     private readonly ModbusDeviceOptions _device;
     private readonly ModbusDeviceConnection _connection;
-    private readonly Dictionary<string, ModbusPointBinding> _bindings;
+    private readonly IReadOnlyList<RegisterBlock> _blocks;
 
     public ModbusDeviceReader(ModbusDeviceOptions device)
     {
         _device = device;
         _connection = new ModbusDeviceConnection(device);
-        _bindings = device.Tags.ToDictionary(t => t.Name, StringComparer.Ordinal);
+        _blocks = RegisterBlock.Plan(device.Tags);
         Tags = device.Tags.Select(t => new TagDefinition(t.Name, t.Unit)).ToList();
     }
 
@@ -44,12 +44,41 @@ internal sealed class ModbusDeviceReader : IDeviceReader
         };
     }
 
-    public async Task<ReadOutcome> ReadAsync(TagDefinition tag, CancellationToken cancellationToken)
+    /// <summary>One request per block of neighbouring registers (ADR-0038).</summary>
+    public async Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken)
     {
-        var binding = _bindings[tag.Name];
-        var read = await _connection.ReadHoldingRegistersAsync(
-            binding.Address, PointDecoder.RegisterCount(binding.Type), cancellationToken);
-        return PointDecoder.ToOutcome(read, binding);
+        var outcomes = new Dictionary<string, ReadOutcome>(StringComparer.Ordinal);
+        foreach (var block in _blocks)
+        {
+            if (!await ReadBlockAsync(block, outcomes, cancellationToken))
+            {
+                // One wrong address rejects the whole request: ask for each point, so that only the wrong one is Bad.
+                foreach (var point in block.Points)
+                {
+                    await ReadBlockAsync(RegisterBlock.Of(point), outcomes, cancellationToken);
+                }
+            }
+        }
+
+        return outcomes;
+    }
+
+    /// <returns><c>false</c> if the device rejected a request for several points: it does not say which one is wrong.</returns>
+    private async Task<bool> ReadBlockAsync(
+        RegisterBlock block, Dictionary<string, ReadOutcome> outcomes, CancellationToken cancellationToken)
+    {
+        var read = await _connection.ReadHoldingRegistersAsync(block.Address, block.Count, cancellationToken);
+        if (read is RegisterRead.Exception && block.Points.Count > 1)
+        {
+            return false;
+        }
+
+        foreach (var point in block.Points)
+        {
+            outcomes[point.Name] = ReadOutcome.Of(() => PointDecoder.ToOutcome(block.Slice(read, point), point));
+        }
+
+        return true;
     }
 
     public void Dispose() => _connection.Dispose();

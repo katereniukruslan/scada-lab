@@ -21,7 +21,7 @@ public class TagStoreTests
     [Fact]
     public void An_empty_store_is_at_sequence_0_with_no_tags()
     {
-        var snapshot = new TagStore().Snapshot();
+        var snapshot = new TagStore(TimeProvider.System).Snapshot();
 
         Assert.Equal(0, snapshot.Sequence);
         Assert.Empty(snapshot.Tags);
@@ -30,7 +30,7 @@ public class TagStoreTests
     [Fact]
     public void E1_E2_the_first_value_and_the_first_reading_are_changes()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
 
         store.Set(TagValue.NoDataYet(Power, "kW", "WTG01"));
         store.Set(Good(1026.46, 1));
@@ -43,7 +43,7 @@ public class TagStoreTests
     [Fact]
     public void E3_the_same_value_read_again_is_no_change_and_keeps_the_time_it_first_appeared()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         store.Set(Good(1026.46, 1));
 
         store.Set(Good(1026.46, 2));
@@ -56,7 +56,7 @@ public class TagStoreTests
     [Fact]
     public void E4_a_lost_link_is_a_change_even_with_the_same_value()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         store.Set(Good(1026.46, 1));
 
         store.Set(LostLink(1026.46, 1));
@@ -68,7 +68,7 @@ public class TagStoreTests
     [Fact]
     public void E5_the_same_Bad_again_is_no_change()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         store.Set(LostLink(1026.46, 1));
 
         store.Set(LostLink(1026.46, 1));
@@ -79,7 +79,7 @@ public class TagStoreTests
     [Fact]
     public void E6_the_link_coming_back_is_a_change()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         store.Set(LostLink(1026.46, 1));
 
         store.Set(Good(1026.46, 5));
@@ -91,9 +91,9 @@ public class TagStoreTests
     [Fact]
     public async Task E7_a_subscriber_gets_every_change_in_sequence_order_and_no_repeats()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         using var cancellation = new CancellationTokenSource(Wait);
-        var changes = store.Changes(cancellation.Token).GetAsyncEnumerator(cancellation.Token);
+        var changes = store.Changes(TimeSpan.Zero, cancellation.Token).GetAsyncEnumerator(cancellation.Token);
         var first = changes.MoveNextAsync(); // Starts the subscription.
 
         store.Set(Good(1, 1));
@@ -102,10 +102,10 @@ public class TagStoreTests
         store.Set(LostLink(2, 3));
 
         Assert.True(await first);
-        var received = new List<TagChange> { changes.Current };
+        var received = new List<TagChange>(changes.Current);
         while (received.Count < 3 && await changes.MoveNextAsync())
         {
-            received.Add(changes.Current);
+            received.AddRange(changes.Current);
         }
 
         Assert.Equal([1L, 2L, 3L], received.Select(c => c.Sequence));
@@ -116,10 +116,10 @@ public class TagStoreTests
     [Fact]
     public async Task E8_two_subscribers_get_the_same_changes()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         using var cancellation = new CancellationTokenSource(Wait);
-        var a = store.Changes(cancellation.Token).GetAsyncEnumerator(cancellation.Token);
-        var b = store.Changes(cancellation.Token).GetAsyncEnumerator(cancellation.Token);
+        var a = store.Changes(TimeSpan.Zero, cancellation.Token).GetAsyncEnumerator(cancellation.Token);
+        var b = store.Changes(TimeSpan.Zero, cancellation.Token).GetAsyncEnumerator(cancellation.Token);
         var nextA = a.MoveNextAsync();
         var nextB = b.MoveNextAsync();
 
@@ -135,11 +135,11 @@ public class TagStoreTests
     [Fact]
     public async Task E9_a_subscriber_that_stopped_gets_nothing_and_does_not_hold_up_the_others()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         using var stayed = new CancellationTokenSource(Wait);
         using var left = new CancellationTokenSource();
-        var staying = store.Changes(stayed.Token).GetAsyncEnumerator(stayed.Token);
-        var leaving = store.Changes(left.Token).GetAsyncEnumerator(left.Token);
+        var staying = store.Changes(TimeSpan.Zero, stayed.Token).GetAsyncEnumerator(stayed.Token);
+        var leaving = store.Changes(TimeSpan.Zero, left.Token).GetAsyncEnumerator(left.Token);
         var nextStaying = staying.MoveNextAsync();
         var nextLeaving = leaving.MoveNextAsync();
 
@@ -149,14 +149,31 @@ public class TagStoreTests
         store.Set(Good(1, 1));
 
         Assert.True(await nextStaying);
-        Assert.Equal(1, staying.Current.Sequence);
+        Assert.Equal(1, Assert.Single(staying.Current).Sequence);
         await staying.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Changes_within_the_window_come_as_one_batch()
+    {
+        var store = new TagStore(TimeProvider.System);
+        using var cancellation = new CancellationTokenSource(Wait);
+        var changes = store.Changes(TimeSpan.FromMilliseconds(300), cancellation.Token).GetAsyncEnumerator(cancellation.Token);
+        var first = changes.MoveNextAsync(); // Starts the subscription.
+
+        store.Set(Good(1, 1));
+        store.Set(Good(5, 1, "WTG02.ActivePower"));
+        store.Set(Good(2, 2));
+
+        Assert.True(await first);
+        Assert.Equal([1L, 2L, 3L], changes.Current.Select(c => c.Sequence));
+        await changes.DisposeAsync();
     }
 
     [Fact]
     public void Tags_are_ordered_by_name()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
 
         store.Set(Good(2, 1, "WTG02.ActivePower"));
         store.Set(Good(3, 1, "WTG01.WindSpeed"));
@@ -170,7 +187,7 @@ public class TagStoreTests
     [Fact]
     public void A_snapshot_does_not_change_after_later_writes()
     {
-        var store = new TagStore();
+        var store = new TagStore(TimeProvider.System);
         store.Set(Good(1, 1));
 
         var before = store.Snapshot();

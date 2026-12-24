@@ -4,18 +4,20 @@
 //
 //   node scripts/hub-watch.mjs                       # ws://localhost:5059/hubs/telemetry
 //   node scripts/hub-watch.mjs ws://localhost:5059/hubs/telemetry --raw   # also print the frames as they arrive
+//   node scripts/hub-watch.mjs --topic=WTG03         # only the tags of one device; the default topic is "all"
 //
 // The protocol, in short (SignalR hub protocol, JSON):
 //   1. The client opens a WebSocket and sends the handshake {"protocol":"json","version":1}.
 //   2. The server answers {} — an empty object means the handshake succeeded.
 //   3. Every message is a JSON object ended by the record separator 0x1E; one frame may carry several.
-//   4. type 1 = invocation: the server calls a client method, {"type":1,"target":"TagChanged","arguments":[...]}.
-//      type 6 = ping. type 7 = close, with an error if the server closed the connection.
+//   4. type 1 = invocation: the server calls a client method, {"type":1,"target":"TagsChanged","arguments":[...]}.
+//      type 3 = completion: the answer to our own call of Subscribe. type 6 = ping. type 7 = close, with an error if the server closed the connection.
 //   5. Both sides send pings; a client that is silent for 30 s is dropped by the server, so this script pings every 15 s.
 
 const RS = '\x1e';
 const args = process.argv.slice(2);
 const raw = args.includes('--raw');
+const topic = args.find((a) => a.startsWith('--topic='))?.slice('--topic='.length) ?? 'all';
 const url = args.find((a) => !a.startsWith('--')) ?? 'ws://localhost:5059/hubs/telemetry';
 
 const socket = new WebSocket(url);
@@ -39,6 +41,8 @@ socket.addEventListener('message', (event) => {
         if (!handshakeDone) {
             handshakeDone = true;
             console.log(`${time()}  handshake ${message.error ? `failed: ${message.error}` : 'ok'}`);
+            // An invocation with an id: the server answers it with a completion, type 3.
+            socket.send(JSON.stringify({ type: 1, invocationId: '1', target: 'Subscribe', arguments: [topic] }) + RS);
             continue;
         }
         show(message);
@@ -58,15 +62,21 @@ function show(message) {
     switch (message.type) {
         case 1: {
             const [payload] = message.arguments;
-            if (message.target === 'TagChanged') {
-                const { sequence, tag } = payload;
-                const value = tag.value === null ? 'no value' : `${tag.value} ${tag.unit}`;
-                console.log(`${time()}  #${sequence}  ${tag.name} = ${value}, ${tag.quality} (${tag.reason}), from ${tag.source} at ${tag.sourceTimestamp ?? '-'}`);
+            if (message.target === 'TagsChanged') {
+                const { previous, sequence, changes } = payload;
+                console.log(`${time()}  #${previous} → #${sequence}  tags: ${changes.length}`);
+                for (const tag of changes) {
+                    const value = tag.value === null ? 'no value' : `${tag.value} ${tag.unit}`;
+                    console.log(`    ${tag.name} = ${value}, ${tag.quality} (${tag.reason}), from ${tag.source} at ${tag.sourceTimestamp ?? '-'}`);
+                }
             } else {
                 console.log(`${time()}  ${message.target} ${JSON.stringify(message.arguments)}`);
             }
             break;
         }
+        case 3:
+            console.log(`${time()}  subscribe to ${topic}: ${message.error ?? 'ok'}`);
+            break;
         case 6:
             break; // Ping from the server: the connection is alive.
         case 7:

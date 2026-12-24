@@ -5,7 +5,7 @@ using ScadaLab.Acquisition.Quality;
 namespace ScadaLab.Acquisition.Polling;
 
 /// <summary>
-/// One poll of one device: read the heartbeat, read every tag, apply the quality rules, store and log.
+/// One poll of one device: read the heartbeat, read all tags, apply the quality rules, store and log.
 /// Knows no protocol: the device is an <see cref="IDeviceReader"/>.
 /// </summary>
 /// <remarks>
@@ -39,16 +39,7 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
         catch (Exception e) when (!IsShutdown(e, cancellationToken))
         {
             // Without the heartbeat nothing is known about the device: every tag is affected (D7).
-            if (_values.Values.Any(v => v.Reason != QualityReason.InternalError))
-            {
-                logger.LogError(e, "{Device}: internal error while reading the heartbeat", device.Name);
-            }
-
-            foreach (var tag in device.Tags)
-            {
-                Publish(QualityRules.AfterInternalError(_values[tag.Name]));
-            }
-
+            BreakAll(e, "the heartbeat");
             return;
         }
 
@@ -61,28 +52,49 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
         var stale = _heartbeat.IsStale(quality);
         var linkDown = heartbeat is HeartbeatReading.NoAnswer;
 
-        foreach (var tag in device.Tags)
+        IReadOnlyDictionary<string, ReadOutcome>? outcomes = null;
+        if (!linkDown)
         {
-            var previous = _values[tag.Name];
-            TagValue next;
             try
             {
-                // The heartbeat got no answer: the link is down, so do not wait for one more timeout per tag.
-                var outcome = linkDown ? new ReadOutcome.CommFailed() : await device.ReadAsync(tag, cancellationToken);
-                next = QualityRules.Next(previous, outcome, stale, now, quality);
+                outcomes = await device.ReadTagsAsync(cancellationToken);
             }
             catch (Exception e) when (!IsShutdown(e, cancellationToken))
             {
-                // Only this tag is affected (D7). Logged when it starts, not on every poll.
-                if (previous.Reason != QualityReason.InternalError)
-                {
-                    logger.LogError(e, "{Tag}: internal error while polling", tag.Name);
-                }
+                BreakAll(e, "the tags");
+                return;
+            }
+        }
 
-                next = QualityRules.AfterInternalError(previous);
+        foreach (var tag in device.Tags)
+        {
+            var previous = _values[tag.Name];
+            // The heartbeat got no answer: the link is down, so the tags were not asked for and did not wait for a timeout.
+            var outcome = outcomes is null
+                ? new ReadOutcome.CommFailed()
+                : outcomes.GetValueOrDefault(tag.Name)
+                    ?? new ReadOutcome.Broken(new InvalidOperationException($"The reader returned no outcome for {tag.Name}."));
+
+            // Only this tag is affected (D7). Logged when it starts, not on every poll.
+            if (outcome is ReadOutcome.Broken { Error: var error } && previous.Reason != QualityReason.InternalError)
+            {
+                logger.LogError(error, "{Tag}: internal error while polling", tag.Name);
             }
 
-            Publish(next);
+            Publish(QualityRules.Next(previous, outcome, stale, now, quality));
+        }
+    }
+
+    private void BreakAll(Exception error, string what)
+    {
+        if (_values.Values.Any(v => v.Reason != QualityReason.InternalError))
+        {
+            logger.LogError(error, "{Device}: internal error while reading {What}", device.Name, what);
+        }
+
+        foreach (var tag in device.Tags)
+        {
+            Publish(QualityRules.AfterInternalError(_values[tag.Name]));
         }
     }
 

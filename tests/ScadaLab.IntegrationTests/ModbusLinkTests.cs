@@ -87,6 +87,7 @@ public sealed class ModbusLinkTests : IAsyncLifetime
         using var connection = Connection();
         Assert.IsType<RegisterRead.Registers>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
 
+        await ServerKnowsTheClientAsync();
         Assert.True(_device.GoOffline());
         Assert.False(_device.GoOffline());   // idempotent
         Assert.IsType<RegisterRead.NoAnswer>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
@@ -98,11 +99,17 @@ public sealed class ModbusLinkTests : IAsyncLifetime
         Assert.Equal(new ushort[] { 5 }, Assert.IsType<RegisterRead.Registers>(read).Values);
 
         // A short break nobody polled in: the client learns of it from one failed read, then reconnects.
+        await ServerKnowsTheClientAsync();
         Assert.True(_device.GoOffline());
         Assert.True(_device.GoOnline());
         Assert.IsType<RegisterRead.NoAnswer>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
         Assert.IsType<RegisterRead.Registers>(await connection.ReadHoldingRegistersAsync(9, 1, CancellationToken.None));
     }
+
+    // FluentModbus 5.3.2 answers a new client before it adds it to the list that Stop closes (ModbusTcpServer.cs:136-149
+    // at v5.3.2): a server stopped in between leaves that connection open. A real break does not come within microseconds
+    // of a connect, so the test waits instead.
+    private static Task ServerKnowsTheClientAsync() => Task.Delay(100);
 
     [Fact]
     public async Task A_device_that_drops_connection_attempts_is_no_answer_within_the_timeout()
@@ -134,6 +141,32 @@ public sealed class ModbusLinkTests : IAsyncLifetime
         {
             fillers.ForEach(filler => filler.Dispose());
         }
+    }
+
+    [Fact]
+    public async Task One_wrong_address_next_to_a_good_one_does_not_spoil_it()
+    {
+        // 0–1, 2–3 and 4–5 are neighbours, so they are one request; the simulator has nothing at 4 and rejects all of it.
+        _device!.Publish(new TurbineState(12, 3600, 1));
+        using var reader = new ModbusDeviceReader(new ModbusDeviceOptions
+        {
+            Name = "WTG01",
+            Host = "localhost",
+            Port = _port,
+            RequestTimeout = Timeout,
+            Tags =
+            [
+                Binding(),
+                new() { Name = "WTG01.WindSpeed", Unit = "m/s", Address = 2 },
+                new() { Name = "WTG01.Wrong", Unit = "kW", Address = 4 },
+            ],
+        });
+
+        var outcomes = await reader.ReadTagsAsync(CancellationToken.None);
+
+        Assert.Equal(new ReadOutcome.Read(3600), outcomes["WTG01.ActivePower"]);
+        Assert.Equal(new ReadOutcome.Read(12), outcomes["WTG01.WindSpeed"]);
+        Assert.IsType<ReadOutcome.Rejected>(outcomes["WTG01.Wrong"]);
     }
 
     private ModbusDeviceConnection Connection(byte unitId = 1, int? port = null) => new(new ModbusDeviceOptions

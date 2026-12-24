@@ -12,8 +12,8 @@ namespace ScadaLab.Acquisition.OpcUa;
 /// <see cref="ReadOutcome"/> out; sessions, NodeIds and status codes stay inside the adapter.
 /// </summary>
 /// <remarks>
-/// Polls with the Read service once per period, like the Modbus adapter, so the quality rules stay the same.
-/// Subscriptions (report by exception from the server) are a later step.
+/// Polls with one Read of all nodes per period (ADR-0038), so the quality rules are the same as for Modbus.
+/// Subscriptions (report by exception from the server) are a later step of that decision.
 /// Design: a recovery point per call — a communication failure becomes <see cref="ReadOutcome.CommFailed"/>,
 /// and the NodeIds are resolved again after it, because a restarted server may number its namespaces differently.
 /// </remarks>
@@ -22,7 +22,6 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
     private readonly OpcUaServerOptions _server;
     private readonly OpcUaSessions _sessions;
     private readonly ILogger _logger;
-    private readonly Dictionary<string, OpcUaPointBinding> _bindings;
 
     private ManagedSession? _session;
 
@@ -38,7 +37,6 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
         _server = server;
         _sessions = sessions;
         _logger = logger;
-        _bindings = server.Tags.ToDictionary(t => t.Name, StringComparer.Ordinal);
         Tags = server.Tags.Select(t => new TagDefinition(t.Name, t.Unit)).ToList();
     }
 
@@ -55,7 +53,7 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
     {
         try
         {
-            var value = await ReadValueAsync(VariableIds.Server_ServerStatus_State, cancellationToken);
+            var value = (await ReadValuesAsync([VariableIds.Server_ServerStatus_State], cancellationToken))[0];
             var link = OpcUaStatus.ToLink(value.StatusCode.Code, AsInt32(value.WrappedValue.AsBoxedObject()));
             switch (link)
             {
@@ -80,52 +78,64 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
         }
     }
 
-    public async Task<ReadOutcome> ReadAsync(TagDefinition tag, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken)
     {
         try
         {
             var nodes = await NodesAsync(cancellationToken);
-            if (!nodes.TryGetValue(tag.Name, out var node))
+            var found = Tags.Where(tag => nodes.ContainsKey(tag.Name)).ToList();
+            var outcomes = Tags.ToDictionary(tag => tag.Name, ReadOutcome (_) => new ReadOutcome.Rejected(), StringComparer.Ordinal);
+            if (found.Count > 0)
             {
-                return new ReadOutcome.Rejected();
+                // The results come in the order of the request [UA Part 4 5.11.2].
+                var values = await ReadValuesAsync([.. found.Select(tag => nodes[tag.Name])], cancellationToken);
+                for (var i = 0; i < found.Count; i++)
+                {
+                    var (tag, value) = (found[i], values[i]);
+                    outcomes[tag.Name] = ReadOutcome.Of(() => ToOutcome(tag, value));
+                }
             }
 
-            var value = await ReadValueAsync(node, cancellationToken);
-            var source = value.SourceTimestamp;
-            var outcome = OpcUaStatus.ToOutcome(
-                value.StatusCode.Code,
-                value.WrappedValue.AsBoxedObject(),
-                source.IsNull ? null : new DateTimeOffset(DateTime.SpecifyKind(source.ToDateTime(), DateTimeKind.Utc)));
-
-            if (outcome is not (ReadOutcome.Rejected or ReadOutcome.SourceFailed))
-            {
-                _loggedStatus.Remove(tag.Name);
-            }
-            else if (!_loggedStatus.TryGetValue(tag.Name, out var logged) || logged != value.StatusCode.Code)
-            {
-                _loggedStatus[tag.Name] = value.StatusCode.Code;
-                _logger.LogWarning("{Tag}: {Server} answered {Status}, value {Value}",
-                    tag.Name, _server.Name, value.StatusCode, value.WrappedValue);
-            }
-
-            return outcome;
+            return outcomes;
         }
         catch (Exception ex) when (IsCommunicationFailure(ex, cancellationToken))
         {
             Lost(ex);
-            return new ReadOutcome.CommFailed();
+            return Tags.ToDictionary(tag => tag.Name, ReadOutcome (_) => new ReadOutcome.CommFailed(), StringComparer.Ordinal);
         }
     }
 
-    private async Task<DataValue> ReadValueAsync(NodeId node, CancellationToken cancellationToken)
+    private ReadOutcome ToOutcome(TagDefinition tag, DataValue value)
+    {
+        var source = value.SourceTimestamp;
+        var outcome = OpcUaStatus.ToOutcome(
+            value.StatusCode.Code,
+            value.WrappedValue.AsBoxedObject(),
+            source.IsNull ? null : new DateTimeOffset(DateTime.SpecifyKind(source.ToDateTime(), DateTimeKind.Utc)));
+
+        if (outcome is not (ReadOutcome.Rejected or ReadOutcome.SourceFailed))
+        {
+            _loggedStatus.Remove(tag.Name);
+        }
+        else if (!_loggedStatus.TryGetValue(tag.Name, out var logged) || logged != value.StatusCode.Code)
+        {
+            _loggedStatus[tag.Name] = value.StatusCode.Code;
+            _logger.LogWarning("{Tag}: {Server} answered {Status}, value {Value}",
+                tag.Name, _server.Name, value.StatusCode, value.WrappedValue);
+        }
+
+        return outcome;
+    }
+
+    private async Task<IReadOnlyList<DataValue>> ReadValuesAsync(NodeId[] nodes, CancellationToken cancellationToken)
     {
         var session = await SessionAsync(cancellationToken);
         using var timeout = Timeout(cancellationToken);
 
         // maxAge 0: the value should be fresh from the source rather than from a cache (OPC 10000-4 Read; to verify).
         var response = await session.ReadAsync(null, 0, TimestampsToReturn.Both,
-            new ReadValueId[] { new() { NodeId = node, AttributeId = Attributes.Value } }, timeout.Token);
-        return response.Results[0];
+            nodes.Select(node => new ReadValueId { NodeId = node, AttributeId = Attributes.Value }).ToArray(), timeout.Token);
+        return [.. response.Results];
     }
 
     private async Task<ManagedSession> SessionAsync(CancellationToken cancellationToken)

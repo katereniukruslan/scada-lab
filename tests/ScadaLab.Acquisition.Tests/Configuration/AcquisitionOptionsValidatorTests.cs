@@ -57,6 +57,12 @@ public class AcquisitionOptionsValidatorTests
     }
 
     [Fact]
+    public void A_device_called_all_is_rejected_because_that_topic_means_all_tags()
+    {
+        Assert.Single(Errors(o => o.Modbus.Devices[0].Tags[0].Name = "all.ActivePower"));
+    }
+
+    [Fact]
     public void An_unknown_word_order_is_rejected()
     {
         Assert.Single(Errors(o => o.Modbus.Devices[0].Tags[0].WordOrder = (WordOrder)42));

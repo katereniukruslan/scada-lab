@@ -40,10 +40,15 @@ public static class AcquisitionServiceCollectionExtensions
             Count(configuration, nameof(AcquisitionOptions.OpcUa), nameof(OpcUaOptions.Servers)),
             sp => Options(sp).OpcUa.Servers);
 
+        services.AddSingleton(sp => AcquiredDevices.From(
+            Options(sp).Modbus.Devices.SelectMany(d => d.Tags).Select(t => t.Name)
+                .Concat(Options(sp).OpcUa.Servers.SelectMany(s => s.Tags).Select(t => t.Name))));
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TagStore>();
         // The same instance behind the public port, like useExisting in Angular: polling writes, adapters read.
         services.AddSingleton<ITagValues>(sp => sp.GetRequiredService<TagStore>());
+        services.AddSingleton<ICalculatedTags>(sp => sp.GetRequiredService<TagStore>());
         services.AddHostedService<PollingWorker>();
         services.AddHostedService<TelemetryBroadcaster>();
         return services;

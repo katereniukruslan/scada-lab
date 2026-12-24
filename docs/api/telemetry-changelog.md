@@ -4,6 +4,10 @@ Changes of the `telemetry` OpenAPI document (`scada/openapi/ScadaLab.Scada_telem
 
 Newest first. An entry says what changes for a client, in terms of meaning.
 
+# [3.2.0] - 2026-12-23
+
+- `GET /api/v1/tags` takes an optional **`device`**: only the tags of that device, e.g. `?device=WTG03`. Case-sensitive; a device without tags is answered with 404 and problem details, not with an empty list. `sequence` is still the number of the last change of any tag. The same selection as a topic of the telemetry hub.
+
 # [3.1.0] - 2026-12-23
 
 - `tag` has a new field **`source`**: the configured name of the data source the tag is read from, a device or a gateway with many devices behind it (ADR-0002, D9). Never empty, does not change while the server runs. When every tag of a source is `Bad` with `CommFailure`, the source itself is silent.

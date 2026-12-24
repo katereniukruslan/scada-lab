@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using ScadaLab.Acquisition.Api;
 
@@ -18,7 +20,7 @@ public static class TelemetryApi
     /// The contract version of the <c>telemetry</c> document, not of "the API": every module document has its own
     /// (ADR-0018). Raise it with every contract change and add an entry to <c>docs/api/telemetry-changelog.md</c>.
     /// </summary>
-    public const string Version = "3.1.0";
+    public const string Version = "3.2.0";
 
     /// <summary>
     /// Maps the module's endpoints under <c>/api/v1</c>, in the <c>telemetry</c> document, and the hub at
@@ -36,12 +38,28 @@ public static class TelemetryApi
 
         api.MapGet("/tags", GetTags)
             .WithName("GetTags")
-            .WithSummary("Current values of all tags with quality and timestamps.");
+            .WithSummary("Current values of all tags, or of one device, with quality and timestamps.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         endpoints.MapHub<TelemetryHub>(TelemetryHub.Route);
 
         return endpoints;
     }
 
-    private static TagSnapshotResponse GetTags(ITagValues values) => TagSnapshotResponse.From(values.Snapshot());
+    internal static Results<Ok<TagSnapshotResponse>, ProblemHttpResult> GetTags(
+        [Description("Only the tags of this device, e.g. WTG03; case-sensitive. Left out: all tags.")] string? device,
+        ITagValues values)
+    {
+        var snapshot = values.Snapshot();
+        if (device is null)
+        {
+            return TypedResults.Ok(TagSnapshotResponse.From(snapshot));
+        }
+
+        // The sequence stays the one of all changes: the messages of a device's topic count the same way.
+        var tags = snapshot.Tags.Where(t => Topics.DeviceOf(t.Name) == device).ToArray();
+        return tags.Length > 0
+            ? TypedResults.Ok(TagSnapshotResponse.From(snapshot with { Tags = tags }))
+            : TypedResults.Problem($"No tag belongs to the device '{device}'.", statusCode: StatusCodes.Status404NotFound);
+    }
 }

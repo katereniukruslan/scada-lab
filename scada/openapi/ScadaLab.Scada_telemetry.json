@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "ScadaLab.Scada | telemetry",
-    "version": "3.1.0"
+    "version": "3.2.0"
   },
   "paths": {
     "/api/v1/tags": {
@@ -10,8 +10,18 @@
         "tags": [
           "Telemetry"
         ],
-        "summary": "Current values of all tags with quality and timestamps.",
+        "summary": "Current values of all tags, or of one device, with quality and timestamps.",
         "operationId": "GetTags",
+        "parameters": [
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Only the tags of this device, e.g. WTG03; case-sensitive. Left out: all tags.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -19,6 +29,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TagSnapshotResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -35,6 +55,42 @@
           "Uncertain",
           "Bad"
         ]
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "QualityReason": {
         "enum": [

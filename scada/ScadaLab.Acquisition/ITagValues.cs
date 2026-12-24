@@ -19,8 +19,12 @@ public interface ITagValues
     /// Every change from the moment the enumeration starts, in sequence order, until <paramref name="cancellationToken"/>
     /// is cancelled. Each subscriber has its own queue: a slow subscriber delays only itself, never polling.
     /// </summary>
-    /// <remarks>Cancelling ends the enumeration with <see cref="OperationCanceledException"/>.</remarks>
-    IAsyncEnumerable<TagChange> Changes(CancellationToken cancellationToken);
+    /// <param name="window">
+    /// How long to collect after the first change before a batch is given out; not negative. Zero: what is queued by then.
+    /// </param>
+    /// <param name="cancellationToken">Ends the enumeration with <see cref="OperationCanceledException"/>.</param>
+    /// <returns>Batches that are never empty. No change is left out: every sequence number appears once.</returns>
+    IAsyncEnumerable<IReadOnlyList<TagChange>> Changes(TimeSpan window, CancellationToken cancellationToken);
 }
 
 /// <summary>The values of all tags at one point of the change sequence (ADR-0006).</summary>

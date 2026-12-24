@@ -28,6 +28,7 @@ internal static class QualityRules
             ReadOutcome.Read read => AfterRead(previous, read, deviceStale, now),
             ReadOutcome.Rejected => Bad(previous, QualityReason.ConfigError),        // D2, A9: at once
             ReadOutcome.SourceFailed => Bad(previous, QualityReason.SourceError),    // D8, G4: at once
+            ReadOutcome.Broken => AfterInternalError(previous),                      // D7: at once
             ReadOutcome.CommFailed =>
                 AfterLostLink(previous, QualityReason.CommFailure, now, options),       // D1, A3–A6
             ReadOutcome.DeviceUnreachable =>

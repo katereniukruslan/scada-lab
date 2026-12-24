@@ -26,8 +26,12 @@ internal interface IDeviceReader : IDisposable
     /// <summary>Reads the device heartbeat, if the device has one.</summary>
     Task<HeartbeatReading> ReadHeartbeatAsync(CancellationToken cancellationToken);
 
-    /// <summary>Reads one tag of this device; <paramref name="tag"/> is one of <see cref="Tags"/>.</summary>
-    Task<ReadOutcome> ReadAsync(TagDefinition tag, CancellationToken cancellationToken);
+    /// <summary>
+    /// Reads all <see cref="Tags"/> in as few requests as the protocol allows (ADR-0038) and returns an outcome for each,
+    /// by tag name. A problem with one tag is that tag's outcome and leaves the others alone; an exception means that
+    /// nothing is known about any of them.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>A tag as polling sees it: a name and a unit, nothing about where it lives in a protocol.</summary>

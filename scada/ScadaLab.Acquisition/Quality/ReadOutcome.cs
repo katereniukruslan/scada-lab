@@ -31,4 +31,23 @@ internal abstract record ReadOutcome
 
     /// <summary>The source rejected the request itself, e.g. Modbus exception 02 or an OPC UA node that does not exist.</summary>
     public sealed record Rejected : ReadOutcome;
+
+    /// <summary>A bug in our own code while this tag was read (ADR-0002, D7), kept away from the other tags of the group.</summary>
+    public sealed record Broken(Exception Error) : ReadOutcome;
+
+    /// <summary>Runs the part of a group read that belongs to one tag: an exception becomes its <see cref="Broken"/>.</summary>
+    /// <param name="decode">Translates an answer that has already arrived; it does no I/O, so nothing here is a lost link.</param>
+    public static ReadOutcome Of(Func<ReadOutcome> decode)
+    {
+        ArgumentNullException.ThrowIfNull(decode);
+
+        try
+        {
+            return decode();
+        }
+        catch (Exception e)
+        {
+            return new Broken(e);
+        }
+    }
 }

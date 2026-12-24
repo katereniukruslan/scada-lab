@@ -49,5 +49,11 @@ internal sealed class AcquisitionOptionsValidator : IValidateOptions<Acquisition
         {
             yield return error;
         }
+
+        // "all" is the topic of all tags (ADR-0038): a device of that name could not be told from it.
+        foreach (var name in tagNames.Where(n => Topics.DeviceOf(n) == Topics.All))
+        {
+            yield return $"Tag '{name}': a device must not be called '{Topics.All}'.";
+        }
     }
 }

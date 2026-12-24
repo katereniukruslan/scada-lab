@@ -13,7 +13,7 @@ namespace ScadaLab.Acquisition.Polling;
 /// same lock, so neither can drift. Pollers write about once a second per tag, so a plain lock costs nothing here.
 /// The queues are unbounded in stage 0; a bounded queue with a policy per subscriber is stage 1 (backpressure).
 /// </remarks>
-internal sealed class TagStore : ITagValues
+internal sealed class TagStore(TimeProvider time) : ITagValues, ICalculatedTags
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<string, TagValue> _values = new(StringComparer.Ordinal);
@@ -58,8 +58,11 @@ internal sealed class TagStore : ITagValues
         }
     }
 
-    public async IAsyncEnumerable<TagChange> Changes([EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<IReadOnlyList<TagChange>> Changes(
+        TimeSpan window, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(window, TimeSpan.Zero);
+
         var queue = Channel.CreateUnbounded<TagChange>(new UnboundedChannelOptions { SingleReader = true });
         lock (_lock)
         {
@@ -68,9 +71,17 @@ internal sealed class TagStore : ITagValues
 
         try
         {
-            await foreach (var change in queue.Reader.ReadAllAsync(cancellationToken))
+            while (await queue.Reader.WaitToReadAsync(cancellationToken))
             {
-                yield return change;
+                await Task.Delay(window, time, cancellationToken);
+
+                var batch = new List<TagChange>();
+                while (queue.Reader.TryRead(out var change))
+                {
+                    batch.Add(change);
+                }
+
+                yield return batch;
             }
         }
         finally
