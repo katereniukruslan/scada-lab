@@ -11,7 +11,7 @@
 2. **Small steps.** Do not generate the whole project at once. One step: plan → a small piece of code → a command for me to run and check → next step. I understand the decisions (they are recorded in ADRs) and see the behaviour in scenarios; explaining every line is not required.
 3. **Plan first.** Before a notable change, describe briefly what and why, and wait for "ok" when the decision is not obvious or touches architecture.
 4. **Never invent domain facts.** Protocols and energy are an area where it is easy to be confidently wrong. If unsure (ASDU types, Modbus word order, equipment behaviour), say so, cite a source or suggest checking with Wireshark and a third-party client. Material is collected in `docs/research/`.
-5. **Talk to me in Russian.** Code, comments, commits, repository documentation and UI text are in English (see "Conventions" and "Languages and the Russian mirror").
+5. **Talk to me in Russian.** Code, comments, commits, repository documentation and UI text are in English (see "Conventions" and "Languages").
 6. **The agent proposes, explains and cites; I learn through scenarios.** The agent writes the code in small pieces. For every decision the agent gives a recommendation, the reason and a source (documentation, a spec section or our own experiment); I approve or ask. A step that adds behaviour ends with a scenario I run myself (predict → run → explain, `docs/lab/scenarios.md`); "what and why" questions are optional, only for concepts that matter later. Step cycle: `docs/plan/process.md`.
 
 ## Hard rules
@@ -25,18 +25,18 @@ They hold without exception until I lift one for a specific case. Some are backe
 - **Two conflicting instructions mean one of them is a bug.** Name both and ask; do not choose silently. If a rule was broken anyway, say which one and what it cost.
 - **Do not truncate build and test output** with `head`/`tail`: save long output to a file in the scratchpad, check the exit code, read what matters.
 - **Agent memory is for external context only** (people, environment, external systems). A rule about code, process or documentation goes into the repository (this file, an ADR, `docs/`), not into memory: there everyone sees it and it is in git history.
-- **Personal material stays in `private/`** (gitignored): the Russian mirror, the journal, job search. Never move it into tracked files, and keep personal details (name, location, background, job search) out of tracked files.
+- **Personal material stays in `private/`** (gitignored): the Russian texts, the journal, job search. Never move it into tracked files, and keep personal details (name, location, background, job search) out of tracked files.
 
-## Languages and the Russian mirror
+## Languages
 
 | Where | Language | Rule |
 | --- | --- | --- |
 | Repository (tracked) | **English** | The canonical version of every document |
-| `private/ru/` (gitignored) | **Russian** | Mirror of the tracked documents, same relative paths (`private/ru/docs/plan/stage-0.md` ↔ `docs/plan/stage-0.md`) |
+| `private/ru/` (gitignored) | **Russian** | Only the concept and the glossary (`docs/concept/`), domain knowledge (`docs/research/`, `docs/questions-for-expert.md`, the learning plan) and the journal, at the same relative paths |
 | Chat | Russian | Explanations stay in Russian |
 
-- **When you change a tracked document, update its Russian mirror in the same step.** A new tracked document gets a new mirror file. The English version wins if the two disagree.
-- **Terminology in the Russian mirror stays in English** (tag, `TagValue`, data quality, holding register, bay, interlock, select before operate…): Russian sentences around English terms, the same words as in code and in the industry. A Russian equivalent may follow in parentheses at the first mention when it helps (telemetry (ТИ)).
+- **When you change one of those documents, update its Russian version in the same step.** Everything else is in English only: no Russian copy of ADRs, plans, scenarios, commands or instructions. The English version wins if the two disagree. Some domain notes exist only in Russian.
+- **Terminology in Russian texts stays in English** (tag, `TagValue`, data quality, holding register, bay, interlock, select before operate…): Russian sentences around English terms, the same words as in code and in the industry. A Russian equivalent may follow in parentheses at the first mention when it helps (telemetry (ТИ)).
 - Personal-only files (journal entries, personal notes) exist only under `private/`, in Russian.
 - Where documents still carry Russia-specific references (SO UPS, GOST, Federal Law 187-FZ), the English version uses the EU/Polish context instead (PSE, ENTSO-E, NIS2, IEC 62443).
 
@@ -68,7 +68,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
 | Docker, networks, ports | ADR-0005, `docs/dev-environment.md` |
 | The field in Containerlab: turbine nodes, power and cable faults, `field` CLI | ADR-0031, `plant/README.md` |
-| Security, realtime, BFF | ADR-0010, ADR-0038, `docs/research/ics-security/` |
+| Security, realtime, BFF | ADR-0010, ADR-0038, ADR-0005 |
 | A protocol or energy fact | `docs/research/`; nothing found — say so and suggest a check |
 | A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
 | Verifying a step, logging an observation or AI finding, stage review | ADR-0017, `docs/lab/`, `docs/plan/process.md` (step 3a) |
@@ -85,7 +85,7 @@ One thin thread through all layers: **one turbine in the simulator → Modbus TC
 
 ## Stack
 
-- **.NET 11 (STS, supported until November 2028), C# 15** (from .NET 10 on 2026-12-22, ADR-0004 deviation: the OPC UA library needs it). ASP.NET Core, SignalR (strongly typed hub), `BackgroundService`, Options pattern, `TimeProvider` (testable time), ProblemDetails.
+- **.NET 11 (STS, supported until November 2028), C# 15** (from .NET 10 on 2026-12-22, ADR-0004: the OPC UA library needs it). ASP.NET Core, SignalR (strongly typed hub), `BackgroundService`, Options pattern, `TimeProvider` (testable time), ProblemDetails.
 - **Modbus:** FluentModbus 5.3.2 (MIT), ADR-0003.
 - **Tests:** xUnit; an integration test against the simulator's real Modbus server.
 - **Environment:** dev container (`.devcontainer/`, see `docs/dev-environment.md`) — everything runs inside it; the host Docker (OrbStack) through docker-outside-of-docker; on the Mac only VS Code, OrbStack and GUI tools. CI — GitHub Actions.
@@ -124,7 +124,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    sim talks to running simulator turbines through their service ports: ls, status, freeze, watch (ADR-0032);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages);
                                    kiosk.sh opens the HMI in Chrome kiosk mode on the Mac
-private/                           gitignored: Russian mirror, journal, personal notes
+private/                           gitignored: Russian texts, journal, personal notes, archive
 ```
 
 Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `lab/ScadaLab.Lab`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition`, `scada/ScadaLab.StationLayout`, `scada/ScadaLab.Operations` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
@@ -147,6 +147,7 @@ Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGate
 - **Names from the ubiquitous language** (`docs/concept/02-ubiquitous-language.md`): e.g. `TurbineMode` (not `TurbineStatus`), `Fault`, `Assignment` instead of `Task`, domain events `…Occurred`.
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), small and meaningful — the commit history is part of the portfolio.
 - **ADR:** a decision that is expensive to reverse or that other modules must follow (when exactly: `docs/decisions/README.md`) is a file `docs/decisions/NNNN-title.md` from the template `0000-template.md`. Command `/adr`.
+- **Short documents.** An ADR has at most about 400 words, another document about 2,000; exceptions and the reasons are in `docs/README.md`. Say it once, link to it elsewhere, leave reports of checks to the commit message.
 - **Cite sources in code.** Code that implements a protocol or domain rule carries a short comment with its source: a spec section with the keys from `docs/research/<topic>/sources.md` (`// [APP 7] exception 02 for an address outside the map`), an ADR or a scenario id. The section is re-read when the code is written, not quoted from memory.
 - **Contracts at boundaries.** Public methods state their preconditions in XML comments and check them at the start (guard clauses); postconditions and invariants are checked by tests. Exceptions are caught only at recovery points (e.g. the poll loop: mark `Bad`, recreate the client, retry), not throughout the code.
 - **Name the design idea in the code.** Where a class or method follows a design principle, a short `Design:` note in its XML remarks names the principle and why it is used here (`Design: command–query separation — …`). Principles are named, books are not cited.
@@ -163,7 +164,7 @@ What to run at the end of a step. Per the step cycle (`docs/plan/process.md`) I 
 | Register decoding, Modbus map | + `mbpoll` per `docs/modbus-map.md` | Value matches the test and the simulator model |
 | Endpoint or DTO | `dotnet build`, review the diff of `scada/openapi/` and `lab/openapi/` | Only the expected contract changes (from week 3) |
 | `compose.yaml`, Dockerfile | `docker compose config`, `docker compose up --build` | Services start, only web is published (from week 4) |
-| `docs/**`, ADR | — | ADR index, `docs/open-questions.md`, the table above and the Russian mirror updated in the same change |
+| `docs/**`, ADR | — | ADR index, `docs/open-questions.md`, the table above and, for the concept, the glossary and research, the Russian version updated in the same change |
 
 ## Commands
 

@@ -14,7 +14,7 @@ Marked **to verify** where only secondary sources or memory say so.
 | --- | --- | --- | --- |
 | High-performance HMI | — | A display philosophy: calm, mostly grey screens; colour and salience only for what needs action. **To verify** against ISA-101 or the Handbook | No |
 | Display hierarchy (levels 1–4) | route categories, later | Overview → unit → detail → diagnostic. Secondary sources only — **to verify** against ISA-101 | No |
-| HMI style guide | `docs/frontend-design-system.md` (planned) | The site's own rule book for colours, symbols, layout. ISA-101 is said to require one — **to verify** | No |
+| HMI style guide | `docs/decisions/0033-angular-aria-own-egui-style-kit.md` (planned) | The site's own rule book for colours, symbols, layout. ISA-101 is said to require one — **to verify** | No |
 | Redundant coding | `hmi-value-display`, `hmi-status-text` | A state is shown by colour **and** another cue (text, shape) [NUREG-0700 1.3.8-10], WCAG 1.4.1 | No |
 | Alarm colour exclusivity | `--hmi-color-alarm-*` | One colour, one category of data [NUREG-0700 1.3.8-9]; secondary sources attribute the alarm-specific rule to ISA-18.2 / ISA-101 — **to verify** there | No |
 | Display density | `data-hmi-density` | How much information per area. ISO 9241-125 5.1.4 covers it (text not read) | No |

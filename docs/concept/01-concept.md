@@ -168,7 +168,7 @@ These requirements set industrial software apart from a toy project, so they are
 | NFR-06 | Security | The public demo is view-only with safe scenarios; no secrets in the repository |
 | NFR-07 | Code quality | Unit tests for logic (frame parsing, interlocks, protection, alarms); API integration tests; CI on every commit |
 | NFR-08 | Documentation | A README with a screenshot or GIF and a diagram; architecture decisions in `docs/decisions/`; a "Model simplifications" section |
-| NFR-09 | Language | Code, README, comments, UI and repository documentation in English. Decided 2026-12-12 for the UI (employers in the EU see it) and 2026-12-13 for documentation; a personal Russian mirror is kept outside the repository |
+| NFR-09 | Language | Code, README, comments, UI and repository documentation in English. Decided 2026-12-12 for the UI (employers in the EU see it) and 2026-12-13 for documentation; the concept, the glossary and the domain notes also exist in Russian, outside the repository |
 | NFR-10 | Demo | A 2–3 minute video and a public view-only environment |
 
 The numbers in NFR-02 and NFR-04 are starting targets for a learning project; they should be refined once the first measurements exist.
@@ -347,7 +347,7 @@ The model is for learning: it is correct in principle, but not for engineering c
 - Protocol security (IEC 62351, TLS) is not enabled in the first stages; in real ICS networks it is mandatory.
 - The turbine operator gateway (ADR-0034) offers OPC UA security mode None next to SignAndEncrypt, trusts any client certificate and lets anonymous clients read: lab convenience, so tshark can read the messages; a real gateway accepts only trusted certificates and authenticated users. The SCADA's OPC UA client likewise connects with security mode None and trusts any server certificate.
 - Until the turbine operator gateway exists (ADR-0034), the SCADA polls the turbine processes directly over Modbus TCP; at a real plant the turbines sit on the turbine supplier's network and reach the plant SCADA through its OPC UA server behind a firewall (`docs/research/wind-park-gateway/`).
-- Web access to the SCADA goes directly through the `app` network, without an industrial DMZ; at a real plant external connections terminate in a DMZ (Purdue level 3.5), and data is pushed out from level 2. See `docs/research/ics-security/`.
+- Web access to the SCADA goes directly through the `app` network, without an industrial DMZ; at a real plant external connections terminate in a DMZ (Purdue level 3.5), and data is pushed out from level 2.
 - Time is not synchronised by GPS/PTP; SOE millisecond timestamps come from the simulator clock.
 
 Review of existing HMI interfaces and takeaways for the project: `04-hmi-references.md`.

@@ -22,16 +22,13 @@ These describe the system as it is. If one disagrees with the code, it is a bug:
 | What is not decided | [open-questions.md](open-questions.md), [questions-for-expert.md](questions-for-expert.md) |
 | Which defects are known | [lab/ai-review-findings.md](lab/ai-review-findings.md) |
 
-## Written once
+## Decisions
 
-True on their date and not rewritten later; an older name or number in them is not a mistake.
+The [decisions](decisions/README.md) and why they were made. When one changes in a detail, its text is corrected; when it is replaced, a new one supersedes it.
 
-- [Decisions](decisions/README.md): changes go under "Deviations".
-- [API contract predictions](lab/api-contract-predictions.md): predicted before the first endpoint, then compared.
+## References
 
-## Drafts and plans for later
-
-[Screens and routes](frontend-screens.md), [HMI references](concept/04-hmi-references.md).
+[HMI references](concept/04-hmi-references.md).
 
 ## Learning
 
@@ -39,6 +36,7 @@ True on their date and not rewritten later; an older name or number in them is n
 
 ## Keeping it small
 
+- **Length.** An ADR has at most about 400 words, another document about 2,000. Longer on purpose: the concept, the glossary, the scenarios, the open questions, research notes, and ADR-0002, whose examples specify the tests.
 - **One fact, one place.** Other files link to it. Which place: the tables above.
 - **Not every choice is an ADR.** The rule is in [decisions/README.md](decisions/README.md).
 - **Do not describe what the code says.** Folder lists, signatures and defaults go stale first.
