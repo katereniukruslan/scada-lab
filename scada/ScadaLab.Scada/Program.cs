@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 using ScadaLab.Acquisition;
+using ScadaLab.Operations;
 using ScadaLab.StationLayout;
 
 // Design: composition root. The host knows the modules, not their insides: Acquisition is wired by one call,
@@ -9,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddAcquisition(builder.Configuration);
 builder.Services.AddStationLayout(builder.Configuration);
+builder.Services.AddOperations(builder.Configuration);
 
 // A convention for every module's API: enums travel as their names ("Good"), not numbers (decision D3 in
 // docs/lab/api-contract-predictions.md). Readable in DevTools, and reordering an enum in C# does not change meaning.

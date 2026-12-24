@@ -106,3 +106,7 @@ Not used now, with reasons: MediatR / CQRS libraries (indirection for three endp
 - Acquisition can later run on an edge node close to the equipment: the boundary and the change stream already exist. How real SCADA systems split acquisition (front-end processors, gateways) — to research.
 - Adding History or Operations means subscribing to the change stream; Acquisition does not change.
 - An Outbox is not needed while the stream is in memory; reconsider when a command must be logged and sent atomically (stage 3–4).
+
+## Deviations
+
+- 2026-12-24 — The Operations module exists as a project of its own (ADR-0040). Acquisition did change after all: the port `ICalculatedTags` takes values another module calculated, so they stay in the one stream.

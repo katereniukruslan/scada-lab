@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props. -->
+  <!-- The operations module (ADR-0040): what the values mean. Types are internal, only the entry point is public. -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
+    <ProjectReference Include="../ScadaLab.StationLayout/ScadaLab.StationLayout.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScadaLab.Operations.Tests" />
+  </ItemGroup>
+
+</Project>

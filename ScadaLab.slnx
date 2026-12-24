@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/scada/">
     <Project Path="scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
+    <Project Path="scada/ScadaLab.Operations/ScadaLab.Operations.csproj" />
     <Project Path="scada/ScadaLab.Scada/ScadaLab.Scada.csproj" />
     <Project Path="scada/ScadaLab.StationLayout/ScadaLab.StationLayout.csproj" />
   </Folder>
@@ -17,6 +18,7 @@
     <Project Path="tests/ScadaLab.Acquisition.Tests/ScadaLab.Acquisition.Tests.csproj" />
     <Project Path="tests/ScadaLab.IntegrationTests/ScadaLab.IntegrationTests.csproj" />
     <Project Path="tests/ScadaLab.Lab.Tests/ScadaLab.Lab.Tests.csproj" />
+    <Project Path="tests/ScadaLab.Operations.Tests/ScadaLab.Operations.Tests.csproj" />
     <Project Path="tests/ScadaLab.Simulator.Tests/ScadaLab.Simulator.Tests.csproj" />
     <Project Path="tests/ScadaLab.StationLayout.Tests/ScadaLab.StationLayout.Tests.csproj" />
     <Project Path="tests/ScadaLab.TurbineGateway.Tests/ScadaLab.TurbineGateway.Tests.csproj" />

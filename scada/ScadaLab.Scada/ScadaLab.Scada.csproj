@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
+    <ProjectReference Include="../ScadaLab.Operations/ScadaLab.Operations.csproj" />
     <ProjectReference Include="../ScadaLab.StationLayout/ScadaLab.StationLayout.csproj" />
   </ItemGroup>
 
