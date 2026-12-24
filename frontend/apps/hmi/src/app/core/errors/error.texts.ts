@@ -1,8 +1,10 @@
 export const ERROR_TEXTS = {
     noResponse: 'The SCADA server does not answer.',
     httpStatus: (status: number): string => `The SCADA server answered with HTTP ${String(status)}.`,
+    contractMismatch: 'The SCADA server sent data this page does not understand. Reload the page.',
     notLoaded: {
         tags: 'The tags could not be loaded.',
+        stationLayout: 'The station layout could not be loaded.',
         events: 'The events could not be loaded.',
     },
 };

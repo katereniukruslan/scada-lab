@@ -15,7 +15,8 @@ import { midpoint } from '../../scheme/midpoint';
 import { neighbour, type Direction } from '../../scheme/neighbour';
 import type { Scheme, SchemeCell, SchemePoint } from '../../scheme/scheme';
 import { schemeProblems } from '../../scheme/scheme-problems';
-import { portsOf, type MimicStates, type MimicSymbols, type NodeState } from '../mimic-state';
+import type { MimicStatuses, NodeStatus } from '../mimic-status';
+import { portsOf, type MimicSymbols } from '../mimic-symbol';
 
 /** Below this part of its own size a diagram scrolls instead of shrinking: its text would be too small to read. */
 const SMALLEST_SCALE = 0.8;
@@ -31,7 +32,7 @@ const ARROWS: ReadonlyMap<string, Direction> = new Map<string, Direction>([
 ]);
 
 /**
- * Draws a scheme with the given symbols and states. It only selects: what can be done with the selected element is up
+ * Draws a scheme with the given symbols and statuses. It only selects: what can be done with the selected element is up
  * to the screen (ADR-0036).
  *
  * Design: dependency inversion — the diagram knows neither its symbols nor its data; both come in as inputs.
@@ -47,7 +48,7 @@ export class Mimic {
     /** A constant or a loaded document. Throws while rendering when it is not valid, with every problem named. */
     public readonly scheme = input.required<Scheme>();
     public readonly symbols = input.required<MimicSymbols>();
-    public readonly states = input.required<MimicStates>();
+    public readonly statuses = input.required<MimicStatuses>();
     /** The accessible name of the whole diagram. */
     public readonly label = input.required<string>();
     /** The nodes a person may select, by id; none by default. Up to the screen, not the scheme: two screens share one. */
@@ -89,14 +90,14 @@ export class Mimic {
     });
 
     protected readonly links = computed(() => {
-        const states = this.states().links;
+        const statuses = this.statuses().links;
 
-        return this.lines().map((line) => ({ ...line, state: states?.get(line.id) }));
+        return this.lines().map((line) => ({ ...line, status: statuses?.get(line.id) }));
     });
 
     protected readonly nodes = computed(() => {
         const symbols = this.symbols();
-        const states = this.states().nodes;
+        const statuses = this.statuses().nodes;
         const { nodes, cells = {} } = this.scheme();
 
         return nodes.flatMap((node) => {
@@ -107,7 +108,7 @@ export class Mimic {
             if (selectable && cell === undefined) {
                 throw new Error(`Node "${node.id}" is selectable, but the scheme has no cell for "${node.kind}"`);
             }
-            const state = states.get(node.id) ?? unknownState(node.id);
+            const status = statuses.get(node.id) ?? unknownStatus(node.id);
 
             return component === undefined
                 ? []
@@ -118,8 +119,8 @@ export class Mimic {
                           component,
                           frame: cell && frameOf(cell),
                           selectable,
-                          label: state.label,
-                          inputs: cell === undefined ? { node, state } : { node, state, cell },
+                          label: status.label,
+                          inputs: cell === undefined ? { node, status } : { node, status, cell },
                       },
                   ];
         });
@@ -130,6 +131,11 @@ export class Mimic {
         if (!this.selectable().has(id)) return;
         this.active.set(id);
         this.selected.update((selected) => (selected === id ? null : id));
+    }
+
+    /** A click beside the selectable nodes, like one on the backdrop of a dialog; Escape does the same. */
+    protected clearBeside({ target }: Event): void {
+        if (target instanceof Element && target.closest('.selectable') === null) this.selected.set(null);
     }
 
     protected onKey(event: KeyboardEvent, id: string): void {
@@ -168,6 +174,6 @@ function translate({ x, y }: SchemePoint): string {
     return `translate(${String(x)} ${String(y)})`;
 }
 
-function unknownState(id: string): NodeState {
+function unknownStatus(id: string): NodeStatus {
     return { condition: 'unknown', lines: [], level: null, label: `${id}, state unknown` };
 }

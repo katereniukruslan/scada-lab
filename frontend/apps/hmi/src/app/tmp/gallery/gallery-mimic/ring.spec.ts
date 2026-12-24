@@ -1,8 +1,8 @@
-import { RING_LINKS, ringStates, type RingLink } from './ring';
+import { RING_LINKS, ringStatuses, type RingLink } from './ring';
 
 /** The nodes that are not simply reached, with the reason in words. */
 function trouble(cut: readonly RingLink[], unknown: readonly RingLink[] = []) {
-    const { nodes } = ringStates(new Set(cut), new Set(unknown));
+    const { nodes } = ringStatuses(new Set(cut), new Set(unknown));
 
     return Object.fromEntries([...nodes].flatMap(([id, { lines }]) => (lines.length === 0 ? [] : [[id, lines[0]]])));
 }
@@ -10,7 +10,7 @@ function trouble(cut: readonly RingLink[], unknown: readonly RingLink[] = []) {
 describe('the ring of the Gallery', () => {
     it('reaches every turbine with the standby port closed', () => {
         expect(trouble([])).toEqual({});
-        expect(ringStates(new Set(), new Set()).links?.get('sw02-sw03')).toMatchObject({
+        expect(ringStatuses(new Set(), new Set()).links?.get('sw02-sw03')).toMatchObject({
             passes: 'no',
             condition: 'normal',
         });
@@ -27,7 +27,7 @@ describe('the ring of the Gallery', () => {
     });
 
     it('colours only the cause: what is behind it is affected', () => {
-        const { nodes, links } = ringStates(new Set(), new Set(['sw04-sub']));
+        const { nodes, links } = ringStatuses(new Set(), new Set(['sw04-sub']));
         const coloured = [...nodes, ...(links ?? [])].filter(([, { condition }]) => condition === 'warning');
 
         expect(coloured.map(([id]) => id)).toEqual(['sw04-sub']);

@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { TagStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
+import { StationLayoutStore, type StationLayout } from '../../../domain/station-layout';
+import { TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
 
 function power(device: string, source: string, reason: QualityReason): TagValue {
@@ -17,7 +18,18 @@ function power(device: string, source: string, reason: QualityReason): TagValue 
     };
 }
 
-async function render(initial: readonly TagValue[]) {
+const LAYOUT: StationLayout = {
+    feeders: [
+        { id: 'A', turbines: [{ id: 'WTG01', ratedPowerKw: 3600, maxPowerKw: 3960 }] },
+        { id: 'B', turbines: [{ id: 'WTG02', ratedPowerKw: 4200, maxPowerKw: 4620 }] },
+    ],
+};
+
+async function render(
+    initial: readonly TagValue[],
+    layout: StationLayout | null = LAYOUT,
+    error: string | null = null,
+) {
     const tags = signal(initial);
     const store = {
         tags,
@@ -25,8 +37,20 @@ async function render(initial: readonly TagValue[]) {
         error: signal(null),
         hasData: signal(true),
         isLive: signal(true),
+        isStale: signal(false),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: TagStore, useValue: store }] });
+    const layoutStore = {
+        layout: signal(layout),
+        feeders: signal(layout?.feeders ?? []),
+        error: signal(error),
+        isLoading: signal(false),
+    };
+    TestBed.configureTestingModule({
+        providers: [
+            { provide: TelemetryStore, useValue: store },
+            { provide: StationLayoutStore, useValue: layoutStore },
+        ],
+    });
     const fixture = TestBed.createComponent(OverviewScreen);
     await fixture.whenStable();
     const element: unknown = fixture.nativeElement;
@@ -63,5 +87,25 @@ describe('OverviewScreen', () => {
         ]);
 
         expect(notices()).toEqual([]);
+    });
+
+    it('shows every turbine of the layout on its feeder, also one without tags', async () => {
+        const { element } = await render([power('WTG01', 'WTG01', 'None')]);
+        const feeders = [...element.querySelectorAll('section')].map((section) => [
+            section.querySelector('h2')?.textContent,
+            section.querySelector('h3')?.textContent,
+        ]);
+
+        expect(feeders).toEqual([
+            ['Feeder A', 'WTG01'],
+            ['Feeder B', 'WTG02'],
+        ]);
+        expect(element.querySelectorAll('hmi-turbine-tile')[1]?.textContent).toContain('No active power tag');
+    });
+
+    it('says why there are no turbines when the layout did not come', async () => {
+        const { element } = await render([], null, 'The SCADA server does not answer.');
+
+        expect(element.querySelector('hmi-empty-state')?.textContent).toBe('The SCADA server does not answer.');
     });
 });

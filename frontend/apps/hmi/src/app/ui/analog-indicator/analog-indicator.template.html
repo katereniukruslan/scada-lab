@@ -1,0 +1,23 @@
+<svg width="72" height="176" viewBox="0 0 72 176">
+    <rect class="scale" x="28" width="16" [attr.y]="top" [attr.height]="length" />
+
+    @for (band of bands(); track band.kind) {
+        <rect
+            class="zone"
+            x="29"
+            width="14"
+            height="1"
+            [attr.data-kind]="band.kind"
+            [class.active]="band.active"
+            [style.transform]="band.transform"
+        />
+    }
+
+    @if (pointer(); as position) {
+        <path
+            class="pointer"
+            [attr.d]="isAbove() ? 'M15 -6 L24 8 L6 8 Z' : 'M27 0 L9 -8 L9 8 Z'"
+            [style.transform]="position"
+        />
+    }
+</svg>

@@ -27,9 +27,11 @@ export interface TagValue {
     readonly receivedTimestamp: Date | null;
 }
 
-export interface TagDelta {
+/** The changes that lead from the state at `previous` to the state at `sequence`; each tag once. */
+export interface TagChanges {
+    readonly previous: number;
     readonly sequence: number;
-    readonly tag: TagValue;
+    readonly changes: readonly TagValue[];
 }
 
 export interface TagSnapshot {

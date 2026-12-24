@@ -18,14 +18,14 @@ async function render(state: ChannelState | null): Promise<HTMLElement> {
 
 describe('ConnectionStatus', () => {
     it.each([
-        ['connecting', 'Connecting…'],
+        ['connecting', 'Connecting'],
         ['connected', 'Connected'],
-        ['reconnecting', 'Reconnecting…'],
-        ['disconnected', 'No connection'],
+        ['disconnected', 'Offline'],
     ] as const)('says %s in words, not by colour alone', async (state, text) => {
         const element = await render(state);
 
         expect(element.querySelector('[role="status"]')?.textContent.trim()).toBe(text);
+        expect(element.querySelector('.dot')?.classList.contains(state)).toBe(true);
     });
 
     it('has a distinct text for every state', async () => {

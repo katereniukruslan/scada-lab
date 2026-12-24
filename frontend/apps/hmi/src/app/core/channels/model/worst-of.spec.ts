@@ -10,8 +10,7 @@ describe('worstOf', () => {
     });
 
     it('never hides a broken hub behind a healthy one', () => {
-        expect(worstOf(['connected', 'reconnecting'])).toBe('reconnecting');
-        expect(worstOf(['disconnected', 'connected', 'reconnecting'])).toBe('disconnected');
+        expect(worstOf(['disconnected', 'connected', 'connecting'])).toBe('disconnected');
     });
 
     it('is still connecting while one hub has not connected yet', () => {

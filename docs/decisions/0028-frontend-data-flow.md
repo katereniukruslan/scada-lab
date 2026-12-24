@@ -44,3 +44,7 @@ Earlier ADRs use `core/realtime`, `RealtimeChannels` and `ScadaLink`. Their curr
 This supersedes the shared DataState wrapper in ADR-0014 and ADR-0026. TagStore keeps a private discriminated union based on TelemetrySync. During buffering it retains the last synchronized snapshot and any request error. Consumers read tags, sequence, hasData, isLoading, error and isLive. Connected describes the channel only. Screens show stale values until synchronization succeeds. The retry interval remains five seconds.
 
 Shared HTTP error descriptions live in core/errors. Loading, ErrorMessage and EmptyState render text supplied by each screen. Query resources retain their own lifecycle.
+
+## Deviations
+
+- 2026-12-23 — `TagStore` of the frontend is renamed `TelemetryStore`: a store is named after its domain, like `LabStore` and `StationLayoutStore`. Older decisions keep the old name; `TagStore` is now only the class of the SCADA server.

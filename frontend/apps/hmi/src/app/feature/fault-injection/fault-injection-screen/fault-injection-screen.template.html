@@ -1,10 +1,12 @@
-<hmi-telemetry-frame>
-    <div class="columns">
+<hmi-screen-frame [status]="status()">
+    <div class="sections">
         <section>
             <h2>{{ texts.diagram }}</h2>
             <hmi-farm-diagram
+                [class.hmi-stale]="telemetry.isStale()"
                 [tags]="telemetry.tags()"
-                [waiting]="!telemetry.hasData()"
+                [isLoading]="telemetry.isLoading()"
+                [hasData]="telemetry.hasData()"
                 [selectable]="true"
                 [(selected)]="selected"
             />
@@ -15,4 +17,4 @@
             <hmi-fault-panel [(selected)]="selected" />
         </section>
     </div>
-</hmi-telemetry-frame>
+</hmi-screen-frame>

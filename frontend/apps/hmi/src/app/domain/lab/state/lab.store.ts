@@ -1,34 +1,30 @@
-import { computed, inject } from '@angular/core';
+import { inject } from '@angular/core';
 
 import {
     catchError,
     EMPTY,
     finalize,
     map,
-    merge,
     mergeMap,
     of,
     pipe,
+    startWith,
     Subject,
     switchMap,
     tap,
-    timer,
     type Observable,
 } from 'rxjs';
-import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
+import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
 
-const POLL_MS = 2_000;
-
 interface LabState {
-    /** `null` until the Lab service has answered once. */
     readonly turbines: readonly LabTurbine[] | null;
     readonly available: boolean;
+    readonly isLoading: boolean;
     readonly busy: readonly string[];
-    /** The turbine whose last command failed. */
     readonly failed: string | null;
 }
 
@@ -37,20 +33,16 @@ interface Command {
     readonly run: () => Observable<unknown>;
 }
 
-/** Provided by the Lab screen: it asks the Lab service only while that screen is open. */
 export const LabStore = signalStore(
-    withState<LabState>({ turbines: null, available: true, busy: [], failed: null }),
+    withState<LabState>({ turbines: null, available: true, isLoading: false, busy: [], failed: null }),
     withProps(() => ({ _api: inject(LabApi), _refresh: new Subject<void>() })),
-    withComputed(({ turbines, available }) => ({
-        isLoading: computed(() => turbines() === null && available()),
-    })),
     withMethods((store) => {
         const execute = rxMethod<Command>(
             pipe(
                 tap(({ id }) => {
                     patchState(store, { busy: [...store.busy(), id], failed: null });
                 }),
-                // Commands to different turbines run side by side; the button of a busy one is disabled.
+
                 mergeMap(({ id, run }) =>
                     run().pipe(
                         catchError(() => {
@@ -69,8 +61,11 @@ export const LabStore = signalStore(
 
         return {
             // A command asks for a fresh list at once; switchMap drops an answer that was asked for before it.
-            _poll: rxMethod<unknown>(
+            _load: rxMethod<unknown>(
                 pipe(
+                    tap(() => {
+                        patchState(store, { isLoading: true });
+                    }),
                     switchMap(() =>
                         store._api.list().pipe(
                             map((turbines) => ({ turbines, available: true })),
@@ -78,7 +73,7 @@ export const LabStore = signalStore(
                         ),
                     ),
                     tap((state) => {
-                        patchState(store, state);
+                        patchState(store, { ...state, isLoading: false });
                     }),
                 ),
             ),
@@ -88,11 +83,14 @@ export const LabStore = signalStore(
             setWind(id: string, speedMs: number | null): void {
                 execute({ id, run: () => store._api.setWind(id, speedMs) });
             },
+            setPower(id: string, percent: number | null): void {
+                execute({ id, run: () => store._api.setPower(id, percent) });
+            },
         };
     }),
     withHooks({
         onInit(store) {
-            store._poll(merge(timer(0, POLL_MS), store._refresh));
+            store._load(store._refresh.pipe(startWith(undefined)));
         },
     }),
 );

@@ -3,7 +3,7 @@
 @if (current === null) {
     <span class="no-data">{{ texts.noData }}</span>
 } @else {
-    <span class="value">{{ current | number: '1.0-2' }}</span><span class="unit"> {{ unit() }}</span>
+    <span class="value">{{ current | number: digits() }}</span><span class="unit"> {{ unit() }}</span>
 }
 
 @if (currentMark !== null) {

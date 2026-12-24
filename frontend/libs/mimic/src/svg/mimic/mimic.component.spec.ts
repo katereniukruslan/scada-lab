@@ -2,17 +2,18 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import type { Scheme, SchemeCell, SchemeNode } from '../../scheme/scheme';
-import type { LinkState, MimicStates, MimicSymbols, NodeState } from '../mimic-state';
+import type { LinkStatus, MimicStatuses, NodeStatus } from '../mimic-status';
+import type { MimicSymbols } from '../mimic-symbol';
 import { Mimic } from './mimic.component';
 
 @Component({
     selector: 'hmi-test-box',
-    template: '<svg:text>{{ node().id }}: {{ state().lines.join() }}</svg:text>',
+    template: '<svg:text>{{ node().id }}: {{ status().lines.join() }}</svg:text>',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class TestBox {
     public readonly node = input.required<SchemeNode>();
-    public readonly state = input.required<NodeState>();
+    public readonly status = input.required<NodeStatus>();
     public readonly cell = input.required<SchemeCell>();
 }
 
@@ -30,20 +31,20 @@ const SCHEME: Scheme = {
     links: [{ id: 'ab', from: { node: 'a', port: 'right' }, to: { node: 'b', port: 'left' } }],
 };
 
-function node(label: string, ...lines: readonly string[]): NodeState {
+function node(label: string, ...lines: readonly string[]): NodeStatus {
     return { condition: 'normal', lines, level: null, label };
 }
 
-function link(changes: Partial<LinkState>): ReadonlyMap<string, LinkState> {
+function link(changes: Partial<LinkStatus>): ReadonlyMap<string, LinkStatus> {
     return new Map([['ab', { condition: 'normal', reached: 'yes', passes: 'yes', label: 'cable', ...changes }]]);
 }
 
-async function render(states: MimicStates, scheme = SCHEME) {
+async function render(statuses: MimicStatuses, scheme = SCHEME) {
     const fixture = TestBed.createComponent(Mimic);
     fixture.componentRef.setInput('scheme', scheme);
     fixture.componentRef.setInput('symbols', SYMBOLS);
     fixture.componentRef.setInput('label', 'Test diagram');
-    fixture.componentRef.setInput('states', states);
+    fixture.componentRef.setInput('statuses', statuses);
     await fixture.whenStable();
     const element: unknown = fixture.nativeElement;
 
@@ -64,13 +65,13 @@ describe('Mimic', () => {
         expect(find('[data-node="a"]')?.getAttribute('aria-label')).toBe('A, 5 kW');
     });
 
-    it('says "unknown" for a node nobody gave a state', async () => {
+    it('says "unknown" for a node nobody gave a status', async () => {
         const { find } = await render({ nodes: new Map() });
 
         expect(find('[data-node="b"]')?.getAttribute('aria-label')).toBe('b, state unknown');
     });
 
-    it('joins the ports by a plain line when the link has no state', async () => {
+    it('joins the ports by a plain line when the link has no status', async () => {
         const { find } = await render({ nodes: new Map() });
 
         expect(find('polyline')?.getAttribute('points')).toBe('60,50 240,50');
@@ -86,7 +87,7 @@ describe('Mimic', () => {
         expect(find('.cross')?.parentElement?.getAttribute('transform')).toBe('translate(150 50)');
         expect(find('.question')).toBeNull();
 
-        fixture.componentRef.setInput('states', {
+        fixture.componentRef.setInput('statuses', {
             nodes: new Map(),
             links: link({ passes: 'unknown', reached: 'unknown' }),
         });
@@ -105,10 +106,10 @@ describe('Mimic', () => {
         expect(find('[data-link="ab"]')?.textContent).toContain('standby');
     });
 
-    it('keeps the element of a symbol when only its state changes', async () => {
+    it('keeps the element of a symbol when only its status changes', async () => {
         const { fixture, find } = await render({ nodes: new Map([['a', node('A', '5 kW')]]) });
         const before = find('[data-node="a"] hmi-test-box');
-        fixture.componentRef.setInput('states', { nodes: new Map([['a', node('A', '6 kW')]]) });
+        fixture.componentRef.setInput('statuses', { nodes: new Map([['a', node('A', '6 kW')]]) });
         await fixture.whenStable();
 
         expect(find('[data-node="a"] hmi-test-box')).toBe(before);
@@ -147,6 +148,19 @@ describe('Mimic', () => {
         click();
 
         expect(fixture.componentInstance.selected()).toBeNull();
+    });
+
+    it('steps back while a node is selected; a click beside the nodes takes the selection back', async () => {
+        const { fixture, find } = await render({ nodes: new Map() });
+        fixture.componentRef.setInput('selectable', new Set(['a']));
+        fixture.componentRef.setInput('selected', 'a');
+        await fixture.whenStable();
+        expect(find('.canvas')?.classList.contains('dimmed')).toBe(true);
+
+        find('svg')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await fixture.whenStable();
+        expect(fixture.componentInstance.selected()).toBeNull();
+        expect(find('.canvas')?.classList.contains('dimmed')).toBe(false);
     });
 
     it('is one Tab stop: arrows move the focus, Enter selects, Escape clears', async () => {

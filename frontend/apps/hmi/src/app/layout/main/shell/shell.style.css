@@ -29,9 +29,8 @@
 .top-panel {
     grid-area: top;
     display: grid;
-    grid-template: 'product toolbar connection clock' auto / 1fr auto var(--hmi-shell-status-width) var(
-            --hmi-shell-clock-width
-        );
+    grid-template-areas: 'product connection clock theme';
+    grid-template-columns: 1fr var(--hmi-shell-status-width) var(--hmi-shell-clock-width) auto;
     align-items: center;
     column-gap: var(--hmi-space-lg);
     padding: var(--hmi-shell-header-padding);
@@ -53,20 +52,17 @@
     color: var(--hmi-color-text-secondary);
 }
 
-/* egui's top bar: a row of selectable labels, one of them selected. */
-.toolbar {
-    display: flex;
-    grid-area: toolbar;
-    gap: var(--hmi-space-xs);
-}
-
 .connection {
     grid-area: connection;
 }
 
 .clock {
     grid-area: clock;
-    text-align: end;
+}
+
+.theme {
+    grid-area: theme;
+    min-inline-size: 4.5rem; /* "Dark" and "Light" */
 }
 
 .side-panel {
@@ -98,12 +94,11 @@ ul a {
 .central-panel {
     grid-area: central;
     display: grid;
-    grid-template: auto auto / minmax(0, 1fr); /* the title, then the screen */
+    grid-template: auto 1fr / minmax(0, 1fr); /* the title, then the screen down to the bottom */
     row-gap: var(--hmi-space-sm);
-    align-content: start;
     overflow: auto;
     scrollbar-gutter: stable;
-    padding: 0 var(--hmi-page-padding) var(--hmi-page-padding);
+    padding: 0 var(--hmi-page-padding);
     background: var(--hmi-color-canvas);
 }
 

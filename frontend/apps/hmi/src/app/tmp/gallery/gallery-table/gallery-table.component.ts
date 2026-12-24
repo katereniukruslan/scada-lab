@@ -16,12 +16,6 @@ const TURBINES: readonly { tag: string; value: number | null; state: ValueState;
     { tag: 'WTG08.ActivePower', value: 2988.18, state: 'reliable', reason: '' },
 ];
 
-/**
- * The table of the gallery, after egui's Table demo: options as checkboxes, rows selectable when "Clickable rows" is on.
- *
- * Design: headless behaviour, own look — a selectable table is an Angular Aria grid (arrow keys, aria-selected); a
- * plain one stays a native table with a caption and row headers. The kit's CSS highlights the row of a selected cell.
- */
 @Component({
     selector: 'hmi-gallery-table',
     imports: [Grid, GridCell, GridRow, ValueDisplay],
@@ -30,7 +24,7 @@ const TURBINES: readonly { tag: string; value: number | null; state: ValueState;
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryTable {
-    protected readonly striped = signal(false);
+    protected readonly striped = signal(true);
     protected readonly clickable = signal(true);
 
     protected readonly turbines = TURBINES;

@@ -1,8 +1,8 @@
-<hmi-telemetry-frame>
+<hmi-screen-frame [status]="status()">
     @if (store.hasData() && store.tags().length === 0) {
         <hmi-empty-state [message]="texts.empty" />
     } @else {
-        <div class="panel">
+        <div class="panel" [class.hmi-stale]="store.isStale()">
             <table class="hmi-table">
                 <caption>
                     {{
@@ -21,8 +21,8 @@
                     @for (tag of store.tags(); track tag.name) {
                         <tr>
                             <th scope="row">{{ tag.name }}</th>
-                            <td class="number"><hmi-live-value [tag]="tag" /></td>
-                            <td class="reason">{{ reasonText(tag.reason) }}</td>
+                            <td class="number"><hmi-tag-value-display [tag]="tag" /></td>
+                            <td class="reason">{{ reasons[tag.reason] }}</td>
                             <td><hmi-utc-time [time]="tag.sourceTimestamp" /></td>
                         </tr>
                     }
@@ -30,4 +30,4 @@
             </table>
         </div>
     }
-</hmi-telemetry-frame>
+</hmi-screen-frame>

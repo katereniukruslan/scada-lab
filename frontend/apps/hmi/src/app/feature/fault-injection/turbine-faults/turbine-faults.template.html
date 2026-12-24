@@ -20,3 +20,18 @@
         {{ windAction() }}
     </button>
 </div>
+<div class="power" role="group" aria-labelledby="power-label">
+    <span id="power-label">{{ texts.power }}</span>
+    @for (step of powerSteps; track step) {
+        <button
+            class="hmi-button"
+            type="button"
+            [disabled]="disabled()"
+            [attr.aria-label]="actionLabel(texts.percent(step))"
+            [attr.aria-pressed]="powerPercent() === step"
+            (click)="setPower(step)"
+        >
+            {{ step }}
+        </button>
+    }
+</div>

@@ -84,16 +84,18 @@ describe('Shell', () => {
         expect(operations.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('switches the theme from the toolbar and marks the pressed option', async () => {
+    it('switches the theme with one button that offers the other one', async () => {
         const { fixture, element } = await renderShell();
-        const dark = button(element, '[role="toolbar"] button', 'Dark');
 
-        dark.click();
+        button(element, 'button.theme', 'Dark').click();
         await fixture.whenStable();
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
-        expect(dark.getAttribute('aria-pressed')).toBe('true');
-        expect(button(element, '[role="toolbar"] button', 'Light').getAttribute('aria-pressed')).toBe('false');
+
+        button(element, 'button.theme', 'Light').click();
+        await fixture.whenStable();
+
+        expect(document.documentElement.dataset['hmiTheme']).toBe('light');
     });
 
     it('applies a fixed theme: ignores the stored choice and offers no switch (userCanSwitch false)', async () => {
@@ -110,7 +112,7 @@ describe('Shell', () => {
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
         expect(document.documentElement.dataset['hmiDensity']).toBe('comfortable');
         expect(document.documentElement.dataset['hmiFont']).toBe('plex-mono');
-        expect(element.querySelector('[role="toolbar"]')).toBeNull();
+        expect(element.querySelector('button.theme')).toBeNull();
     });
 
     it('restores the choice stored in this browser when the user may switch', async () => {

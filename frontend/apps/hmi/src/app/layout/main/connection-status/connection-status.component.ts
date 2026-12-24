@@ -7,7 +7,6 @@ import { MAIN_TEXTS } from '../main.texts';
 const LEVELS: Record<ChannelState, StatusLevel> = {
     connecting: 'normal',
     connected: 'normal',
-    reconnecting: 'warning',
     disconnected: 'critical',
 };
 
@@ -24,6 +23,6 @@ export class ConnectionStatus {
     protected readonly shown = computed(() => {
         const state = this.state();
 
-        return state === null ? null : { text: MAIN_TEXTS.connection[state], level: LEVELS[state] };
+        return state === null ? null : { state, text: MAIN_TEXTS.connection[state], level: LEVELS[state] };
     });
 }

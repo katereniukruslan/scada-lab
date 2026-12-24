@@ -9,6 +9,12 @@
     background: var(--hmi-color-card);
     border: 1px solid var(--hmi-color-border);
     border-radius: var(--hmi-radius);
+    transition: background-color 150ms ease-out;
+}
+
+/* Like the backdrop of a dialog, but behind the symbols: the diagram steps back and stays readable. */
+.canvas.dimmed {
+    background: var(--hmi-color-card-dimmed);
 }
 
 .canvas:focus-visible {
@@ -19,6 +25,7 @@
 svg {
     display: block;
     width: 100%;
+    max-height: var(--mimic-max-height, none);
     font-family: var(--hmi-font-family);
 }
 
@@ -93,6 +100,7 @@ text {
 }
 
 .selectable[aria-pressed='true'] .frame {
+    fill: var(--hmi-color-card);
     stroke: var(--hmi-color-text-primary);
     stroke-width: 2;
 }
@@ -101,4 +109,10 @@ text {
 .selectable:focus-visible .frame {
     stroke: var(--hmi-color-selection-active);
     stroke-width: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .canvas {
+        transition: none;
+    }
 }

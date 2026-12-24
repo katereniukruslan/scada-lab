@@ -1,0 +1,61 @@
+:host,
+svg {
+    display: block;
+}
+
+.scale {
+    fill: var(--hmi-color-control);
+    stroke: var(--hmi-color-control-border);
+}
+
+.zone {
+    fill: var(--hmi-color-zone-idle);
+    transition: transform 400ms ease-out;
+}
+
+.zone[data-kind='normal'] {
+    fill: var(--hmi-color-zone-normal);
+}
+
+.zone[data-kind='warning'] {
+    fill: var(--hmi-color-alarm-warning);
+}
+
+.zone[data-kind='critical'] {
+    fill: var(--hmi-color-alarm-critical);
+}
+
+/* Always there, but pale: full colour is for a deviation (ADR-0008). */
+.zone[data-kind='warning']:not(.active),
+.zone[data-kind='critical']:not(.active) {
+    fill-opacity: 0.45;
+}
+
+.pointer {
+    fill: var(--hmi-color-text-secondary);
+    stroke: var(--hmi-color-text-primary);
+    transition: transform 400ms ease-out; /* shorter than the poll period of 1 s: it always arrives */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .zone,
+    .pointer {
+        transition: none;
+    }
+}
+
+/* Not colour alone: a pointer that must not be read as current is hollow and dashed (ADR-0016). */
+:host([data-state='questionable']) .pointer,
+:host([data-state='unreliable']) .pointer {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 2;
+}
+
+:host([data-state='questionable']) .pointer {
+    stroke: var(--hmi-color-quality-questionable);
+}
+
+:host([data-state='unreliable']) .pointer {
+    stroke: var(--hmi-color-quality-unreliable);
+}

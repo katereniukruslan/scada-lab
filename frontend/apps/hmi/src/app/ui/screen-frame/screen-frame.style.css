@@ -1,0 +1,16 @@
+:host {
+    display: grid;
+    grid-template: 1fr auto / minmax(0, 1fr);
+    min-height: 100%;
+}
+
+/* Stays in view while the content scrolls under it. */
+hmi-status-line {
+    position: sticky;
+    bottom: 0;
+    min-height: var(--hmi-status-line-height);
+    margin-block-start: var(--hmi-space-sm);
+    padding-block: var(--hmi-space-xs);
+    background: var(--hmi-color-canvas);
+    border-block-start: var(--hmi-border-width) solid var(--hmi-color-border);
+}

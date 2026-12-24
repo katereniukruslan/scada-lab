@@ -1,6 +1,6 @@
 :host {
     display: grid;
-    grid-template-rows: auto minmax(2lh, auto) auto; /* the state takes one line or two */
+    grid-template-rows: auto minmax(3lh, auto) auto auto; /* the state takes one line to three */
     gap: 0.5rem;
     padding: var(--hmi-card-padding);
     background: var(--hmi-color-card);
@@ -27,4 +27,41 @@ p {
     display: grid;
     grid-template-columns: 1fr 1fr; /* the words on the buttons change */
     gap: 0.5rem;
+}
+
+.power {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+}
+
+.power > span {
+    grid-column: 1 / -1;
+}
+
+.power > button {
+    padding-inline: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Wide enough for one row: the turbine and its state, then the two groups of controls. */
+@media (width >= 72rem) {
+    :host {
+        grid-template: auto minmax(2lh, auto) / minmax(0, 1fr) 17rem 20rem;
+        column-gap: 1.5rem;
+    }
+
+    .actions,
+    .power {
+        grid-row: 1 / -1;
+        align-self: end;
+    }
+
+    .actions {
+        grid-column: 2;
+    }
+
+    .power {
+        grid-column: 3;
+    }
 }

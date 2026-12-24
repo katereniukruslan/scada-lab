@@ -1,9 +1,9 @@
 import {
     reach,
     type Answer,
-    type LinkState,
-    type MimicStates,
-    type NodeState,
+    type LinkStatus,
+    type MimicStatuses,
+    type NodeStatus,
     type Scheme,
     type SchemeLink,
 } from '@scadalab/mimic';
@@ -67,7 +67,7 @@ export const RING_TEXTS = {
  * What the ring shows for the given cuts. A cut link makes the switches open the standby port, as RSTP does; how long
  * that takes is not shown. A link in an unknown state opens nothing: no one has seen it fail.
  */
-export function ringStates(cut: ReadonlySet<RingLink>, unknown: ReadonlySet<RingLink>): MimicStates {
+export function ringStatuses(cut: ReadonlySet<RingLink>, unknown: ReadonlySet<RingLink>): MimicStatuses {
     const standbyOpen = [...cut].some((link) => link !== STANDBY);
     const isCut = (id: string) => RING_LINKS.some((link) => link === id && cut.has(link));
     const isUnknown = (id: string) => RING_LINKS.some((link) => link === id && unknown.has(link));
@@ -80,25 +80,25 @@ export function ringStates(cut: ReadonlySet<RingLink>, unknown: ReadonlySet<Ring
     const { nodes, links } = reach(RING_SCHEME, ['sub'], { link: passes });
 
     return {
-        nodes: new Map(RING_SCHEME.nodes.map(({ id }) => [id, nodeState(id, nodes.get(id) ?? 'unknown')])),
+        nodes: new Map(RING_SCHEME.nodes.map(({ id }) => [id, nodeStatus(id, nodes.get(id) ?? 'unknown')])),
         links: new Map(
-            RING_SCHEME.links.map(({ id }): [string, LinkState] => {
+            RING_SCHEME.links.map(({ id }): [string, LinkStatus] => {
                 const reached = links.get(id) ?? 'unknown';
-                const state = { reached, passes: passes(id) };
+                const status = { reached, passes: passes(id) };
 
-                if (isCut(id)) return [id, { ...state, condition: 'critical', label: `${id}, ${RING_TEXTS.cut}` }];
+                if (isCut(id)) return [id, { ...status, condition: 'critical', label: `${id}, ${RING_TEXTS.cut}` }];
                 if (isUnknown(id))
-                    return [id, { ...state, condition: 'warning', label: `${id}, ${RING_TEXTS.unknown}` }];
-                if (state.passes === 'no') {
+                    return [id, { ...status, condition: 'warning', label: `${id}, ${RING_TEXTS.unknown}` }];
+                if (status.passes === 'no') {
                     const caption = RING_TEXTS.standby;
 
-                    return [id, { ...state, condition: 'normal', caption, label: `${id}, ${caption}` }];
+                    return [id, { ...status, condition: 'normal', caption, label: `${id}, ${caption}` }];
                 }
 
                 return [
                     id,
                     {
-                        ...state,
+                        ...status,
                         condition: reached === 'yes' ? 'normal' : 'affected',
                         label: `${id}, ${reached === 'yes' ? RING_TEXTS.connected : RING_TEXTS.path[reached]}`,
                     },
@@ -108,7 +108,7 @@ export function ringStates(cut: ReadonlySet<RingLink>, unknown: ReadonlySet<Ring
     };
 }
 
-function nodeState(id: string, path: Answer): NodeState {
+function nodeStatus(id: string, path: Answer): NodeStatus {
     const text = RING_TEXTS.path[path];
 
     return {

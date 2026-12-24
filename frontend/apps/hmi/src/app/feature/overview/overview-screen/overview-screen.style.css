@@ -1,25 +1,27 @@
-/*
- * The list sets the rows of every tile: name, value, reason. The reason has room for two lines whether there is one or
- * not, so a fault does not move the tiles below it (ADR-0037).
- */
-.tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    grid-auto-rows: auto auto minmax(2lh, auto);
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+.feeders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hmi-space-xl);
     font: var(--hmi-font-body);
 }
 
-.tiles > li {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    row-gap: 0.25rem;
+/* As wide as its turbines need, so feeders stand side by side and not at the ends of a wide monitor. */
+section {
+    flex: 1 1 36rem;
+    min-width: 0;
+    max-width: calc(var(--turbines) * 14rem);
 }
 
-.tiles > li > hmi-turbine-tile {
-    grid-row: 1 / -1;
+h2 {
+    margin: 0 0 var(--hmi-space-sm);
+    font: var(--hmi-font-component-title);
+}
+
+ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--hmi-grid-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }

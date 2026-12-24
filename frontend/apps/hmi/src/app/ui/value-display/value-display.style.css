@@ -1,0 +1,4 @@
+/* `block` puts the mark under the number, so it does not push the number aside (ADR-0037). */
+.mark {
+    display: var(--hmi-value-mark-display, inline);
+}

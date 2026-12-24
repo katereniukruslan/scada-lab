@@ -1,8 +1,10 @@
+export { AnalogIndicator } from './analog-indicator/analog-indicator.component';
+export type { IndicatorZone } from './analog-indicator/analog-indicator.component';
 export { EmptyState } from './empty-state/empty-state.component';
+export { ScreenFrame } from './screen-frame/screen-frame.component';
 export { StatusLine } from './status-line/status-line.component';
 export type { StatusMessage } from './status-line/status-line.component';
 export { StatusText } from './status-text/status-text.component';
-export type { StatusLevel } from './status-text/status-text.component';
-export { UtcTime } from './utc-time/utc-time.component';
+export type { DeviationLevel, StatusLevel } from './status-text/status-text.component';
 export { ValueDisplay } from './value-display/value-display.component';
 export type { ValueState } from './value-display/value-display.component';

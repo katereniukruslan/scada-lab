@@ -83,8 +83,8 @@ const publicCoreSliceOnly = (name) => ({
   message: `Import core/${name} through its index.ts: core slices use each other's public API only.`,
 });
 const publicUiOnly = {
-  regex: '(?:^|/)ui/(?!index$).+',
-  message: 'Import UI components and utilities through app/ui/index.ts (ADR-0022).',
+  regex: '(?:^|/)ui/(?!(?:index|symbols(?:/index)?)$).+',
+  message: 'Import UI components and utilities through app/ui/index.ts, diagram symbols through app/ui/symbols/index.ts (ADR-0022).',
 };
 
 /**
@@ -370,7 +370,7 @@ export default defineConfig([
   {
     // SVG allows no custom elements: a symbol of a diagram is an attribute on <g> (ADR-0008).
     basePath: import.meta.dirname,
-    files: [`${APP}/**/*-symbol.component.ts`],
+    files: [`${APP}/**/*.symbol.ts`],
     rules: {
       '@angular-eslint/component-selector': ['error', { type: 'attribute', prefix: 'hmi', style: 'kebab-case' }],
     },

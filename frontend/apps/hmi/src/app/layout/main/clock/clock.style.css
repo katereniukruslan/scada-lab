@@ -1,0 +1,4 @@
+:host {
+    font: var(--hmi-font-code);
+    font-variant-numeric: tabular-nums;
+}

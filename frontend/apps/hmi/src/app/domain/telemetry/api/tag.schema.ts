@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-import { DATA_QUALITIES, QUALITY_REASONS, type TagDelta } from '../model/tag';
-import { toTagDelta } from './telemetry.mapper';
+import { DATA_QUALITIES, QUALITY_REASONS, type TagChanges } from '../model/tag';
+import { toTagChanges } from './telemetry.mapper';
 
 export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
 
@@ -18,19 +18,22 @@ const tagValue = z.object({
     receivedTimestamp: timestamp,
 });
 
-const tagChanged = z.object({
-    sequence: z.int().check(z.nonnegative()),
-    tag: tagValue,
+const sequence = z.int().check(z.nonnegative());
+
+const tagsChanged = z.object({
+    previous: sequence,
+    sequence,
+    changes: z.array(tagValue),
 });
 
 export type TagValueWire = z.output<typeof tagValue>;
-export type TagChangedWire = z.output<typeof tagChanged>;
+export type TagsChangedWire = z.output<typeof tagsChanged>;
 
-export function parseTagChanged(input: unknown): ParseResult<TagDelta> {
-    const result = tagChanged.safeParse(input);
+export function parseTagsChanged(input: unknown): ParseResult<TagChanges> {
+    const result = tagsChanged.safeParse(input);
 
     if (result.success) {
-        return { ok: true, value: toTagDelta(result.data) };
+        return { ok: true, value: toTagChanges(result.data) };
     }
     const error = result.error.issues
         .map((issue) => `${issue.path.length > 0 ? issue.path.map(String).join('.') : '(message)'}: ${issue.message}`)

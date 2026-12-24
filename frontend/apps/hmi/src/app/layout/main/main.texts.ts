@@ -7,11 +7,11 @@ export const MAIN_TEXTS = {
     screenPath: 'Screen path',
     skipToContent: 'Skip to content',
     screens: 'Screens',
-    viewOptions: 'View options',
-    themes: {
-        light: 'Light',
-        dark: 'Dark',
-    } satisfies Record<HmiTheme, string>,
+    /** The button offers the other theme. */
+    otherTheme: {
+        light: { text: 'Dark', label: 'Dark theme' },
+        dark: { text: 'Light', label: 'Light theme' },
+    } satisfies Record<HmiTheme, { text: string; label: string }>,
     categories: {
         Operations: 'Operations',
         Diagnostics: 'Diagnostics',
@@ -19,10 +19,10 @@ export const MAIN_TEXTS = {
         System: 'System',
     } satisfies Record<ScreenCategory, string>,
 
+    /** None is much longer than "Connected": the dot keeps its place and no gap opens before the clock (ADR-0037). */
     connection: {
-        connecting: 'Connecting…',
+        connecting: 'Connecting',
         connected: 'Connected',
-        reconnecting: 'Reconnecting…',
-        disconnected: 'No connection',
+        disconnected: 'Offline',
     } satisfies Record<ChannelState, string>,
 };

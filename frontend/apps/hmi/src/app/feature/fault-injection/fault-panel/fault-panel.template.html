@@ -1,17 +1,16 @@
-<label class="choice">
-    {{ texts.choose }}
-    <select
-        #choice
-        class="hmi-combo-box"
-        [disabled]="turbines().length === 0"
-        (change)="selected.set(choice.value === '' ? null : choice.value)"
-    >
-        <option value="" [selected]="selected() === null">{{ texts.none }}</option>
-        @for (item of turbines(); track item.id) {
-            <option [value]="item.id" [selected]="selected() === item.id">{{ item.id }}</option>
-        }
-    </select>
-</label>
+<div class="turbines" role="group" [attr.aria-label]="texts.choose">
+    @for (item of turbines(); track item.id) {
+        <button
+            class="hmi-button"
+            type="button"
+            [attr.aria-pressed]="selected() === item.id"
+            (click)="selected.set(item.id)"
+        >
+            <strong>{{ item.id }}</strong>
+            <span>{{ faultsOf(item) }}</span>
+        </button>
+    }
+</div>
 
 <hmi-turbine-faults
     [turbine]="turbine()"
@@ -19,8 +18,7 @@
     [busy]="busy()"
     (offlineChange)="setOffline($event)"
     (windChange)="setWind($event)"
+    (powerChange)="setPower($event)"
 />
-
-<p>{{ texts.active }}: {{ activeFaults() }}</p>
 
 <hmi-status-line [message]="status()" />

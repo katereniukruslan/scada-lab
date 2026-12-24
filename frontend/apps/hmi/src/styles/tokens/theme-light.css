@@ -5,6 +5,7 @@
     --hmi-color-canvas: #d8dadc;
     --hmi-color-panel: #e5e7e9;
     --hmi-color-card: #f0f1f2;
+    --hmi-color-card-dimmed: #c6c9cd;
     --hmi-color-control: #c5c9cd;
     --hmi-color-text-primary: #252a2e;
     --hmi-color-text-secondary: #515a62;
@@ -12,13 +13,15 @@
     --hmi-color-border: #a3a9af;
     --hmi-color-status-normal: #2f6a40;
     --hmi-color-alarm-critical: #b52d28;
-    --hmi-color-alarm-warning: #c18b20;
+    --hmi-color-alarm-warning: #f0b800;
     --hmi-color-alarm-critical-text: #a42823;
     --hmi-color-alarm-warning-text: #7a5200;
     --hmi-color-selection-active: #376e9e;
     --hmi-color-quality-unknown: #565e66;
     --hmi-color-quality-questionable: var(--hmi-color-alarm-warning-text);
     --hmi-color-quality-unreliable: var(--hmi-color-alarm-critical-text);
+    --hmi-color-zone-normal: #8fbce6;
+    --hmi-color-zone-idle: #8a9198;
     --hmi-color-control-hover: #b8bdc2;
     --hmi-color-control-active: #a3a9af;
     --hmi-color-control-border: #6e767d;

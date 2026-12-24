@@ -8,7 +8,6 @@ import type { ChannelState } from '../model/channel-state';
 const LIVENESS: Record<ChannelState, Liveness> = {
     connecting: 'waiting',
     connected: 'live',
-    reconnecting: 'interrupted',
     disconnected: 'interrupted',
 };
 
@@ -39,6 +38,7 @@ function withFeeds(connection: ChannelConnection): Channel {
         state: connection.state,
         connected: connection.connected,
         messages: (name) => connection.messages(name),
+        invoke: (method, ...args) => connection.invoke(method, ...args),
         feed: (name, parse) => ({
             liveness,
             connected: connection.connected,

@@ -18,7 +18,7 @@
 [data-hmi-density='compact'] {
     --hmi-page-padding: 16px;
     --hmi-page-section-gap: 16px;
-    --hmi-card-padding: 8px;
+    --hmi-card-padding: 12px;
     --hmi-card-gap: 4px;
     --hmi-grid-gap: 8px;
     --hmi-panel-padding: 8px;

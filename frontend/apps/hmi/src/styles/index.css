@@ -18,5 +18,6 @@
 @import url('./components/progress-spinner.css') layer(components);
 @import url('./components/scroll-area.css') layer(components);
 @import url('./components/slider.css') layer(components);
+@import url('./components/stale.css') layer(components);
 @import url('./components/table.css') layer(components);
 @import url('./components/text-edit.css') layer(components);

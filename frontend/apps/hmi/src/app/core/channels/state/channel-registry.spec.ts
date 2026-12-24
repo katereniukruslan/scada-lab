@@ -25,11 +25,10 @@ describe('ChannelRegistry', () => {
     it.each([
         ['connecting', 'waiting'],
         ['connected', 'live'],
-        ['reconnecting', 'interrupted'],
         ['disconnected', 'interrupted'],
     ] as const)('a %s channel gives a %s feed', (state, liveness) => {
         const channels = setUp();
-        const feed = channels.open('/hubs/telemetry').feed('TagChanged', String);
+        const feed = channels.open('/hubs/telemetry').feed('TagsChanged', String);
 
         channels.setState('/hubs/telemetry', state);
 
@@ -41,10 +40,10 @@ describe('ChannelRegistry', () => {
         const received: number[] = [];
         channels
             .open('/hubs/telemetry')
-            .feed('TagChanged', Number)
+            .feed('TagsChanged', Number)
             .messages.subscribe((value) => received.push(value));
 
-        channels.send('/hubs/telemetry', 'TagChanged', '7');
+        channels.send('/hubs/telemetry', 'TagsChanged', '7');
         channels.send('/hubs/telemetry', 'Other', '8');
 
         expect(received).toEqual([7]);

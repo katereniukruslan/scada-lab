@@ -37,7 +37,11 @@ export class ThemeSetting {
         this.apply(isTheme(stored) ? stored : this.options.initial);
     }
 
-    public select(theme: HmiTheme): void {
+    public toggle(): void {
+        this.select(this.theme() === 'dark' ? 'light' : 'dark');
+    }
+
+    private select(theme: HmiTheme): void {
         if (!this.userCanSwitch) {
             throw new Error('The theme is fixed by provideDisplay({ theme: { userCanSwitch: false } }).');
         }

@@ -8,10 +8,11 @@ export const FAULT_INJECTION_TEXTS = {
     none: 'Not selected',
     hint: 'Select a turbine on the diagram or in the list.',
     notRunning: (id: string) => `${id} does not run on this machine.`,
-    active: 'Active faults',
-    noFaults: 'none',
+    noFaults: 'no faults',
+    notAnswering: 'not running',
     disconnectedFault: 'disconnected',
-    windFault: 'wind held',
+    windFault: (speedMs: number) => `wind ${String(speedMs)} m/s`,
+    powerFault: (percent: number) => `power ${String(percent)} %`,
     failed: (id: string) => `The command to ${id} failed.`,
     disconnect: 'Disconnect',
     connect: 'Connect',
@@ -22,6 +23,8 @@ export const FAULT_INJECTION_TEXTS = {
     online: 'Connected',
     wind: (speedMs: string) => `wind ${speedMs} m/s`,
     held: 'held by hand',
+    power: 'Power, % of what the wind gives',
+    percent: (percent: number) => `${String(percent)} %`,
     /** The accessible name of a button names its turbine: the panel changes with the selection. */
     action: (action: string, id: string) => `${action}: ${id}`,
 };

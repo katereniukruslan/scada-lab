@@ -25,7 +25,7 @@ describe('SignalRChannels (ADR-0025)', () => {
         vi.useRealTimers();
     });
 
-    it('gives up an attempt that gets no answer at all and starts a new one', async () => {
+    it('gives up an attempt that gets no answer at all, and does not try again by itself', async () => {
         const { request, channel } = openChannel(() => new Promise(() => undefined)); // not even an abort ends it
 
         await vi.advanceTimersByTimeAsync(4_900);
@@ -33,22 +33,19 @@ describe('SignalRChannels (ADR-0025)', () => {
 
         await vi.advanceTimersByTimeAsync(200);
         expect(channel.state()).toBe('disconnected');
-        expect(request).toHaveBeenCalledTimes(1);
 
-        await vi.advanceTimersByTimeAsync(10_000);
-        expect(request).toHaveBeenCalledTimes(2);
+        await vi.advanceTimersByTimeAsync(600_000);
+        expect(request).toHaveBeenCalledTimes(1);
     });
 
-    it('tries again at once when the network is back, instead of waiting for the slow retry', async () => {
-        const { request, channel } = openChannel(() => Promise.reject(new TypeError('Failed to fetch')));
+    it('tries again when the network is back', async () => {
+        const { request } = openChannel(() => Promise.reject(new TypeError('Failed to fetch')));
         await vi.advanceTimersByTimeAsync(100);
-        expect(channel.state()).toBe('disconnected');
-        const before = request.mock.calls.length;
 
         window.dispatchEvent(new Event('online'));
         window.dispatchEvent(new Event('online')); // the second one finds an attempt under way
         await vi.advanceTimersByTimeAsync(100);
 
-        expect(request.mock.calls.length).toBe(before + 1);
+        expect(request).toHaveBeenCalledTimes(2);
     });
 });

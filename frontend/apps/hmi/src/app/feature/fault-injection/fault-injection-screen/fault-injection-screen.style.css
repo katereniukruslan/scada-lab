@@ -1,13 +1,12 @@
-/* The panel stands beside the diagram when both fit, below it otherwise. */
-.columns {
+.sections {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
 }
 
-@media (width >= 80rem) {
-    .columns {
-        grid-template-columns: minmax(0, 1fr) 17rem;
-    }
+/* The diagram takes the height the rest of the screen leaves, so the controls are in view without scrolling. */
+hmi-farm-diagram {
+    --mimic-max-height: max(17rem, 100dvh - 36.25rem);
 }
 
 section {

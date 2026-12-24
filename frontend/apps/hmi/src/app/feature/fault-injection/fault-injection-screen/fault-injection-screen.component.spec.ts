@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { LabStore, type LabTurbine } from '../../../domain/lab';
-import { TagStore, type TagValue } from '../../../domain/telemetry';
+import { TelemetryStore, type TagValue } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
 
 const POWER: TagValue = {
@@ -17,7 +17,7 @@ const POWER: TagValue = {
 };
 
 function turbine(id: string, changes: Partial<LabTurbine> = {}): LabTurbine {
-    return { id, reachable: true, offline: false, windSpeedMs: 9, windHeldMs: null, ...changes };
+    return { id, reachable: true, offline: false, windSpeedMs: 9, windHeldMs: null, powerPercent: null, ...changes };
 }
 
 async function render(turbines: readonly LabTurbine[]) {
@@ -28,6 +28,7 @@ async function render(turbines: readonly LabTurbine[]) {
         error: signal(null),
         hasData: signal(true),
         isLive: signal(true),
+        isStale: signal(false),
     };
     const lab = {
         turbines: signal(turbines),
@@ -38,7 +39,7 @@ async function render(turbines: readonly LabTurbine[]) {
         setOffline: (...command: unknown[]) => commands.push(command),
         setWind: (...command: unknown[]) => commands.push(command),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: TagStore, useValue: telemetry }] });
+    TestBed.configureTestingModule({ providers: [{ provide: TelemetryStore, useValue: telemetry }] });
     TestBed.overrideComponent(FaultInjectionScreen, { set: { providers: [{ provide: LabStore, useValue: lab }] } });
     const fixture = TestBed.createComponent(FaultInjectionScreen);
     await fixture.whenStable();
@@ -50,12 +51,12 @@ async function render(turbines: readonly LabTurbine[]) {
         await fixture.whenStable();
     };
 
-    return { element, commands, click, fixture, select: element.querySelector('select') };
+    return { element, commands, click, fixture };
 }
 
 describe('FaultInjectionScreen', () => {
     it('acts on the turbine selected on the diagram, and a click on the diagram alone does nothing', async () => {
-        const { element, commands, click, select } = await render([turbine('WTG01'), turbine('WTG05')]);
+        const { element, commands, click } = await render([turbine('WTG01'), turbine('WTG05')]);
 
         expect(element.querySelector('hmi-turbine-faults h3')?.textContent).toBe('Not selected');
         expect(element.querySelector<HTMLButtonElement>('hmi-turbine-faults button')?.disabled).toBe(true);
@@ -63,7 +64,7 @@ describe('FaultInjectionScreen', () => {
         await click('[data-node="WTG05"]');
 
         expect(element.querySelector('hmi-turbine-faults h3')?.textContent).toBe('WTG05');
-        expect(select?.value).toBe('WTG05');
+        expect(element.querySelector('.turbines [aria-pressed="true"]')?.textContent).toContain('WTG05');
         expect(commands).toEqual([]);
 
         await click('hmi-turbine-faults button');
@@ -72,12 +73,9 @@ describe('FaultInjectionScreen', () => {
     });
 
     it('marks on the diagram the turbine chosen in the list', async () => {
-        const { element, fixture, select } = await render([turbine('WTG01'), turbine('WTG05')]);
+        const { element, click } = await render([turbine('WTG01'), turbine('WTG05')]);
 
-        if (select === null) throw new Error('There is no list of turbines.');
-        select.value = 'WTG01';
-        select.dispatchEvent(new Event('change'));
-        await fixture.whenStable();
+        await click('.turbines button');
 
         expect(element.querySelector('[data-node="WTG01"]')?.getAttribute('aria-pressed')).toBe('true');
     });
@@ -90,11 +88,17 @@ describe('FaultInjectionScreen', () => {
         expect(element.querySelector('hmi-fault-panel')?.textContent).toContain('WTG05 does not run on this machine.');
     });
 
-    it('keeps the faults of the other turbines in sight', async () => {
-        const { element } = await render([turbine('WTG01', { windHeldMs: 26 }), turbine('WTG03', { offline: true })]);
+    it('names at every turbine what the Lab did to it', async () => {
+        const { element } = await render([
+            turbine('WTG01'),
+            turbine('WTG03', { offline: true, windHeldMs: 26, powerPercent: 70 }),
+            turbine('WTG04', { reachable: false }),
+        ]);
 
-        expect(element.querySelector('hmi-fault-panel')?.textContent).toContain(
-            'Active faults: WTG01 wind held, WTG03 disconnected',
-        );
+        expect([...element.querySelectorAll('.turbines span')].map((faults) => faults.textContent)).toEqual([
+            'no faults',
+            'disconnected, wind 26 m/s, power 70 %',
+            'not running',
+        ]);
     });
 });

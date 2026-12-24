@@ -1,6 +1,6 @@
 // Snapshot + sequence + deltas (ADR-0006): the client's half of general interrogation followed by spontaneous
 // transmission. Pure: it never loads anything, it says when a snapshot is needed; domain/telemetry does the I/O.
-import type { TagDelta, TagSnapshot, TagValue } from '../model/tag';
+import type { TagChanges, TagSnapshot, TagValue } from '../model/tag';
 
 /**
  * Where the client is in the protocol.
@@ -8,7 +8,7 @@ import type { TagDelta, TagSnapshot, TagValue } from '../model/tag';
  * - `synced`: the tags as of `sequence`; every change is applied as it comes (step 3).
  */
 export type TelemetrySync =
-    | { readonly phase: 'buffering'; readonly buffer: readonly TagDelta[] }
+    | { readonly phase: 'buffering'; readonly buffer: readonly TagChanges[] }
     | { readonly phase: 'synced'; readonly sequence: number; readonly tags: ReadonlyMap<string, TagValue> };
 
 /** The next state, and whether the caller must now request a snapshot. */
@@ -26,28 +26,22 @@ export function startSync(): Extract<TelemetrySync, { phase: 'buffering' }> {
 }
 
 /**
- * Takes a batch of changes in the order they arrived; a batch of one is the normal case in stage 0.
- *
- * While buffering, the changes are kept. While synced, a change at or below the current sequence is a duplicate and is
- * dropped; the next sequence is applied; a later one means changes were lost, so the client starts over and requests
- * a snapshot. Sequences are consecutive on one connection: the server raises the sequence by one per change and sends
- * every change to every client (ADR-0006, Deviations 2026-12-14; TelemetryBroadcaster).
- *
- * Design: a batch, not a single change — coalescing per frame on the client or batched hub messages later change only
- * the caller (`docs/open-questions.md`, live data at scale).
+ * Takes one message of the hub. While buffering, it is kept. While synced, a message at or below the current sequence
+ * is a duplicate and is dropped; one that starts at or before the current sequence is applied; one that starts later
+ * means changes were lost, so the client starts over and requests a snapshot.
  */
-export function receiveDeltas(state: TelemetrySync, deltas: readonly TagDelta[]): SyncStep {
+export function receiveChanges(state: TelemetrySync, message: TagChanges): SyncStep {
     if (state.phase === 'buffering') {
-        return { state: { phase: 'buffering', buffer: [...state.buffer, ...deltas] }, requestSnapshot: false };
+        return { state: { phase: 'buffering', buffer: [...state.buffer, message] }, requestSnapshot: false };
+    }
+    if (message.sequence <= state.sequence) {
+        return { state, requestSnapshot: false }; // the same state, so nothing re-renders
     }
 
-    const applied = applyInOrder(state.sequence, state.tags, deltas);
+    const applied = applyInOrder(state.sequence, state.tags, [message]);
 
     if (applied === 'gap') {
         return { state: startSync(), requestSnapshot: true };
-    }
-    if (applied.tags === state.tags) {
-        return { state, requestSnapshot: false }; // only duplicates: the same state, so nothing re-renders
     }
 
     return { state: { phase: 'synced', ...applied }, requestSnapshot: false };
@@ -84,26 +78,30 @@ interface Applied {
     readonly tags: ReadonlyMap<string, TagValue>;
 }
 
-/** Applies consecutive changes after `sequence`; drops older ones; reports a gap instead of skipping it. */
+/**
+ * Applies messages after `sequence`; drops older ones; reports a gap instead of skipping it. A message may overlap the
+ * state, when the snapshot was taken inside the server's window: its values are absolute, so applying them is safe.
+ */
 function applyInOrder(
     sequence: number,
     tags: ReadonlyMap<string, TagValue>,
-    deltas: readonly TagDelta[],
+    messages: readonly TagChanges[],
 ): Applied | 'gap' {
     let current = sequence;
-    let next: Map<string, TagValue> | null = null; // copied on the first change only: the old map stays unchanged
+    const next = new Map(tags);
 
-    for (const delta of deltas) {
-        if (delta.sequence <= current) {
+    for (const message of messages) {
+        if (message.sequence <= current) {
             continue;
         }
-        if (delta.sequence !== current + 1) {
+        if (message.previous > current) {
             return 'gap';
         }
-        next ??= new Map(tags);
-        next.set(delta.tag.name, delta.tag); // a tag the snapshot did not have is added: the server's tag list may grow
-        current = delta.sequence;
+        for (const tag of message.changes) {
+            next.set(tag.name, tag); // a tag the snapshot did not have is added: the server's tag list may grow
+        }
+        current = message.sequence;
     }
 
-    return { sequence: current, tags: next ?? tags };
+    return { sequence: current, tags: next };
 }

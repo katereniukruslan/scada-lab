@@ -22,7 +22,7 @@ Option 3. **Structure decides where things are, and it is set from above. Data c
 | Level | Gives the places for |
 | --- | --- |
 | Shell (`layout/main/shell`) | product, theme, connection, clock (widths are `--hmi-shell-*` tokens); the title, the screen |
-| Frame (`pattern/telemetry`, `<hmi-telemetry-frame>`) | the status line, the content |
+| Frame (`ui/screen-frame`, `<hmi-screen-frame>`) | the status line, the content |
 | Screen or section | its columns, the rows of its tiles, the columns of its table |
 | Component | only its own content |
 | Scheme → cell → symbol (`libs/mimic`) | the scheme gives a kind its cell, the engine draws the frame inside it, the symbol fills it |
@@ -39,8 +39,12 @@ Option 3. **Structure decides where things are, and it is set from above. Data c
 - An empty line under the title when all is well, and two lines in every tile for a reason that is rarely there. This is the price.
 - Room is reserved for the longest text we have. A longer one still wraps and moves what is below: check the size when adding a text or a language.
 - Text fonts are preloaded, so they do not swap after the first paint.
-- **Verify:** `farm-diagram-screen.component.spec.ts` (the same elements before and after the first data), `telemetry-frame.component.spec.ts` (one line through every state), `pnpm lint:styles`. Tests do not see pixels: in Chrome DevTools, Performance, reload the page and look at CLS and the layout shifts.
+- **Verify:** `farm-diagram.component.spec.ts` (the same elements before and after the first data), `screen-frame.component.spec.ts` (one line through every state), `pnpm lint:styles`. Tests do not see pixels: in Chrome DevTools, Performance, reload the page and look at CLS and the layout shifts.
 
 ## Deviations
 
 - 2026-12-23 — The switch ring in the Gallery keeps its texts beside the symbols: its links leave upwards and downwards, a text under a symbol would lie on a cable.
+- 2026-12-23 — `TelemetryFrame` is split: `ui/screen-frame` is the structure and takes the message as a required input, `telemetryStatus()` in `pattern/telemetry` chooses the message. A screen of another domain can use the frame, and a screen with two domains can choose between their messages.
+- 2026-12-24 — The status line stands at the bottom of the screen, below the content, and stays in view while the content scrolls (`position: sticky` in `ui/screen-frame`); at the top a long table scrolled it away. While old values are shown (`TelemetryStore.isStale`: there are data and they are not live) the screen puts the class `hmi-stale` on the part that shows them: the main text colour becomes the secondary one. Not `opacity`: contrast stays that of the secondary text (ADR-0016) and the colours of quality do not fade. Not on controls, which would look disabled, and not on the first load, when there is nothing old to show. The words in the status line say the same, colour is never alone.
+- 2026-12-24 — A tile on Overview has rows of a fixed height, set by the tile itself instead of the list, not a minimum: with a minimum a reason of five lines still made one feeder taller than the other. The texts there are short ("No connection"), the full sentence is in the `title`. The scale of the indicator keeps its size with and without zones.
+- 2026-12-24 — A size that does not change is not enough: text must not push its neighbours either. On a tile "(unreliable)" stands on its own line under the number; beside a centred number it moved the number to the left. In the header the states are words of nearly one length, "Connecting", "Connected", "Offline": the dot keeps its place without a gap before the clock. The state `reconnecting` is removed: nothing set it since the retries were dropped (ADR-0025).

@@ -1,0 +1,6 @@
+/* Old values stay readable: the main text colour becomes the secondary one, the colours of quality stay (ADR-0037). */
+.hmi-stale {
+    --hmi-color-text-primary: var(--hmi-color-text-secondary);
+
+    color: var(--hmi-color-text-primary);
+}

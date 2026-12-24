@@ -6,24 +6,15 @@
         <span>{{ texts.plant }}</span>
     </p>
 
-    @if (canSwitchTheme) {
-        <div ngToolbar class="toolbar" [attr.aria-label]="texts.viewOptions">
-            @for (option of themes; track option) {
-                <button
-                    type="button"
-                    class="hmi-selectable"
-                    ngToolbarWidget
-                    [attr.aria-pressed]="theme() === option"
-                    (click)="selectTheme(option)"
-                >
-                    {{ texts.themes[option] }}
-                </button>
-            }
-        </div>
-    }
-
     <hmi-connection-status class="connection" [state]="connectionState()" />
-    <hmi-utc-clock class="clock" />
+    <hmi-clock class="clock" />
+
+    @if (canSwitchTheme) {
+        @let other = texts.otherTheme[theme()];
+        <button type="button" class="hmi-button theme" [attr.aria-label]="other.label" (click)="toggleTheme()">
+            {{ other.text }}
+        </button>
+    }
 </header>
 
 <nav class="side-panel" [attr.aria-label]="texts.screens">

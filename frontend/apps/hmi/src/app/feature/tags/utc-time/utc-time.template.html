@@ -1,0 +1,6 @@
+@let current = time();
+@if (current === null) {
+    <span class="no-data">{{ texts.noData }}</span>
+} @else {
+    <time [attr.datetime]="current.toISOString()">{{ current | date: 'HH:mm:ss' : 'UTC' }}</time>
+}

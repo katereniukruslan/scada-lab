@@ -1,6 +1,7 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type StatusLevel = 'normal' | 'warning' | 'critical';
+export type DeviationLevel = 'warning' | 'critical';
+export type StatusLevel = 'normal' | DeviationLevel;
 
 @Component({
     selector: 'hmi-status-text',

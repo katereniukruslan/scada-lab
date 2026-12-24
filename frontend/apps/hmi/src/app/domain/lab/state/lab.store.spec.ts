@@ -6,7 +6,14 @@ import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
 import { LabStore } from './lab.store';
 
-const WTG01: LabTurbine = { id: 'WTG01', reachable: true, offline: false, windSpeedMs: 9, windHeldMs: null };
+const WTG01: LabTurbine = {
+    id: 'WTG01',
+    reachable: true,
+    offline: false,
+    windSpeedMs: 9,
+    windHeldMs: null,
+    powerPercent: null,
+};
 
 function setUp() {
     vi.useFakeTimers();
@@ -44,35 +51,40 @@ describe('LabStore', () => {
 
     it('a command makes the turbine busy, then asks for a fresh list and ignores the one asked for before', () => {
         const { store, lists, commands, calls } = setUp();
-        lists[0]?.next([WTG01]);
-        vi.advanceTimersByTime(2_000); // a poll is on its way when the command is sent
 
-        store.setOffline('WTG01', true);
+        store.setOffline('WTG01', true); // the first list is still on its way
         expect(calls).toEqual(['WTG01 offline true']);
         expect(store.busy()).toEqual(['WTG01']);
 
         commands[0]?.next();
         commands[0]?.complete();
-        lists[1]?.next([WTG01]); // the old answer: still online
-        lists[2]?.next([{ ...WTG01, offline: true }]);
+        lists[0]?.next([WTG01]); // the old answer: still online
+        lists[1]?.next([{ ...WTG01, offline: true }]);
 
         expect(store.busy()).toEqual([]);
         expect(store.turbines()?.[0]?.offline).toBe(true);
     });
 
-    it('keeps the list and says so when the Lab service stops, and recovers by itself', () => {
-        const { store, lists } = setUp();
+    it('keeps the list and says so when the Lab service stops', () => {
+        const { store, lists, commands } = setUp();
         expect(store.isLoading()).toBe(true);
         lists[0]?.next([WTG01]);
-        vi.advanceTimersByTime(2_000);
+
+        store.setOffline('WTG01', true);
+        commands[0]?.complete();
         lists[1]?.error(new Error('no answer'));
 
         expect(store.available()).toBe(false);
         expect(store.turbines()).toEqual([WTG01]);
+    });
 
-        vi.advanceTimersByTime(2_000);
-        lists[2]?.next([WTG01]);
-        expect(store.available()).toBe(true);
+    it('asks for the list once, not on a timer', () => {
+        const { lists } = setUp();
+        lists[0]?.next([WTG01]);
+
+        vi.advanceTimersByTime(60_000);
+
+        expect(lists).toHaveLength(1);
     });
 
     it('a failed command names its turbine and frees the button', () => {

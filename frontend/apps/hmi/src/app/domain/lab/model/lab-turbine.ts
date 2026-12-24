@@ -4,4 +4,5 @@ export interface LabTurbine {
     readonly offline: boolean;
     readonly windSpeedMs: number | null;
     readonly windHeldMs: number | null;
+    readonly powerPercent: number | null;
 }

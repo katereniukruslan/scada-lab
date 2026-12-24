@@ -115,3 +115,4 @@ Other choices kept from egui: table stripes off by default, calm when normal (IS
 
 - 2026-12-21 — `@angular/aria/accordion`, `/grid`, `/toolbar` approved: the shell menu (accordion, toolbar for the theme switch) and the Gallery table (grid).
 - 2026-12-23 — `core/storage/` is now `core/browser/`: wrappers of browser APIs in one module (`BrowserStorage`, `wakeUps`), instead of a folder for one class or function each.
+- 2026-12-24 — The warning fill is no longer the `#C18B20` of `tokens.rs`: beside the pale critical zone of the power scale it had the same lightness (contrast 1.03 in the light theme). Now `#F0B800` in the light theme (1.71) and `#F2C230` in the dark one; the critical fill in the dark theme is `#E5382F`. Warning text in the light theme stays `#7A5200`. The light fill is too pale for text and thin lines: use the `-text` token there.

@@ -1,26 +1,34 @@
-<div class="canvas" role="region" tabindex="0" [attr.aria-label]="label()">
+<div
+    class="canvas"
+    [class.dimmed]="selected() !== null"
+    (click)="clearBeside($event)"
+    (keydown.escape)="selected.set(null)"
+    role="region"
+    tabindex="0"
+    [attr.aria-label]="label()"
+>
     <svg [attr.viewBox]="'0 0 ' + scheme().size.width + ' ' + scheme().size.height" [style.min-width.px]="minWidth()">
         @for (link of links(); track link.id) {
-            @if (link.state; as state) {
+            @if (link.status; as status) {
                 <g
                     class="link"
                     role="img"
-                    [attr.aria-label]="state.label"
+                    [attr.aria-label]="status.label"
                     [attr.data-link]="link.id"
-                    [attr.data-condition]="state.condition"
-                    [attr.data-reached]="state.reached"
+                    [attr.data-condition]="status.condition"
+                    [attr.data-reached]="status.reached"
                 >
                     <polyline [attr.points]="link.points" />
 
                     <g [attr.transform]="link.middle">
-                        @switch (state.passes) {
+                        @switch (status.passes) {
                             @case ('unknown') {
                                 <circle class="question" r="10" />
                                 <text y="5">?</text>
                             }
 
                             @case ('no') {
-                                @if (state.condition === 'normal') {
+                                @if (status.condition === 'normal') {
                                     <path class="bar" [attr.d]="link.along === 'x' ? 'M0 -10 L0 10' : 'M-10 0 L10 0'" />
                                 } @else {
                                     <path class="cross" d="M-7 -7 L7 7 M-7 7 L7 -7" />
@@ -29,9 +37,9 @@
                         }
 
                         @if (link.along === 'x') {
-                            <text y="-16">{{ state.caption }}</text>
+                            <text y="-16">{{ status.caption }}</text>
                         } @else {
-                            <text class="beside" x="18" y="5">{{ state.caption }}</text>
+                            <text class="beside" x="18" y="5">{{ status.caption }}</text>
                         }
                     </g>
                 </g>

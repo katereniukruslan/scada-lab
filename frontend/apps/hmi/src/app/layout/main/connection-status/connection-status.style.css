@@ -1,3 +1,25 @@
 :host {
+    display: flex;
+    gap: var(--hmi-space-sm);
+    align-items: center;
     white-space: nowrap;
+}
+
+.dot {
+    box-sizing: border-box;
+    inline-size: 10px;
+    block-size: 10px;
+    border: 2px solid currentcolor;
+    border-radius: 50%;
+    color: var(--hmi-color-text-secondary);
+}
+
+/* Filled only with a live link: the shape says it too, not the colour alone (ADR-0016). */
+.connected {
+    color: var(--hmi-color-status-normal);
+    background: currentcolor;
+}
+
+.disconnected {
+    color: var(--hmi-color-alarm-critical);
 }

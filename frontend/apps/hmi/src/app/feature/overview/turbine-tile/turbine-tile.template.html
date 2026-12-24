@@ -1,14 +1,31 @@
 @let tag = power();
-<h2>{{ device() }}</h2>
+@let wind = windSpeed();
+<h3>{{ device() }}</h3>
 
-@if (tag === null) {
-    <p class="secondary">{{ texts.noPowerTag }}</p>
-} @else {
-    <p class="power"><hmi-live-value [tag]="tag" /></p>
-}
-
-<p>
-    @if (level(); as deviation) {
-        <hmi-status-text [level]="deviation" [text]="reasonText(tag?.reason ?? 'None')" />
+<p class="value">
+    @if (tag !== null) {
+        <hmi-tag-value-display [tag]="tag" digits="1.0-0" />
+    } @else {
+        {{ pending() ?? texts.noPowerTag }}
     }
 </p>
+
+<hmi-analog-indicator
+    [value]="tag?.value ?? null"
+    [max]="scaleTopKw()"
+    [state]="valueStates[tag?.quality ?? 'Bad']"
+    [zones]="zones()"
+/>
+
+<p class="value">
+    {{ texts.wind }}
+    @if (wind !== null) {
+        <hmi-tag-value-display [tag]="wind" digits="1.1-1" />
+    } @else {
+        {{ pending() ?? texts.noWindTag }}
+    }
+</p>
+
+@if (deviation(); as shown) {
+    <p [title]="shown.title"><hmi-status-text [level]="shown.level" [text]="shown.text" /></p>
+}

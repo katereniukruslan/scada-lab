@@ -32,8 +32,8 @@ describe('ConnectionStore', () => {
         channels.open('/hubs/alarms');
 
         channels.setState('/hubs/telemetry', 'connected');
-        channels.setState('/hubs/alarms', 'reconnecting');
+        channels.setState('/hubs/alarms', 'connecting');
 
-        expect(store.state()).toBe('reconnecting');
+        expect(store.state()).toBe('connecting');
     });
 });

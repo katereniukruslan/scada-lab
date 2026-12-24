@@ -15,18 +15,17 @@ apps/hmi/src/app/
     errors/          shared messages for HTTP and timeout failures
     navigation/      the screen the router shows: tab title, title and description for the shell (CurrentScreen)
   domain/            headless domain modules (ADR-0027)
-    telemetry/       model/ (TagValue, DataQuality, device), state/ (TagStore, sync), api/ (REST, SignalR adapters)
+    telemetry/       model/ (TagValue, DataQuality, device), state/ (TelemetryStore, sync), api/ (REST, SignalR adapters)
     lab/             the simulated turbines, through the Lab service (ADR-0035)
     station/         plant equipment and diagram (stage 2)
     operations/      commands, alarms (stages 2–4)
   layout/            frames around <router-outlet />, only frames: shell now; auth (stage 3), wall screen later
-    main/            shell/, connection-status/, utc-clock/, screen-title/, main.texts.ts
+    main/            shell/, connection-status/, clock/, screen-title/, main.texts.ts
   ui/                standalone components only: inputs/outputs, no domain types, no services or providers
     value-display/   a value with unit and quality mark (stage 0)
     status-text/     a status in words with a level: normal, warning, critical (stage 0)
-    utc-time/        a time of day in UTC, "No data" for a missing one (stage 0)
     charts/          chart wrappers (ECharts or uPlot)
-  pattern/           shared presentation of application data (live-value, mimic: the wind farm diagram)
+  pattern/           shared presentation of application data (telemetry: a value, its quality, the state of the link)
   feature/           lazy screens for overview, the farm diagram and tags (stage 0)
   tmp/               throwaway screens outside the product (gallery: the styles and Angular Aria primitives); feature rules, nothing imports tmp/
   app.routes.ts, app.config.ts
@@ -66,11 +65,21 @@ A slice is one folder of a layer: a domain in `domain/`, a pattern, a feature. I
 | `core/<name>/` | Use `model/` when infrastructure contracts and pure rules form a distinct group, as in `core/channels/model/`. Keep small modules such as navigation and errors flat. |
 | `pattern/`, `feature/`, `layout/`, `ui/` | Keep presentation helpers with their consumers. |
 
+**By fact, not in advance:** code moves to `pattern/` or `ui/` when a second screen uses it, and back to its feature when one user is left. Indicators and symbols are the exception: they are the basic kit and live in `ui/` from the start.
+
+| Drawn element | What it is | Root | Place |
+| --- | --- | --- | --- |
+| Indicator | shows a number | its own `<svg>`, stands in HTML | `ui/<name>-indicator/` |
+| Symbol | equipment on a diagram | `<g>`, placed by `libs/mimic` | `ui/symbols/<name>.symbol.ts`, with its ports |
+| Control | what a person presses | HTML, not SVG | `ui/` |
+
+A breaker on a diagram is a symbol, not a control: it shows the position that came from the field, a click only selects it (ADR-0008). A symbol gets a `NodeStatus`, never a tag. The scheme and the function from tags to states stay in the feature.
+
 In `pattern/`, `feature/`, `layout/` and `ui/`, keep helpers and their tests beside the component that uses them. Place shared helpers at the nearest common module root. Avoid a separate `model/` folder in these layers.
 
-Keep `ui/` flat with one folder per component and only `index.ts` at the root. Put each component’s labels in its own `*.texts.ts` catalog. Keep component styles local and place shared classes and tokens in `apps/hmi/src/styles/` (one file per kit element).
+Keep `ui/` flat with one folder per component and only `index.ts` at the root. The one exception is `ui/symbols/`: there will be many symbols, and its own `index.ts` keeps them out of the startup bundle, so `ui/index.ts` does not re-export them. A symbol is one file: template and `styles` inside, the look shared by all in `symbol.style.css`, taken with `styleUrl`; `styles` adds what is the symbol's own. Stylelint does not read CSS in TypeScript, so keep that part small. Put each component’s labels in its own `*.texts.ts` catalog. Keep component styles local and place shared classes and tokens in `apps/hmi/src/styles/` (one file per kit element).
 
-The domain owns `DataQuality` and the UI owns `ValueState`. Only the presentation adapter needs both. In `pattern/telemetry/live-value/`, `toValueState` maps Good → reliable, Uncertain → questionable and Bad → unreliable. Only LiveValue uses it, so it stays private. TagsScreen and TurbineTile both use `qualityReasonText`. Keep it at the pattern root and export it through `index.ts`. Import public names from the pattern entry point across module boundaries. Keep the underlying text lookup private.
+The domain owns `DataQuality` and the UI owns `ValueState`. Only the presentation needs both, so the table between them, `VALUE_STATES`, lies in `pattern/telemetry`: Good → reliable, Uncertain → questionable, Bad → unreliable. `QUALITY_REASON_TEXTS` is the same kind of table, from a quality reason to the operator's words. Both are plain `Record`s, exported through `index.ts`: the type already demands an entry for every key, so there is no function around them and no test that repeats them.
 
 ### Which type to choose
 
@@ -99,10 +108,10 @@ domain  → core
 - Dependencies point down only. `core/` does not import `feature/`, `pattern/`, `layout/`, `ui/`: data goes up as signals (read-only), calls go down as methods.
 - Domains are independent. Compose them in `feature/` and `pattern/`. Infrastructure in `core/` cannot import domains.
 - Slices of `core/` may depend on each other, as infrastructure does (`core/theme` keeps the theme through `core/browser`), but only through the other slice's `index.ts` (ESLint) and without cycles (madge, `pnpm check:cycles`).
-- **`index.ts` only at a boundary with a public API:** each `domain/<name>/`, `core/<folder>/`, `feature/<name>/` (its routes only), `pattern/<name>/`, and one for the whole `ui/`. Every slice of `core`, `domain`, `pattern` and `feature` has one: `pnpm check:agents` fails on a slice without `index.ts`. Not in a component's folder inside a feature: nothing outside imports it, so a barrel there hides nothing and invites import cycles.
+- **`index.ts` only at a boundary with a public API:** each `domain/<name>/`, `core/<folder>/`, `feature/<name>/` (its routes only), `pattern/<name>/`, one for the whole `ui/` and one for `ui/symbols/`. Every slice of `core`, `domain`, `pattern` and `feature` has one: `pnpm check:agents` fails on a slice without `index.ts`. Not in a component's folder inside a feature: nothing outside imports it, so a barrel there hides nothing and invites import cycles.
 - A domain exposes only `index.ts`; nobody reaches into its internal files from outside (like `internal` in C#, ADR-0013).
 - Features do not import each other.
-- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`toValueState` in `pattern/telemetry`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
+- `ui/` knows no domain types: it receives `state: 'reliable' | 'questionable' | 'unreliable'`, not `DataQuality`. The translation is in `pattern/` (`VALUE_STATES` in `pattern/telemetry`): `core/` may not import `ui/`, so a domain cannot return a `ui` type.
 - Import shared UI components and utilities through `app/ui/index.ts`. The kit is CSS classes on native elements (`class="hmi-button"`), written in templates. Approved Angular Aria and CDK entry points are imported directly by the presentation layers, without a re-export (`approvedAngularUi` in `eslint.config.mjs`, ADR-0033).
 
 Nx checks project imports. `pnpm build` runs lint first (`dependsOn` in `apps/hmi/project.json`), so a forbidden import does not build; `pnpm start` does not lint, the editor shows it there. ESLint checks static imports within the app, including domain and UI public entry points, HTTP clients, the approved Angular Aria and CDK entry points and NgRx placement. A domain API adapter imports only its own generated client (`domain/lab/api/` → `@scadalab/api/lab`); `@scadalab/api` itself, with `provideApi`, is for `app.config.ts`. Zod is for domain API adapters too. SignalR stays in core/channels/signalr.
@@ -162,16 +171,16 @@ apps/hmi/src/app/domain/telemetry/
   model/device.ts                  deviceOf, groupByDevice: the device from a tag's name
   api/telemetry-stream.ts      TelemetryStream = LiveFeed<ParseResult<TagDelta>>
   api/telemetry.token.ts       InjectionToken for the live stream
-  state/tag.store.ts             feeds the domain's sync, requests snapshots it asks for; signals for the screens
+  state/telemetry.store.ts       feeds the domain's sync, requests snapshots it asks for; signals for the screens
   api/                           the only place that knows the server's shapes; Zod only here
     tag.schema.ts                Zod Mini schema for the hub message, wire types; unknown → model; fails at the boundary
     telemetry.mapper.ts          wire → model for both transports (REST DTO, hub message)
     telemetry.api.ts             GET /api/v1/tags through @scadalab/api/telemetry (ADR-0019); DTO → model
-    live-telemetry-stream.ts     the stream over its live channel: open('/hubs/telemetry').feed('TagChanged', parse)
+    live-telemetry-stream.ts     the stream over its live channel: open('/hubs/telemetry').feed('TagsChanged', parse), subscribed to the topic `all`
     telemetry.provider.ts        both transports for app.config.ts
 apps/hmi/src/app/core/channels/
   state/channel-registry.ts     channel registry and reactive feeds
-  signalr/signalr-channels.ts    SignalRChannels: one hub connection per channel, retries forever; the only SignalR import
+  signalr/signalr-channels.ts    SignalRChannels: one hub connection per channel, no retries for now; the only SignalR import
   channel.config.ts             ChannelConfig (ping, silence limit, request limit, retries), ADR-0025 defaults, CHANNEL_CONFIG token
   channels.provider.ts           provideChannels(overrides?): the config + { provide: ChannelRegistry, useClass: SignalRChannels } — replace the transport here
   testing/fake-channels.ts       channels without a network, for specs
@@ -180,16 +189,15 @@ apps/hmi/src/app/core/channels/
   model/channel-state.ts         ChannelState, CHANNEL_STATES
   model/worst-of.ts                worstOf(): the worst of the channel states
 apps/hmi/src/app/pattern/telemetry/
-  index.ts                         LiveValue, qualityReasonText, TELEMETRY_TEXTS
+  index.ts                         TagValueDisplay, telemetryStatus, QUALITY_REASON_TEXTS, VALUE_STATES
   telemetry.texts.ts               operator text and quality reason labels
-  quality-reason-text.ts           QualityReason → operator text
-  live-value/
-    live-value.component.ts                  TagValue → ValueDisplay inputs
-    value-state.ts                 DataQuality → ValueState
-    value-state.spec.ts
+  telemetry-status.ts              the one message of a screen with live data
+  tag-value-display/
+    tag-value-display.component.ts                  TagValue → ValueDisplay inputs
+  value-state.ts                   DataQuality → ValueState
 ```
 
-Live flow: server → domain API → TagStore → TagsScreen → LiveValue → ValueDisplay.
+Live flow: server → domain API → TelemetryStore → TagsScreen → TagValueDisplay → ValueDisplay.
 
 ### Transport
 
@@ -201,15 +209,15 @@ export interface LiveFeed<T> {
   readonly messages: Observable<T>;
 }
 
-// domain/telemetry: the live half; the snapshot half is TelemetryApi (REST). TagStore depends on both, never on SignalR.
-export type TelemetryStream = LiveFeed<ParseResult<TagDelta>>;   // a malformed message is a failed parse
+// domain/telemetry: the live half; the snapshot half is TelemetryApi (REST). TelemetryStore depends on both, never on SignalR.
+export type TelemetryStream = LiveFeed<ParseResult<TagDelta>>;   // a malformed message is a failed parse: reported to the ErrorHandler and shown on screen
 export const TELEMETRY_STREAM = new InjectionToken<TelemetryStream>('TelemetryStream');
 
 // provideTelemetryApi(); provideChannels() picks the transport behind ChannelRegistry
 { provide: TELEMETRY_STREAM, useFactory: liveTelemetryStream }
 ```
 
-Reconnecting: SignalR retries at once, after 2 s and 5 s (`reconnecting`); then the connection closes and `SignalRChannels` tries every 10 s for ever (`disconnected`). While the store resynchronises, the screens keep the last values. A silent server counts as lost after 10 s, an HTTP request (negotiate, snapshot) gives up after 5 s, so a hung server is not shown as `Connected` or `Connecting…` (ADR-0025).
+Reconnecting: a lost channel stays `disconnected` until the network is back, the page is shown again or reloaded; a failed snapshot waits for the next connection. No retries until their strategy is decided (`docs/open-questions.md`); `reconnecting` is not used meanwhile. While the store resynchronises, the screens keep the last values. A silent server counts as lost after 10 s, an attempt to connect gives up after 5 s, so a hung server is not shown as `Connected` or `Connecting…` (ADR-0025).
 
 Replay mode is for the static demo on GitHub Pages: the same two ports (`TELEMETRY_STREAM` and the snapshot) served from a recorded file.
 
@@ -222,7 +230,7 @@ A **state** is shown where it lives and stays while it lasts; only an **event** 
 | What happened | State or event | Where it is shown |
 | --- | --- | --- |
 | No link from the browser to the SCADA | state | the header (`ConnectionStore`), always |
-| A screen's data not loaded yet, or failed | state | in the status line of the screen (`<hmi-telemetry-frame>`); the structure stands below it, values on their way are "…" |
+| A screen's data not loaded yet, or failed | state | in the status line of the screen (`<hmi-screen-frame>`); the structure stands below it, values on their way are "…" |
 | Data here but not live, or a source is silent | state | in the same status line; the last values stay (AGENTS.md, rule 2) |
 | Bad quality of a value | state of the value, not an error | at the value (`pattern/telemetry`) |
 | Result of an operator action (command, acknowledgement) | event and state | in the action's dialog and the event log; a toast only in addition (stage 2) |
@@ -230,9 +238,9 @@ A **state** is shown where it lives and stays while it lasts; only an **event** 
 | A programming error | event | the global `ErrorHandler`: log, a general message |
 | A process alarm | neither: the alarm system (ISA-18.2) | the alarm list and the counts in the header (stage 4) |
 
-**Telemetry (ADR-0028).** TagStore owns the sync phase, previous snapshot and error. The header reports transport connectivity. A screen reads computed signals and chooses the presentation.
+**Telemetry (ADR-0028).** TelemetryStore owns the sync phase, previous snapshot and error. The header reports transport connectivity. A screen reads computed signals and chooses the presentation.
 
-- Wrap the content of a screen with live data in `<hmi-telemetry-frame>`. It shows error, loading, not live or a silent source, one at a time, and never hides the content.
+- Wrap the content of a screen with live data in `<hmi-screen-frame [status]="status()">` with `status = telemetryStatus()`: error, loading, not live or a silent source, one at a time. The line stands at the bottom and stays in view; the frame never hides the content. Put `[class.hmi-stale]="store.isStale()"` on the part with live values, not on controls.
 - `hasData()` means a snapshot exists. An empty successful snapshot shows EmptyState.
 - When data exists but `isLive()` is false, keep the last values and warn above them. Only a connected stream and a synchronized sequence make the values live. The server still owns tag quality.
 - `core/errors` translates HTTP failures and timeouts into messages. UI components accept a message and have no dependency on the store.
@@ -243,13 +251,13 @@ A **state** is shown where it lives and stays while it lasts; only an **event** 
 Format: "rule → why".
 
 - **File naming uses `<name>.<role>.<extension>` when the role adds useful meaning.** Hyphens separate words in the name; a dot separates the name from a meaningful framework or architecture role. Examples: `.component.ts`, `.directive.ts`, `.pipe.ts`, `.guard.ts`, `.interceptor.ts`, `.provider.ts`, `.token.ts`, `.api.ts`, `.schema.ts`, `.mapper.ts`, `.store.ts`, `.config.ts`, `.constants.ts`, `.texts.ts`, `.routes.ts`. Keep descriptive names without generic role suffixes when they communicate the responsibility better (`telemetry-stream.ts`, `retry-policy.ts`). Do not add generic `.service.ts`, `.type.ts`, `.interface.ts`, `.class.ts`, `.utils.ts`, `.helpers.ts` or `.model.ts`. Why: role suffixes help locate framework and boundary files, while subject names keep domain responsibilities clear.
-- **Component assets use explicit suffixes.** Use `.component.ts`, `.template.html`, `.style.css`, and append `.spec.ts` to the full source name for tests (for example `telemetry.api.spec.ts` or `shell.component.spec.ts`). `.template.html` and `.style.css` are naming conventions; the extensions already identify their formats. Generated files keep the generator's names and are changed only by regenerating them.
+- **Component assets use explicit suffixes.** Use `.component.ts`, `.template.html`, `.style.css`, and append `.spec.ts` to the full source name for tests (for example `lab.api.spec.ts` or `shell.component.spec.ts`). `.template.html` and `.style.css` are naming conventions; the extensions already identify their formats. Generated files keep the generator's names and are changed only by regenerating them.
 - **Component files.** Use `templateUrl` for markup and `styleUrl` for CSS. One or two lines of markup may stay inline. Keep even short styles in CSS files so `pnpm format:styles` and `pnpm lint` cover them.
 - **One folder per component.** Give the entry screen and each child component their own folder, such as `feature/overview/overview-screen/` and `feature/overview/turbine-tile/`. Keep component code, template, styles and tests together. The feature root holds routes, index.ts and feature-level functions with their tests. This also applies to layout and pattern components. The root App and test fixtures are exceptions.
 - **UI text.** Keep English copy and accessible labels in a local `*.texts.ts` catalog. Only route metadata belongs in `route.texts.ts`. Shared telemetry copy lives in `pattern/telemetry`. Format a complete message with a function when it has parameters. Keep category keys, URLs and tag identifiers stable across languages. Check future catalogs against their English counterparts with e.g. `satisfies typeof TAGS_TEXTS`. Language selection is pending.
 - **Other file conventions.** Use `*.texts.ts` for UI copy (`TAGS_TEXTS`, exposed as `texts`) and `*.routes.ts` for route definitions. Directory names and role suffixes may coexist when each adds useful context. Generated files keep the generator's names and are changed only by regenerating them.
 
-- **Prefix `hmi-`** for the whole client, including engineering and lab screens: `<hmi-live-value>`, `g[hmi-breaker]`, directives `[hmiTooltip]`. Matches the `--hmi-*` tokens and does not depend on the project name. Set in `angular.json` → `prefix`, ESLint `component-selector` / `directive-selector`.
+- **Prefix `hmi-`** for the whole client, including engineering and lab screens: `<hmi-tag-value-display>`, `g[hmi-breaker]`, directives `[hmiTooltip]`. Matches the `--hmi-*` tokens and does not depend on the project name. Set in `angular.json` → `prefix`, ESLint `component-selector` / `directive-selector`.
 - Use four spaces for TS, HTML and CSS under apps/*/src and libs/*/src. Run `pnpm format` in frontend/ and verify with `pnpm lint`. Prettier groups imports by origin. Keep side-effect imports in execution order. ESLint separates adjacent groups of injected dependencies, bindings, state and computed values and methods. Separate sibling @if and @for blocks from adjacent elements with a blank line. Keep consecutive @let declarations together with the following block or element. Keep related fields together. Add a blank line manually where a change of purpose is only clear from the content.
 - **Strictness:** `strict` in TypeScript; `strictTemplates`, `strictStandalone`, `strictInputAccessModifiers`, `typeCheckHostBindings`, extended diagnostics as errors; `typescript-eslint` `strict` and type-checked sets; `explicit-member-accessibility` (like access modifiers in C#).
 - **No `as`, parsers included:** `as` means "trust me", and a parser trusts nothing — it narrows the type with checks. Otherwise the contract can be "fooled", and the error surfaces far from its cause. `as const` is not a cast and is allowed.
@@ -309,9 +317,9 @@ Tag names: `Object.Parameter`, e.g. `WTG01.ActivePower`, `Q1.Position`.
 
 ## Mimic diagram (stage 2, ADR-0008)
 
-- **The engine is `libs/mimic`** (ADR-0036): graph → layout → SVG. It knows no tags; a pure function in `pattern/` turns tags into element states by id.
+- **The engine is `libs/mimic`** (ADR-0036): graph → layout → SVG. It knows no tags; a pure function beside the diagram (`feature/fault-injection/farm-diagram`) turns tags into element states by id.
 - **The diagram is data:** `SchemeNode { id, kind, x, y, length? }` and `SchemeLink { id, from, to, bends }`, an end is `{ node, port? }`; from the `station-layout` endpoint later, a constant now. `linkLines()` computes the lines from the ports of the symbols, `schemeProblems()` says what is wrong with a scheme.
-- **Symbols are components** given to `<hmi-mimic>` by kind (`MimicSymbols`), with an attribute selector on `<g>`: `g[hmi-breaker]`, `g[hmi-turbine]` (arbitrary HTML tags are not allowed inside SVG).
+- **Symbols are components** given to `<hmi-mimic>` by kind (`MimicSymbols`), with an attribute selector on `<g>`: `g[hmi-turbine-symbol]`, `g[hmi-busbar-symbol]` (arbitrary HTML tags are not allowed inside SVG).
 - **A symbol's state is a pure function** `(TagValue) → BreakerState`. Double-point position: 01 open, 10 closed, 00 intermediate, 11 faulty; plus quality.
 - **Topology colouring:** `reach()` from the sources answers `yes`, `no` or `unknown`; behind a breaker with Bad quality it is `unknown`, never "off". A `computed()` over switch positions, not over all measurements.
 - **Control:** a click only selects → panel → "Select" → confirmation → "Execute" → wait for the position change from telemetry. The server checks interlocks; the UI shows why a command is refused.

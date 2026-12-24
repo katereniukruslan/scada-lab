@@ -5,6 +5,7 @@ import { TimeoutError } from 'rxjs';
 import { ERROR_TEXTS } from './error.texts';
 
 export const NO_RESPONSE = ERROR_TEXTS.noResponse;
+export const CONTRACT_MISMATCH = ERROR_TEXTS.contractMismatch;
 
 const NO_ANSWER = new Set([0, 502, 503, 504]);
 

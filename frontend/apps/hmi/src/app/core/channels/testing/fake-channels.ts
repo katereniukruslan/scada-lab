@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-import { filter, map, ReplaySubject, Subject, type Observable } from 'rxjs';
+import { defer, filter, map, of, ReplaySubject, Subject, type Observable } from 'rxjs';
 
 import type { ChannelConnection } from '../model/channel';
 import type { ChannelState } from '../model/channel-state';
@@ -19,6 +19,11 @@ interface FakeChannel {
 @Injectable()
 export class FakeChannels extends ChannelRegistry {
     private readonly fakes = new Map<string, FakeChannel>();
+
+    /** Every call of a hub method, in order. */
+    public readonly invoked: string[] = [];
+    /** What the hub answers to a call; a test replaces it to refuse one. */
+    public answer: () => Observable<void> = () => of(undefined);
 
     /** Sets the state of an open channel; `connected` also emits a (re)connect. */
     public setState(path: string, state: ChannelState): void {
@@ -49,6 +54,12 @@ export class FakeChannels extends ChannelRegistry {
                     filter((message) => message.name === name),
                     map((message) => message.payload),
                 ),
+            invoke: (method, ...args): Observable<void> =>
+                defer(() => {
+                    this.invoked.push([method, ...args].join(' '));
+
+                    return this.answer();
+                }),
         };
     }
 

@@ -1,6 +1,6 @@
 import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 
-import { Observable, ReplaySubject, switchMap } from 'rxjs';
+import { map, Observable, ReplaySubject, switchMap, take } from 'rxjs';
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr';
 
 import { wakeUps } from '../../browser';
@@ -10,7 +10,8 @@ import type { ChannelState } from '../model/channel-state';
 import { ChannelRegistry } from '../state/channel-registry';
 
 /**
- * SignalR channels that reconnect for as long as the page lives.
+ * SignalR channels. A lost one stays disconnected until the network is back or the page is shown again: there are no
+ * retries until their strategy is decided (docs/open-questions.md).
  *
  * Every attempt is a new connection with one time limit. SignalR's own reconnect reuses one connection and waits for
  * its WebSocket to open without a limit, and `stop()` waits for the same thing: one unanswered attempt, as after the
@@ -23,57 +24,55 @@ export class SignalRChannels extends ChannelRegistry {
     private readonly wakeUps = wakeUps(inject(DOCUMENT));
 
     protected override connect(path: string): ChannelConnection {
-        const { requestTimeoutMs, quickRetriesMs, slowRetryMs } = this.config;
+        const { requestTimeoutMs } = this.config;
         const state = signal<ChannelState>('connecting');
         const connected = new ReplaySubject<void>(1);
         const current = new ReplaySubject<HubConnection>(1);
-        let quickRetries: readonly number[] = []; // only a link that worked is worth quick retries
-        let timer: ReturnType<typeof setTimeout> | undefined;
+
+        let live: HubConnection | null = null;
+        let lost = false;
         let close = (): void => undefined;
         let stopped = false;
 
         const attempt = (): void => {
-            timer = undefined;
+            lost = false;
             const connection = this.build(path);
             close = () => {
                 connection.stop().catch(() => undefined); // it is given up: how it ends does not matter
             };
             current.next(connection); // handlers first, so that no message is missed
             connection.onclose(() => {
-                quickRetries = quickRetriesMs;
-                retry();
+                if (connection === live) disconnected(); // one that was given up may still open late and close
             });
             withDeadline(connection.start(), requestTimeoutMs).then(
                 () => {
+                    live = connection;
                     state.set('connected');
                     connected.next();
                 },
                 () => {
                     close();
-                    retry();
+                    disconnected();
                 },
             );
         };
 
-        const retry = (): void => {
+        const disconnected = (): void => {
             if (stopped) return;
-            const [delay, ...rest] = quickRetries;
-            quickRetries = rest;
-            state.set(delay === undefined ? 'disconnected' : 'reconnecting');
-            timer = setTimeout(attempt, delay ?? slowRetryMs);
+            lost = true;
+            state.set('disconnected');
         };
 
-        // Only cuts the wait short: with an attempt under way or a live link there is no timer.
+        // Nothing to do with an attempt under way or a live link.
+        // TODO: after sleep the link may be dead but not yet noticed (up to serverTimeoutMs). This wake-up is then
+        // ignored and the page stays offline. Remember it and make one attempt when that link closes.
         const awake = this.wakeUps.subscribe(() => {
-            if (timer === undefined) return;
-            clearTimeout(timer);
-            attempt();
+            if (lost) attempt();
         });
 
         this.destroyRef.onDestroy(() => {
             stopped = true;
             awake.unsubscribe();
-            clearTimeout(timer);
             close();
         });
 
@@ -83,6 +82,12 @@ export class SignalRChannels extends ChannelRegistry {
             state: state.asReadonly(),
             connected: connected.asObservable(),
             messages: (name) => current.pipe(switchMap((connection) => listen(connection, name))),
+            invoke: (method, ...args) =>
+                current.pipe(
+                    take(1),
+                    switchMap((connection) => connection.invoke<unknown>(method, ...args)),
+                    map(() => undefined),
+                ),
         };
     }
 
@@ -103,6 +108,7 @@ function withDeadline(started: Promise<void>, deadlineMs: number): Promise<void>
         const deadline = setTimeout(() => {
             reject(new Error(`No connection within ${String(deadlineMs)} ms.`));
         }, deadlineMs);
+
         started.then(resolve, reject).finally(() => {
             clearTimeout(deadline);
         });

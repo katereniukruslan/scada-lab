@@ -21,8 +21,7 @@ Sources: features OPS-01…11 and LAB-01…09 (`docs/concept/01-concept.md`), IS
 
 | Screen | Feature, stage | ISA-101 | URL (draft) | Domains | Live channels | View state | State scope |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Overview | OPS-01, 1 | L1 | `/overview` | telemetry (power, wind, modes), alarms (per turbine), energy of the day | telemetry, alarms | — | app |
-| Wind farm diagram | OPS-02 (first part), 0 | L2 | `/farm-diagram` | telemetry (power per turbine), layout (constant) | telemetry | — | app |
+| Overview | OPS-01, 1 | L1 | `/overview` | station layout (feeders, rated power), telemetry (power, wind, modes), alarms (per turbine), energy of the day | telemetry, alarms | — | app |
 | Single-line diagram | OPS-02, 2 | L2 | `/diagram` | topology (config), telemetry (switch positions), alarms | telemetry, alarms | zoom, pan, selected element | app; zoom — screen instance |
 | Turbine faceplate | —, 2 | L3 | `/turbines/:id` + tabs `overview`, `events`, `diagnostics` (child routes) | telemetry of one turbine, alarms, events | telemetry (one turbine? **5**) | tab (URL) | app |
 | Breaker faceplate | OPS-03, 2–3 | L3 | overlay over `/diagram`? **1** | telemetry (position), interlocks, commands | telemetry, command results | select → execute in progress | command — app? **6** |
@@ -70,5 +69,5 @@ Not screens, but they shape the structure:
 5. **What a screen subscribes to.** A faceplate needs one turbine, a trend a few tags; the telemetry hub sends every change of every tag to every browser. Server-side groups ("subscribe me to WTG03") or a filter on the client — together with "Live data at scale" in `docs/open-questions.md`.
 6. **A command in progress.** Select → execute must survive closing the dialog and navigating away: the operator must still see that a command is pending and how it ended. Likely app scope in an operations domain, with the busy state ended by `finalize` (`docs/open-questions.md`, commands). Stage 2.
 7. **Events: live or history.** Does the event screen append new events live, or show a period from history with a "new events" mark? Affects whether the events channel exists at all. Stage 4.
-8. **Learning mode in every screen.** The panel and the value trace need a hook in every screen and in `hmi-live-value`; where the trace is loaded from (a Lab endpoint that only observes Acquisition, LAB-01). Stage 1.
+8. **Learning mode in every screen.** The panel and the value trace need a hook in every screen and in `hmi-tag-value-display`; where the trace is loaded from (a Lab endpoint that only observes Acquisition, LAB-01). Stage 1.
 9. **Names in the screen path.** The shell shows `Overview › WTG03 › Tags`; "WTG03" comes from data, not from route config. A route resolver, or the screen telling `CurrentScreen`? Stage 1, with the second turbine.

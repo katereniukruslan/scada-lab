@@ -6,6 +6,7 @@ import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
 
 /** Above the cut-out speed of both turbine types, 25 m/s: the turbine stops itself. */
 const STORM_MS = 26;
+const FULL_POWER = 100;
 
 @Component({
     selector: 'hmi-turbine-faults',
@@ -23,6 +24,14 @@ export class TurbineFaults {
 
     public readonly offlineChange = output<boolean>();
     public readonly windChange = output<number | null>();
+    public readonly powerChange = output<number | null>();
+
+    protected readonly powerSteps = [0, 50, 70, 85, FULL_POWER, 105, 115];
+    protected readonly powerPercent = computed(() => {
+        const turbine = this.turbine();
+
+        return turbine?.reachable === true ? (turbine.powerPercent ?? FULL_POWER) : null;
+    });
 
     protected readonly disabled = computed(() => this.busy() || this.turbine()?.reachable !== true);
 
@@ -40,7 +49,7 @@ export class TurbineFaults {
         const turbine = this.turbine();
 
         if (turbine === null) return this.placeholder();
-        const { reachable, offline, windSpeedMs, windHeldMs } = turbine;
+        const { reachable, offline, windSpeedMs, windHeldMs, powerPercent } = turbine;
 
         if (!reachable) return FAULT_INJECTION_TEXTS.stopped;
 
@@ -48,6 +57,7 @@ export class TurbineFaults {
             offline ? FAULT_INJECTION_TEXTS.offline : FAULT_INJECTION_TEXTS.online,
             ...(windSpeedMs === null ? [] : [FAULT_INJECTION_TEXTS.wind(formatNumber(windSpeedMs, 'en-US', '1.1-1'))]),
             ...(windHeldMs === null ? [] : [FAULT_INJECTION_TEXTS.held]),
+            ...(powerPercent === null ? [] : [FAULT_INJECTION_TEXTS.powerFault(powerPercent)]),
         ].join(', ');
     });
 
@@ -59,6 +69,10 @@ export class TurbineFaults {
 
     protected toggleLink(): void {
         this.offlineChange.emit(this.turbine()?.offline !== true);
+    }
+
+    protected setPower(percent: number): void {
+        this.powerChange.emit(percent === FULL_POWER ? null : percent);
     }
 
     protected toggleWind(): void {

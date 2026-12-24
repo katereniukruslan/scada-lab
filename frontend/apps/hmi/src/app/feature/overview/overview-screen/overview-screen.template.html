@@ -1,11 +1,31 @@
-<hmi-telemetry-frame>
-    @if (store.hasData() && turbines().length === 0) {
-        <hmi-empty-state [message]="texts.empty" />
+<hmi-screen-frame [status]="status()">
+    @if (layoutStore.layout() === null) {
+        <hmi-empty-state
+            [message]="layoutStore.isLoading() ? texts.loadingLayout : (layoutStore.error() ?? texts.noLayout)"
+        />
     } @else {
-        <ul class="tiles" [attr.aria-label]="texts.turbines">
-            @for (turbine of turbines(); track turbine.device) {
-                <li><hmi-turbine-tile [device]="turbine.device" [power]="turbine.power" /></li>
+        <div class="feeders" [class.hmi-stale]="telemetryStore.isStale()">
+            @for (feeder of feeders(); track feeder.id) {
+                <section [attr.aria-labelledby]="'feeder-' + feeder.id" [style.--turbines]="feeder.turbines.length">
+                    <h2 [id]="'feeder-' + feeder.id">{{ texts.feeder(feeder.id) }}</h2>
+                    <ul>
+                        @for (turbine of feeder.turbines; track turbine.id) {
+                            <li>
+                                <hmi-turbine-tile
+                                    [device]="turbine.id"
+                                    [scaleTopKw]="turbine.scaleTopKw"
+                                    [power]="turbine.power"
+                                    [windSpeed]="turbine.windSpeed"
+                                    [zones]="turbine.zones"
+                                    [overPower]="turbine.overPower"
+                                    [isLoading]="telemetryStore.isLoading()"
+                                    [hasData]="telemetryStore.hasData()"
+                                />
+                            </li>
+                        }
+                    </ul>
+                </section>
             }
-        </ul>
+        </div>
     }
-</hmi-telemetry-frame>
+</hmi-screen-frame>

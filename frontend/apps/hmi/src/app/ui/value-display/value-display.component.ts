@@ -15,6 +15,7 @@ const MARKS: Record<ValueState, string | null> = {
     selector: 'hmi-value-display',
     imports: [DecimalPipe],
     templateUrl: './value-display.template.html',
+    styleUrl: './value-display.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ValueDisplay {
@@ -23,6 +24,8 @@ export class ValueDisplay {
     public readonly value = input.required<number | null>();
     public readonly unit = input.required<string>();
     public readonly state = input.required<ValueState>();
+    /** Digits as in Angular's DecimalPipe. */
+    public readonly digits = input('1.0-2');
 
     protected readonly mark = computed(() => MARKS[this.state()]);
 }
