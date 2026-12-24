@@ -41,6 +41,19 @@
           "supportsES6": true,
           "providedIn": "none"
         }
+      },
+      "station-layout": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../scada/openapi/ScadaLab.Scada_station-layout.json",
+        "output": "libs/api/generated",
+        "globalProperty": { "apis": "", "models": "", "supportingFiles": "api.ts:models.ts" },
+        "additionalProperties": {
+          "apiPackage": "station-layout",
+          "modelPackage": "station-layout/model",
+          "fileNaming": "kebab-case",
+          "supportsES6": true,
+          "providedIn": "none"
+        }
       }
     }
   }

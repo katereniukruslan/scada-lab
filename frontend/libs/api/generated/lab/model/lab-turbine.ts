@@ -15,5 +15,6 @@ export interface LabTurbine {
     offline: boolean;
     windSpeedMs: number | null;
     windHeldMs: number | null;
+    powerPercent: number | null;
 }
 

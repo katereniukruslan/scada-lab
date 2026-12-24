@@ -11,6 +11,8 @@
     ".": "./index.ts",
     "./lab": "./generated/lab/api.ts",
     "./lab/model": "./generated/lab/model/models.ts",
+    "./station-layout": "./generated/station-layout/api.ts",
+    "./station-layout/model": "./generated/station-layout/model/models.ts",
     "./telemetry": "./generated/telemetry/api.ts",
     "./telemetry/model": "./generated/telemetry/model/models.ts"
   }
