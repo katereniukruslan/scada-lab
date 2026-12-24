@@ -1,12 +1,14 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 using ScadaLab.Acquisition;
+using ScadaLab.StationLayout;
 
 // Design: composition root. The host knows the modules, not their insides: Acquisition is wired by one call,
 // its Modbus adapter and polling stay internal to the module (ADR-0013).
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddAcquisition(builder.Configuration);
+builder.Services.AddStationLayout(builder.Configuration);
 
 // A convention for every module's API: enums travel as their names ("Good"), not numbers (decision D3 in
 // docs/lab/api-contract-predictions.md). Readable in DevTools, and reordering an enum in C# does not change meaning.
@@ -23,6 +25,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddOpenApi(TelemetryApi.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Version = TelemetryApi.Version;
+    return Task.CompletedTask;
+}));
+builder.Services.AddOpenApi(StationLayoutModule.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Version = StationLayoutModule.Version;
     return Task.CompletedTask;
 }));
 
@@ -49,5 +56,19 @@ var app = builder.Build();
 
 app.MapHealthChecks("/health");
 app.MapTelemetry();
+app.MapStationLayout();
+
+// The host is the only one that knows both modules, so it compares their lists (ADR-0039).
+var gaps = LayoutGaps.Between(
+    app.Services.GetRequiredService<StationLayoutResponse>(), app.Services.GetRequiredService<AcquiredDevices>().Names);
+if (gaps.WithoutTags.Count > 0)
+{
+    app.Logger.LogWarning("Station layout: no tags for {Turbines}", string.Join(", ", gaps.WithoutTags));
+}
+
+if (gaps.NotInLayout.Count > 0)
+{
+    app.Logger.LogWarning("Station layout: tags of unknown devices {Devices}", string.Join(", ", gaps.NotInLayout));
+}
 
 app.Run();

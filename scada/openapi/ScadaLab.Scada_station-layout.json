@@ -1,0 +1,224 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "ScadaLab.Scada | station-layout",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/api/v1/station-layout": {
+      "get": {
+        "tags": [
+          "StationLayout"
+        ],
+        "summary": "The turbines of the station and how they are connected. Does not change while the server runs.",
+        "operationId": "GetStationLayout",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationLayoutResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BusbarSectionResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "FeederResponse": {
+        "required": [
+          "id",
+          "busbarSection",
+          "windTurbines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "busbarSection": {
+            "type": "string"
+          },
+          "windTurbines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WindTurbineResponse"
+            }
+          }
+        }
+      },
+      "PowerTransformerEndResponse": {
+        "required": [
+          "voltageLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "voltageLevel": {
+            "type": "string"
+          }
+        }
+      },
+      "PowerTransformerResponse": {
+        "required": [
+          "id",
+          "ends"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PowerTransformerEndResponse"
+            }
+          }
+        }
+      },
+      "StationLayoutResponse": {
+        "required": [
+          "name",
+          "substation",
+          "windTurbineTypes",
+          "feeders"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "substation": {
+            "$ref": "#/components/schemas/SubstationResponse"
+          },
+          "windTurbineTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WindTurbineTypeResponse"
+            }
+          },
+          "feeders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeederResponse"
+            }
+          }
+        }
+      },
+      "SubstationResponse": {
+        "required": [
+          "id",
+          "voltageLevels",
+          "powerTransformers"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "voltageLevels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoltageLevelResponse"
+            }
+          },
+          "powerTransformers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PowerTransformerResponse"
+            }
+          }
+        }
+      },
+      "VoltageLevelResponse": {
+        "required": [
+          "id",
+          "nominalVoltageKv",
+          "busbarSections"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nominalVoltageKv": {
+            "type": "number",
+            "format": "double"
+          },
+          "busbarSections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusbarSectionResponse"
+            }
+          }
+        }
+      },
+      "WindTurbineResponse": {
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "WindTurbineTypeResponse": {
+        "required": [
+          "id",
+          "ratedPowerKw",
+          "maxPowerKw",
+          "cutInWindSpeedMs",
+          "cutOutWindSpeedMs"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ratedPowerKw": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxPowerKw": {
+            "type": "number",
+            "format": "double"
+          },
+          "cutInWindSpeedMs": {
+            "type": "number",
+            "format": "double"
+          },
+          "cutOutWindSpeedMs": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "StationLayout"
+    }
+  ]
+}

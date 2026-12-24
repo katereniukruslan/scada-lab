@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props. -->
+  <!-- The station layout module (ADR-0039): types are internal by default, only contracts become public. -->
+
+  <ItemGroup>
+    <!-- Endpoints and Options: part of the installed .NET shared framework, not a NuGet package. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScadaLab.StationLayout.Tests" />
+  </ItemGroup>
+
+</Project>
