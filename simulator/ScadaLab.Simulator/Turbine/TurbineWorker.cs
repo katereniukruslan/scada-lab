@@ -76,7 +76,7 @@ internal sealed class TurbineWorker(
                 wind.Advance(period);
             }
 
-            state = state.Next(wind.CurrentMs, powerCurve);
+            state = state.Next(wind.CurrentMs, powerCurve, (switches.PowerPercent ?? 100) / 100);
             Publish(state);
         }
     }

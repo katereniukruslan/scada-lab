@@ -54,6 +54,8 @@ The controller's service port (ADR-0032): HTTP over the Unix domain socket `/tmp
 | `DELETE /faults/freeze` | The logic runs again |
 | `PUT /wind` `{"speedMs": 26}` | Hold the wind at a speed, 0–60 m/s (the weather by hand: a storm, a calm); `400` with ProblemDetails out of range |
 | `DELETE /wind` | Give the wind back to the model, which goes on from the held value |
+| `PUT /faults/power` `{"percent": 70}` | Make less or more than the power the wind gives, 0 to 130 % but not 100; `400` with ProblemDetails out of range |
+| `DELETE /faults/power` | Full power again |
 
 Every change is a Warning line in the log, category `ScadaLab.Simulator.ServicePort`: the controller's event log. Commands are idempotent: repeating one changes nothing and logs nothing; the answer says whether it changed anything (`changed`).
 
@@ -64,6 +66,7 @@ scripts/sim ls                 # every turbine on this machine
 scripts/sim status WTG03
 scripts/sim freeze WTG03       # unfreeze WTG03
 scripts/sim wind WTG03 26      # a storm above cut-out (25 m/s): power 0; wind WTG03 auto releases it
+scripts/sim power WTG03 70     # only 70 % of the power the wind gives; power WTG03 full restores it
 scripts/sim watch WTG03        # one line a second
 ```
 
@@ -82,7 +85,7 @@ appsettings.json ─► Options, validated at start
  └──────────────────────────────┬─────────────────────────────┘
                                 ▼
              ModbusDevice (the only class that knows FluentModbus)
-               RegisterMap.Write    ─► HR 0–1 float32 ABCD, HR 9 heartbeat
+               RegisterMap.Write    ─► HR 0–1 power, HR 2–3 wind (float32 ABCD), HR 9 heartbeat
                RegisterMap.Validate ◄─ every client request
                                 ▼
                       TCP 5020 ─► mbpoll / SCADA
@@ -96,8 +99,8 @@ appsettings.json ─► Options, validated at start
 
 | Request | Answer |
 | --- | --- |
-| Function 03 inside one block (HR 0–1 or HR 9) | Values |
-| Function 03 outside the map or across the gap HR 2–8 | Exception 02 Illegal Data Address |
+| Function 03 inside one block (HR 0–3 or HR 9) | Values |
+| Function 03 outside the map or across the gap HR 4–8 | Exception 02 Illegal Data Address |
 | Any other function | Exception 01 Illegal Function |
 | Another Unit ID | No answer; the client times out |
 

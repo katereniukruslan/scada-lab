@@ -59,6 +59,14 @@ internal sealed class ServicePortClient : IDisposable
                 : _http.DeleteAsync("wind", cancellationToken),
             cancellationToken);
 
+    /// <summary>Changes the power to <paramref name="percent"/> of what the wind gives, or restores it when null.</summary>
+    public Task<ChangeDto> PowerAsync(double? percent, CancellationToken cancellationToken = default) =>
+        ReadAsync<ChangeDto>(
+            percent is { } p
+                ? _http.PutAsJsonAsync("faults/power", new PowerDto(p), Json, cancellationToken)
+                : _http.DeleteAsync("faults/power", cancellationToken),
+            cancellationToken);
+
     public void Dispose() => _http.Dispose();
 
     private static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request, CancellationToken cancellationToken)

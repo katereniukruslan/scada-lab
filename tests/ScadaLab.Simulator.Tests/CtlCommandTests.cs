@@ -51,6 +51,19 @@ public class CtlCommandTests
         Assert.Contains("wind held at 26.0", CtlCommand.FormatTable([("WTG03", held)]).Split('\n')[1]);
     }
 
+    [Fact]
+    public void Power_takes_a_percentage_or_full_and_is_shown_as_a_fault()
+    {
+        Assert.Equal(new CtlCommand.Request("power", "WTG03", false, PowerPercent: 70), CtlCommand.Parse(["power", "WTG03", "70%"]));
+        Assert.Equal(new CtlCommand.Request("power", null, false), CtlCommand.Parse(["power", "full"]));
+        Assert.Throws<UsageException>(() => CtlCommand.Parse(["power", "WTG03", "100"]));
+        Assert.Throws<UsageException>(() => CtlCommand.Parse(["power", "WTG03"]));
+
+        var reduced = State() with { Faults = new FaultsDto(false, null, PowerPercent: 70) };
+        Assert.Contains("set to 70 %", CtlCommand.FormatPower(new ChangeDto(true, reduced), 70, T));
+        Assert.EndsWith("power 70 %", CtlCommand.FormatTable([("WTG03", reduced)]));
+    }
+
     [Theory]
     [InlineData("stop WTG03")]          // unknown command
     [InlineData("ls WTG03")]            // ls takes no turbine

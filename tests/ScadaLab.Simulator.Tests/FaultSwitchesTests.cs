@@ -41,6 +41,29 @@ public class FaultSwitchesTests
         Assert.False(switches.IsFrozen);
     }
 
+    [Fact]
+    public void Power_stays_changed_until_restored_and_reports_a_change_once()
+    {
+        var switches = new FaultSwitches(new FixedClock(T0));
+
+        Assert.True(switches.ChangePower(70));
+        Assert.False(switches.ChangePower(70));
+        Assert.True(switches.ChangePower(0));      // 0 % is a turbine that stands in the wind, not "no fault"
+        Assert.Equal(0, switches.PowerPercent);
+        Assert.True(switches.ChangePower(130));
+        Assert.True(switches.RestorePower());
+        Assert.False(switches.RestorePower());
+        Assert.Null(switches.PowerPercent);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(100)]
+    [InlineData(130.1)]
+    [InlineData(double.NaN)]
+    public void Refuses_a_power_out_of_range_or_that_is_no_change(double percent) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new FaultSwitches(TimeProvider.System).ChangePower(percent));
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;

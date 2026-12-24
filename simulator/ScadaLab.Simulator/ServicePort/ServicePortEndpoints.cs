@@ -71,6 +71,35 @@ internal static class ServicePortEndpoints
             return new ChangeDto(changed, view.Now());
         });
 
+        // The turbine makes less or more power than the wind gives: values the SCADA has to compare to notice (ADR-0040).
+        app.MapPut("/faults/power", (PowerDto body, FaultSwitches switches, TurbineView view) =>
+        {
+            if (!FaultSwitches.IsValidPower(body.Percent))
+            {
+                return Results.Problem(
+                    $"{FaultSwitches.PowerRange} Got {body.Percent}.",
+                    statusCode: StatusCodes.Status400BadRequest, title: "Power out of range");
+            }
+
+            var changed = switches.ChangePower(body.Percent);
+            if (changed)
+            {
+                logger.LogWarning("Service port: power changed to {Percent} % of what the wind gives", body.Percent);
+            }
+
+            return Results.Ok(new ChangeDto(changed, view.Now()));
+        });
+        app.MapDelete("/faults/power", (FaultSwitches switches, TurbineView view) =>
+        {
+            var changed = switches.RestorePower();
+            if (changed)
+            {
+                logger.LogWarning("Service port: full power again");
+            }
+
+            return new ChangeDto(changed, view.Now());
+        });
+
         // PUT holds the wind at a speed until DELETE gives it back to the model. The weather, not a fault: a lab knob
         // for a storm above cut-out or a calm below cut-in. Takes effect at the next tick.
         app.MapPut("/wind", (WindDto body, WindOverride wind, TurbineView view) =>
@@ -128,7 +157,7 @@ internal sealed class TurbineView(
             snapshot?.State.ActivePowerKw,
             snapshot?.State.Heartbeat,
             snapshot?.PublishedAt,
-            new FaultsDto(switches.IsFrozen, switches.FrozenSince, modbus.IsOffline),
+            new FaultsDto(switches.IsFrozen, switches.FrozenSince, modbus.IsOffline, switches.PowerPercent),
             wind.HeldMs);
     }
 }
@@ -148,7 +177,10 @@ internal sealed record StateDto(
     FaultsDto Faults,
     double? WindHeldMs = null);
 
-internal sealed record FaultsDto(bool Frozen, DateTimeOffset? FrozenSince, bool Offline = false);
+internal sealed record FaultsDto(bool Frozen, DateTimeOffset? FrozenSince, bool Offline = false, double? PowerPercent = null);
+
+/// <summary>The body of <c>PUT /faults/power</c>.</summary>
+internal sealed record PowerDto(double Percent);
 
 /// <summary>The body of <c>PUT /wind</c>.</summary>
 internal sealed record WindDto(double SpeedMs);

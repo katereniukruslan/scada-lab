@@ -13,6 +13,7 @@ internal sealed class FaultSwitches(TimeProvider timeProvider)
 {
     private readonly Lock _lock = new();
     private DateTimeOffset? _frozenSince;
+    private double? _powerPercent;
 
     /// <summary>When the controller logic froze; null while it runs.</summary>
     public DateTimeOffset? FrozenSince
@@ -50,6 +51,48 @@ internal sealed class FaultSwitches(TimeProvider timeProvider)
 
             _frozenSince = null;
             return true;
+        }
+    }
+
+    /// <summary>
+    /// What the turbine makes, % of the power the wind gives; null while it makes just that. Below 100 it stands for any cause
+    /// the model does not have: ice on the blades, a wrong pitch angle, a limit set by hand. Above 100 for a gust or a
+    /// controller that lets the turbine exceed its rated power.
+    /// </summary>
+    public double? PowerPercent
+    {
+        get { lock (_lock) { return _powerPercent; } }
+    }
+
+    /// <summary>Enough to pass the maximum of every turbine type of the SCADA, 110 % of rated. Our choice.</summary>
+    public const double MaxPowerPercent = 130;
+
+    public const string PowerRange = "Power must be from 0 to 130 %, but not 100: that is full power.";
+
+    /// <summary>Whether the power can be changed to this: 0 to <see cref="MaxPowerPercent"/>. 100 is no change, that is <see cref="RestorePower"/>.</summary>
+    public static bool IsValidPower(double percent) => percent is >= 0 and <= MaxPowerPercent and not 100;
+
+    /// <summary>Changes the power. Precondition: <see cref="IsValidPower"/>. Returns false when it was changed to that already.</summary>
+    public bool ChangePower(double percent)
+    {
+        if (!IsValidPower(percent))
+        {
+            throw new ArgumentOutOfRangeException(nameof(percent), percent, PowerRange);
+        }
+
+        return SetPower(percent);
+    }
+
+    /// <summary>Gives the turbine its full power back. Returns false when it had it already.</summary>
+    public bool RestorePower() => SetPower(null);
+
+    private bool SetPower(double? percent)
+    {
+        lock (_lock)
+        {
+            var changed = _powerPercent != percent;
+            _powerPercent = percent;
+            return changed;
         }
     }
 }

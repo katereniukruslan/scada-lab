@@ -12,10 +12,13 @@ internal sealed record TurbineState(double WindSpeedMs, double ActivePowerKw, us
         new(windSpeedMs, powerCurve.ActivePowerKw(windSpeedMs), Heartbeat: 0);
 
     /// <summary>The state one tick later. Pure: returns a new state and leaves this one unchanged.</summary>
-    public TurbineState Next(double windSpeedMs, PowerCurve powerCurve) =>
+    /// <param name="windSpeedMs">The wind now, m/s.</param>
+    /// <param name="powerCurve">The power curve of the turbine's type.</param>
+    /// <param name="powerShare">The part of the curve's power the turbine makes; not 1 only with a fault.</param>
+    public TurbineState Next(double windSpeedMs, PowerCurve powerCurve, double powerShare = 1) =>
         // Extreme case: the heartbeat is one uint16 register, so 65535 + 1 wraps to 0 on purpose (docs/modbus-map.md).
         // `unchecked` states that the overflow is intended; a reader of the register must treat 65535 → 0 as a change (ADR-0002).
-        new(windSpeedMs, powerCurve.ActivePowerKw(windSpeedMs), unchecked((ushort)(Heartbeat + 1)));
+        new(windSpeedMs, powerShare * powerCurve.ActivePowerKw(windSpeedMs), unchecked((ushort)(Heartbeat + 1)));
 }
 
 /// <summary>Where the turbine hands its state over: the Modbus device today, other protocols later.</summary>

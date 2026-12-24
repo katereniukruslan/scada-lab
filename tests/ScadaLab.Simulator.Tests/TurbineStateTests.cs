@@ -39,4 +39,13 @@ public class TurbineStateTests
 
         Assert.Equal(new TurbineState(12, 3600, 0), start);
     }
+
+    [Fact]
+    public void Reduced_power_is_a_part_of_what_the_curve_gives_and_the_wind_is_reported_as_it_is()
+    {
+        var next = TurbineState.Start(windSpeedMs: 12, _curve).Next(windSpeedMs: 12, _curve, powerShare: 0.7);
+
+        Assert.Equal(0.7 * _curve.ActivePowerKw(12), next.ActivePowerKw, precision: 9);
+        Assert.Equal(12, next.WindSpeedMs);
+    }
 }

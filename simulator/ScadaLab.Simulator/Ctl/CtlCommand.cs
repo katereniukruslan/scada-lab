@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Sockets;
 using System.Text.Json;
+using ScadaLab.Simulator.Faults;
 using ScadaLab.Simulator.ServicePort;
 using ScadaLab.Simulator.Weather;
 
@@ -25,6 +26,8 @@ internal static class CtlCommand
           unfreeze [turbine]  let the logic run again
           offline [turbine]   close the Modbus port: the turbine is lost for the SCADA, but runs on
           online [turbine]    open it again
+          power [turbine] <%|full>
+                              make less or more than the power the wind gives, 0 to 130 %, or just that again
           wind [turbine] <m/s|auto>
                               hold the wind at a speed (a storm above cut-out, 25 m/s; a calm below cut-in, 3 m/s),
                               or give it back to the wind model, which goes on from there
@@ -36,10 +39,10 @@ internal static class CtlCommand
         Sockets: /tmp/scadalab-sim/<id>.sock, or Simulator__ServicePort__SocketPath.
         """;
 
-    private static readonly string[] Verbs = ["ls", "status", "freeze", "unfreeze", "offline", "online", "wind", "watch", "help"];
+    private static readonly string[] Verbs = ["ls", "status", "freeze", "unfreeze", "offline", "online", "power", "wind", "watch", "help"];
 
-    /// <summary>A parsed command line. <paramref name="WindMs"/>: for <c>wind</c>, the speed to hold; null means auto.</summary>
-    public sealed record Request(string Verb, string? Turbine, bool Json, double? WindMs = null);
+    /// <summary>A parsed command line. <paramref name="WindMs"/>: for <c>wind</c>, the speed to hold; null means auto. <paramref name="PowerPercent"/>: for <c>power</c>; null means full.</summary>
+    public sealed record Request(string Verb, string? Turbine, bool Json, double? WindMs = null, double? PowerPercent = null);
 
     /// <summary>Parses the arguments after <c>ctl</c>. Throws <see cref="UsageException"/> with a message for a person.</summary>
     public static Request Parse(IReadOnlyList<string> args)
@@ -73,6 +76,16 @@ internal static class CtlCommand
             return new Request(verb, words.Count == 3 ? words[1] : null, json, ParseWind(words[^1]));
         }
 
+        if (verb == "power")
+        {
+            if (words.Count is < 2 or > 3)
+            {
+                throw new UsageException("usage: power [turbine] <%|full>");
+            }
+
+            return new Request(verb, words.Count == 3 ? words[1] : null, json, PowerPercent: ParsePower(words[^1]));
+        }
+
         var maxWords = verb is "ls" or "help" ? 1 : 2;
         if (words.Count > maxWords)
         {
@@ -92,6 +105,18 @@ internal static class CtlCommand
         return double.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out var ms) && WindOverride.IsValid(ms)
             ? ms
             : throw new UsageException($"wind takes a speed from 0 to {WindOverride.MaxMs} m/s or 'auto', got '{word}'");
+    }
+
+    private static double? ParsePower(string word)
+    {
+        if (word.Equals("full", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return double.TryParse(word.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out var percent) && FaultSwitches.IsValidPower(percent)
+            ? percent
+            : throw new UsageException($"power takes a percentage from 0 to 130 except 100, or 'full', got '{word}'");
     }
 
     /// <summary>Runs one command. Exit codes: 0 done, 1 wrong usage, 2 the turbine did not answer.</summary>
@@ -139,6 +164,10 @@ internal static class CtlCommand
                 case "offline" or "online":
                     var link = await client.SwitchAsync("offline", on: request.Verb == "offline");
                     await output.WriteLineAsync(request.Json ? ToJson(link) : FormatOffline(link, request.Verb == "offline", DateTimeOffset.Now));
+                    return 0;
+                case "power":
+                    var power = await client.PowerAsync(request.PowerPercent);
+                    await output.WriteLineAsync(request.Json ? ToJson(power) : FormatPower(power, request.PowerPercent, DateTimeOffset.Now));
                     return 0;
                 case "wind":
                     var windChange = await client.WindAsync(request.WindMs);
@@ -285,6 +314,18 @@ internal static class CtlCommand
         };
     }
 
+    public static string FormatPower(ChangeDto change, double? percent, DateTimeOffset now)
+    {
+        var id = change.State.Id;
+        return (percent, change.Changed) switch
+        {
+            ({ } p, true) => $"{Clock(now)} {id}: power set to {Number(p, "0.#")} % of what the wind gives (from the next tick)",
+            ({ } p, false) => $"{id}: power already set to {Number(p, "0.#")} %",
+            (null, true) => $"{Clock(now)} {id}: full power again (from the next tick)",
+            (null, false) => $"{id}: power is full already",
+        };
+    }
+
     public static string FormatWind(ChangeDto change, double? heldMs, DateTimeOffset now)
     {
         var s = change.State;
@@ -304,7 +345,7 @@ internal static class CtlCommand
     private static string Notes(StateDto s)
     {
         var notes = new List<string>();
-        if (s.Faults.Frozen || s.Faults.Offline)
+        if (s.Faults.Frozen || s.Faults.Offline || s.Faults.PowerPercent is not null)
         {
             notes.Add(FaultsText(s.Faults));
         }
@@ -320,13 +361,11 @@ internal static class CtlCommand
     private static string FaultsText(FaultsDto f)
     {
         var frozen = f.FrozenSince is { } since ? $"frozen since {Clock(since)}" : "frozen";
-        return (f.Frozen, f.Offline) switch
-        {
-            (true, true) => $"{frozen}, offline",
-            (true, false) => frozen,
-            (false, true) => "offline",
-            (false, false) => "-",
-        };
+        var faults = new List<string>();
+        if (f.Frozen) faults.Add(frozen);
+        if (f.Offline) faults.Add("offline");
+        if (f.PowerPercent is { } percent) faults.Add($"power {Number(percent, "0.#")} %");
+        return faults.Count == 0 ? "-" : string.Join(", ", faults);
     }
 
     private static string Number(double? value, string format = "F1") =>
