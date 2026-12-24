@@ -7,8 +7,10 @@ Only working commands are listed. A new service adds its section here in the sam
 | Service | Status |
 | --- | --- |
 | Simulator (`simulator/ScadaLab.Simulator`) | Available |
-| SCADA server (`scada/ScadaLab.Scada`) | Polling and data quality in the log; no API yet (week 3) |
-| Frontend (`frontend/`) | Not yet (week 3) |
+| SCADA server (`scada/ScadaLab.Scada`) | Available |
+| Turbine operator gateway (`gateway/ScadaLab.TurbineGateway`) | Available |
+| Lab service (`lab/ScadaLab.Lab`) | Available, development only |
+| Frontend (`frontend/`) | Available |
 | `docker compose` | Not yet (week 4) |
 
 ## Build and test

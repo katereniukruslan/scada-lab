@@ -55,6 +55,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 
 | Task | Read |
 | --- | --- |
+| Find the right document | `docs/README.md` (map: what is kept current, what is history) |
 | See how all parts connect: processes, protocols, failures, open research | `docs/system-overview.md` |
 | Run, build or check what exists | `COMMANDS.md` (commands with expected results, troubleshooting) |
 | Start a step, pick the next one | `docs/plan/stage-0.md`, `docs/plan/process.md` (step cycle), command `/next-step` |
@@ -145,7 +146,7 @@ Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGate
 - **Language:** code, identifiers, comments, commits, repository documentation and UI text — English. Russian only in `private/ru/` and in chat.
 - **Names from the ubiquitous language** (`docs/concept/02-ubiquitous-language.md`): e.g. `TurbineMode` (not `TurbineStatus`), `Fault`, `Assignment` instead of `Task`, domain events `…Occurred`.
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), small and meaningful — the commit history is part of the portfolio.
-- **ADR:** every notable decision is a file `docs/decisions/NNNN-title.md` from the template `0000-template.md`. Command `/adr`.
+- **ADR:** a decision that is expensive to reverse or that other modules must follow (when exactly: `docs/decisions/README.md`) is a file `docs/decisions/NNNN-title.md` from the template `0000-template.md`. Command `/adr`.
 - **Cite sources in code.** Code that implements a protocol or domain rule carries a short comment with its source: a spec section with the keys from `docs/research/<topic>/sources.md` (`// [APP 7] exception 02 for an address outside the map`), an ADR or a scenario id. The section is re-read when the code is written, not quoted from memory.
 - **Contracts at boundaries.** Public methods state their preconditions in XML comments and check them at the start (guard clauses); postconditions and invariants are checked by tests. Exceptions are caught only at recovery points (e.g. the poll loop: mark `Bad`, recreate the client, retry), not throughout the code.
 - **Name the design idea in the code.** Where a class or method follows a design principle, a short `Design:` note in its XML remarks names the principle and why it is used here (`Design: command–query separation — …`). Principles are named, books are not cited.

@@ -1,13 +1,17 @@
 # Architecture decision records
 
+**Read first:** 0002 (data quality), 0005 (network isolation), 0006 (live data), 0013 (backend modules), 0034 (gateway and OPC UA). The rest when a task touches them.
+
+**When to write one:** the decision is expensive to reverse, or other modules, processes or clients must follow it, or a sensible reader would ask why not the obvious way. Otherwise the reason goes where the change is: a comment in the code or the commit message. A small departure from an ADR is one dated line under its "Deviations".
+
 | # | Decision | Status |
 | --- | --- | --- |
 | 0001 | Modbus float32 word order | Accepted |
 | 0002 | Tag value and quality model | Accepted |
 | 0003 | Modbus library: FluentModbus | Accepted |
-| 0004 | Stack: C# / ASP.NET Core 10 + Angular | Accepted |
+| 0004 | Stack: C# / ASP.NET Core + Angular (now .NET 11) | Accepted |
 | 0005 | Network isolation in docker compose | Accepted |
-| 0006 | Live data: snapshot + version + deltas | Accepted |
+| 0006 | Live data: snapshot + sequence + deltas | Accepted |
 | 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Accepted (amended 2026-12-12, amended by 0022 and 0033) |
 | 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2; amended by 0036) |
 | 0009 | Storage: none → SQLite → TimescaleDB | Accepted |

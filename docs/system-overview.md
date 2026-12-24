@@ -228,7 +228,7 @@ flowchart TB
   BR["TelemetryBroadcaster<br/>await foreach Changes() → hub"]
   B["Browser<br/>SignalR → telemetry-sync → TelemetryStore (signals) → computed → tiles"]
   G -- "pull 1 s: Modbus FC 03" --> T
-  S -- "pull 1 s: OPC UA Read State + 8 variables" --> G
+  S -- "pull 1 s: OPC UA Read State + 16 variables" --> G
   S --> C --> BR
   BR -- "push on change: TagsChanged over WebSocket" --> B
   B -- "pull on (re)connect: GET /api/v1/tags (snapshot)" --> S
@@ -277,7 +277,7 @@ flowchart LR
 Where the parts are coupled anyway:
 
 - **Names are a convention, repeated in three places.** The turbine id (`WTG03`) appears in the farm list (`simulator/farms/demo-8.yaml`), in the gateway's `Gateway:Modbus:Turbines` and in the SCADA's tag names and browse paths (`appsettings.Farm.json`). Nothing checks that they agree: a typo shows up only as `browse path not found` in the SCADA log. A single source of truth (a generated configuration, or the plant layout of stage 1) is not built yet.
-- **The HMI reads meaning from tag names.** Overview groups tags by the part before the dot (`WTG03.ActivePower` → device `WTG03`). Another naming scheme (e.g. IEC 61400-25) changes the frontend too, although the turbines themselves now come from `GET /api/v1/station-layout` (ADR-0039; the frontend does not read it yet).
+- **The HMI reads meaning from tag names.** Overview groups tags by the part before the dot (`WTG03.ActivePower` → device `WTG03`). Another naming scheme (e.g. IEC 61400-25) changes the frontend too, although the turbines themselves now come from `GET /api/v1/station-layout` (ADR-0039).
 - **Ports are in configuration on both sides**: farm list, gateway turbines, SCADA endpoint. In Docker they become service names on internal networks (week 4).
 - **Time is trusted, not synchronised**: the SCADA keeps the gateway's SourceTimestamp as it comes (section 9).
 - **Quality meanings travel across two vocabularies**: OPC UA status codes in the gateway, `QualityReason` in the SCADA. The mapping lives in one place (`OpcUa/OpcUaStatus.cs`, unit-tested), but each new code the gateway may send needs a decision there.

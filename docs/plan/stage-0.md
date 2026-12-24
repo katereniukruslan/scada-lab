@@ -61,7 +61,8 @@ Goal: the value on screen updates live, the connection to the server is visible.
 - [x] Generated REST client (ADR-0019): library `frontend/libs/api-client`, `pnpm api:generate` with openapi-generator (package — with consent), `telemetry.api.ts` calls it
 - [x] `TelemetryStream` behind an `InjectionToken`, SignalR implementation; `@microsoft/signalr` is imported only there
 - [x] Page: tag table — name, value, unit, quality, time; server connection indicator
-- [x] "Unreliable" shown explicitly (not zero, not empty); reconnects to the server by itself
+- [x] "Unreliable" shown explicitly (not zero, not empty)
+- [ ] Reconnects to the server by itself: worked until 2026-12-23, open again since the retries were removed (ADR-0025; retry strategy in `docs/open-questions.md`)
 - [ ] Accessibility (ADR-0016): connection indicator and "unreliable" announced through `aria-live` (changes of state only, not every value); tag table usable by keyboard; contrast of `--hmi-*` tokens checked; manual keyboard and VoiceOver pass
 - [ ] First harness: `ui/value-display` + `*.harness.ts` (`@angular/cdk` — with consent); the "unreliable" test goes through the harness, not the DOM
 - [x] Nx step 1 (ADR-0020): `nx init`, analytics and Nx Cloud off; `pnpm lint/test/build` green through Nx

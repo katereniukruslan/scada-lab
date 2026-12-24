@@ -1,0 +1,13 @@
+# AI review findings
+
+The log of ADR-0017, track 3. "Confirmed" says how: *by reading* means nobody has reproduced it yet. A fixed finding keeps its row with the commit.
+
+| # | Date | Finding | Where | Confirmed | Which layer could catch it | State |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-24 | A frozen turbine behind the gateway shows `Good`: the gateway does not pass the heartbeat on (known, step 1c) | `gateway/` | Documented in `docs/system-overview.md`, section 4 | An integration test through the gateway | Open |
+| 2 | 2026-12-24 | After a restart of the SCADA the HMI does not come back by itself, a stage 0 criterion. A deliberate decision (ADR-0025), so the criterion and the decision conflict until there is a retry strategy (`docs/open-questions.md`) | `signalr-channels.ts`, `telemetry.store.ts` | Documented in ADR-0025 | Scenario S-02 B | Open |
+| 3 | 2026-12-24 | A wrong `HeartbeatAddress` switches off the check for a frozen device without a word: the device rejects the read, the tags stay `Good`, the log is empty | `DevicePoller.cs` | By reading | A unit test with a rejected heartbeat | Open |
+| 4 | 2026-12-24 | The DNS lookup before a Modbus connect has no time limit, so a slow resolver can keep a lost device `Good` longer than 5 s. Not visible on `localhost` | `ModbusDeviceConnection.cs`, `TurbineModbusReader.cs` | By reading | Scenario S-02 in Docker Compose | Open |
+| 5 | 2026-12-24 | A wake-up from sleep is ignored while the dead link is not noticed yet; the page then stays offline | `signalr-channels.ts`, `TODO` | By reading | A unit test; scenario S-17 | Open |
+| 6 | 2026-12-24 | A link lost during `Subscribe` is shown as "data this page does not understand" | `live-telemetry-stream.ts`, `TODO` | By reading | A unit test | Open |
+| 7 | 2026-12-24 | One failed request for the turbine list locks the Lab screen until it is reopened | `fault-panel.component.ts`, `TODO` | By reading | A component test | Open |
