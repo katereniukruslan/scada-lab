@@ -21,14 +21,15 @@ internal sealed class TurbinePoller(
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
         Task.WhenAll(turbines.Select(turbine => PollAsync(turbine, stoppingToken)));
 
-    /// <summary>Translates one reading into the OPC UA value, status and source timestamp of the variable.</summary>
+    /// <summary>Translates one reading into the OPC UA value, status and source timestamp of one signal.</summary>
     /// <remarks>Design: a pure function — the protocol mapping is tested without a server or a socket.</remarks>
-    internal static (double? Value, StatusCode Status, DateTime SourceTimestamp) ToDataValue(TurbineReading reading) =>
+    internal static (double? Value, StatusCode Status, DateTime SourceTimestamp) ToDataValue(
+        TurbineReading reading, TurbineSignal signal) =>
         reading switch
         {
             // SourceTimestamp = the time in the reading. For Modbus it is the gateway's poll time: Modbus carries
             // no time, the gateway is the first to stamp the value (proposal in docs/research/opc-ua/notes.md, [UA Part 4 7.11]).
-            TurbineReading.Value v => (v.ActivePowerKw, StatusCodes.Good, v.At.UtcDateTime),
+            TurbineReading.Values v => (signal.ValueOf(v), StatusCodes.Good, v.At.UtcDateTime),
             // Bad severity carries a null value [UA Part 4 7.11]. The last value is kept by the SCADA, not here
             // (ADR-0034 deviations, ADR-0002). Bad_NoCommunication [UA Part 8 7.3].
             TurbineReading.NoAnswer n => (null, StatusCodes.BadNoCommunication, n.At.UtcDateTime),
@@ -77,7 +78,7 @@ internal sealed class TurbinePoller(
         var turbineId = turbine.TurbineId;
         try
         {
-            var reading = await turbine.ReadActivePowerAsync(stoppingToken);
+            var reading = await turbine.ReadAsync(stoppingToken);
             Publish(turbineId, reading);
             LogTransition(turbineId, previous, reading);
             return reading;
@@ -98,13 +99,16 @@ internal sealed class TurbinePoller(
 
     private void Publish(string turbineId, TurbineReading reading)
     {
-        if (!variables.TryGetActivePower(turbineId, out var activePower))
+        foreach (var signal in TurbineSignal.All)
         {
-            return; // The address space is not built yet; the next poll publishes.
-        }
+            if (!variables.TryGet(turbineId, signal, out var variable))
+            {
+                return; // The address space is not built yet; the next poll publishes.
+            }
 
-        var (value, status, sourceTimestamp) = ToDataValue(reading);
-        activePower.Write(value, status, sourceTimestamp);
+            var (value, status, sourceTimestamp) = ToDataValue(reading, signal);
+            variable.Write(value, status, sourceTimestamp);
+        }
     }
 
     // Log only when a turbine changes between answering and not answering, not on every poll.
@@ -117,7 +121,7 @@ internal sealed class TurbinePoller(
 
         switch (reading)
         {
-            case TurbineReading.Value:
+            case TurbineReading.Values:
                 logger.LogInformation("{Turbine}: answering", turbineId);
                 break;
             case TurbineReading.NoAnswer n:

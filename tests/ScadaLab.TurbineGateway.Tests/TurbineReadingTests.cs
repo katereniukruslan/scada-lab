@@ -31,7 +31,7 @@ public class TurbineReadingTests
     [Fact]
     public void An_answer_becomes_Good_with_the_value_and_the_poll_time_as_source_timestamp()
     {
-        var (value, status, source) = TurbinePoller.ToDataValue(new TurbineReading.Value(1506.5, At));
+        var (value, status, source) = TurbinePoller.ToDataValue(new TurbineReading.Values(1506.5, 8.25, At), TurbineSignal.ActivePower);
 
         Assert.Equal(1506.5, value);
         Assert.Equal(StatusCodes.Good, status);
@@ -42,7 +42,7 @@ public class TurbineReadingTests
     public void No_answer_becomes_Bad_NoCommunication_with_no_value()
     {
         // Rule 2: never a zero in place of missing data; OPC UA: Bad carries NULL.
-        var (value, status, _) = TurbinePoller.ToDataValue(new TurbineReading.NoAnswer("timeout", At));
+        var (value, status, _) = TurbinePoller.ToDataValue(new TurbineReading.NoAnswer("timeout", At), TurbineSignal.WindSpeed);
 
         Assert.Null(value);
         Assert.Equal(StatusCodes.BadNoCommunication, status);
@@ -52,7 +52,7 @@ public class TurbineReadingTests
     [Fact]
     public void An_exception_response_becomes_Bad_DeviceFailure_with_no_value()
     {
-        var (value, status, _) = TurbinePoller.ToDataValue(new TurbineReading.DeviceError("Modbus exception 2", At));
+        var (value, status, _) = TurbinePoller.ToDataValue(new TurbineReading.DeviceError("Modbus exception 2", At), TurbineSignal.ActivePower);
 
         Assert.Null(value);
         Assert.Equal(StatusCodes.BadDeviceFailure, status);

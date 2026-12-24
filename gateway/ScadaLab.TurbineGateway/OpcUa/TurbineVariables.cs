@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using ScadaLab.TurbineGateway.Polling;
 
 namespace ScadaLab.TurbineGateway.OpcUa;
 
@@ -8,11 +9,11 @@ namespace ScadaLab.TurbineGateway.OpcUa;
 /// </summary>
 internal sealed class TurbineVariables
 {
-    private readonly ConcurrentDictionary<string, VariableWriter> _activePower = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<(string TurbineId, string Signal), VariableWriter> _writers = new();
 
-    public void AddActivePower(string turbineId, VariableWriter writer) => _activePower[turbineId] = writer;
+    public void Add(string turbineId, TurbineSignal signal, VariableWriter writer) => _writers[(turbineId, signal.Name)] = writer;
 
-    /// <summary>The writer of a turbine's active power; false until the server has built its address space.</summary>
-    public bool TryGetActivePower(string turbineId, out VariableWriter writer) =>
-        _activePower.TryGetValue(turbineId, out writer!);
+    /// <summary>The writer of one signal of a turbine; false until the server has built its address space.</summary>
+    public bool TryGet(string turbineId, TurbineSignal signal, out VariableWriter writer) =>
+        _writers.TryGetValue((turbineId, signal.Name), out writer!);
 }

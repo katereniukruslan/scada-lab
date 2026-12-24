@@ -20,7 +20,10 @@ internal sealed class RegisterOptions
     /// <summary>0-based protocol address of the float32 active power, kW (HR 40001–40002).</summary>
     public ushort ActivePowerAddress { get; set; }
 
-    /// <summary>Word order of the float32: the high word in the lower register (ABCD), ADR-0001.</summary>
+    /// <summary>0-based protocol address of the float32 wind speed, m/s (HR 40003–40004).</summary>
+    public ushort WindSpeedAddress { get; set; } = 2;
+
+    /// <summary>Word order of every float32: the high word in the lower register (ABCD), ADR-0001.</summary>
     public bool HighWordFirst { get; set; } = true;
 }
 

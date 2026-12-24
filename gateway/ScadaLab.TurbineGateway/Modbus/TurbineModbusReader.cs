@@ -7,7 +7,7 @@ using ScadaLab.TurbineGateway.Polling;
 namespace ScadaLab.TurbineGateway.Modbus;
 
 /// <summary>
-/// A Modbus TCP connection to one turbine controller: connects on demand, reads the active power, reconnects after a failure.
+/// A Modbus TCP connection to one turbine controller: connects on demand, reads its signals, reconnects after a failure.
 /// </summary>
 /// <remarks>
 /// Design: a recovery point. Library and network exceptions are caught here and become <see cref="TurbineReading"/>
@@ -25,8 +25,8 @@ internal sealed class TurbineModbusReader(
 
     public string TurbineId => turbine.Id;
 
-    /// <summary>Reads the float32 active power (function 03, two registers in one request).</summary>
-    public async Task<TurbineReading> ReadActivePowerAsync(CancellationToken cancellationToken)
+    /// <summary>Reads active power and wind speed (function 03), in one request when their registers are neighbours.</summary>
+    public async Task<TurbineReading> ReadAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -35,9 +35,10 @@ internal sealed class TurbineModbusReader(
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(requestTimeout);
 
-            var bytes = await client.ReadHoldingRegistersAsync(registers.UnitId, registers.ActivePowerAddress, 2, timeout.Token);
+            var (power, wind) = await ReadFloatsAsync(
+                client, registers.ActivePowerAddress, registers.WindSpeedAddress, timeout.Token);
             // The poll time is the value's time: Modbus carries no timestamp, the gateway is the first to stamp it.
-            return new TurbineReading.Value(Float32(bytes.Span, registers.HighWordFirst), time.GetUtcNow());
+            return new TurbineReading.Values(power, wind, time.GetUtcNow());
         }
         catch (ModbusException e) when (e.ExceptionCode > 0)
         {
@@ -60,6 +61,27 @@ internal sealed class TurbineModbusReader(
     }
 
     public void Dispose() => Disconnect();
+
+    // One request also means one moment: power and wind of the same state of the controller. Registers that are not
+    // neighbours are read separately, because a request across a gap may be rejected (docs/modbus-map.md).
+    private async Task<(float First, float Second)> ReadFloatsAsync(
+        ModbusTcpClient client, ushort first, ushort second, CancellationToken cancellationToken)
+    {
+        if (Math.Abs(second - first) == 2)
+        {
+            var start = Math.Min(first, second);
+            var both = await client.ReadHoldingRegistersAsync(registers.UnitId, start, 4, cancellationToken);
+            return (At(both, first), At(both, second));
+
+            float At(Memory<byte> bytes, ushort address) =>
+                Float32(bytes.Span.Slice(2 * (address - start), 4), registers.HighWordFirst);
+        }
+
+        return (await ReadOneAsync(first), await ReadOneAsync(second));
+
+        async Task<float> ReadOneAsync(ushort address) => Float32(
+            (await client.ReadHoldingRegistersAsync(registers.UnitId, address, 2, cancellationToken)).Span, registers.HighWordFirst);
+    }
 
     /// <summary>Decodes a float32 from the data bytes of two registers.</summary>
     /// <param name="bytes">Four bytes as they came in the frame: each register most significant byte first [APP 4.2].</param>

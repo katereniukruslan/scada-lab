@@ -14,12 +14,14 @@ public class TurbinePollerTests
     private static readonly DateTimeOffset At = new(2026, 12, 22, 11, 0, 0, TimeSpan.Zero);
 
     private readonly BaseDataVariableState _activePower = new(null);
+    private readonly BaseDataVariableState _windSpeed = new(null);
     private readonly TurbinePoller _poller;
 
     public TurbinePollerTests()
     {
         var variables = new TurbineVariables();
-        variables.AddActivePower(Turbine, new VariableWriter(_activePower, new SystemContext(null!)));
+        variables.Add(Turbine, TurbineSignal.ActivePower, new VariableWriter(_activePower, new SystemContext(null!)));
+        variables.Add(Turbine, TurbineSignal.WindSpeed, new VariableWriter(_windSpeed, new SystemContext(null!)));
         _poller = new TurbinePoller(
             [], Options.Create(new GatewayOptions()), variables, TimeProvider.System, NullLogger<TurbinePoller>.Instance);
     }
@@ -35,6 +37,7 @@ public class TurbinePollerTests
         Assert.IsType<TurbineReading.InternalError>(failed);
         Assert.Equal(StatusCodes.BadInternalError, _activePower.StatusCode);
         Assert.True(_activePower.Value.IsNull); // Bad carries NULL [UA Part 4 7.11].
+        Assert.Equal(StatusCodes.BadInternalError, _windSpeed.StatusCode); // every signal of the turbine
     }
 
     [Fact]
@@ -46,6 +49,7 @@ public class TurbinePollerTests
 
         Assert.Equal(StatusCodes.Good, _activePower.StatusCode);
         Assert.Equal(1506.5, _activePower.Value.AsBoxedObject());
+        Assert.Equal(8.25, _windSpeed.Value.AsBoxedObject());
     }
 
     [Fact]
@@ -65,7 +69,7 @@ public class TurbinePollerTests
         _poller.PollOnceAsync(new FakeTurbine(read), previous, CancellationToken.None);
 
     private static Task<TurbineReading> Answer(CancellationToken cancellationToken) =>
-        Task.FromResult<TurbineReading>(new TurbineReading.Value(1506.5, At));
+        Task.FromResult<TurbineReading>(new TurbineReading.Values(1506.5, 8.25, At));
 
     private static Task<TurbineReading> Bug(CancellationToken cancellationToken) =>
         throw new IndexOutOfRangeException("A bug in the poll.");
@@ -75,7 +79,7 @@ public class TurbinePollerTests
     {
         public string TurbineId => Turbine;
 
-        public Task<TurbineReading> ReadActivePowerAsync(CancellationToken cancellationToken) => read(cancellationToken);
+        public Task<TurbineReading> ReadAsync(CancellationToken cancellationToken) => read(cancellationToken);
 
         public void Dispose() { }
     }

@@ -1,12 +1,14 @@
 using Opc.Ua;
 using Opc.Ua.Server.Fluent;
+using ScadaLab.TurbineGateway.Polling;
 // The Web SDK imports Microsoft.AspNetCore.Http implicitly, which has its own StatusCodes (HTTP).
 using StatusCodes = Opc.Ua.StatusCodes;
 
 namespace ScadaLab.TurbineGateway.OpcUa;
 
 /// <summary>
-/// The gateway's address space: <c>Objects/Turbines/WTG01/ActivePower</c> … one folder per configured turbine.
+/// The gateway's address space: <c>Objects/Turbines/WTG01/ActivePower</c> … one folder per configured turbine,
+/// one variable per <see cref="TurbineSignal"/>.
 /// </summary>
 /// <remarks>
 /// Design: anti-corruption layer, seen from the other side — the turbines' protocol stays inside the gateway,
@@ -31,13 +33,16 @@ internal static class TurbineAddressSpace
         foreach (var turbineId in options.TurbineIds)
         {
             var folder = nodes.AddFolder(turbineId, turbines.NodeId).Node;
-            var activePower = nodes.AddVariable<double>("ActivePower", folder.NodeId).Node;
-            variables.AddActivePower(turbineId, new VariableWriter(activePower, nodes.Context));
+            foreach (var signal in TurbineSignal.All)
+            {
+                var variable = nodes.AddVariable<double>(signal.Name, folder.NodeId).Node;
+                variables.Add(turbineId, signal, new VariableWriter(variable, nodes.Context));
 
-            // Until the first poll: no value, and the status says why.
-            // [UA Part 4 7.38] 7.38.2: Bad_WaitingForInitialData: "Waiting for the Server to obtain values
-            // from the underlying data source." A Bad value carries no data [UA Part 4 7.11].
-            activePower.StatusCode = StatusCodes.BadWaitingForInitialData;
+                // Until the first poll: no value, and the status says why.
+                // [UA Part 4 7.38] 7.38.2: Bad_WaitingForInitialData: "Waiting for the Server to obtain values
+                // from the underlying data source." A Bad value carries no data [UA Part 4 7.11].
+                variable.StatusCode = StatusCodes.BadWaitingForInitialData;
+            }
         }
     }
 }

@@ -14,8 +14,8 @@ internal interface ITurbineReader : IDisposable
     string TurbineId { get; }
 
     /// <summary>
-    /// Reads the active power, kW. A lost link and an error answer are readings, not exceptions; an exception is a bug
+    /// Reads all signals of the turbine. A lost link and an error answer are readings, not exceptions; an exception is a bug
     /// in the adapter. Only the caller's cancellation goes up.
     /// </summary>
-    Task<TurbineReading> ReadActivePowerAsync(CancellationToken cancellationToken);
+    Task<TurbineReading> ReadAsync(CancellationToken cancellationToken);
 }

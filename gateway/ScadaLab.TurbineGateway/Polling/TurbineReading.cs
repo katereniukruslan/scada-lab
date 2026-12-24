@@ -4,8 +4,8 @@ namespace ScadaLab.TurbineGateway.Polling;
 /// <remarks>Design: a closed set of outcomes as types (a discriminated union), so the publisher must handle each one.</remarks>
 internal abstract record TurbineReading(DateTimeOffset At)
 {
-    /// <summary>The controller answered with the value.</summary>
-    public sealed record Value(double ActivePowerKw, DateTimeOffset At) : TurbineReading(At);
+    /// <summary>The controller answered: its values of one moment.</summary>
+    public sealed record Values(double ActivePowerKw, double WindSpeedMs, DateTimeOffset At) : TurbineReading(At);
 
     /// <summary>The controller is reachable, but answered with an error; the reason is in the protocol's words, for the log.</summary>
     public sealed record DeviceError(string Reason, DateTimeOffset At) : TurbineReading(At);
