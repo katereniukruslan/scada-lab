@@ -2,7 +2,7 @@ using ScadaLab.Acquisition.Polling;
 
 namespace ScadaLab.Acquisition.Tests.Polling;
 
-// ADR-0006: a snapshot carries the sequence number of exactly the values in it; report by exception (Deviations 2026-12-14).
+// ADR-0006: a snapshot carries the sequence number of exactly the values in it; report by exception.
 // E1–E9: the examples table of the SignalR step.
 public class TagStoreTests
 {

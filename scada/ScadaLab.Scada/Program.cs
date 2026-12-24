@@ -12,10 +12,10 @@ builder.Services.AddAcquisition(builder.Configuration);
 builder.Services.AddStationLayout(builder.Configuration);
 builder.Services.AddOperations(builder.Configuration);
 
-// A convention for every module's API: enums travel as their names ("Good"), not numbers (decision D3 in
-// docs/lab/api-contract-predictions.md). Readable in DevTools, and reordering an enum in C# does not change meaning.
+// A convention for every module's API: enums travel as their names ("Good"), not numbers (ADR-0015).
+// Readable in DevTools, and reordering an enum in C# does not change meaning.
 // Numbers are numbers: the web defaults also accept numbers written as strings, which makes the contract say
-// "number or string" and the generated TypeScript type `number | string` (prediction P2).
+// "number or string" and the generated TypeScript type `number | string`.
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());

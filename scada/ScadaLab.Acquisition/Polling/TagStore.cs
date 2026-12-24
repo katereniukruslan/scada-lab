@@ -45,7 +45,7 @@ internal sealed class TagStore(TimeProvider time) : ITagValues, ICalculatedTags
 
     /// <summary>
     /// A new value, quality or reason is a change; new timestamps alone are not. The stored value keeps the timestamps
-    /// of the read in which it first appeared (ADR-0006, Deviations 2026-12-14).
+    /// of the read in which it first appeared (ADR-0006).
     /// </summary>
     internal static bool IsChange(TagValue current, TagValue next) =>
         current.Value != next.Value || current.Quality != next.Quality || current.Reason != next.Reason;

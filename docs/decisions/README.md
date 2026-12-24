@@ -2,7 +2,11 @@
 
 **Read first:** 0002 (data quality), 0005 (network isolation), 0006 (live data), 0013 (backend modules), 0034 (gateway and OPC UA), 0041 (frontend). The rest when a task touches them.
 
-**When to write one:** the decision is expensive to reverse, or other modules, processes or clients must follow it, or a sensible reader would ask why not the obvious way. Otherwise the reason goes where the change is: a comment in the code or the commit message. A small departure from an ADR is one dated line under its "Deviations".
+**When to write one:** the decision is expensive to reverse, or other modules, processes or clients must follow it, or a sensible reader would ask why not the obvious way. Otherwise the reason goes where the change is: a comment in the code or the commit message.
+
+**How long:** at most about 400 words: the problem, the choice, why not the others, the price. No reports of checks: key numbers and sources stay, the rest is for the commit message. When a detail changes, correct the text and the date "last changed"; git keeps the old one. A different decision is a new ADR.
+
+The long versions written before 2026-12-24: `git show 4b26e29:docs/decisions/<file>`.
 
 | # | Decision | Status |
 | --- | --- | --- |
@@ -29,7 +33,7 @@
 | 0021 | Frontend: ADR-0014 folders inside the app, pure domain libraries in Nx | Superseded by 0041 |
 | 0022 | UI kit: Siemens iX behind `libs/ui-kit`, narrow wrappers when a feature needs one | Superseded by 0033 |
 | 0023 | HMI shell: header, navigation by category, screen header; the tag table is Diagnostics | Accepted |
-| 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed (network faults amended by 0031) |
+| 0024 | Scenario engine: faults in the field, a runner outside the SCADA, checks through the public API | Proposed |
 | 0025 | SCADA link timing: a lost or hung server is noticed within 10 s | Accepted |
 | 0026 | State in core: NgRx SignalStore | Superseded by 0041 |
 | 0027 | Frontend domain modules | Superseded by 0041 |

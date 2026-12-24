@@ -31,7 +31,7 @@ internal sealed class TurbinePoller(
             // no time, the gateway is the first to stamp the value (proposal in docs/research/opc-ua/notes.md, [UA Part 4 7.11]).
             TurbineReading.Values v => (signal.ValueOf(v), StatusCodes.Good, v.At.UtcDateTime),
             // Bad severity carries a null value [UA Part 4 7.11]. The last value is kept by the SCADA, not here
-            // (ADR-0034 deviations, ADR-0002). Bad_NoCommunication [UA Part 8 7.3].
+            // (ADR-0034, ADR-0002). Bad_NoCommunication [UA Part 8 7.3].
             TurbineReading.NoAnswer n => (null, StatusCodes.BadNoCommunication, n.At.UtcDateTime),
             // The controller answered but refused: a device problem, not a link problem [UA Part 8 7.3].
             TurbineReading.DeviceError d => (null, StatusCodes.BadDeviceFailure, d.At.UtcDateTime),

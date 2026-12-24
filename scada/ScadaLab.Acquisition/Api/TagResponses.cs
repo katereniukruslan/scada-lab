@@ -9,8 +9,8 @@ namespace ScadaLab.Acquisition.Api;
 /// <param name="Tags">All tags, ordered by name.</param>
 /// <remarks>
 /// Design: a separate response type, not <see cref="TagValue"/> itself. The domain type and the JSON shape change
-/// for different reasons, and the mapping below is the only place where they meet (ADR-0015, decisions D1 and D5
-/// in <c>docs/lab/api-contract-predictions.md</c>). Public: the module's delivery contract, shared by REST and the hub.
+/// for different reasons, and the mapping below is the only place where they meet (ADR-0015).
+/// Public: the module's delivery contract, shared by REST and the hub.
 /// </remarks>
 public sealed record TagSnapshotResponse(long Sequence, IReadOnlyList<TagValueResponse> Tags)
 {

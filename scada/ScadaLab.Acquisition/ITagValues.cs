@@ -7,8 +7,7 @@ namespace ScadaLab.Acquisition;
 /// <remarks>
 /// Design: ports and adapters on the delivery side. The module does not know how its values travel; HTTP and
 /// WebSocket are adapters on this port, like the Modbus adapter is on <c>IDeviceReader</c> (ADR-0013).
-/// Report by exception: a change is a new value, quality or reason, not a new read of the same value (ADR-0006,
-/// Deviations 2026-12-14).
+/// Report by exception: a change is a new value, quality or reason, not a new read of the same value (ADR-0006).
 /// </remarks>
 public interface ITagValues
 {

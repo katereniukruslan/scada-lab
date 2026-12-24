@@ -8,7 +8,7 @@ namespace ScadaLab.Acquisition.Api;
 /// </summary>
 /// <remarks>
 /// A contract of its own, not part of the OpenAPI document: <c>telemetry hub</c>, with its own version and changelog
-/// <c>docs/api/telemetry-hub-changelog.md</c>, which also describes the messages (ADR-0018, Deviations 2026-12-14).
+/// <c>docs/api/telemetry-hub-changelog.md</c>, which also describes the messages (ADR-0018).
 /// Design: strongly typed hub. The methods a client receives are the <see cref="ITelemetryClient"/> interface, so a
 /// misspelt method name is a compile error, not a message nobody listens to.
 /// </remarks>

@@ -12,7 +12,7 @@ public class OpcUaStatusTests
     private const uint BadNoCommunication = 0x80310000;
     private const uint BadWaitingForInitialData = 0x80320000;
     private const uint BadDeviceFailure = 0x808B0000;
-    private const uint BadInternalError = 0x80020000; // the gateway's own bug (ADR-0034, Deviations)
+    private const uint BadInternalError = 0x80020000; // the gateway's own bug (ADR-0034)
     private const uint BadDataUnavailable = 0x809E0000; // what OPC Foundation's UA-EdgeTranslator sends for a silent device
     private const uint BadUserAccessDenied = 0x801F0000;
     private const uint BadNodeIdInvalid = 0x80330000;

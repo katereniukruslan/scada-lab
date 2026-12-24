@@ -1,6 +1,6 @@
 # telemetry hub changelog
 
-The SignalR hub of the Acquisition module at `/hubs/telemetry`: live tag changes. A contract of its own, not part of the OpenAPI document (ADR-0018, Deviations 2026-12-14), so this file also describes the messages; the frontend parser is written by hand from it (ADR-0015). Versions follow the semver rules of ADR-0018. The version in C# is `TelemetryHub.Version`; it belongs to the hub only, the REST API (`telemetry-changelog.md`) has its own.
+The SignalR hub of the Acquisition module at `/hubs/telemetry`: live tag changes. A contract of its own, not part of the OpenAPI document (ADR-0018), so this file also describes the messages; the frontend parser is written by hand from it (ADR-0015). Versions follow the semver rules of ADR-0018. The version in C# is `TelemetryHub.Version`; it belongs to the hub only, the REST API (`telemetry-changelog.md`) has its own.
 
 Newest first. An entry says what changes for a client, in terms of meaning.
 

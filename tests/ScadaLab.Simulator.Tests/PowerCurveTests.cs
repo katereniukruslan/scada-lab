@@ -7,7 +7,7 @@ public class PowerCurveTests
     private readonly PowerCurve _type36 = TestTurbines.Curve(3600);
     private readonly PowerCurve _type42 = TestTurbines.Curve(4200);
 
-    // Expected values: the IEA table interpolated by hand, times rated power / 3,370 kW (ADR-0030, "Verify").
+    // Expected values: the IEA table interpolated by hand, times rated power / 3,370 kW (ADR-0030).
     [Theory]
     [InlineData(0.0, 0.0)]          // calm
     [InlineData(2.9, 0.0)]          // just below cut-in

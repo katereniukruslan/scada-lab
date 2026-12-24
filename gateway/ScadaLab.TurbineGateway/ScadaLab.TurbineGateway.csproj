@@ -8,7 +8,7 @@
   -->
 
   <ItemGroup>
-    <!-- OPC Foundation UA-.NETStandard, MIT since 2025-12-04 (ADR-0034 deviations, docs/research/opc-ua/). -->
+    <!-- OPC Foundation UA-.NETStandard, MIT since 2025-12-04 (ADR-0034, docs/research/opc-ua/). -->
     <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Server" Version="2.0.4" />
     <!-- The gateway polls the turbine controllers over Modbus TCP, inside the turbine network (ADR-0034, ADR-0003). -->
     <PackageReference Include="FluentModbus" Version="5.3.2" />
