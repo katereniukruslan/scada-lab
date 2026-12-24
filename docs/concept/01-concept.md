@@ -177,7 +177,7 @@ The numbers in NFR-02 and NFR-04 are starting targets for a learning project; th
 
 The project starts with a walking skeleton (stage 0) and continues through seven stages, each ending in a working version that can be shown. A stage is accepted when all its criteria and the general definition of done are met.
 
-Domain learning runs alongside the stages: see the domain learning plan (`03-domain-learning-plan.md`).
+Domain learning runs alongside the stages, by a personal plan kept outside the repository.
 
 ### General definition of done for a stage
 
@@ -352,4 +352,4 @@ The model is for learning: it is correct in principle, but not for engineering c
 
 Review of existing HMI interfaces and takeaways for the project: `04-hmi-references.md`.
 
-What we collect for documentation on protocols, the domain and HMI: `05-research-collection.md`.
+Research on protocols, the domain and HMI, and when a topic counts as collected: `docs/research/README.md`.

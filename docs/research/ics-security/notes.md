@@ -2,7 +2,7 @@
 
 Status: Collecting · Date: 2026-12-12
 
-A topic outside the first round of `05-research-collection.md`: it came out of the network isolation discussion (ADR-0005). Needed for stage 3 (roles, IEC 104 commands) and for discussing security.
+A topic outside the first round: it came out of the network isolation discussion (ADR-0005). Needed for stage 3 (roles, IEC 104 commands) and for discussing security.
 
 ## 1. What it is and why
 

@@ -2,7 +2,7 @@
 
 Acceptance criteria are in `docs/concept/01-concept.md`, section "Stage 0. Walking skeleton". This file breaks them into steps. The pace is a guideline: 4 weeks at 8–10 hours a week; with less time we stretch the schedule rather than cut fault tolerance — it is the core of this stage.
 
-Alongside the code: modules 1–3 of `docs/concept/03-domain-learning-plan.md` (power system, wind energy, Modbus) and the first round of material collection from `docs/concept/05-research-collection.md`.
+Alongside the code: modules 1–3 of the personal learning plan (power system, wind energy, Modbus) and the first round of material collection (`docs/research/README.md`).
 
 ## Step 0. Preparation (1–2 days)
 

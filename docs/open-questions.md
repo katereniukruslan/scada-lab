@@ -38,7 +38,7 @@ One list of everything unresolved. The "When" column shows whether a question bl
 | License: MIT for code (GPL if we use lib60870/libiec61850); documentation MIT or CC BY 4.0. Without a LICENSE file, "all rights reserved" applies | Before the repository goes public; revisit at stage 3 |
 | IEC 104: lib60870.NET (GPL) or our own parser (MIT) | Stage 3 |
 | "Telecontrol unavailable" as a status separate from value quality | Stages 2–3 (`docs/research/ics-security/`) |
-| Where to host the demo | After stage 0 (`docs/deployment.md`) |
+| Where to host the demo | After stage 0 |
 | Does the European Accessibility Act apply to industrial B2B software (SCADA)? | Research, no deadline (ADR-0016) |
 | Shared types between frontend domains: when a second domain (alarms) needs `DataQuality`, is it the published language of `domain/telemetry` or a shared kernel; does a per-context Nx/DDD layout (`domain` / `data-access`) pay off (ADR-0020, option 4; Steyer, "All about DDD for Angular & Frontend Architectures", 2025) | Stage 2, with the second domain |
 | Micro-frontends with Nx: what Nx and Angular recommend now (Module Federation generators are gone from `@nx/angular` 24.1.1; Native Federation claims unverified) | After stage 0, separate ADR |

@@ -12,7 +12,7 @@ Industrial protocols (Modbus, IEC 104) have no authentication. In real plants th
 - Network `field` with `internal: true`: simulator + SCADA server only.
 - Network `app`: SCADA server + web.
 - Only web is published in `compose.yaml`. No field port is ever published there.
-- Public deployment goes through Cloudflare Tunnel (no published ports) when we get there.
+- Public deployment goes through Cloudflare Tunnel (no published ports) when we get there; only HTTPS is exposed and the public mode is view-only (NFR-06).
 
 ### Debug access to Modbus (amended 2026-12-12)
 

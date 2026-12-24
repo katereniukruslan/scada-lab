@@ -19,7 +19,7 @@ Option 2: word order is a setting of each point binding.
 - Config key `WordOrder` with the values `HighWordFirst` (ABCD: the register with the lower address holds the high word) and `LowWordFirst` (CDAB, "word swap"). The names say what they mean without the letter convention; ABCD and CDAB are kept in the XML comments to match device manuals and `mbpoll`.
 - The simulator uses `HighWordFirst`: 3600.0 is `0x4561 0x0000` (`docs/modbus-map.md`).
 - The decoder (`scada/ScadaLab.Acquisition/Modbus/Float32Decoder.cs`) is a pure function: two registers and the order in, a float out, no rounding.
-- NaN and infinity pass through the decoder unchanged. Whether such a value is trusted is a data quality rule (ADR-0002); turning it into 0 in the decoder would hide a device problem behind a plausible number. Some devices are said to use NaN as "value not available" — to verify with public register maps (`docs/research/inverters-meters/`).
+- NaN and infinity pass through the decoder unchanged. Whether such a value is trusted is a data quality rule (ADR-0002); turning it into 0 in the decoder would hide a device problem behind a plausible number. Some devices are said to use NaN as "value not available" — to verify with public register maps.
 - Byte-swapped orders (BADC, DCBA), offered by some clients, are not supported until a device needs them: one more enum value and its tests.
 
 ## Consequences

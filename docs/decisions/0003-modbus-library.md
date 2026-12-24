@@ -47,7 +47,7 @@ The documentation of either library does not answer most of these questions, so 
 3. **Own minimal client** (function 03 + exception parsing) with a library server in the simulator.
    - Pros: full control, teaches the frame.
    - Cons:
-     - about a week of work on byte handling, which the depth-by-need rule (`docs/concept/03-domain-learning-plan.md`) puts off until the Modbus inspector (LAB-02, stage 1);
+     - about a week of work on byte handling, which the depth-by-need rule puts off until the Modbus inspector (LAB-02, stage 1);
      - one more source of bugs.
 
 ## Decision

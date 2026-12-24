@@ -125,7 +125,7 @@ For IEC 61400-25 there is no tool to run at this point: we do not implement the 
 ## 5. Open questions
 
 - [x] Restart hysteresis — for the V136-4.2: cut-out 25 m/s, re cut-in 23 m/s [Vestas V136-4.2]. Other models may differ. Originally: real turbines are said to restart only when the wind drops well below cut-out speed — to verify the typical restart speed in datasheets or the Kelmarsh/Hill of Towie data (`docs/research/public-data/`).
-- [ ] Datasheets of 2–3 real 3–4 MW models: cut-in, rated and cut-out speeds (05-research-collection.md). Done: Vestas V136-4.2 (page), IEA 3.4 MW reference turbine (open data). Missing: a second real model with a rated wind speed and rotor speed — candidates Nordex N131/3600, Siemens Gamesa SG 3.4-132, Enercon E-138 EP3 (official pages, to check).
+- [ ] Datasheets of 2–3 real 3–4 MW models: cut-in, rated and cut-out speeds. Done: Vestas V136-4.2 (page), IEA 3.4 MW reference turbine (open data). Missing: a second real model with a rated wind speed and rotor speed — candidates Nordex N131/3600, Siemens Gamesa SG 3.4-132, Enercon E-138 EP3 (official pages, to check).
 - [ ] Signal list (first pass done: [signal-list.md](signal-list.md)), operating modes, faults and power limitation. Next: a 3–4 MW datasheet to scale power-dependent ranges; Penmanshiel for a second turbine type.
 - [ ] `WTUR.TurSt` values (the enumeration) and the 2015 data object names of `WTUR`, `WROT`, `WGEN`, `WNAC`, `WCNV`, `WMET` — from IEC 61400-25-2:2015 (library copy) or an open implementation's model files.
 - [ ] Definitions and transitions of the IEC 61400-26-1 information categories — from the standard or an open paper that quotes it.

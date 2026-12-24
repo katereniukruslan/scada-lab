@@ -66,10 +66,10 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Endpoint or DTO | ADR-0015 (contract), ADR-0019 (Angular client), ADR-0018 (versioning, changelog), ADR-0006 (snapshot + deltas) |
 | Modbus: registers, types, word order | `docs/modbus-map.md`, ADR-0001, `docs/research/modbus/` |
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
-| Docker, networks, ports | ADR-0005, `docs/dev-environment.md`, `docs/deployment.md` |
+| Docker, networks, ports | ADR-0005, `docs/dev-environment.md` |
 | The field in Containerlab: turbine nodes, power and cable faults, `field` CLI | ADR-0031, `plant/README.md` |
 | Security, realtime, BFF | ADR-0010, ADR-0038, `docs/research/ics-security/` |
-| A protocol or energy fact | `docs/research/`, `docs/concept/03-domain-learning-plan.md`, `docs/concept/05-research-collection.md`; nothing found — say so and suggest a check |
+| A protocol or energy fact | `docs/research/`; nothing found — say so and suggest a check |
 | A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
 | Verifying a step, logging an observation or AI finding, stage review | ADR-0017, `docs/lab/`, `docs/plan/process.md` (step 3a) |
 | A scenario: learning by causing a situation and watching it | `docs/lab/scenarios.md`, concept LAB-04/LAB-05 |

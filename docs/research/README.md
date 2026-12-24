@@ -1,6 +1,6 @@
 # Research
 
-Material by topic. The collection plan and the "topic collected" criterion — `docs/concept/05-research-collection.md`. Template — `_template/`. In Claude Code: `/research <topic>`.
+Material by topic. Template — `_template/`. In Claude Code: `/research <topic>`.
 
 First round (needed for stage 0): `modbus`, `wind-turbine`, `hmi-isa101`.
 
@@ -18,3 +18,11 @@ First round (needed for stage 0): `modbus`, `wind-turbine`, `hmi-isa101`.
 A folder appears with its first note. Reviews of other systems: `docs/concept/04-hmi-references.md`.
 
 `project-rationale/` is personal and gitignored.
+
+## When a topic is collected
+
+- [ ] `notes.md` follows the template; `sources.md` has the primary source or its free replacement
+- [ ] new terms are in the ubiquitous language
+- [ ] a protocol: one exchange is captured to pcap and dissected in Wireshark
+- [ ] equipment: a signal list with units and ranges
+- [ ] decisions for an ADR or a document are formulated

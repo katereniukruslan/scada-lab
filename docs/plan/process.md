@@ -19,7 +19,7 @@ Why: the assistant writes the code, so the bottleneck is understanding, not spee
 ## Weekly rhythm (8–10 hours)
 
 - ~6 h — steps of the current stage (2–3 sessions).
-- ~3 h — domain: a module from `docs/concept/03-domain-learning-plan.md`, answers to "Check yourself".
+- ~3 h — domain: a module from the personal learning plan (`private/ru/docs/concept/03-domain-learning-plan.md`), answers to "Check yourself".
 - ~30 min at the end of the week — review: ticks in the stage plan, open questions and (recommended) 20 minutes of live coding without the assistant — repeat a key piece of the week from memory.
 
 ## Where things are kept
