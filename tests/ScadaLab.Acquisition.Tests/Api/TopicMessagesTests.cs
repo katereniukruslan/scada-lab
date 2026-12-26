@@ -10,7 +10,7 @@ public class TopicMessagesTests
     private readonly TopicMessages _topics = new();
 
     private static TagChange Change(long sequence, string name, double value) =>
-        new(sequence, new TagValue(name, value, "kW", "TurbineGateway", DataQuality.Good, QualityReason.None, At, At));
+        new(sequence, At, new TagValue(name, value, "kW", "TurbineGateway", DataQuality.Good, QualityReason.None, At, At));
 
     private TagsChangedMessage? Next(string topic, params TagChange[] changes) =>
         _topics.Next(changes).SingleOrDefault(m => m.Topic == topic);

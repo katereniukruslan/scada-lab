@@ -113,6 +113,34 @@ public class TagStoreTests
         await changes.DisposeAsync();
     }
 
+    // ADR-0042, K3 and K4: the value was read at 5 s, the link is given up at 8 s and is back at 60 s.
+    [Fact]
+    public async Task K3_K4_a_change_says_when_it_happened_not_when_the_value_was_read()
+    {
+        var clock = new ManualClock { Now = At(5) };
+        var store = new TagStore(clock);
+        using var cancellation = new CancellationTokenSource(Wait);
+        var changes = store.Changes(TimeSpan.Zero, cancellation.Token).GetAsyncEnumerator(cancellation.Token);
+        var received = new List<TagChange>();
+
+        async Task SetAtAsync(double seconds, TagValue value)
+        {
+            var next = changes.MoveNextAsync(); // The first call starts the subscription.
+            clock.Now = At(seconds);
+            store.Set(value);
+            Assert.True(await next);
+            received.AddRange(changes.Current);
+        }
+
+        await SetAtAsync(5, Good(1000, 5));
+        await SetAtAsync(8, LostLink(1000, 5));
+        await SetAtAsync(60, Good(1200, 60));
+
+        Assert.Equal([At(5), At(8), At(60)], received.Select(c => c.ChangedAt));
+        Assert.Equal([At(5), At(5), At(60)], received.Select(c => c.Value.SourceTimestamp!.Value));
+        await changes.DisposeAsync();
+    }
+
     [Fact]
     public async Task E8_two_subscribers_get_the_same_changes()
     {
@@ -195,5 +223,13 @@ public class TagStoreTests
 
         Assert.Equal(1, before.Sequence);
         Assert.Equal(1, Assert.Single(before.Tags).Value);
+    }
+
+    /// <summary>A clock the test sets by hand; timers run in real time.</summary>
+    private sealed class ManualClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }

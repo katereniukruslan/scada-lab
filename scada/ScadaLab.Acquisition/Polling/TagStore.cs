@@ -35,7 +35,7 @@ internal sealed class TagStore(TimeProvider time) : ITagValues, ICalculatedTags
             _values[value.Name] = value;
             _sequence++;
 
-            var change = new TagChange(_sequence, value);
+            var change = new TagChange(_sequence, time.GetUtcNow(), value);
             foreach (var subscriber in _subscribers)
             {
                 subscriber.Writer.TryWrite(change); // An unbounded channel always accepts.

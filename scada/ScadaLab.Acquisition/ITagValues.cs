@@ -35,4 +35,10 @@ public interface ITagValues
 public sealed record TagSnapshot(long Sequence, IReadOnlyList<TagValue> Tags);
 
 /// <summary>One change of one tag, with its number in the change sequence.</summary>
-public sealed record TagChange(long Sequence, TagValue Value);
+/// <param name="Sequence">Its number: see <see cref="TagSnapshot"/>. The order of changes, also when the clock is set back.</param>
+/// <param name="ChangedAt">
+/// When the server stored the change, UTC. The timestamps of <paramref name="Value"/> cannot say it: a tag that goes
+/// <see cref="DataQuality.Bad"/> on a lost link keeps those of its last value (ADR-0002, I5; ADR-0042).
+/// </param>
+/// <param name="Value">The tag after the change.</param>
+public sealed record TagChange(long Sequence, DateTimeOffset ChangedAt, TagValue Value);
