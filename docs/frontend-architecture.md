@@ -81,7 +81,7 @@ A **state** is shown where it lives, as long as it lasts. Only an **event** may 
 
 | What happened | Where it is shown |
 | --- | --- |
-| The browser lost the SCADA | The header, always |
+| The browser lost the SCADA | The header, always; after 30 s with a banner in it (ADR-0025) |
 | Data not loaded, failed, not live, or a source is silent | The status line of the screen; the last values stay |
 | Bad quality of a value | At the value |
 | Result of an operator action | In its dialog and the event log |

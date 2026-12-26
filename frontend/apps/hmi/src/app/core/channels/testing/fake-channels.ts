@@ -8,27 +8,23 @@ import { ChannelRegistry } from '../state/channel-registry';
 
 interface FakeChannel {
     readonly state: ReturnType<typeof signal<ChannelState>>;
+    readonly lostSince: ReturnType<typeof signal<Date | null>>;
     readonly connected: ReplaySubject<void>;
     readonly messages: Subject<{ name: string; payload: unknown }>;
 }
 
-/**
- * Channels without a network, for tests: a test sets each channel's state and sends its messages. Only specs
- * import it.
- */
 @Injectable()
 export class FakeChannels extends ChannelRegistry {
     private readonly fakes = new Map<string, FakeChannel>();
 
-    /** Every call of a hub method, in order. */
     public readonly invoked: string[] = [];
-    /** What the hub answers to a call; a test replaces it to refuse one. */
+    public readonly retried: string[] = [];
     public answer: () => Observable<void> = () => of(undefined);
 
-    /** Sets the state of an open channel; `connected` also emits a (re)connect. */
     public setState(path: string, state: ChannelState): void {
         const fake = this.fake(path);
         fake.state.set(state);
+        fake.lostSince.update((since) => (state === 'disconnected' ? (since ?? new Date()) : null));
         if (state === 'connected') {
             fake.connected.next();
         }
@@ -41,6 +37,7 @@ export class FakeChannels extends ChannelRegistry {
     protected override connect(path: string): ChannelConnection {
         const fake: FakeChannel = {
             state: signal<ChannelState>('connecting'),
+            lostSince: signal<Date | null>(null),
             connected: new ReplaySubject<void>(1),
             messages: new Subject(),
         };
@@ -48,6 +45,10 @@ export class FakeChannels extends ChannelRegistry {
 
         return {
             state: fake.state.asReadonly(),
+            lostSince: fake.lostSince.asReadonly(),
+            retryNow: () => {
+                this.retried.push(path);
+            },
             connected: fake.connected.asObservable(),
             messages: (name): Observable<unknown> =>
                 fake.messages.pipe(

@@ -1,2 +1,2 @@
 export { BrowserStorage } from './browser-storage';
-export { wakeUps } from './wake-ups';
+export { PageActivity } from './page-activity';

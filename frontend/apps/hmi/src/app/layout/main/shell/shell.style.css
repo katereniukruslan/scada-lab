@@ -27,29 +27,40 @@
 }
 
 .top-panel {
+    /* The banner starts on the line between the menu and the screen. */
+    --product-width: calc(
+        var(--hmi-shell-navigation-width) - var(--hmi-border-width) - var(--hmi-shell-header-padding-inline) -
+            var(--hmi-space-lg)
+    );
+
     grid-area: top;
     display: grid;
-    grid-template-areas: 'product connection clock theme';
-    grid-template-columns: 1fr var(--hmi-shell-status-width) var(--hmi-shell-clock-width) auto;
+    grid-template-areas: 'product banner connection clock theme';
+    grid-template-columns:
+        var(--product-width) minmax(0, 1fr) var(--hmi-shell-status-width) var(--hmi-shell-clock-width)
+        auto;
     align-items: center;
     column-gap: var(--hmi-space-lg);
-    padding: var(--hmi-shell-header-padding);
+    padding: var(--hmi-shell-header-padding-block) var(--hmi-shell-header-padding-inline);
     background: var(--hmi-color-panel);
     border-block-end: var(--hmi-border-width) solid var(--hmi-color-border);
 }
 
 .product {
     grid-area: product;
-    display: flex;
-    gap: var(--hmi-space-sm);
-    align-items: baseline;
+    display: grid;
     margin: 0;
     font: var(--hmi-font-brand);
+    white-space: nowrap;
 }
 
 .product span {
     font: var(--hmi-font-body);
     color: var(--hmi-color-text-secondary);
+}
+
+.banner {
+    grid-area: banner;
 }
 
 .connection {

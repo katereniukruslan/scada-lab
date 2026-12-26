@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { of, Subject, throwError, type Observable } from 'rxjs';
 
+import { ConnectionStore, type ChannelState } from '../../../core/channels';
 import { StationLayoutApi } from '../api/station-layout.api';
 import type { StationLayout } from '../model/station-layout';
 import { StationLayoutStore } from './station-layout.store';
@@ -11,12 +13,25 @@ const LAYOUT: StationLayout = {
     feeders: [{ id: 'A', turbines: [{ id: 'WTG01', ratedPowerKw: 3600, maxPowerKw: 3960 }] }],
 };
 
-function load(answer: Observable<StationLayout>) {
+function setUp(first: Observable<StationLayout>) {
+    const state = signal<ChannelState | null>(null);
+    const get = vi.fn(() => first);
     TestBed.configureTestingModule({
-        providers: [{ provide: StationLayoutApi, useValue: { get: () => answer } }],
+        providers: [
+            { provide: StationLayoutApi, useValue: { get } },
+            { provide: ConnectionStore, useValue: { state } },
+        ],
     });
 
-    return TestBed.inject(StationLayoutStore);
+    return { store: TestBed.inject(StationLayoutStore), state, get };
+}
+
+function load(answer: Observable<StationLayout>) {
+    return setUp(answer).store;
+}
+
+function noAnswer(status = 503): Observable<StationLayout> {
+    return throwError(() => new HttpErrorResponse({ status }));
 }
 
 describe('StationLayoutStore', () => {
@@ -37,10 +52,57 @@ describe('StationLayoutStore', () => {
     });
 
     it('says why there is no layout', () => {
-        const store = load(throwError(() => new HttpErrorResponse({ status: 503 })));
+        const store = load(noAnswer());
 
         expect(store.isLoading()).toBe(false);
         expect(store.layout()).toBeNull();
         expect(store.error()).toBe('The SCADA server does not answer.');
+    });
+
+    it('asks again when the link comes up: the HMI may start before the SCADA', () => {
+        const { store, state, get } = setUp(noAnswer());
+        get.mockReturnValue(of(LAYOUT));
+
+        state.set('connected');
+        TestBed.tick();
+
+        expect(store.layout()).toEqual(LAYOUT);
+        expect(store.error()).toBeNull();
+    });
+
+    it('keeps the layout while the server is away', () => {
+        const { store, state, get } = setUp(of(LAYOUT));
+        get.mockReturnValue(noAnswer());
+
+        state.set('connected');
+        TestBed.tick();
+
+        expect(store.layout()).toEqual(LAYOUT);
+    });
+
+    describe('without a change of the link', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        it('asks again after a pause and keeps the reason on screen meanwhile', () => {
+            const { store, get } = setUp(noAnswer());
+            const answer = new Subject<StationLayout>();
+            get.mockReturnValue(answer);
+
+            vi.advanceTimersByTime(1_000);
+            expect(get).toHaveBeenCalledTimes(2);
+            expect(store.isLoading()).toBe(false);
+            expect(store.error()).toBe('The SCADA server does not answer.');
+
+            answer.next(LAYOUT);
+            expect(store.layout()).toEqual(LAYOUT);
+        });
+
+        it('does not repeat a request the server refused', () => {
+            const { get } = setUp(noAnswer(404));
+
+            vi.advanceTimersByTime(60_000);
+            expect(get).toHaveBeenCalledTimes(1);
+        });
     });
 });

@@ -19,7 +19,8 @@
     --hmi-widget-radius: 6px;
     --hmi-border-width: 1px;
     --hmi-shell-header-height: 58px;
-    --hmi-shell-header-padding: 10px 20px;
+    --hmi-shell-header-padding-block: 10px;
+    --hmi-shell-header-padding-inline: 20px;
     --hmi-shell-navigation-width: 196px;
     --hmi-shell-status-width: 88px; /* the dot and the longest state, "Connecting" */
     --hmi-shell-clock-width: 72px;

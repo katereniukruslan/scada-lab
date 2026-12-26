@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { ConnectionStore } from '../../../core/channels';
 import { StationLayoutStore, type StationLayout } from '../../../domain/station-layout';
 import { TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
@@ -47,6 +48,7 @@ async function render(
     };
     TestBed.configureTestingModule({
         providers: [
+            { provide: ConnectionStore, useValue: { longLostSince: signal(null) } },
             { provide: TelemetryStore, useValue: store },
             { provide: StationLayoutStore, useValue: layoutStore },
         ],

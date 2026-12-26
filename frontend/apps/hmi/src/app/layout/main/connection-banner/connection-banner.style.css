@@ -1,0 +1,22 @@
+:host {
+    display: flex;
+    gap: var(--hmi-space-lg);
+    align-items: center;
+    min-width: 0;
+}
+
+p {
+    margin: 0;
+    padding-inline-start: var(--hmi-space-md);
+    border-inline-start: 4px solid var(--hmi-color-alarm-critical);
+    font: var(--hmi-font-body);
+}
+
+.problem {
+    color: var(--hmi-color-alarm-critical-text);
+    font: var(--hmi-font-label);
+}
+
+button {
+    white-space: nowrap;
+}

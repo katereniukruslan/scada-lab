@@ -25,4 +25,11 @@ export const MAIN_TEXTS = {
         connected: 'Connected',
         disconnected: 'Offline',
     } satisfies Record<ChannelState, string>,
+
+    /** Room in the header for two lines of about this length (ADR-0037). */
+    connectionLost: {
+        since: 'No connection to the SCADA server since',
+        consequence: 'The values on screen are not current. Reconnecting automatically.',
+        tryNow: 'Try now',
+    },
 };

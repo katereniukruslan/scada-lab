@@ -1,17 +1,20 @@
 import { computed, inject, type Signal } from '@angular/core';
 
+import { ConnectionStore } from '../../core/channels';
 import { silentSources, TelemetryStore } from '../../domain/telemetry';
 import type { StatusMessage } from '../../ui';
 import { TELEMETRY_TEXTS } from './telemetry.texts';
 
 /**
  * What a screen with live data says about them. One message, the one that explains the others: values that are not live
- * say nothing new about their sources. Call it in an injection context.
+ * say nothing new about their sources. None while the banner in the header says it (ADR-0025). Call it in an injection context.
  */
 export function telemetryStatus(): Signal<StatusMessage | null> {
     const store = inject(TelemetryStore);
+    const connection = inject(ConnectionStore);
 
     return computed(() => {
+        if (connection.longLostSince() !== null) return null;
         const error = store.error();
 
         if (error !== null) return { level: 'critical', text: error };

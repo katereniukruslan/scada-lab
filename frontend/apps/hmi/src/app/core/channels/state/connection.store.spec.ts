@@ -13,6 +13,10 @@ function setUp(): { channels: FakeChannels; store: ConnectionStore } {
 }
 
 describe('ConnectionStore', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('claims nothing while no screen opened a channel', () => {
         expect(setUp().store.state()).toBeNull();
     });
@@ -35,5 +39,49 @@ describe('ConnectionStore', () => {
         channels.setState('/hubs/alarms', 'connecting');
 
         expect(store.state()).toBe('connecting');
+    });
+
+    it('calls a loss long only after 30 s, and takes it back with the link', () => {
+        vi.useFakeTimers();
+        const { channels, store } = setUp();
+        channels.open('/hubs/telemetry');
+        const lostAt = new Date();
+        channels.setState('/hubs/telemetry', 'disconnected');
+        TestBed.tick();
+
+        vi.advanceTimersByTime(29_000);
+        expect(store.longLostSince()).toBeNull();
+
+        vi.advanceTimersByTime(1_000);
+        expect(store.longLostSince()).toEqual(lostAt);
+
+        channels.setState('/hubs/telemetry', 'connected');
+        TestBed.tick();
+        expect(store.longLostSince()).toBeNull();
+    });
+
+    it('says nothing about a short restart of the server', () => {
+        vi.useFakeTimers();
+        const { channels, store } = setUp();
+        channels.open('/hubs/telemetry');
+        channels.setState('/hubs/telemetry', 'disconnected');
+        TestBed.tick();
+        vi.advanceTimersByTime(10_000);
+        channels.setState('/hubs/telemetry', 'connected');
+        TestBed.tick();
+
+        vi.advanceTimersByTime(60_000);
+
+        expect(store.longLostSince()).toBeNull();
+    });
+
+    it('tries every channel at once when asked', () => {
+        const { channels, store } = setUp();
+        channels.open('/hubs/telemetry');
+        channels.open('/hubs/alarms');
+
+        store.retryNow();
+
+        expect(channels.retried).toEqual(['/hubs/telemetry', '/hubs/alarms']);
     });
 });

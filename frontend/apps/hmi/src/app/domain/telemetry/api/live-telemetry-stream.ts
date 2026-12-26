@@ -1,6 +1,6 @@
-import { inject } from '@angular/core';
+import { computed, inject, signal } from '@angular/core';
 
-import { catchError, EMPTY, merge, Subject, switchMap } from 'rxjs';
+import { catchError, EMPTY, merge, Subject, switchMap, tap } from 'rxjs';
 
 import { ChannelRegistry } from '../../../core/channels';
 import type { TagChanges } from '../model/tag';
@@ -11,21 +11,28 @@ const CHANNEL_PATH = '/hubs/telemetry';
 const TAGS_CHANGED = 'TagsChanged';
 const ALL_TAGS = 'all';
 
-/** `connected` waits for the subscription: a snapshot asked for earlier could miss changes (ADR-0038). */
 export function liveTelemetryStream(): TelemetryStream {
     const channel = inject(ChannelRegistry).open(CHANNEL_PATH);
     const feed = channel.feed(TAGS_CHANGED, parseTagsChanged);
     const refused = new Subject<ParseResult<TagChanges>>();
+    const subscribed = signal(false);
 
     return {
-        liveness: feed.liveness,
+        liveness: computed(() => (feed.liveness() === 'live' && !subscribed() ? 'waiting' : feed.liveness())),
         connected: feed.connected.pipe(
+            tap(() => {
+                subscribed.set(false);
+            }),
             switchMap(() =>
                 channel.invoke('Subscribe', ALL_TAGS).pipe(
-                    // TODO: a link lost during Subscribe also ends here and is shown as data the page does not understand.
-                    // Only an error answered by the hub is a refusal; leave a closed connection to `liveness`.
+                    tap(() => {
+                        subscribed.set(true);
+                    }),
                     catchError((error: unknown) => {
-                        refused.next({ ok: false, error: `Subscribe ${ALL_TAGS}: ${String(error)}` });
+                        // A link lost meanwhile is not a refusal: `liveness` tells it, the next connection subscribes again.
+                        if (channel.state() === 'connected') {
+                            refused.next({ ok: false, error: `Subscribe ${ALL_TAGS}: ${String(error)}` });
+                        }
 
                         return EMPTY;
                     }),

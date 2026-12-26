@@ -1,7 +1,7 @@
 # 0025. SCADA link timing: the browser notices a lost or hung server within 10 s
 
 - Status: Accepted
-- Date: 2026-12-15, last changed 2026-12-23
+- Date: 2026-12-15, last changed 2026-12-25
 
 ## Context
 
@@ -15,16 +15,17 @@ Live data is reported by exception, so silence on the hub is normal and only a k
 | A silent other side is lost after | the same two places | 10 s |
 | One attempt to connect, in all | `ChannelConfig` | 5 s |
 
-- A timeout must be at least twice the other side's ping, or one lost ping is a lost link (Microsoft Learn, SignalR configuration). The server checks its own pair at start.
-- **Every attempt is a new connection.** SignalR's automatic reconnect waits for the WebSocket to open without a limit: after a laptop slept, the HMI did not come back until a reload.
-- **REST requests have no limit of their own.** A hung server is noticed by the hub, and the next connection cancels the old request. A use case that needs a limit sets it in its store; commands to equipment will.
-- **No retries for now** (2026-12-23): fixed intervals keep knocking at an overloaded server. A lost page connects again when the network comes back, the tab is shown again or the page is reloaded.
+- A timeout must be at least twice the other side's ping, or one lost ping is a lost link (Microsoft Learn, SignalR configuration).
+- **Every attempt is a new connection.** SignalR's own reconnect waits for the WebSocket to open without a limit: after a laptop slept, the HMI did not come back until a reload. An attempt given up closes its WebSocket itself: `stop()` leaves one that never opened, and the browser opens the next only after it (RFC 6455, 4.1).
+- **A lost link is tried again without end:** nobody reloads a screen on a control room wall. The pause doubles from 1 s to 30 s, its second half is random ([jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter)). It starts from 1 s again after a link that held for 10 s, when the network is back or the page is shown. A hidden page does not try.
+- **A failed snapshot** is asked for again with the same pauses while the hub works, but not after a 4xx: the same request would fail again. A message that breaks the contract leads there too. The station layout is asked for on every connection, and again after a failure.
+- **One message in one place.** The header says `Offline` at once, without flicker, and the status line that the values are not live. After 30 s (our choice) a banner in the header takes over: since when, by the clock beside it, and `Try now`. It leaves with the link.
 
 Not chosen: our own heartbeat in the data. It would also show "the server is alive but its data is stuck", at the price of a contract change (`docs/open-questions.md`).
 
 ## Consequences
 
-- After a restart of the SCADA the HMI stays at `No connection`. That breaks a stage 0 criterion until a retry strategy is chosen (`docs/open-questions.md`).
-- If only REST hangs, the screen waits for its snapshot without an error. Accepted.
+- After a restart of the SCADA the live values come back by themselves, at most about 30 s after the server is up.
+- REST requests have no limit of their own: if only REST hangs, the screen waits without an error. Accepted.
 - The two sides are configured in two languages; changing one means checking the other.
-- Checked by scenarios S-07, S-17 and `signalr-channels.spec.ts`.
+- Checked by scenarios S-02, S-07, S-17 and `signalr-channels.spec.ts`.

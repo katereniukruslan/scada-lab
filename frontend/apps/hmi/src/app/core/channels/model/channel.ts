@@ -14,9 +14,11 @@ export interface LiveFeed<T> {
 
 export interface ChannelConnection {
     readonly state: Signal<ChannelState>;
+    readonly lostSince: Signal<Date | null>;
     readonly connected: Observable<void>;
     messages(name: string): Observable<unknown>;
     invoke(method: string, ...args: readonly unknown[]): Observable<void>;
+    retryNow(): void;
 }
 
 export interface Channel extends ChannelConnection {

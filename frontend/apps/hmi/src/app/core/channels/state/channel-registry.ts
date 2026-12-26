@@ -36,9 +36,13 @@ function withFeeds(connection: ChannelConnection): Channel {
 
     return {
         state: connection.state,
+        lostSince: connection.lostSince,
         connected: connection.connected,
         messages: (name) => connection.messages(name),
         invoke: (method, ...args) => connection.invoke(method, ...args),
+        retryNow: () => {
+            connection.retryNow();
+        },
         feed: (name, parse) => ({
             liveness,
             connected: connection.connected,

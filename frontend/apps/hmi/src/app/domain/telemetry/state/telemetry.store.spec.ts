@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { Subject, throwError, type Observable } from 'rxjs';
+import { Subject, type Observable } from 'rxjs';
 
 import type { ParseResult } from '../api/tag.schema';
 import type { TelemetryStream } from '../api/telemetry-stream';
@@ -206,38 +206,109 @@ describe('TelemetryStore (ADR-0006)', () => {
         expect(store.isLive()).toBe(true);
     });
 
-    it('says what failed and asks for a snapshot again only with the next connection', () => {
-        vi.useFakeTimers();
-        const connected = new Subject<void>();
-        let requests = 0;
-        TestBed.configureTestingModule({
-            providers: [
-                {
-                    provide: TelemetryApi,
-                    useValue: {
-                        getSnapshot: () => {
-                            requests++;
-
-                            return throwError(() => new HttpErrorResponse({ status: 502 }));
-                        },
-                    },
-                },
-                {
-                    provide: TELEMETRY_STREAM,
-                    useValue: { liveness: signal('live'), connected, messages: new Subject() },
-                },
-            ],
+    describe('when a snapshot fails (ADR-0025)', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.spyOn(Math, 'random').mockReturnValue(1);
         });
-        const store = TestBed.inject(TelemetryStore);
 
-        connected.next();
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
 
-        expect(store.error()).toBe('The SCADA server does not answer.');
-        vi.advanceTimersByTime(60_000);
-        expect(requests).toBe(1);
+        const unavailable = new HttpErrorResponse({ status: 503 });
 
-        connected.next();
-        expect(requests).toBe(2);
+        it('asks again after a growing pause while the link is live, and says what is wrong all the time', () => {
+            const { store, connected, snapshots, values } = setUp();
+            connected.next();
+
+            snapshots[0]?.error(unavailable);
+            vi.advanceTimersByTime(1_000);
+            expect(snapshots).toHaveLength(2);
+            expect(store.error()).toBe('The SCADA server does not answer.'); // no flicker with every attempt
+            expect(store.isLoading()).toBe(false);
+
+            snapshots[1]?.error(unavailable);
+            vi.advanceTimersByTime(1_900);
+            expect(snapshots).toHaveLength(2);
+            vi.advanceTimersByTime(100);
+            expect(snapshots).toHaveLength(3);
+
+            snapshots[2]?.next({ sequence: 1, tags: [tag('WTG01.ActivePower', 100)] });
+            expect(store.error()).toBeNull();
+            expect(store.isLive()).toBe(true);
+            expect(values()).toEqual(['WTG01.ActivePower=100']);
+        });
+
+        it('applies the changes that came during the next attempt', () => {
+            const { connected, changes, snapshots, values } = setUp();
+            connected.next();
+            snapshots[0]?.error(unavailable);
+            vi.advanceTimersByTime(1_000);
+
+            changes.next(change(11, 'WTG01.ActivePower', 110));
+            snapshots[1]?.next({ sequence: 10, tags: [tag('WTG01.ActivePower', 100)] });
+
+            expect(values()).toEqual(['WTG01.ActivePower=110']);
+        });
+
+        it('does not repeat a request the server calls wrong', () => {
+            const { store, connected, snapshots } = setUp();
+            connected.next();
+
+            snapshots[0]?.error(new HttpErrorResponse({ status: 404 }));
+            vi.advanceTimersByTime(600_000);
+
+            expect(snapshots).toHaveLength(1);
+            expect(store.error()).toBe('The SCADA server answered with HTTP 404.');
+        });
+
+        it('asks for nothing while the link is lost: the next connection starts over', () => {
+            const { connected, snapshots, liveness } = setUp();
+            connected.next();
+            liveness.set('interrupted');
+            snapshots[0]?.error(unavailable);
+            vi.advanceTimersByTime(600_000);
+            expect(snapshots).toHaveLength(1);
+
+            liveness.set('live');
+            connected.next();
+            expect(snapshots).toHaveLength(2);
+        });
+
+        it('forgets a planned attempt when a new connection has already asked', () => {
+            const { store, connected, snapshots } = setUp();
+            connected.next();
+            snapshots[0]?.error(unavailable);
+
+            connected.next();
+            snapshots[1]?.next({ sequence: 1, tags: [] });
+            vi.advanceTimersByTime(600_000);
+
+            expect(snapshots).toHaveLength(2);
+            expect(store.isLive()).toBe(true);
+        });
+
+        it('asks less and less often when messages keep failing the contract', () => {
+            const { connected, changes, snapshots } = setUp();
+            connected.next();
+            snapshots[0]?.next({ sequence: 1, tags: [] });
+            const pauses = [1_000, 2_000, 4_000].map((pause, index) => {
+                changes.next({ ok: false, error: 'sequence: expected number' });
+                vi.advanceTimersByTime(pause - 1);
+                const early = snapshots.length;
+                vi.advanceTimersByTime(1);
+                snapshots[index + 1]?.next({ sequence: index + 2, tags: [] });
+
+                return [early, snapshots.length];
+            });
+
+            expect(pauses).toEqual([
+                [1, 2],
+                [2, 3],
+                [3, 4],
+            ]);
+        });
     });
 
     it('says the server does not answer when the link is lost while a snapshot is awaited (S-07, ADR-0025)', () => {

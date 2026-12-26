@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { ConnectionStore } from '../../../core/channels';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
 import { TelemetryStore, type TagValue } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
@@ -39,7 +40,12 @@ async function render(turbines: readonly LabTurbine[]) {
         setOffline: (...command: unknown[]) => commands.push(command),
         setWind: (...command: unknown[]) => commands.push(command),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: TelemetryStore, useValue: telemetry }] });
+    TestBed.configureTestingModule({
+        providers: [
+            { provide: TelemetryStore, useValue: telemetry },
+            { provide: ConnectionStore, useValue: { longLostSince: signal(null) } },
+        ],
+    });
     TestBed.overrideComponent(FaultInjectionScreen, { set: { providers: [{ provide: LabStore, useValue: lab }] } });
     const fixture = TestBed.createComponent(FaultInjectionScreen);
     await fixture.whenStable();

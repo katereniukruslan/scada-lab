@@ -6,6 +6,7 @@ import { ConnectionStore } from '../../../core/channels';
 import { CurrentScreen, PRODUCT_NAME, screenMenu } from '../../../core/navigation';
 import { ThemeSetting } from '../../../core/theme';
 import { Clock } from '../clock/clock.component';
+import { ConnectionBanner } from '../connection-banner/connection-banner.component';
 import { ConnectionStatus } from '../connection-status/connection-status.component';
 import { MAIN_TEXTS } from '../main.texts';
 import { ScreenTitle } from '../screen-title/screen-title.component';
@@ -27,6 +28,7 @@ import { ScreenTitle } from '../screen-title/screen-title.component';
         AccordionPanel,
         AccordionTrigger,
         Clock,
+        ConnectionBanner,
         ConnectionStatus,
         ScreenTitle,
     ],
@@ -38,7 +40,7 @@ export class Shell {
     private readonly themeSetting = inject(ThemeSetting);
 
     protected readonly screen = inject(CurrentScreen).info;
-    protected readonly connectionState = inject(ConnectionStore).state;
+    protected readonly connection = inject(ConnectionStore);
     protected readonly theme = this.themeSetting.current;
     protected readonly canSwitchTheme = this.themeSetting.userCanSwitch;
 

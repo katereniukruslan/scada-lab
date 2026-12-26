@@ -1,10 +1,11 @@
 import { computed, ErrorHandler, inject } from '@angular/core';
 
-import { catchError, defer, EMPTY, of, pipe, switchMap, tap, timer } from 'rxjs';
+import { catchError, defer, EMPTY, pipe, switchMap, tap } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { CONTRACT_MISMATCH, describeDataError, NO_RESPONSE } from '../../../core/errors';
+import { injectRetrySchedule } from '../../../core/channels';
+import { CONTRACT_MISMATCH, describeDataError, isRetryable, NO_RESPONSE } from '../../../core/errors';
 import type { ParseResult } from '../api/tag.schema';
 import { TelemetryApi } from '../api/telemetry.api';
 import { TELEMETRY_STREAM } from '../api/telemetry.token';
@@ -12,46 +13,50 @@ import type { TagChanges, TagValue } from '../model/tag';
 import { receiveChanges, receiveSnapshot, startSync, type SyncStep, type TelemetrySync } from './telemetry-sync';
 
 type Synced = Extract<TelemetrySync, { phase: 'synced' }>;
+type Buffering = Extract<TelemetrySync, { phase: 'buffering' }>;
 
+/**
+ * - `connecting`: not subscribed yet, so nothing is asked for.
+ * - `buffering`: a snapshot is asked for. `error` is why the attempt before it failed.
+ * - `failed`: no snapshot. The next attempt comes after a pause or with the next connection.
+ * - `synced`: values follow the changes.
+ */
 type TelemetryState =
-    | Synced
-    | (Extract<TelemetrySync, { phase: 'buffering' }> & {
-          readonly previous: Synced | null;
-          readonly error: string | null;
-      });
+    | { readonly phase: 'connecting'; readonly last: null }
+    | (Buffering & { readonly last: Synced | null; readonly error: string | null })
+    | { readonly phase: 'failed'; readonly last: Synced | null; readonly error: string }
+    | Synced;
 
-function lastSnapshot(state: TelemetryState): Synced | null {
-    return state.phase === 'synced' ? state : state.previous;
+function lastSynced(state: TelemetryState): Synced | null {
+    return state.phase === 'synced' ? state : state.last;
 }
 
-/** `connecting`: not asked for yet, the link comes first. `failed`: nothing more comes until the next connection. */
-type SnapshotRequest = 'connecting' | 'loading' | 'loaded' | 'failed';
-
-const RESYNC_DELAY_MS = 5_000;
+function errorOf(state: TelemetryState): string | null {
+    return state.phase === 'buffering' || state.phase === 'failed' ? state.error : null;
+}
 
 export const TelemetryStore = signalStore(
     { providedIn: 'root' },
-    withState<{ _telemetry: TelemetryState; _rejected: readonly string[]; _snapshot: SnapshotRequest }>(() => ({
-        _telemetry: { ...startSync(), previous: null, error: null },
+    withState<{ _telemetry: TelemetryState; _rejected: readonly string[] }>({
+        _telemetry: { phase: 'connecting', last: null },
         /** Why messages of this connection were refused by the schema, each reason once. */
         _rejected: [],
-        _snapshot: 'connecting',
-    })),
+    }),
     withProps(() => ({
         _stream: inject(TELEMETRY_STREAM),
         _api: inject(TelemetryApi),
         _errors: inject(ErrorHandler),
     })),
-    withComputed(({ _telemetry, _rejected, _snapshot, _stream }) => {
-        const snapshot = computed(() => lastSnapshot(_telemetry()));
+    withComputed(({ _telemetry, _rejected, _stream }) => {
+        const snapshot = computed(() => lastSynced(_telemetry()));
         const isLive = computed(
             () => _telemetry().phase === 'synced' && _stream.liveness() === 'live' && _rejected().length === 0,
         );
         const error = computed(() => {
-            const current = _telemetry();
-
             if (_rejected().length > 0) return CONTRACT_MISMATCH;
-            if (current.phase === 'buffering' && current.error !== null) return current.error;
+            const failure = errorOf(_telemetry());
+
+            if (failure !== null) return failure;
 
             return _stream.liveness() === 'interrupted' && snapshot() === null ? NO_RESPONSE : null;
         });
@@ -59,10 +64,15 @@ export const TelemetryStore = signalStore(
         return {
             error,
             hasData: computed(() => snapshot() !== null),
-            isLoading: computed(
-                () =>
-                    (_snapshot() === 'connecting' || _snapshot() === 'loading') && _stream.liveness() !== 'interrupted',
-            ),
+            isLoading: computed(() => {
+                const { phase } = _telemetry();
+
+                return (
+                    (phase === 'connecting' || phase === 'buffering') &&
+                    errorOf(_telemetry()) === null &&
+                    _stream.liveness() !== 'interrupted'
+                );
+            }),
             isLive,
             isStale: computed(() => snapshot() !== null && !isLive()),
             sequence: computed(() => snapshot()?.sequence ?? null),
@@ -74,49 +84,49 @@ export const TelemetryStore = signalStore(
         };
     }),
     withMethods((store) => {
-        const requestSnapshot: RxMethod<number> = rxMethod(
+        const retries = injectRetrySchedule()(() => {
+            // Without a link the next connection starts over anyway.
+            if (store._stream.liveness() === 'live') startOver(errorOf(store._telemetry()));
+        });
+
+        const requestSnapshot: RxMethod<void> = rxMethod(
             pipe(
-                switchMap((delayMs) => (delayMs === 0 ? of(delayMs) : timer(delayMs))),
-                tap(() => {
-                    patchState(store, { _snapshot: 'loading' });
-                }),
                 switchMap(() =>
                     defer(() => store._api.getSnapshot()).pipe(
                         catchError((error: unknown) => {
-                            const current = store._telemetry();
-                            patchState(store, { _snapshot: 'failed' });
-
-                            if (current.phase === 'buffering') {
-                                patchState(store, {
-                                    _telemetry: { ...current, error: describeDataError(error, 'tags') },
-                                });
-                            }
+                            fail(describeDataError(error, 'tags'));
+                            if (isRetryable(error)) retries.failed();
 
                             return EMPTY;
                         }),
                         tap((snapshot) => {
-                            patchState(store, { _snapshot: 'loaded' });
-                            apply(receiveSnapshot(store._telemetry(), snapshot));
+                            // While messages keep failing the contract, a snapshot that worked is not a recovery.
+                            if (store._rejected().length === 0) retries.recovered();
+                            follow((state) => receiveSnapshot(state, snapshot));
                         }),
                     ),
                 ),
             ),
         );
 
-        function apply(step: SyncStep, snapshotDelayMs = 0): void {
+        function startOver(error: string | null): void {
+            patchState(store, { _telemetry: { ...startSync(), last: lastSynced(store._telemetry()), error } });
+            requestSnapshot();
+        }
+
+        function fail(error: string): void {
+            patchState(store, { _telemetry: { phase: 'failed', last: lastSynced(store._telemetry()), error } });
+        }
+
+        function follow(advance: (state: TelemetrySync) => SyncStep): void {
             const current = store._telemetry();
 
-            if (step.state === current) return;
-            const next: TelemetryState =
-                step.state.phase === 'synced'
-                    ? step.state
-                    : {
-                          ...step.state,
-                          previous: lastSnapshot(current),
-                          error: current.phase === 'buffering' && !step.requestSnapshot ? current.error : null,
-                      };
-            patchState(store, { _telemetry: next });
-            if (step.requestSnapshot) requestSnapshot(snapshotDelayMs);
+            if (current.phase === 'connecting' || current.phase === 'failed') return;
+            const { state, requestSnapshot: isGap } = advance(current);
+
+            if (isGap) startOver(null);
+            else if (state.phase === 'synced') patchState(store, { _telemetry: state });
+            else patchState(store, { _telemetry: { ...state, last: lastSynced(current), error: errorOf(current) } });
         }
 
         /**
@@ -129,9 +139,12 @@ export const TelemetryStore = signalStore(
                 patchState(store, { _rejected: [...store._rejected(), reason] });
                 store._errors.handleError(new Error(`A telemetry message does not match the contract: ${reason}`));
             }
-            if (store._snapshot() === 'connecting') patchState(store, { _snapshot: 'failed' }); // no subscription
-            if (store._telemetry().phase === 'synced') {
-                apply({ state: startSync(), requestSnapshot: true }, RESYNC_DELAY_MS);
+            const { phase } = store._telemetry();
+
+            if (phase === 'connecting') fail(CONTRACT_MISMATCH); // refused subscription: only a new connection helps
+            if (phase === 'synced') {
+                fail(CONTRACT_MISMATCH);
+                retries.failed();
             }
         }
 
@@ -139,13 +152,14 @@ export const TelemetryStore = signalStore(
             _connected: rxMethod<unknown>(
                 tap(() => {
                     patchState(store, { _rejected: [] });
-                    apply({ state: startSync(), requestSnapshot: true });
+                    retries.recovered();
+                    startOver(null);
                 }),
             ),
             _received: rxMethod<ParseResult<TagChanges>>(
                 tap((message) => {
-                    if (!message.ok) reject(message.error);
-                    else if (store._snapshot() !== 'failed') apply(receiveChanges(store._telemetry(), message.value));
+                    if (message.ok) follow((state) => receiveChanges(state, message.value));
+                    else reject(message.error);
                 }),
             ),
         };

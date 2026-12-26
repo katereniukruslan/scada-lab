@@ -1,0 +1,15 @@
+@let lost = since();
+<!-- Always present: a screen reader announces a change inside a live region, not a new region. -->
+<div role="status">
+    @if (lost !== null) {
+        <p class="problem">
+            {{ texts.since }}
+            <hmi-timestamp [time]="lost" zone="local" show="date-time" />
+        </p>
+        <p>{{ texts.consequence }}</p>
+    }
+</div>
+
+@if (lost !== null) {
+    <button type="button" class="hmi-button" (click)="retried.emit()">{{ texts.tryNow }}</button>
+}

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { ConnectionStore } from '../../core/channels';
 import { TelemetryStore, type TagValue } from '../../domain/telemetry';
 import { telemetryStatus } from './telemetry-status';
 
@@ -23,9 +24,15 @@ function setUp() {
         error: signal<string | null>(null),
         isLive: signal(false),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: TelemetryStore, useValue: store }] });
+    const longLostSince = signal<Date | null>(null);
+    TestBed.configureTestingModule({
+        providers: [
+            { provide: TelemetryStore, useValue: store },
+            { provide: ConnectionStore, useValue: { longLostSince } },
+        ],
+    });
 
-    return { store, status: TestBed.runInInjectionContext(() => telemetryStatus()) };
+    return { store, longLostSince, status: TestBed.runInInjectionContext(() => telemetryStatus()) };
 }
 
 describe('telemetryStatus', () => {
@@ -50,5 +57,16 @@ describe('telemetryStatus', () => {
 
         store.error.set('The server does not answer.');
         expect(status()).toEqual({ level: 'critical', text: 'The server does not answer.' });
+    });
+
+    it('leaves a long loss of the link to the banner: one message in one place', () => {
+        const { store, longLostSince, status } = setUp();
+        store.error.set('The server does not answer.');
+
+        longLostSince.set(new Date());
+        expect(status()).toBeNull();
+
+        longLostSince.set(null);
+        expect(status()).not.toBeNull();
     });
 });

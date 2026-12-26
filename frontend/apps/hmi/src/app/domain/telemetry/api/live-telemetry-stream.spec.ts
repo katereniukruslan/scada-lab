@@ -18,7 +18,7 @@ function setUp() {
     stream.connected.subscribe(() => seen.push('connected'));
     stream.messages.subscribe((message) => seen.push(message.ok ? 'message' : message.error));
 
-    return { channels, seen };
+    return { channels, seen, liveness: stream.liveness };
 }
 
 describe('liveTelemetryStream (ADR-0038)', () => {
@@ -55,5 +55,33 @@ describe('liveTelemetryStream (ADR-0038)', () => {
         channels.answer = accept;
         channels.setState(PATH, 'connected');
         expect(seen.at(-1)).toBe('connected');
+    });
+
+    it('is not live again before the new subscription is confirmed: changes were lost meanwhile', () => {
+        const { channels, liveness } = setUp();
+        channels.setState(PATH, 'connected');
+        expect(liveness()).toBe('live');
+
+        const answer = new Subject<void>();
+        channels.answer = () => answer;
+        channels.setState(PATH, 'disconnected');
+        expect(liveness()).toBe('interrupted');
+        channels.setState(PATH, 'connected');
+        expect(liveness()).toBe('waiting');
+
+        answer.next();
+        expect(liveness()).toBe('live');
+    });
+
+    it('does not call a link lost during the subscription a refusal', () => {
+        const { channels, seen } = setUp();
+        const answer = new Subject<void>();
+        channels.answer = () => answer;
+        channels.setState(PATH, 'connected');
+
+        channels.setState(PATH, 'disconnected');
+        answer.error(new Error('The connection was closed.'));
+
+        expect(seen).toEqual([]);
     });
 });

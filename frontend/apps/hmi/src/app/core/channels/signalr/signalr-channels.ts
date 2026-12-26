@@ -1,53 +1,53 @@
-import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 
 import { map, Observable, ReplaySubject, switchMap, take } from 'rxjs';
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr';
 
-import { wakeUps } from '../../browser';
 import { CHANNEL_CONFIG } from '../channel.config';
+import { injectRetrySchedule } from '../inject-retry-schedule';
 import type { ChannelConnection } from '../model/channel';
 import type { ChannelState } from '../model/channel-state';
 import { ChannelRegistry } from '../state/channel-registry';
+import { socketOfAttempt } from './socket-of-attempt';
 
-/**
- * SignalR channels. A lost one stays disconnected until the network is back or the page is shown again: there are no
- * retries until their strategy is decided (docs/open-questions.md).
- *
- * Every attempt is a new connection with one time limit. SignalR's own reconnect reuses one connection and waits for
- * its WebSocket to open without a limit, and `stop()` waits for the same thing: one unanswered attempt, as after the
- * computer slept, ended reconnecting until the page was reloaded (ADR-0025).
- */
 @Injectable()
 export class SignalRChannels extends ChannelRegistry {
     private readonly destroyRef = inject(DestroyRef);
     private readonly config = inject(CHANNEL_CONFIG);
-    private readonly wakeUps = wakeUps(inject(DOCUMENT));
+    private readonly retrySchedule = injectRetrySchedule();
 
     protected override connect(path: string): ChannelConnection {
-        const { requestTimeoutMs } = this.config;
+        const { requestTimeoutMs, serverTimeoutMs } = this.config;
+
         const state = signal<ChannelState>('connecting');
+        const lostSince = signal<Date | null>(null);
         const connected = new ReplaySubject<void>(1);
         const current = new ReplaySubject<HubConnection>(1);
 
         let live: HubConnection | null = null;
-        let lost = false;
+        let liveSince = 0;
         let close = (): void => undefined;
-        let stopped = false;
 
         const attempt = (): void => {
-            lost = false;
-            const connection = this.build(path);
+            const socket = socketOfAttempt();
+            const connection = this.build(path, socket.WebSocket);
             close = () => {
                 connection.stop().catch(() => undefined); // it is given up: how it ends does not matter
+                socket.giveUp(); // after stop(), or SignalR would go on with another transport
             };
             current.next(connection); // handlers first, so that no message is missed
             connection.onclose(() => {
-                if (connection === live) disconnected(); // one that was given up may still open late and close
+                if (connection !== live) return; // one that was given up may still open late and close
+                // Only a link that held counts as a recovery: a server that drops every link must not be tried each second.
+                if (performance.now() - liveSince >= serverTimeoutMs) retries.recovered();
+                disconnected();
             });
             withDeadline(connection.start(), requestTimeoutMs).then(
                 () => {
                     live = connection;
+                    liveSince = performance.now();
                     state.set('connected');
+                    lostSince.set(null);
                     connected.next();
                 },
                 () => {
@@ -57,22 +57,15 @@ export class SignalRChannels extends ChannelRegistry {
             );
         };
 
+        const retries = this.retrySchedule(attempt);
+
         const disconnected = (): void => {
-            if (stopped) return;
-            lost = true;
             state.set('disconnected');
+            lostSince.update((since) => since ?? new Date());
+            retries.failed();
         };
 
-        // Nothing to do with an attempt under way or a live link.
-        // TODO: after sleep the link may be dead but not yet noticed (up to serverTimeoutMs). This wake-up is then
-        // ignored and the page stays offline. Remember it and make one attempt when that link closes.
-        const awake = this.wakeUps.subscribe(() => {
-            if (lost) attempt();
-        });
-
         this.destroyRef.onDestroy(() => {
-            stopped = true;
-            awake.unsubscribe();
             close();
         });
 
@@ -80,6 +73,10 @@ export class SignalRChannels extends ChannelRegistry {
 
         return {
             state: state.asReadonly(),
+            lostSince: lostSince.asReadonly(),
+            retryNow: () => {
+                retries.now();
+            },
             connected: connected.asObservable(),
             messages: (name) => current.pipe(switchMap((connection) => listen(connection, name))),
             invoke: (method, ...args) =>
@@ -91,11 +88,14 @@ export class SignalRChannels extends ChannelRegistry {
         };
     }
 
-    private build(path: string): HubConnection {
+    private build(path: string, socket: typeof WebSocket): HubConnection {
         const { keepAliveMs, serverTimeoutMs, requestTimeoutMs } = this.config;
 
+        // SignalR reads `WebSocket` but leaves it out of its types: the spec fails if an update drops it.
+        const options = { timeout: requestTimeoutMs, WebSocket: socket };
+
         return new HubConnectionBuilder()
-            .withUrl(path, { timeout: requestTimeoutMs })
+            .withUrl(path, options)
             .withServerTimeout(serverTimeoutMs)
             .withKeepAliveInterval(keepAliveMs)
             .configureLogging(LogLevel.Warning)

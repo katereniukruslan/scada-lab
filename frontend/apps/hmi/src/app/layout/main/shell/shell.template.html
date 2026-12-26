@@ -6,7 +6,8 @@
         <span>{{ texts.plant }}</span>
     </p>
 
-    <hmi-connection-status class="connection" [state]="connectionState()" />
+    <hmi-connection-banner class="banner" [since]="connection.longLostSince()" (retried)="connection.retryNow()" />
+    <hmi-connection-status class="connection" [state]="connection.state()" />
     <hmi-clock class="clock" />
 
     @if (canSwitchTheme) {
