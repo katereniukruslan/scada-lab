@@ -1,0 +1,89 @@
+# The demo wind farm: 8 turbines → turbine gateway → SCADA → web. `docker compose up --build`, then http://localhost:8080
+# Networks are the zones of ADR-0005: `field` has no way out, and only web is published.
+name: scada-lab
+
+x-turbine: &turbine
+  image: scadalab/simulator:dev
+  build:
+    context: .
+    dockerfile: simulator/ScadaLab.Simulator/Dockerfile
+  networks: [field]
+
+services:
+  # The farm of simulator/farms/demo-8.yaml: one container per turbine (ADR-0029).
+  wtg01:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG01, Simulator__Turbine__Type: 3.6MW, Simulator__Wind__Seed: 1 }
+  wtg02:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG02, Simulator__Turbine__Type: 3.6MW, Simulator__Wind__Seed: 2 }
+  wtg03:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG03, Simulator__Turbine__Type: 3.6MW, Simulator__Wind__Seed: 3 }
+  wtg04:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG04, Simulator__Turbine__Type: 3.6MW, Simulator__Wind__Seed: 4 }
+  wtg05:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG05, Simulator__Turbine__Type: 4.2MW, Simulator__Wind__Seed: 5 }
+  wtg06:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG06, Simulator__Turbine__Type: 4.2MW, Simulator__Wind__Seed: 6 }
+  wtg07:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG07, Simulator__Turbine__Type: 4.2MW, Simulator__Wind__Seed: 7 }
+  wtg08:
+    <<: *turbine
+    environment: { Simulator__Turbine__Id: WTG08, Simulator__Turbine__Type: 4.2MW, Simulator__Wind__Seed: 8 }
+
+  # No depends_on: in a plant nothing waits for its neighbour. Each part starts alone and shows what it cannot reach.
+  gateway:
+    image: scadalab/turbine-gateway:dev
+    build:
+      context: .
+      dockerfile: gateway/ScadaLab.TurbineGateway/Dockerfile
+    networks: [field]
+    environment:
+      Gateway__Host: gateway
+      # The ids WTG01–WTG08 come from its appsettings.json; here only where each turbine is.
+      Gateway__Modbus__Turbines__0__Host: wtg01
+      Gateway__Modbus__Turbines__0__Port: 502
+      Gateway__Modbus__Turbines__1__Host: wtg02
+      Gateway__Modbus__Turbines__1__Port: 502
+      Gateway__Modbus__Turbines__2__Host: wtg03
+      Gateway__Modbus__Turbines__2__Port: 502
+      Gateway__Modbus__Turbines__3__Host: wtg04
+      Gateway__Modbus__Turbines__3__Port: 502
+      Gateway__Modbus__Turbines__4__Host: wtg05
+      Gateway__Modbus__Turbines__4__Port: 502
+      Gateway__Modbus__Turbines__5__Host: wtg06
+      Gateway__Modbus__Turbines__5__Port: 502
+      Gateway__Modbus__Turbines__6__Host: wtg07
+      Gateway__Modbus__Turbines__6__Port: 502
+      Gateway__Modbus__Turbines__7__Host: wtg08
+      Gateway__Modbus__Turbines__7__Port: 502
+
+  scada:
+    image: scadalab/scada:dev
+    build:
+      context: .
+      dockerfile: scada/ScadaLab.Scada/Dockerfile
+    networks: [field, app]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Farm
+      Acquisition__OpcUa__Servers__0__EndpointUrl: opc.tcp://gateway:4840
+
+  web:
+    image: scadalab/web:dev
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    networks: [app]
+    # Only on this machine: there is no authentication yet, and a published port bypasses ufw.
+    # WEB_PORT=8081 docker compose up  when 8080 is taken.
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+
+networks:
+  field:
+    internal: true
+  app: {}

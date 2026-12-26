@@ -198,7 +198,7 @@ Result: one thin thread through all layers — one turbine in the simulator serv
 
 - [ ] Folder structure `simulator/`, `scada/`, `frontend/`, `docs/`; a LICENSE file — before the repository goes public (private for now)
 - [ ] The README describes the project in two sentences and contains the start command
-- [ ] On a clean machine with only Docker installed, `docker compose up` brings up three services; within 2 minutes a live value is visible at `http://localhost:8080`
+- [ ] On a clean machine with only Docker installed, `docker compose up` brings up the demo farm (8 simulators, the turbine gateway, the SCADA, web); within 2 minutes a live value is visible at `http://localhost:8080`
 - [ ] GitHub Actions builds .NET and Angular and runs the tests on every push; a status badge in the README
 
 **Simulator (field level)**

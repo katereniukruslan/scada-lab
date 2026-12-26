@@ -15,3 +15,8 @@ docs/
 *.pdf
 .env
 **/*.local.json
+**/.nx/
+**/.DS_Store
+frontend/.agent-state/
+.worktrees/
+plant/

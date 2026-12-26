@@ -11,7 +11,7 @@ Only working commands are listed. A new service adds its section here in the sam
 | Turbine operator gateway (`gateway/ScadaLab.TurbineGateway`) | Available |
 | Lab service (`lab/ScadaLab.Lab`) | Available, development only |
 | Frontend (`frontend/`) | Available |
-| `docker compose` | Not yet (week 4) |
+| `docker compose` | Yes: the demo farm |
 
 ## Build and test
 
@@ -165,6 +165,21 @@ The farm list is YAML, one line per turbine: `- { id: WTG01, type: 3.6MW, port: 
 
 Running the dll yourself: `dotnet simulator/ScadaLab.Simulator/bin/Debug/net11.0/ScadaLab.Simulator.dll` from the repository root fails with `Simulator:Turbine:Types needs at least one type…`: the host reads `appsettings.json` from its content root, the current directory by default. Set `DOTNET_CONTENTROOT` to the `bin` folder or `cd` into it (what `farm.sh` and `scenarios.sh` do).
 
+## The whole farm in Docker Compose (ADR-0005)
+
+```bash
+docker compose up -d --build        # 8 turbines, gateway, SCADA, web; WEB_PORT=8081 before the command takes another port
+docker compose ps                   # 11 services running, only web has a published port
+docker compose exec web nc -zv wtg01 502                                # expected: bad address, web cannot see the field
+docker compose stop wtg02                                               # Bad within 5 s; `start` brings it back
+docker compose exec wtg03 dotnet ScadaLab.Simulator.dll ctl freeze      # Uncertain, this turbine only; `ctl unfreeze`
+docker compose down                 # stop and remove the containers and networks
+```
+
+Expected: <http://localhost:8080> on the Mac shows eight turbines `Good`; from the dev container it is `http://host.docker.internal:8080`. The Lab screens find no Lab service here: it is for development only (ADR-0035). An empty answer on 8080 means something else holds the port on the Mac: VS Code may forward it to the dev container (tab Ports, "Stop Forwarding Port"), or `lsof -nP -iTCP:8080 -sTCP:LISTEN` on the Mac names the program.
+
+`mbpoll` against WTG01 from the host, with the local simulators stopped (the same port): `docker compose -f compose.yaml -f compose.debug.yaml up -d`, then `mbpoll -m tcp -p 5020 …` on the Mac.
+
 ## Simulator image (ADR-0031)
 
 One image for every turbine; the turbine's id, type and seed come from environment variables. Built in the dev container against the OrbStack engine.
@@ -183,7 +198,7 @@ In the `plant` machine: `docker load -i /plant/images/simulator.tar.gz` → `Loa
 
 ## SCADA and gateway images
 
-From the repository root, the same way as the simulator image. `compose.yaml` will build them (week 4):
+From the repository root, the same way as the simulator image. `docker compose build` builds them too:
 
 ```bash
 docker build -f scada/ScadaLab.Scada/Dockerfile -t scadalab/scada:dev .

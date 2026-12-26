@@ -1,0 +1,10 @@
+# Debug access to one turbine from the host (ADR-0005), never on a server:
+#   docker compose -f compose.yaml -f compose.debug.yaml up
+# An internal network does not publish ports, so WTG01 gets a second, ordinary network.
+services:
+  wtg01:
+    networks: [field, debug]
+    ports: ["127.0.0.1:5020:502"]
+
+networks:
+  debug: {}

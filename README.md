@@ -2,7 +2,7 @@
 
 A SCADA system for a virtual wind farm, built like a real product: turbines speak Modbus TCP, a gateway passes them on over OPC UA, a .NET server gives every value a quality and a time, and an Angular HMI shows it live. A Lab layer breaks things on purpose, to see what the operator would see.
 
-> **Status: stage 0, walking skeleton, in progress.** The chain from the turbine to the browser works in the dev container. Not built yet: `docker compose up`, CI, history, alarms, commands. Known gaps are listed below.
+> **Status: stage 0, walking skeleton, in progress.** The chain from the turbine to the browser works. Not built yet: CI, history, alarms, commands. Known gaps are listed below.
 
 ## How it works
 
@@ -26,7 +26,13 @@ What is worth a look:
 
 ## Run it
 
-Everything runs inside the dev container ([setup](docs/dev-environment.md)): VS Code with Dev Containers, and Docker.
+With Docker alone, the whole farm:
+
+```bash
+docker compose up --build     # then http://localhost:8080; WEB_PORT=8081 before the command takes another port
+```
+
+For development everything runs inside the dev container ([setup](docs/dev-environment.md)): VS Code with Dev Containers, and Docker.
 
 ```bash
 cd frontend && pnpm install --frozen-lockfile && cd ..
