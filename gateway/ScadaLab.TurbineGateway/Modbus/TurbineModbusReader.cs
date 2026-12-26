@@ -18,8 +18,13 @@ internal sealed class TurbineModbusReader(
     ModbusTurbineOptions turbine,
     RegisterOptions registers,
     TimeSpan requestTimeout,
-    TimeProvider time) : ITurbineReader
+    TimeProvider time,
+    Func<string, CancellationToken, Task<IPAddress[]>>? lookUp = null) : ITurbineReader
 {
+    // The system resolver unless a test replaces it.
+    private readonly Func<string, CancellationToken, Task<IPAddress[]>> _lookUp = lookUp
+        ?? ((host, cancellationToken) => Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, cancellationToken));
+
     private TcpClient? _tcp;
     private ModbusTcpClient? _client;
 
@@ -116,7 +121,12 @@ internal sealed class TurbineModbusReader(
         }
 
         Disconnect();
-        var addresses = await Dns.GetHostAddressesAsync(turbine.Host, AddressFamily.InterNetwork, cancellationToken);
+
+        // One limit for the lookup and the connect. WaitAsync: the wait ends in time even if the system lookup itself
+        // cannot be cancelled.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(requestTimeout);
+        var addresses = await _lookUp(turbine.Host, timeout.Token).WaitAsync(timeout.Token);
         var address = addresses.FirstOrDefault() ?? throw new SocketException((int)SocketError.HostNotFound);
 
         // The gateway connects the socket itself: Connect in FluentModbus 5.3.2 reports a connect timeout as a plain
@@ -126,8 +136,6 @@ internal sealed class TurbineModbusReader(
         var tcp = new TcpClient(AddressFamily.InterNetwork);
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(requestTimeout);
             await tcp.ConnectAsync(new IPEndPoint(address, turbine.Port), timeout.Token);
 
             var client = new ModbusTcpClient();

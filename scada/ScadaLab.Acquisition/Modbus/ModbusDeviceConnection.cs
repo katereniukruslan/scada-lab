@@ -14,8 +14,14 @@ namespace ScadaLab.Acquisition.Modbus;
 /// <see cref="RegisterRead"/> values; nothing above has to know which exceptions a socket throws.
 /// Which exceptions count as a failure is decided by <see cref="ModbusFailures"/>.
 /// </remarks>
-internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisposable
+/// <param name="device">Where the device is and how long to wait for it.</param>
+/// <param name="lookUp">Finds the addresses of a host; the system resolver unless a test replaces it.</param>
+internal sealed class ModbusDeviceConnection(
+    ModbusDeviceOptions device, Func<string, CancellationToken, Task<IPAddress[]>>? lookUp = null) : IDisposable
 {
+    private readonly Func<string, CancellationToken, Task<IPAddress[]>> _lookUp = lookUp
+        ?? ((host, cancellationToken) => Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, cancellationToken));
+
     private TcpClient? _tcp;
     private ModbusTcpClient? _client;
 
@@ -74,8 +80,13 @@ internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisp
 
         Disconnect();
 
+        // One limit for the lookup and the connect: a slow resolver must not keep a lost device Good (ADR-0002, D1).
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(device.RequestTimeout);
+
         // Resolve on every connect: a compose service may get a new address after a restart.
-        var addresses = await Dns.GetHostAddressesAsync(device.Host, AddressFamily.InterNetwork, cancellationToken);
+        // WaitAsync: the wait ends in time even if the system lookup itself cannot be cancelled.
+        var addresses = await _lookUp(device.Host, timeout.Token).WaitAsync(timeout.Token);
         var address = addresses.FirstOrDefault()
             ?? throw new SocketException((int)SocketError.HostNotFound);
 
@@ -86,8 +97,6 @@ internal sealed class ModbusDeviceConnection(ModbusDeviceOptions device) : IDisp
         var tcp = new TcpClient(AddressFamily.InterNetwork);
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(device.RequestTimeout);
             await tcp.ConnectAsync(new IPEndPoint(address, device.Port), timeout.Token);
 
             var client = new ModbusTcpClient();
