@@ -24,6 +24,17 @@ dotnet test --filter PowerCurveTests   # one test class
 
 `dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
 
+## History database (ADR-0042)
+
+The tables follow the classes in `scada/ScadaLab.History/Storage`. After changing one, generate a migration and read its SQL before committing; never edit a migration that is already on a server.
+
+```bash
+dotnet tool restore                                                   # once: dotnet-ef, the version in dotnet-tools.json
+dotnet ef migrations add <Name> --project scada/ScadaLab.History --output-dir Storage/Migrations
+dotnet ef migrations script --project scada/ScadaLab.History          # the SQL of all migrations
+dotnet test --filter HistoryDbContextTests                            # fails if a class changed without a migration
+```
+
 ## Everything at once
 
 ```bash

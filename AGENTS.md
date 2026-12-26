@@ -101,10 +101,12 @@ scada/ScadaLab.Scada/              ASP.NET Core host: wires modules, REST, Signa
 scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus and OPC UA adapters (ADR-0013)
 scada/ScadaLab.StationLayout/      what the station consists of, in CIM terms: substation, feeders, turbines (ADR-0039)
 scada/ScadaLab.Operations/         what the values mean: expected power as calculated tags (ADR-0040)
+scada/ScadaLab.History/            what the values were: every change in a SQLite file (ADR-0042)
 tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, wind)
 tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
 tests/ScadaLab.StationLayout.Tests/ unit tests, and the layout against the tags in the shipped settings
 tests/ScadaLab.Operations.Tests/   unit tests of the expected power rules
+tests/ScadaLab.History.Tests/      unit tests against a real SQLite file
 tests/ScadaLab.IntegrationTests/   SCADA ↔ the simulator's real Modbus server
 tests/ScadaLab.TurbineGateway.Tests/ unit tests of the gateway
 frontend/                          Angular application
@@ -129,7 +131,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
 private/                           gitignored: Russian texts, journal, personal notes, archive
 ```
 
-Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `lab/ScadaLab.Lab`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition`, `scada/ScadaLab.StationLayout`, `scada/ScadaLab.Operations` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
+Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `lab/ScadaLab.Lab`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition`, `scada/ScadaLab.StationLayout`, `scada/ScadaLab.Operations`, `scada/ScadaLab.History` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
 
 ## Architecture rules
 

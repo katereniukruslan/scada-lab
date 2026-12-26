@@ -23,7 +23,7 @@ Also a criterion: another Modbus source, e.g. OpenPLC, needs only a configuratio
 
 - [x] ADR-0042 accepted
 - [x] `ChangedAt` in `TagChange`, with tests
-- [ ] The project `ScadaLab.History` with its table and first migration; new package `Microsoft.EntityFrameworkCore.Sqlite` 11.0.1 (MIT), the tool `dotnet-ef` for migrations
+- [x] The project `ScadaLab.History` with its tables and first migration
 - [ ] The writer: batches, periods, a failing disk
 - [ ] Deleting old rows; the file in a Docker volume
 - [ ] A scenario: stop a turbine, then the SCADA, and find both in the history; the glossary gets the new terms
