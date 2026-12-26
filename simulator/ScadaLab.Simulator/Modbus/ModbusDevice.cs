@@ -15,7 +15,9 @@ namespace ScadaLab.Simulator.Modbus;
 /// </remarks>
 internal sealed class ModbusDevice : IHostedService, ITurbineStateSink, IDisposable
 {
-    private readonly ModbusTcpServer _server = new(); // asynchronous mode: requests are answered immediately
+    // Asynchronous mode: requests are answered immediately. The timeout is off, because it can lock the server up:
+    // ClientListener closes the connections instead.
+    private readonly ModbusTcpServer _server = new() { ConnectionTimeout = TimeSpan.MaxValue };
     private readonly ModbusOptions _options;
     private readonly ILogger<ModbusDevice> _logger;
     private readonly Lock _linkLock = new();
@@ -87,7 +89,7 @@ internal sealed class ModbusDevice : IHostedService, ITurbineStateSink, IDisposa
         }
     }
 
-    private void Listen() => _server.Start(new IPEndPoint(IPAddress.Any, _options.Port));
+    private void Listen() => _server.Start(new ClientListener(new IPEndPoint(IPAddress.Any, _options.Port)));
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
