@@ -23,7 +23,7 @@
                             <th scope="row">{{ tag.name }}</th>
                             <td class="number"><hmi-tag-value-display [tag]="tag" /></td>
                             <td class="reason">{{ reasons[tag.reason] }}</td>
-                            <td><hmi-utc-time [time]="tag.sourceTimestamp" /></td>
+                            <td><hmi-timestamp [time]="tag.sourceTimestamp" zone="utc" /></td>
                         </tr>
                     }
                 </tbody>

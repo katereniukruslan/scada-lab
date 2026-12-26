@@ -6,5 +6,6 @@ export { StatusLine } from './status-line/status-line.component';
 export type { StatusMessage } from './status-line/status-line.component';
 export { StatusText } from './status-text/status-text.component';
 export type { DeviationLevel, StatusLevel } from './status-text/status-text.component';
+export { Timestamp } from './timestamp/timestamp.component';
 export { ValueDisplay } from './value-display/value-display.component';
 export type { ValueState } from './value-display/value-display.component';
