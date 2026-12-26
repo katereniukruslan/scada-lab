@@ -26,6 +26,8 @@ dotnet test --filter PowerCurveTests   # one test class
 
 ## History database (ADR-0042)
 
+The SCADA writes every tag change to `data/history.db` in its content root: `scada/ScadaLab.Scada/data/` with `dotnet run`. `History__File` sets another file. Expected in the log: `History: collecting … tags since …`. Deleting the file while the SCADA is stopped starts an empty history.
+
 The tables follow the classes in `scada/ScadaLab.History/Storage`. After changing one, generate a migration and read its SQL before committing; never edit a migration that is already on a server.
 
 ```bash

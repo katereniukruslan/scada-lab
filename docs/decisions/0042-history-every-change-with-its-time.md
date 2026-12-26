@@ -15,7 +15,7 @@ A module `ScadaLab.History`, a project of its own (ADR-0013). It reads `ITagValu
 
 - **A row is one change:** tag, `ChangedAt`, value or none, quality, reason, `SourceTimestamp`. It holds until the next row of the tag.
 - **`ChangedAt` is new in `TagChange`,** set by the tag store under its lock. It is the time axis; `SourceTimestamp` stays as data.
-- **A collection period** (`StartedAt`, `LastSeenAt`) says when History was collecting. No row holds beyond the end of its period: between two periods there is a gap, not the last value.
+- **A collection period** (`StartedAt`, `LastSeenAt`) says when History was collecting. No row holds beyond the end of its period: between two periods there is a gap, not the last value. A server that stood still for more than 10 s (a paused container, a sleeping laptop) starts a new period too.
 - **At the start of a period** every tag gets a row from the snapshot, after subscribing.
 - **One transaction a second.** After a crash at most about the last second is missing.
 - **A failed write never touches live data.** The batch is tried again; after 60 s it is dropped, the period ends and a new one starts, so the loss is a visible gap.
@@ -36,4 +36,4 @@ A module `ScadaLab.History`, a project of its own (ADR-0013). It reads `ITagValu
 - A chart draws steps, not slopes, and asks for the last row before its left edge.
 - The queue between the tag store and History is unbounded; 60 s limits it.
 - Deleting old rows does not shrink the file, SQLite uses the space again.
-- To measure: the size of a day, and 1,000 changes a second (NFR-04).
+- A row takes about 111 bytes with its indexes: 0.3 GB a day for 8 turbines (2026-12-26). To measure: 1,000 changes a second (NFR-04).

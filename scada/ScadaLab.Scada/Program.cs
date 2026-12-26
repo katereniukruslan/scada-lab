@@ -1,6 +1,8 @@
+using System.Reflection;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 using ScadaLab.Acquisition;
+using ScadaLab.History;
 using ScadaLab.Operations;
 using ScadaLab.StationLayout;
 
@@ -11,6 +13,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAcquisition(builder.Configuration);
 builder.Services.AddStationLayout(builder.Configuration);
 builder.Services.AddOperations(builder.Configuration);
+
+// `dotnet build` starts this program to write the OpenAPI documents (ADR-0015); it must not write into the history file.
+if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+{
+    builder.Services.AddHistory(builder.Configuration);
+}
 
 // A convention for every module's API: enums travel as their names ("Good"), not numbers (ADR-0015).
 // Readable in DevTools, and reordering an enum in C# does not change meaning.

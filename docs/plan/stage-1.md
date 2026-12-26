@@ -24,7 +24,7 @@ Also a criterion: another Modbus source, e.g. OpenPLC, needs only a configuratio
 - [x] ADR-0042 accepted
 - [x] `ChangedAt` in `TagChange`, with tests
 - [x] The project `ScadaLab.History` with its tables and first migration
-- [ ] The writer: batches, periods, a failing disk
+- [x] The writer: batches, periods, a failing disk
 - [ ] Deleting old rows; the file in a Docker volume
 - [ ] A scenario: stop a turbine, then the SCADA, and find both in the history; the glossary gets the new terms
 
@@ -46,3 +46,4 @@ What was the power of WTG01? Times are `ChangedAt`.
 | K10 | A time range starts between two changes | The row before its left edge is included |
 | K11 | Two changes of a tag in one batch | Two rows, in their order |
 | K12 | A change is older than 48 h but still holds | It stays until a newer row is old enough too |
+| K13 | The SCADA process stands still for more than 10 s: a paused container, a sleeping laptop | A gap: nobody polled meanwhile |

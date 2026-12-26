@@ -10,6 +10,7 @@ WORKDIR /src
 # Restore first, from the project files only: a code change does not download packages again.
 COPY global.json Directory.Build.props ./
 COPY scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj scada/ScadaLab.Acquisition/
+COPY scada/ScadaLab.History/ScadaLab.History.csproj scada/ScadaLab.History/
 COPY scada/ScadaLab.Operations/ScadaLab.Operations.csproj scada/ScadaLab.Operations/
 COPY scada/ScadaLab.StationLayout/ScadaLab.StationLayout.csproj scada/ScadaLab.StationLayout/
 COPY scada/ScadaLab.Scada/ScadaLab.Scada.csproj scada/ScadaLab.Scada/

@@ -11,5 +11,5 @@ internal sealed class CollectionPeriod
     public required DateTimeOffset StartedAt { get; init; }
 
     /// <summary>The last moment known to be covered. It moves with every write, so a crash needs no closing record.</summary>
-    public required DateTimeOffset LastSeenAt { get; set; }
+    public required DateTimeOffset LastSeenAt { get; init; }
 }

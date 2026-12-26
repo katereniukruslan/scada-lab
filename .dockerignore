@@ -15,6 +15,9 @@ docs/
 *.pdf
 .env
 **/*.local.json
+**/*.db
+**/*.db-shm
+**/*.db-wal
 **/.nx/
 **/.DS_Store
 frontend/.agent-state/
