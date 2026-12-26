@@ -11,16 +11,35 @@
 #
 # Usage: scripts/dev.sh          one turbine over Modbus (dev-layout.kdl)
 #        scripts/dev.sh farm     the demo farm through the turbine gateway over OPC UA (farm-layout.kdl, ADR-0034)
+#        scripts/dev.sh --no-web, scripts/dev.sh farm --no-web
+#                                the same without the Angular dev server, e.g. to run it yourself with `pnpm start`
 #        scripts/dev.sh stop     stop everything: both windows and any service of this repository left on its port
 
 set -euo pipefail
 
-MODE="${1:-dev}"
+usage() {
+  echo "Usage: scripts/dev.sh [farm] [--no-web] | stop" >&2
+  exit 2
+}
+
+ARGS=("$@")
+MODE="dev"
+WEB=true
+if [ $# -gt 0 ] && [ "$1" != --no-web ]; then
+  MODE="$1"
+  shift
+fi
+if [ "${1:-}" = --no-web ] && [ "$MODE" != stop ]; then
+  WEB=false
+  shift
+fi
+[ $# -eq 0 ] || usage
+
 case "$MODE" in
   dev)  SESSION="scada-lab";      LAYOUT="dev-layout.kdl" ;;
   farm) SESSION="scada-lab-farm"; LAYOUT="farm-layout.kdl" ;;
   stop) ;;
-  *)    echo "Usage: scripts/dev.sh [farm|stop]" >&2; exit 2 ;;
+  *)    usage ;;
 esac
 WORKSPACE="/workspaces/scada-lab"
 
@@ -34,7 +53,7 @@ if [ ! -f /.dockerenv ]; then
     exit 1
   fi
   exec docker exec --interactive --tty --user vscode --workdir "$WORKSPACE" \
-    --env TERM="${TERM:-xterm-256color}" "$CONTAINER" bash scripts/dev.sh "$MODE"
+    --env TERM="${TERM:-xterm-256color}" "$CONTAINER" bash scripts/dev.sh ${ARGS[@]+"${ARGS[@]}"}
 fi
 
 if ! command -v zellij >/dev/null; then
@@ -108,4 +127,10 @@ if printf '%s\n' "$SESSIONS" | grep -q "^$SESSION " && ! printf '%s\n' "$SESSION
   exec zellij attach "$SESSION"
 fi
 zellij delete-session "$SESSION" >/dev/null 2>&1 || true
-exec zellij --session "$SESSION" --new-session-with-layout "$WORKSPACE/scripts/$LAYOUT"
+LAYOUT_FILE="$WORKSPACE/scripts/$LAYOUT"
+if ! $WEB; then
+  # The same layout without its web pane, so that there is one description of each window.
+  LAYOUT_FILE="${TMPDIR:-/tmp}/scada-lab-no-web-$LAYOUT"
+  sed '/pane name="web:/,/^ *}/d' "$WORKSPACE/scripts/$LAYOUT" >"$LAYOUT_FILE"
+fi
+exec zellij --session "$SESSION" --new-session-with-layout "$LAYOUT_FILE"

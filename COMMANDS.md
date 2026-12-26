@@ -53,6 +53,15 @@ scripts/dev.sh farm
 
 Expected: six panes. `lab` prints `Lab service on http://localhost:5061` (ADR-0035): the screen `http://localhost:4200/lab/faults` disconnects a turbine or calls a storm. `farm` shows the table of eight turbines with `up`; `gateway` prints `WTGnn: answering` for each; `scada (farm)` shows only quality and link changes (`Polling TurbineGateway at OPC UA …`, `quality Bad → Good`, `link down` / `link up`); `tags` is a table of the eight tags (name, quality, reason, value, source time) refreshed every second; `web` serves the HMI. Ctrl+C in `gateway` makes all eight tags `Bad (CommFailure)` with their last values within about 3 s, Enter brings them back. Both sessions use the same ports: run one at a time (Ctrl+Q in the other). The step-by-step version with expected output per fault: "SCADA server", farm profile.
 
+Everything except the HMI, to run the Angular dev server yourself (`pnpm start` in `frontend/`):
+
+```bash
+scripts/dev.sh --no-web
+scripts/dev.sh farm --no-web
+```
+
+Expected: the same window without the `web` pane. If that window is already running, the script returns to it as it is: run `scripts/dev.sh stop` first.
+
 Stop everything, whichever window runs:
 
 ```bash
@@ -69,6 +78,18 @@ scripts/kiosk.sh 4200 /tags   # a port and a screen
 ```
 
 Run it in a terminal on the Mac, with the HMI already running (`scripts/dev.sh`, or `pnpm build && pnpm serve:dist` in `frontend/`). Expected: Chrome opens full screen without tabs, address bar or menus, on `/overview`, like an operator workstation. Cmd+Q quits. It uses its own Chrome profile in `$TMPDIR/scada-lab-hmi-kiosk`, so your usual Chrome keeps running. `No HMI on …` — start the HMI first and keep VS Code open (it forwards the port). Chrome opens a normal window — another kiosk Chrome still holds the profile: quit it with Cmd+Q.
+
+## The HMI through Chrome DevTools, for an agent
+
+The [Chrome DevTools MCP server](https://github.com/ChromeDevTools/chrome-devtools-mcp) (BSD-3-Clause) lets Claude Code see the page: screenshots, console, network, performance. It runs in the dev container and controls a Chrome on the Mac.
+
+```bash
+scripts/debug-chrome.sh       # on the Mac: Chrome with the debugging port 9222 and its own empty profile
+# once, in the dev container; 0.250.250.254 is host.docker.internal in OrbStack: Chrome refuses a host name here
+claude mcp add chrome-devtools -- npx -y chrome-devtools-mcp@1.17.0 --browserUrl http://0.250.250.254:9222 --no-usage-statistics --no-performance-crux
+```
+
+Expected: `Chrome listens on 127.0.0.1:9222`; after a restart of Claude Code `/mcp` lists `chrome-devtools` as connected. The two last options stop the reports to Google. Do not sign in to anything in this Chrome: whoever reaches the port controls it.
 
 ## In VS Code: tasks and the debugger
 

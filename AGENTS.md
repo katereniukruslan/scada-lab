@@ -116,14 +116,16 @@ compose.yaml                       all services and networks (week 4)
 ScadaLab.slnx                      solution
 COMMANDS.md                        how to build, run and check what exists
 scripts/                           helper scripts: dev.sh opens one Zellij window, every process in its own pane (layout dev-layout.kdl;
-                                   `dev.sh farm`: the demo farm through the turbine gateway, farm-layout.kdl; `dev.sh stop`: stops everything);
+                                   `dev.sh farm`: the demo farm through the turbine gateway, farm-layout.kdl; `--no-web`: without the Angular dev server;
+                                   `dev.sh stop`: stops everything);
                                    scenarios.sh runs the lab scenarios;
                                    scenarios/ holds lib.sh (shared) and one file per side (device.sh, scada.sh);
                                    farm.sh starts a wind farm, one simulator process per turbine of a farm list (simulator/farms/*.yaml);
                                    sim-image.sh builds the simulator image and exports it for the plant (ADR-0031);
                                    sim talks to running simulator turbines through their service ports: ls, status, freeze, watch (ADR-0032);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages);
-                                   kiosk.sh opens the HMI in Chrome kiosk mode on the Mac
+                                   kiosk.sh opens the HMI in Chrome kiosk mode on the Mac;
+                                   debug-chrome.sh opens it with a debugging port for the Chrome DevTools MCP server
 private/                           gitignored: Russian texts, journal, personal notes, archive
 ```
 
