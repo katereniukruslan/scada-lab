@@ -35,7 +35,7 @@ Goal: `docker compose up` on a clean machine gives a live value at `http://local
 - [x] S-02 in compose: stop a turbine → Bad within 5 s, start → Good within 5 s (2026-12-26: 3.6 s and 0.8 s)
 - [ ] GitHub Actions: .NET build and tests, the Angular build, contract drift and a badge in the README are there; left: the Angular unit tests, which the concept asks for
 - [ ] A screenshot in the README and a 30–60 s video: stop, Bad, start, recovered
-- [ ] Tag `v0.1`
+- [ ] Release candidate `v0.1-rc.1`, checked by the [acceptance checklist](../lab/acceptance-stage-0.md); the commit that passes gets the tag `v0.1`
 
 ## Open ends of the moved work
 
