@@ -67,7 +67,7 @@ async function render(
 }
 
 describe('OverviewScreen', () => {
-    it('H1: says once that the gateway is silent, keeps the last values, and takes the line away when it answers', async () => {
+    it('H1: says once that the gateway is silent, keeps the last values, and names what is left when it answers', async () => {
         const { fixture, tags, element, notices } = await render([
             power('WTG01', 'TurbineGateway', 'CommFailure'),
             power('WTG02', 'TurbineGateway', 'CommFailure'),
@@ -79,16 +79,21 @@ describe('OverviewScreen', () => {
         tags.set([power('WTG01', 'TurbineGateway', 'None'), power('WTG02', 'TurbineGateway', 'DeviceUnreachable')]);
         await fixture.whenStable();
 
+        expect(notices()).toEqual(['No reliable data: WTG02.']);
+
+        tags.set([power('WTG01', 'TurbineGateway', 'None'), power('WTG02', 'TurbineGateway', 'None')]);
+        await fixture.whenStable();
+
         expect(notices()).toEqual([]);
     });
 
-    it('H6: a turbine with a link of its own has its tile only, no line', async () => {
+    it('H6: turbines with a link of their own are named, not their sources', async () => {
         const { notices } = await render([
             power('WTG01', 'WTG01', 'CommFailure'),
             power('WTG02', 'WTG02', 'CommFailure'),
         ]);
 
-        expect(notices()).toEqual([]);
+        expect(notices()).toEqual(['No reliable data: WTG01, WTG02.']);
     });
 
     it('shows every turbine of the layout on its feeder, also one without tags', async () => {

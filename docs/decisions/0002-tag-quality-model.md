@@ -53,8 +53,8 @@ Poll 1 s, `CommLossAfter` 3 s, heartbeat threshold 3.
 | G4 | The source reports another or unknown code | `Bad (SourceError)` at once |
 | G5 | The gateway comes back, the turbine does not | `CommFailure`, then `DeviceUnreachable` |
 | H1, H5 | All tags of a source with several devices `CommFailure` | One line, for that source only |
-| H2–H4, H7 | One tag has any other state | No line |
-| H6 | A source with one device | No line: its tile says it |
+| H2–H4, H7 | One tag has any other state | No line for the source; its devices as in H6 |
+| H6 | A source with one device, or some devices of a source | The line names the devices, at most four: a tile can be out of view and says nothing to a screen reader (ADR-0016, rule 4) |
 | H8 | Two sources with one name | The SCADA does not start |
 
 ## Invariants

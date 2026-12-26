@@ -2,19 +2,23 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../core/channels';
-import { TelemetryStore, type TagValue } from '../../domain/telemetry';
+import { TelemetryStore, type DataQuality, type QualityReason, type TagValue } from '../../domain/telemetry';
 import { telemetryStatus } from './telemetry-status';
 
-const SILENT: readonly TagValue[] = ['WTG01', 'WTG02'].map((device) => ({
-    name: `${device}.ActivePower`,
-    value: 1800,
-    unit: 'kW',
-    source: 'TurbineGateway',
-    quality: 'Bad',
-    reason: 'CommFailure',
-    sourceTimestamp: null,
-    receivedTimestamp: null,
-}));
+function power(device: string, quality: DataQuality, reason: QualityReason): TagValue {
+    return {
+        name: `${device}.ActivePower`,
+        value: 1800,
+        unit: 'kW',
+        source: 'TurbineGateway',
+        quality,
+        reason,
+        sourceTimestamp: null,
+        receivedTimestamp: null,
+    };
+}
+
+const SILENT = ['WTG01', 'WTG02'].map((device) => power(device, 'Bad', 'CommFailure'));
 
 function setUp() {
     const store = {
@@ -57,6 +61,31 @@ describe('telemetryStatus', () => {
 
         store.error.set('The server does not answer.');
         expect(status()).toEqual({ level: 'critical', text: 'The server does not answer.' });
+    });
+
+    it('names the devices that lost their quality: the only place a screen reader hears it (ADR-0016, rule 4)', () => {
+        const { store, status } = setUp();
+        store.hasData.set(true);
+        store.isLive.set(true);
+
+        store.tags.set([power('WTG01', 'Good', 'None'), power('WTG02', 'Uncertain', 'DeviceStale')]);
+        expect(status()).toEqual({ level: 'warning', text: 'No reliable data: WTG02.' });
+
+        store.tags.set([power('WTG01', 'Bad', 'DeviceUnreachable'), power('WTG02', 'Uncertain', 'DeviceStale')]);
+        expect(status()).toEqual({ level: 'critical', text: 'No reliable data: WTG01, WTG02.' });
+
+        // Right after a start of the SCADA nothing is polled yet: not a fault to announce.
+        store.tags.set([power('WTG01', 'Good', 'None'), power('WTG02', 'Bad', 'NoDataYet')]);
+        expect(status()).toBeNull();
+    });
+
+    it('keeps the line short when many devices are affected', () => {
+        const { store, status } = setUp();
+        store.hasData.set(true);
+        store.isLive.set(true);
+
+        store.tags.set([1, 2, 3, 4, 5, 6].map((n) => power(`WTG0${String(n)}`, 'Bad', 'DeviceUnreachable')));
+        expect(status()?.text).toBe('No reliable data: WTG01, WTG02, WTG03, WTG04 and 2 more.');
     });
 
     it('leaves a long loss of the link to the banner: one message in one place', () => {

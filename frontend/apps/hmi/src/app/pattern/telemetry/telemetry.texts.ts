@@ -1,13 +1,22 @@
 import type { QualityReason } from '../../domain/telemetry';
 
+/** One line has room for so many names. */
+const NAMED_DEVICES = 4;
+
 export const TELEMETRY_TEXTS: Readonly<{
     connecting: string;
     stale: string;
     sourceSilent: (source: string, turbines: number) => string;
+    unreliable: (devices: readonly string[]) => string;
 }> = {
     connecting: 'Connecting to the SCADA server…',
     stale: 'Not live. Showing the last received values.',
     sourceSilent: (source, turbines) => `${source}: no answer. ${String(turbines)} turbines affected.`,
+    unreliable: (devices) => {
+        const more = devices.length - NAMED_DEVICES;
+
+        return `No reliable data: ${devices.slice(0, NAMED_DEVICES).join(', ')}${more > 0 ? ` and ${String(more)} more` : ''}.`;
+    },
 };
 
 export const QUALITY_REASON_TEXTS: Record<QualityReason, string> = {
