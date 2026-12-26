@@ -147,7 +147,7 @@ Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGate
 
 - **Language:** code, identifiers, comments, commits, repository documentation and UI text — English. Russian only in `private/ru/` and in chat.
 - **Names from the ubiquitous language** (`docs/concept/02-ubiquitous-language.md`): e.g. `TurbineMode` (not `TurbineStatus`), `Fault`, `Assignment` instead of `Task`, domain events `…Occurred`.
-- **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), small and meaningful — the commit history is part of the portfolio.
+- **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), small and meaningful — the commit history is part of the portfolio. No AI attribution: no `Co-Authored-By` or "Generated with" lines.
 - **ADR:** a decision that is expensive to reverse or that other modules must follow (when exactly: `docs/decisions/README.md`) is a file `docs/decisions/NNNN-title.md` from the template `0000-template.md`. Command `/adr`.
 - **Short documents.** An ADR has at most about 400 words, another document about 2,000; exceptions and the reasons are in `docs/README.md`. Say it once, link to it elsewhere, leave reports of checks to the commit message.
 - **Cite sources in code.** Code that implements a protocol or domain rule carries a short comment with its source: a spec section with the keys from `docs/research/<topic>/sources.md` (`// [APP 7] exception 02 for an address outside the map`), an ADR or a scenario id. The section is re-read when the code is written, not quoted from memory.
