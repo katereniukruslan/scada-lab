@@ -16,7 +16,8 @@ public enum QualityReason
     CommFailure,
 
     /// <summary>
-    /// The data source answered but rejected the request, e.g. a wrong address or node: retrying cannot help.
+    /// The data source answered but rejected the request, e.g. a wrong address or node: retrying cannot help. With a
+    /// value that is <see cref="DataQuality.Uncertain"/> the rejected request is the heartbeat (ADR-0002, D10).
     /// </summary>
     ConfigError,
 

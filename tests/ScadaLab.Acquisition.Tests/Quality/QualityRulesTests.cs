@@ -13,8 +13,8 @@ public class QualityRulesTests
 
     private static TagValue Start() => TagValue.NoDataYet("WTG01.ActivePower", "kW", "WTG01");
 
-    private static TagValue Next(TagValue previous, ReadOutcome outcome, double seconds, bool deviceStale = false) =>
-        QualityRules.Next(previous, outcome, deviceStale, At(seconds), Options);
+    private static TagValue Next(TagValue previous, ReadOutcome outcome, double seconds, Freshness freshness = Freshness.Fresh) =>
+        QualityRules.Next(previous, outcome, freshness, At(seconds), Options);
 
     private static TagValue GoodAt10() => Next(Start(), new ReadOutcome.Read(1026.46), 10);
 
@@ -110,7 +110,7 @@ public class QualityRulesTests
     [Fact]
     public void B4_a_value_from_a_stale_device_is_Uncertain_with_the_value_as_read()
     {
-        var value = Next(Start(), new ReadOutcome.Read(1026.46), 10, deviceStale: true);
+        var value = Next(Start(), new ReadOutcome.Read(1026.46), 10, Freshness.Stale);
 
         Assert.Equal(DataQuality.Uncertain, value.Quality);
         Assert.Equal(QualityReason.DeviceStale, value.Reason);
@@ -118,9 +118,19 @@ public class QualityRulesTests
     }
 
     [Fact]
+    public void B9_a_value_whose_freshness_cannot_be_checked_is_Uncertain_but_not_called_frozen()
+    {
+        var value = Next(Start(), new ReadOutcome.Read(1026.46), 10, Freshness.Unverifiable);
+
+        Assert.Equal(DataQuality.Uncertain, value.Quality);
+        Assert.Equal(QualityReason.ConfigError, value.Reason);
+        Assert.Equal(1026.46, value.Value);
+    }
+
+    [Fact]
     public void C1_a_lost_link_wins_over_a_stale_heartbeat()
     {
-        var uncertain = Next(Start(), new ReadOutcome.Read(1026.46), 10, deviceStale: true);
+        var uncertain = Next(Start(), new ReadOutcome.Read(1026.46), 10, Freshness.Stale);
 
         var value = Next(uncertain, Failed, 13);
 
@@ -241,7 +251,7 @@ public class QualityRulesTests
                 heartbeat = heartbeat.Next((ushort)random.Next(3));
             }
 
-            var next = QualityRules.Next(value, outcome, heartbeat.IsStale(Options), At(t), Options);
+            var next = QualityRules.Next(value, outcome, heartbeat.IsStale(Options) ? Freshness.Stale : Freshness.Fresh, At(t), Options);
 
             if (outcome is not ReadOutcome.Read)
             {

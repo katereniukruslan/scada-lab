@@ -1,7 +1,7 @@
 # 0002. Tag value and quality model
 
 - Status: Accepted
-- Date: 2026-12-13, last changed 2026-12-23
+- Date: 2026-12-13, last changed 2026-12-26
 
 An operator must never mistake missing data for a real value: 0 kW on a lost link is a classic HMI failure. So every value carries quality and time, as in IEC 104 quality descriptors and OPC UA StatusCode.
 
@@ -20,6 +20,7 @@ An operator must never mistake missing data for a real value: 0 kW on a lost lin
 | D7 | An unexpected exception → `Bad` at once, `InternalError`, for the affected tag only (all tags if the heartbeat read failed); polling goes on | It is our bug; `CommFailure` would send the operator to a healthy cable |
 | D8 | The source answers but has no value: it lost the device → `DeviceUnreachable`, with the wait of D1; any other or unknown problem → `SourceError` at once; a request it refuses → `ConfigError` | Show only what is known, and on which side the fault is |
 | D9 | `Source` is the unique name of the data source. When every tag of a source with several devices is `Bad (CommFailure)`, the HMI shows one line for the source | Eight tiles with one reason hide one fault |
+| D10 | A configured heartbeat that the device refuses → `Uncertain`, `ConfigError`, and a warning in the log | The value is real, but a frozen device would go unnoticed; `DeviceStale` would claim what nobody measured |
 
 Priority: `Bad` > `Uncertain` > `Good`; an invalid value wins over everything.
 
@@ -40,6 +41,7 @@ Poll 1 s, `CommLossAfter` 3 s, heartbeat threshold 3.
 | B1–B3 | Heartbeat repeated 0, 1, 2 times | `Good` |
 | B4, B7 | Repeated 3 times (also at 65535) | `Uncertain (DeviceStale)`, the value as read |
 | B5, B6, B8 | It moves again; 65535 → 0; restart from 0 | `Good` |
+| B9 | The heartbeat read is rejected, the tags are read | `Uncertain (ConfigError)`, the value as read; `Good` once it can be read |
 | C1 | No link and a stale heartbeat | `Bad (CommFailure)` |
 | C2, C3 | NaN, +∞ | `Bad (InvalidValue)`, no value |
 | C4, C5 | −0.0; a number after NaN | `Good` (−0.0 becomes 0) |

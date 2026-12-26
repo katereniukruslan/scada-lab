@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ScadaLab.Acquisition.Polling;
 using ScadaLab.Acquisition.Quality;
@@ -89,6 +91,33 @@ public class PollingWorkerTests
     }
 
     [Fact]
+    public async Task B9_a_rejected_heartbeat_makes_every_tag_Uncertain_until_it_can_be_read()
+    {
+        // The values arrive, but nobody can tell whether the device behind them is frozen.
+        var device = new FakeDevice("WTG01", Power, Wind) { RejectedHeartbeat = true };
+        await using var polling = await Polling.StartAsync(device);
+
+        var tag = await polling.UntilAsync(Power, t => t.Value == FakeDevice.Value);
+        Assert.Equal((DataQuality.Uncertain, QualityReason.ConfigError), (tag.Quality, tag.Reason));
+        await polling.UntilAsync(Wind, t => t.Quality == DataQuality.Uncertain);
+
+        device.RejectedHeartbeat = false;
+        await polling.UntilAsync(Power, t => t.Quality == DataQuality.Good);
+    }
+
+    [Fact]
+    public async Task B9_a_rejected_heartbeat_is_logged_when_it_starts_not_on_every_poll()
+    {
+        var log = new WarningLog();
+        var device = new FakeDevice("WTG01", Power) { RejectedHeartbeat = true };
+        await using var polling = await Polling.StartAsync(log, device);
+
+        await polling.UntilAsync(Power, _ => device.Reads > 5);
+
+        Assert.Single(log.Messages, m => m.Contains("heartbeat", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task F5_another_device_is_still_polled()
     {
         var broken = new FakeDevice("WTG01", Power) { BrokenTag = Power };
@@ -133,12 +162,14 @@ public class PollingWorkerTests
         private readonly TagStore _store = new(TimeProvider.System);
         private readonly PollingWorker _worker;
 
-        private Polling(IDeviceReader[] devices) => _worker = new PollingWorker(
-            devices, new QualityOptions(), _store, TimeProvider.System, NullLoggerFactory.Instance);
+        private Polling(ILoggerFactory log, IDeviceReader[] devices) => _worker = new PollingWorker(
+            devices, new QualityOptions(), _store, TimeProvider.System, log);
 
-        public static async Task<Polling> StartAsync(params IDeviceReader[] devices)
+        public static Task<Polling> StartAsync(params IDeviceReader[] devices) => StartAsync(NullLoggerFactory.Instance, devices);
+
+        public static async Task<Polling> StartAsync(ILoggerFactory log, params IDeviceReader[] devices)
         {
-            var polling = new Polling(devices);
+            var polling = new Polling(log, devices);
             await polling._worker.StartAsync(CancellationToken.None);
             return polling;
         }
@@ -168,6 +199,33 @@ public class PollingWorkerTests
         }
     }
 
+    /// <summary>Collects the warnings of the poll loop.</summary>
+    private sealed class WarningLog : ILoggerFactory, ILogger
+    {
+        private readonly ConcurrentQueue<string> _messages = new();
+
+        public IReadOnlyCollection<string> Messages => _messages;
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public void AddProvider(ILoggerProvider provider) { }
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                _messages.Enqueue(formatter(state, exception));
+            }
+        }
+
+        public void Dispose() { }
+    }
+
     /// <summary>A device that answers every read, until a test switches a fault on.</summary>
     private sealed class FakeDevice(string name, params string[] tags) : IDeviceReader
     {
@@ -176,6 +234,7 @@ public class PollingWorkerTests
         private readonly TaskCompletionSource _hanging = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private volatile string? _brokenTag;
         private volatile bool _brokenHeartbeat;
+        private volatile bool _rejectedHeartbeat;
         private volatile bool _brokenRead;
         private volatile bool _hangUntilCancelled;
         private volatile int _reads;
@@ -188,6 +247,9 @@ public class PollingWorkerTests
         public bool BrokenRead { get => _brokenRead; set => _brokenRead = value; }
 
         public bool BrokenHeartbeat { get => _brokenHeartbeat; set => _brokenHeartbeat = value; }
+
+        /// <summary>The device answers the heartbeat read with a refusal, as for a wrong address.</summary>
+        public bool RejectedHeartbeat { get => _rejectedHeartbeat; set => _rejectedHeartbeat = value; }
 
         public bool HangUntilCancelled { get => _hangUntilCancelled; set => _hangUntilCancelled = value; }
 
@@ -206,7 +268,8 @@ public class PollingWorkerTests
 
         public Task<HeartbeatReading> ReadHeartbeatAsync(CancellationToken cancellationToken) => BrokenHeartbeat
             ? throw new IndexOutOfRangeException("A bug in the heartbeat read.")
-            : Task.FromResult<HeartbeatReading>(new HeartbeatReading.NotConfigured());
+            : Task.FromResult<HeartbeatReading>(
+                RejectedHeartbeat ? new HeartbeatReading.Rejected() : new HeartbeatReading.NotConfigured());
 
         public async Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken)
         {

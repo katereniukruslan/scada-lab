@@ -18,6 +18,7 @@ namespace ScadaLab.Acquisition.Polling;
 internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality, TagStore store, ILogger logger)
 {
     private HeartbeatState _heartbeat = HeartbeatState.Initial;
+    private bool _heartbeatRejected;
     private readonly Dictionary<string, TagValue> _values =
         device.Tags.ToDictionary(t => t.Name, t => TagValue.NoDataYet(t.Name, t.Unit, device.Name), StringComparer.Ordinal);
 
@@ -49,8 +50,15 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
             _heartbeat = _heartbeat.Next(value.Counter);
         }
 
-        var stale = _heartbeat.IsStale(quality);
         var linkDown = heartbeat is HeartbeatReading.NoAnswer;
+        if (!linkDown)
+        {
+            NoteRejected(heartbeat is HeartbeatReading.Rejected);
+        }
+
+        var freshness = _heartbeatRejected ? Freshness.Unverifiable
+            : _heartbeat.IsStale(quality) ? Freshness.Stale
+            : Freshness.Fresh;
 
         IReadOnlyDictionary<string, ReadOutcome>? outcomes = null;
         if (!linkDown)
@@ -81,8 +89,21 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
                 logger.LogError(error, "{Tag}: internal error while polling", tag.Name);
             }
 
-            Publish(QualityRules.Next(previous, outcome, stale, now, quality));
+            Publish(QualityRules.Next(previous, outcome, freshness, now, quality));
         }
+    }
+
+    // Logged when it starts, not on every poll. A lost link says nothing about the address, so it does not end it.
+    private void NoteRejected(bool rejected)
+    {
+        if (rejected && !_heartbeatRejected)
+        {
+            logger.LogWarning(
+                "{Device}: the heartbeat cannot be read, {Endpoint} rejects the request; a frozen device would go unnoticed, so its tags are not Good. Check the configured heartbeat",
+                device.Name, device.Endpoint);
+        }
+
+        _heartbeatRejected = rejected;
     }
 
     private void BreakAll(Exception error, string what)

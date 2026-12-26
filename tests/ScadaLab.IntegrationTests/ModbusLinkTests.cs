@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ScadaLab.Acquisition.Modbus;
+using ScadaLab.Acquisition.Polling;
 using ScadaLab.Acquisition.Quality;
 using ScadaLab.Simulator.Modbus;
 using ScadaLab.Simulator.Turbine;
@@ -167,6 +168,24 @@ public sealed class ModbusLinkTests : IAsyncLifetime
         Assert.Equal(new ReadOutcome.Read(3600), outcomes["WTG01.ActivePower"]);
         Assert.Equal(new ReadOutcome.Read(12), outcomes["WTG01.WindSpeed"]);
         Assert.IsType<ReadOutcome.Rejected>(outcomes["WTG01.Wrong"]);
+    }
+
+    [Fact]
+    public async Task B9_a_wrong_heartbeat_address_is_rejected_while_the_tags_can_be_read()
+    {
+        _device!.Publish(new TurbineState(12, 3600, 1));
+        using var reader = new ModbusDeviceReader(new ModbusDeviceOptions
+        {
+            Name = "WTG01",
+            Host = "localhost",
+            Port = _port,
+            RequestTimeout = Timeout,
+            HeartbeatAddress = 100,
+            Tags = [Binding()],
+        });
+
+        Assert.IsType<HeartbeatReading.Rejected>(await reader.ReadHeartbeatAsync(CancellationToken.None));
+        Assert.Equal(new ReadOutcome.Read(3600), (await reader.ReadTagsAsync(CancellationToken.None))["WTG01.ActivePower"]);
     }
 
     private ModbusDeviceConnection Connection(byte unitId = 1, int? port = null) => new(new ModbusDeviceOptions

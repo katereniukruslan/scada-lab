@@ -14,10 +14,10 @@ internal static class QualityRules
     /// <summary>Computes the next value of a tag.</summary>
     /// <param name="previous">The current value of the tag.</param>
     /// <param name="outcome">How the read ended.</param>
-    /// <param name="deviceStale">Whether the device heartbeat has stopped (<see cref="HeartbeatState.IsStale"/>).</param>
+    /// <param name="freshness">What the heartbeat of the device says about its values.</param>
     /// <param name="now">The time of this read, UTC.</param>
     /// <param name="options">Thresholds.</param>
-    public static TagValue Next(TagValue previous, ReadOutcome outcome, bool deviceStale, DateTimeOffset now, QualityOptions options)
+    public static TagValue Next(TagValue previous, ReadOutcome outcome, Freshness freshness, DateTimeOffset now, QualityOptions options)
     {
         ArgumentNullException.ThrowIfNull(previous);
         ArgumentNullException.ThrowIfNull(outcome);
@@ -25,7 +25,7 @@ internal static class QualityRules
 
         return outcome switch
         {
-            ReadOutcome.Read read => AfterRead(previous, read, deviceStale, now),
+            ReadOutcome.Read read => AfterRead(previous, read, freshness, now),
             ReadOutcome.Rejected => Bad(previous, QualityReason.ConfigError),        // D2, A9: at once
             ReadOutcome.SourceFailed => Bad(previous, QualityReason.SourceError),    // D8, G4: at once
             ReadOutcome.Broken => AfterInternalError(previous),                      // D7: at once
@@ -48,7 +48,7 @@ internal static class QualityRules
         return Bad(previous, QualityReason.InternalError);
     }
 
-    private static TagValue AfterRead(TagValue previous, ReadOutcome.Read read, bool deviceStale, DateTimeOffset now)
+    private static TagValue AfterRead(TagValue previous, ReadOutcome.Read read, Freshness freshness, DateTimeOffset now)
     {
         var value = read.Value;
 
@@ -58,10 +58,15 @@ internal static class QualityRules
             return new TagValue(previous.Name, null, previous.Unit, previous.Source, DataQuality.Bad, QualityReason.InvalidValue, null, null);
         }
 
-        // B4: the device answers but its logic has stopped — the value is real, its freshness is not.
-        var (quality, reason) = deviceStale
-            ? (DataQuality.Uncertain, QualityReason.DeviceStale)
-            : (DataQuality.Good, QualityReason.None);
+        var (quality, reason) = freshness switch
+        {
+            Freshness.Fresh => (DataQuality.Good, QualityReason.None),
+            // B4: the device answers but its logic has stopped — the value is real, its freshness is not.
+            Freshness.Stale => (DataQuality.Uncertain, QualityReason.DeviceStale),
+            // D10, B9: the value is real, but nobody can tell whether it is fresh. DeviceStale would claim that it is not.
+            Freshness.Unverifiable => (DataQuality.Uncertain, QualityReason.ConfigError),
+            _ => throw new ArgumentOutOfRangeException(nameof(freshness), freshness, "Unknown freshness."),
+        };
 
         // D3: Modbus carries no measurement time, so both timestamps are the time of the response.
         // OPC UA carries it: the source timestamp is the source's own [UA Part 4 7.11], the received one is ours.
