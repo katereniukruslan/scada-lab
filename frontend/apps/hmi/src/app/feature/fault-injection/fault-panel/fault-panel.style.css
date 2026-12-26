@@ -1,9 +1,17 @@
 :host {
     display: grid;
-    grid-template: auto auto minmax(var(--hmi-status-line-height), auto) / minmax(0, 1fr);
+    grid-template: auto auto auto / minmax(0, 1fr);
     gap: 0.75rem;
     font: var(--hmi-font-body);
     color: var(--hmi-color-text-primary);
+}
+
+/* The button is always there and sets the height of the row, so a message moves nothing. */
+.state {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
 }
 
 /* The faults of a turbine take one to three lines; the place is there before the list comes. */

@@ -37,6 +37,7 @@ async function render(turbines: readonly LabTurbine[]) {
         isLoading: signal(false),
         busy: signal<readonly string[]>([]),
         failed: signal(null),
+        refresh: () => commands.push('refresh'),
         setOffline: (...command: unknown[]) => commands.push(command),
         setWind: (...command: unknown[]) => commands.push(command),
     };
@@ -57,7 +58,7 @@ async function render(turbines: readonly LabTurbine[]) {
         await fixture.whenStable();
     };
 
-    return { element, commands, click, fixture };
+    return { element, lab, commands, click, fixture };
 }
 
 describe('FaultInjectionScreen', () => {
@@ -92,6 +93,19 @@ describe('FaultInjectionScreen', () => {
         await click('[data-node="WTG05"]');
 
         expect(element.querySelector('hmi-fault-panel')?.textContent).toContain('WTG05 does not run on this machine.');
+    });
+
+    it('offers the list again while the Lab service does not answer and every command is locked', async () => {
+        const { element, lab, commands, click, fixture } = await render([turbine('WTG01')]);
+        await click('.turbines button');
+        lab.available.set(false);
+        await fixture.whenStable();
+
+        expect(element.querySelector<HTMLButtonElement>('hmi-turbine-faults button')?.disabled).toBe(true);
+
+        await click('.refresh');
+
+        expect(commands).toEqual(['refresh']);
     });
 
     it('names at every turbine what the Lab did to it', async () => {

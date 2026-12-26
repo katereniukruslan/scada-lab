@@ -78,6 +78,18 @@ describe('LabStore', () => {
         expect(store.turbines()).toEqual([WTG01]);
     });
 
+    it('comes back after a failed request when the person asks for the list again', () => {
+        const { store, lists } = setUp();
+        lists[0]?.error(new Error('no answer'));
+        expect(store.available()).toBe(false);
+
+        store.refresh();
+        lists[1]?.next([WTG01]);
+
+        expect(store.available()).toBe(true);
+        expect(store.turbines()).toEqual([WTG01]);
+    });
+
     it('asks for the list once, not on a timer', () => {
         const { lists } = setUp();
         lists[0]?.next([WTG01]);

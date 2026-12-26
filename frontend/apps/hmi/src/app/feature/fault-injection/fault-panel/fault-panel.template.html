@@ -21,4 +21,7 @@
     (powerChange)="setPower($event)"
 />
 
-<hmi-status-line [message]="status()" />
+<div class="state">
+    <hmi-status-line [message]="status()" />
+    <button class="hmi-button refresh" type="button" (click)="lab.refresh()">{{ texts.refresh }}</button>
+</div>

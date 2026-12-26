@@ -33,8 +33,6 @@ export class FaultPanel {
             ? FAULT_INJECTION_TEXTS.hint
             : FAULT_INJECTION_TEXTS.notRunning(id);
     });
-    // TODO: the list is reloaded only after a command, and without the Lab no command is possible: one failed request
-    // locks the screen until it is reopened. The same for a turbine that is not reachable. Add a Refresh button.
     protected readonly busy = computed(() => {
         const id = this.selected();
 

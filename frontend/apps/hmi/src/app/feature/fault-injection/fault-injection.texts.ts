@@ -3,6 +3,7 @@ export const FAULT_INJECTION_TEXTS = {
     controls: 'What happens in the field',
     loading: 'Connecting to the Lab service…',
     unavailable: 'The Lab service does not answer. Start it: dotnet run --project lab/ScadaLab.Lab',
+    refresh: 'Refresh turbines',
     noTurbines: 'No simulated turbines run on this machine. Start them: scripts/farm.sh',
     choose: 'Turbine',
     none: 'Not selected',
