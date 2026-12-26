@@ -1,0 +1,234 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "ScadaLab.Scada | history",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/history/tags/{name}": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "summary": "What a tag was during a range of time, in not many more spans than a chart has places.",
+        "operationId": "GetTagHistory",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The tag name, e.g. WTG01.ActivePower; case-sensitive.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The start of the range, with its offset from UTC.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The end of the range, after the start.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "points",
+            "in": "query",
+            "description": "How many places the chart has, 1 to 5000; 600 when left out. With more changes than that, neighbours of the same quality are merged.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagHistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DataQuality": {
+        "enum": [
+          "Good",
+          "Uncertain",
+          "Bad"
+        ]
+      },
+      "HistorySpan": {
+        "required": [
+          "from",
+          "to",
+          "min",
+          "max",
+          "quality",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "min": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "max": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/DataQuality"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/QualityReason"
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "QualityReason": {
+        "enum": [
+          "None",
+          "NoDataYet",
+          "CommFailure",
+          "ConfigError",
+          "InvalidValue",
+          "DeviceStale",
+          "InternalError",
+          "DeviceUnreachable",
+          "SourceError"
+        ]
+      },
+      "TagHistoryResponse": {
+        "required": [
+          "tag",
+          "from",
+          "to",
+          "spans"
+        ],
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistorySpan"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "History"
+    }
+  ]
+}

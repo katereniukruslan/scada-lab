@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ScadaLab.History.Collecting;
+using ScadaLab.History.Reading;
 using ScadaLab.History.Storage;
 
 namespace ScadaLab.History;
@@ -15,8 +16,8 @@ namespace ScadaLab.History;
 public static class HistoryModule
 {
     /// <summary>
-    /// Registers the collecting of all tag changes into the file configured in the <c>History</c> section. The host must
-    /// have added the acquisition module. A file that cannot be written never stops the server.
+    /// Registers the history file configured in the <c>History</c> section and reading from it. The host must have added
+    /// the acquisition module.
     /// </summary>
     public static IServiceCollection AddHistory(this IServiceCollection services, IConfiguration configuration)
     {
@@ -43,8 +44,19 @@ public static class HistoryModule
         });
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<HistoryReader>();
         services.AddSingleton<HistoryCleaner>();
-        services.AddHostedService<HistoryWorker>();
         return services;
+    }
+
+    /// <summary>
+    /// Starts collecting all tag changes into the file, after <see cref="AddHistory"/>. A file that cannot be written never
+    /// stops the server.
+    /// </summary>
+    public static IServiceCollection AddHistoryCollecting(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return services.AddHostedService<HistoryWorker>();
     }
 }

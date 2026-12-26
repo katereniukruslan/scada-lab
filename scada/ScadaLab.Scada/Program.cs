@@ -13,11 +13,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAcquisition(builder.Configuration);
 builder.Services.AddStationLayout(builder.Configuration);
 builder.Services.AddOperations(builder.Configuration);
+builder.Services.AddHistory(builder.Configuration);
 
 // `dotnet build` starts this program to write the OpenAPI documents (ADR-0015); it must not write into the history file.
 if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
-    builder.Services.AddHistory(builder.Configuration);
+    builder.Services.AddHistoryCollecting();
 }
 
 // A convention for every module's API: enums travel as their names ("Good"), not numbers (ADR-0015).
@@ -40,6 +41,12 @@ builder.Services.AddOpenApi(TelemetryApi.DocumentName, options => options.AddDoc
 builder.Services.AddOpenApi(StationLayoutModule.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Version = StationLayoutModule.Version;
+    return Task.CompletedTask;
+}));
+
+builder.Services.AddOpenApi(HistoryApi.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Version = HistoryApi.Version;
     return Task.CompletedTask;
 }));
 
@@ -67,6 +74,7 @@ var app = builder.Build();
 app.MapHealthChecks("/health");
 app.MapTelemetry();
 app.MapStationLayout();
+app.MapHistory();
 
 // The host is the only one that knows both modules, so it compares their lists (ADR-0039).
 var gaps = LayoutGaps.Between(

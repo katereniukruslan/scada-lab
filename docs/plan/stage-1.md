@@ -47,3 +47,28 @@ What was the power of WTG01? Times are `ChangedAt`.
 | K11 | Two changes of a tag in one batch | Two rows, in their order |
 | K12 | A change is older than 48 h but still holds | It stays until a newer row is old enough too |
 | K13 | The SCADA process stands still for more than 10 s: a paused container, a sleeping laptop | A gap: nobody polled meanwhile |
+
+## Step 2. Trends
+
+One tag and a range of time on a screen of its own, drawn by our own SVG component. The server merges the changes into spans, so the browser gets about as much as it can draw; uPlot stays an option if several tags and a smooth zoom are needed.
+
+- [x] The server: spans, the endpoint, the `history` document
+- [ ] The chart in `ui/`: spans in, steps, gaps and quality out
+- [ ] The screen: tag and range in the URL, a link from Tags
+- [ ] The live edge: a new request every 5 s
+- [ ] Accessibility: the cursor by keyboard, a summary in words; S-19 on the chart
+
+### Examples, to become the tests
+
+A range is divided into `points` places.
+
+| # | Situation | Answer |
+| --- | --- | --- |
+| T1 | Not more changes than places | A span for each, `min` = `max` |
+| T2 | More changes than places | Short neighbours in one place are merged; a peak stays in `max` |
+| T3 | One second of `Bad` in a day | A span of its own |
+| T4 | The SCADA was not running | No span |
+| T5 | The range starts between two changes | The first span starts at the left edge |
+| T6 | `Bad` without a value | A span without `min` and `max`, not 0 |
+| T7 | An unknown tag | 404 |
+| T8 | A value that held for an hour after many short ones | A span of its own: the short ones do not look an hour long |

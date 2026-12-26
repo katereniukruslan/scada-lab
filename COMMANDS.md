@@ -22,7 +22,7 @@ dotnet test       # expected: all tests passed
 dotnet test --filter PowerCurveTests   # one test class
 ```
 
-`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
+`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json`, `scada/openapi/ScadaLab.Scada_history.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
 
 ## History database (ADR-0042)
 
@@ -314,6 +314,7 @@ Current values over REST (ADR-0015, ADR-0018), in another terminal:
 
 ```bash
 curl -s localhost:5059/api/v1/tags | jq
+curl -s "localhost:5059/api/v1/history/tags/WTG01.ActivePower?from=$(date -u -d -15min +%FT%TZ)&to=$(date -u +%FT%TZ)&points=20" | jq   # the last 15 minutes in about 20 spans (ADR-0042)
 curl -s localhost:5059/api/v1/station-layout | jq   # substation, feeders, turbines with rated power (ADR-0039)
 ```
 
