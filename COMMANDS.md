@@ -186,7 +186,7 @@ docker compose ps                   # 11 services running, only web has a publis
 docker compose exec web nc -zv wtg01 502                                # expected: bad address, web cannot see the field
 docker compose stop wtg02                                               # Bad within 5 s; `start` brings it back
 docker compose exec wtg03 dotnet ScadaLab.Simulator.dll ctl freeze      # Uncertain, this turbine only; `ctl unfreeze`
-docker compose down                 # stop and remove the containers and networks
+docker compose down                 # stop and remove the containers and networks; the history stays, `down -v` deletes it too
 ```
 
 Expected: <http://localhost:8080> on the Mac shows eight turbines `Good`; from the dev container it is `http://host.docker.internal:8080`. The Lab screens find no Lab service here: it is for development only (ADR-0035). An empty answer on 8080 means something else holds the port on the Mac: VS Code may forward it to the dev container (tab Ports, "Stop Forwarding Port"), or `lsof -nP -iTCP:8080 -sTCP:LISTEN` on the Mac names the program.

@@ -72,6 +72,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Farm
       Acquisition__OpcUa__Servers__0__EndpointUrl: opc.tcp://gateway:4840
+    # The history survives a new container (NFR-03); `docker compose down -v` deletes it.
+    volumes: [history:/data]
 
   web:
     image: scadalab/web:dev
@@ -82,6 +84,9 @@ services:
     # Only on this machine: there is no authentication yet, and a published port bypasses ufw.
     # WEB_PORT=8081 docker compose up  when 8080 is taken.
     ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+
+volumes:
+  history: {}
 
 networks:
   field:

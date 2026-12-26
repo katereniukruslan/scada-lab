@@ -26,6 +26,7 @@ public static class HistoryModule
         services.AddOptions<HistoryOptions>()
             .Bind(configuration.GetSection(HistoryOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.File), $"{HistoryOptions.SectionName}:File is empty.")
+            .Validate(o => o.Retention > TimeSpan.Zero, $"{HistoryOptions.SectionName}:Retention must be above zero.")
             .ValidateOnStart();
 
         services.AddDbContextFactory<HistoryDbContext>((sp, db) =>
@@ -42,6 +43,7 @@ public static class HistoryModule
         });
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<HistoryCleaner>();
         services.AddHostedService<HistoryWorker>();
         return services;
     }

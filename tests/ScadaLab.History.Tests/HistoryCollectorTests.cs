@@ -202,13 +202,6 @@ public sealed class HistoryCollectorTests : IAsyncDisposable
     private static TagValue LostLink(double value) =>
         new(Power, value, "kW", "WTG01", DataQuality.Bad, QualityReason.CommFailure, T0, T0);
 
-    private sealed class ManualClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; }
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     /// <summary>The database file behind a switch: broken, it refuses every connection.</summary>
     private sealed class Disk(string file) : IDbContextFactory<HistoryDbContext>
     {

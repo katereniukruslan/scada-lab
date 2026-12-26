@@ -25,7 +25,7 @@ Also a criterion: another Modbus source, e.g. OpenPLC, needs only a configuratio
 - [x] `ChangedAt` in `TagChange`, with tests
 - [x] The project `ScadaLab.History` with its tables and first migration
 - [x] The writer: batches, periods, a failing disk
-- [ ] Deleting old rows; the file in a Docker volume
+- [x] Deleting old rows; the file in a Docker volume
 - [ ] A scenario: stop a turbine, then the SCADA, and find both in the history; the glossary gets the new terms
 
 ### Examples, to become the tests
