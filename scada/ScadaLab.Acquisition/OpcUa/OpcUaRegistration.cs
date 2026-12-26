@@ -27,8 +27,10 @@ internal static class OpcUaRegistration
             o.ApplicationUri = "urn:localhost:scada-lab:scada";
             o.ProductUri = "urn:scada-lab:scada";
             // The client certificate and the trust lists live outside the repository (created on first connect).
+            // Create: without it the path is empty while the folder does not exist, as in a fresh container.
             o.PkiRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "scada-lab", "scada", "pki");
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
+                "scada-lab", "scada", "pki");
             // Lab only (a simplification, ADR-0034): any server certificate is trusted.
             o.AutoAcceptUntrustedCertificates = true;
         });

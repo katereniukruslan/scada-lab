@@ -1,0 +1,32 @@
+# The SCADA server as a container image. Build from the repository root, so the shared build files are in the context:
+#   docker build -f scada/ScadaLab.Scada/Dockerfile -t scadalab/scada:dev .
+# The image lists no device by itself and does not start without one: the environment (ASPNETCORE_ENVIRONMENT picks
+# appsettings.<name>.json) and variables such as Acquisition__Modbus__Devices__0__Host say what to poll.
+
+# ---------- build ----------
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+WORKDIR /src
+
+# Restore first, from the project files only: a code change does not download packages again.
+COPY global.json Directory.Build.props ./
+COPY scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj scada/ScadaLab.Acquisition/
+COPY scada/ScadaLab.Operations/ScadaLab.Operations.csproj scada/ScadaLab.Operations/
+COPY scada/ScadaLab.StationLayout/ScadaLab.StationLayout.csproj scada/ScadaLab.StationLayout/
+COPY scada/ScadaLab.Scada/ScadaLab.Scada.csproj scada/ScadaLab.Scada/
+RUN dotnet restore scada/ScadaLab.Scada/ScadaLab.Scada.csproj
+
+COPY scada/ scada/
+# The OpenAPI documents are written and committed by the normal build (ADR-0015); here they would only be thrown away.
+RUN dotnet publish scada/ScadaLab.Scada/ScadaLab.Scada.csproj \
+    -c Release --no-restore -p:OpenApiGenerateDocuments=false -o /app
+
+# ---------- run ----------
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+WORKDIR /app
+COPY --from=build /app ./
+
+# The aspnet image listens on 8080 (ASPNETCORE_HTTP_PORTS) and defines the non-root user `app`.
+EXPOSE 8080
+USER $APP_UID
+
+ENTRYPOINT ["dotnet", "ScadaLab.Scada.dll"]

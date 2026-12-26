@@ -181,6 +181,17 @@ Expected: the script ends with `exported scadalab/simulator:dev (arm64) to plant
 
 In the `plant` machine: `docker load -i /plant/images/simulator.tar.gz` → `Loaded image: scadalab/simulator:dev`.
 
+## SCADA and gateway images
+
+From the repository root, the same way as the simulator image. `compose.yaml` will build them (week 4):
+
+```bash
+docker build -f scada/ScadaLab.Scada/Dockerfile -t scadalab/scada:dev .
+docker build -f gateway/ScadaLab.TurbineGateway/Dockerfile -t scadalab/turbine-gateway:dev .
+```
+
+Expected: both build without errors. The SCADA image listens on 8080 and does not start without a device: `ASPNETCORE_ENVIRONMENT=Farm` takes the farm behind the gateway, `Acquisition__OpcUa__Servers__0__EndpointUrl` says where the gateway is. The gateway listens on 4840; `Gateway__Host` must be the name its clients use.
+
 ## Simulator service port (ADR-0032)
 
 Every simulator process has a service port: HTTP over a Unix domain socket, `/tmp/scadalab-sim/<turbine id>.sock` (WTG01 by default). It shows the turbine's state and switches controller faults while it runs. There is no TCP port: no other machine or container can reach it.

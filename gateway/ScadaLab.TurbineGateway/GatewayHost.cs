@@ -46,8 +46,10 @@ internal static class GatewayHost
                 o.ProductUri = "urn:scada-lab:turbine-gateway";
                 o.SubjectName = $"CN={applicationName}, DC={gateway.Host}";
                 // The application certificate and the trust lists live outside the repository (created on first start).
+                // Create: without it the path is empty while the folder does not exist, as in a fresh container.
                 o.PkiRoot = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "scada-lab", "turbine-gateway", "pki");
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
+                    "scada-lab", "turbine-gateway", "pki");
 
                 // Lab only (a simplification, ADR-0034): any client certificate is trusted, security mode None is offered
                 // next to SignAndEncrypt so tshark can read the messages, anonymous clients may read but not write.
