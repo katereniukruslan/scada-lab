@@ -84,6 +84,17 @@ describe('Shell', () => {
         expect(operations.getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('skips the menu without leaving the screen (WCAG 2.4.1)', async () => {
+        const { element } = await renderShell();
+        document.body.append(element); // only an element in the document takes the focus
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+        element.querySelector('.skip-link')?.dispatchEvent(click);
+
+        expect(click.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(element.querySelector('main'));
+    });
+
     it('switches the theme with one button that offers the other one', async () => {
         const { fixture, element } = await renderShell();
 

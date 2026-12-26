@@ -1,4 +1,5 @@
-<a class="skip-link" href="#content">{{ texts.skipToContent }}</a>
+<!-- Not a jump by address: <base href="/"> turns #content into /#content, which opens the first screen. -->
+<a class="skip-link" href="#content" (click)="content.focus(); $event.preventDefault()">{{ texts.skipToContent }}</a>
 
 <header class="top-panel">
     <p class="product">
@@ -49,7 +50,7 @@
     </div>
 </nav>
 
-<main id="content" class="central-panel" tabindex="-1">
+<main #content id="content" class="central-panel" tabindex="-1">
     @let current = screen();
     @if (current !== null) {
         <hmi-screen-title
