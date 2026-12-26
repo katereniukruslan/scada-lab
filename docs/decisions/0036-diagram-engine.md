@@ -1,7 +1,7 @@
 # 0036. Diagram engine: graph, layout and SVG in one library
 
 - Status: Accepted
-- Date: 2026-12-23, last changed 2026-12-24
+- Date: 2026-12-23, last changed 2026-12-25
 - Amends: ADR-0008
 
 ## Context
@@ -24,6 +24,7 @@ topology/  nodes, links, what is reached             → nothing            (pla
 - **Nodes and links can both block** (a breaker, a cut cable). A line ends at a port of a symbol and follows it.
 - **The layout is made by hand:** operators remember a diagram by its places.
 - **The engine selects, the screen acts.** The diagram never shows a wanted state, it changes when the data does. It is one Tab stop: arrows move, Enter selects, Escape clears.
+- **The component draws, directives select.** The diagram owns what is selected; `MimicSelection` in its template changes it by mouse and keyboard and moves the focus; `MimicNode` makes a drawn node a button.
 - **Symbols come from outside,** by kind, from `ui/symbols/`; the scheme gives every kind a cell (ADR-0037).
 
 ## Rejected

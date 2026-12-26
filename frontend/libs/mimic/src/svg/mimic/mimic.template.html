@@ -1,10 +1,10 @@
 <div
     class="canvas"
-    [class.dimmed]="selected() !== null"
-    (click)="clearBeside($event)"
-    (keydown.escape)="selected.set(null)"
+    hmiMimicSelection
+    [class.dimmed]="isDimmed()"
+    [stops]="stops()"
+    [(selected)]="selected"
     role="region"
-    tabindex="0"
     [attr.aria-label]="label()"
 >
     <svg [attr.viewBox]="'0 0 ' + scheme().size.width + ' ' + scheme().size.height" [style.min-width.px]="minWidth()">
@@ -53,16 +53,11 @@
         @for (node of nodes(); track node.id) {
             @if (node.selectable) {
                 <g
-                    #element
                     class="selectable"
-                    role="button"
+                    [hmiMimicNode]="node.id"
                     [attr.aria-label]="node.label"
-                    [attr.aria-pressed]="selected() === node.id"
                     [attr.data-node]="node.id"
-                    [attr.tabindex]="tabStop() === node.id ? 0 : -1"
                     [attr.transform]="node.place"
-                    (click)="toggle(node.id)"
-                    (keydown)="onKey($event, node.id)"
                 >
                     @if (node.frame; as frame) {
                         <rect

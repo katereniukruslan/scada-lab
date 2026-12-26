@@ -1,10 +1,13 @@
+import { TestKey, type ComponentHarness } from '@angular/cdk/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import type { Scheme, SchemeCell, SchemeNode } from '../../scheme/scheme';
-import type { LinkStatus, MimicStatuses, NodeStatus } from '../mimic-status';
+import type { LinkStatus, NodeStatus } from '../mimic-status';
 import type { MimicSymbols } from '../mimic-symbol';
 import { Mimic } from './mimic.component';
+import { MimicHarness } from './mimic.harness';
 
 @Component({
     selector: 'hmi-test-box',
@@ -39,164 +42,196 @@ function link(changes: Partial<LinkStatus>): ReadonlyMap<string, LinkStatus> {
     return new Map([['ab', { condition: 'normal', reached: 'yes', passes: 'yes', label: 'cable', ...changes }]]);
 }
 
-async function render(statuses: MimicStatuses, scheme = SCHEME) {
+async function render(inputs: Readonly<Record<string, unknown>> = {}) {
     const fixture = TestBed.createComponent(Mimic);
-    fixture.componentRef.setInput('scheme', scheme);
-    fixture.componentRef.setInput('symbols', SYMBOLS);
-    fixture.componentRef.setInput('label', 'Test diagram');
-    fixture.componentRef.setInput('statuses', statuses);
+    const set = (values: Readonly<Record<string, unknown>>) => {
+        for (const [name, value] of Object.entries(values)) fixture.componentRef.setInput(name, value);
+    };
+    set({ scheme: SCHEME, symbols: SYMBOLS, label: 'Test diagram', statuses: { nodes: new Map() }, ...inputs });
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
+    const mimic = await TestbedHarnessEnvironment.harnessForFixture(fixture, MimicHarness);
 
-    if (!(element instanceof HTMLElement)) throw new Error('Mimic did not render an element.');
+    return { mimic, set, selected: () => fixture.componentInstance.selected() };
+}
 
-    return { fixture, element, find: (selector: string) => element.querySelector(selector) };
+/** The element itself, for what a harness does not show: its identity, and whether it stopped the browser. */
+async function elementOf(harness: ComponentHarness): Promise<Element> {
+    return TestbedHarnessEnvironment.getNativeElement(await harness.host());
 }
 
 describe('Mimic', () => {
     it('draws every symbol as SVG at its place: an HTML element inside an SVG would be invisible', async () => {
-        const { find } = await render({ nodes: new Map([['a', node('A, 5 kW', '5 kW')]]) });
-        const symbol = find('[data-node="a"] hmi-test-box');
+        const { mimic } = await render({ statuses: { nodes: new Map([['a', node('A, 5 kW', '5 kW')]]) } });
+        const a = await mimic.getNode('a');
+        const symbol = (await elementOf(a)).querySelector('hmi-test-box');
 
         expect(symbol?.namespaceURI).toBe('http://www.w3.org/2000/svg');
         expect(symbol?.querySelector('text')).toBeInstanceOf(SVGElement);
-        expect(symbol?.textContent).toBe('a: 5 kW');
-        expect(find('[data-node="a"]')?.getAttribute('transform')).toBe('translate(50 50)');
-        expect(find('[data-node="a"]')?.getAttribute('aria-label')).toBe('A, 5 kW');
+        expect(await a.getText()).toBe('a: 5 kW');
+        expect(await a.getPlace()).toBe('translate(50 50)');
+        expect(await a.getLabel()).toBe('A, 5 kW');
     });
 
     it('says "unknown" for a node nobody gave a status', async () => {
-        const { find } = await render({ nodes: new Map() });
+        const { mimic } = await render();
 
-        expect(find('[data-node="b"]')?.getAttribute('aria-label')).toBe('b, state unknown');
+        expect(await (await mimic.getNode('b')).getLabel()).toBe('b, state unknown');
     });
 
     it('joins the ports by a plain line when the link has no status', async () => {
-        const { find } = await render({ nodes: new Map() });
+        const { mimic } = await render();
+        const cable = await mimic.getLink('ab');
 
-        expect(find('polyline')?.getAttribute('points')).toBe('60,50 240,50');
-        expect(find('[data-link="ab"]')?.hasAttribute('data-reached')).toBe(false);
+        expect(await cable.getPoints()).toBe('60,50 240,50');
+        expect(await cable.getReached()).toBeNull();
     });
 
     it('marks a link that lets nothing through apart from one nobody knows about', async () => {
-        const { fixture, find } = await render({
-            nodes: new Map(),
-            links: link({ passes: 'no', condition: 'critical' }),
+        const { mimic, set } = await render({
+            statuses: { nodes: new Map(), links: link({ passes: 'no', condition: 'critical' }) },
         });
+        const cable = await mimic.getLink('ab');
 
-        expect(find('.cross')?.parentElement?.getAttribute('transform')).toBe('translate(150 50)');
-        expect(find('.question')).toBeNull();
+        expect(await cable.getMark()).toBe('broken');
+        expect(await cable.getMarkPlace()).toBe('translate(150 50)');
 
-        fixture.componentRef.setInput('statuses', {
-            nodes: new Map(),
-            links: link({ passes: 'unknown', reached: 'unknown' }),
-        });
-        await fixture.whenStable();
+        set({ statuses: { nodes: new Map(), links: link({ passes: 'unknown', reached: 'unknown' }) } });
 
-        expect(find('.cross')).toBeNull();
-        expect(find('.question')).not.toBeNull();
-        expect(find('[data-link="ab"]')?.getAttribute('data-reached')).toBe('unknown');
+        expect(await cable.getMark()).toBe('unknown');
+        expect(await cable.getReached()).toBe('unknown');
     });
 
-    it('draws a link closed on purpose with a bar and its word, not as broken', async () => {
-        const { find } = await render({ nodes: new Map(), links: link({ passes: 'no', caption: 'standby' }) });
+    it('draws a link opened on purpose with a bar and its word, not as broken', async () => {
+        const { mimic } = await render({
+            statuses: { nodes: new Map(), links: link({ passes: 'no', caption: 'standby' }) },
+        });
+        const cable = await mimic.getLink('ab');
 
-        expect(find('.bar')).not.toBeNull();
-        expect(find('.cross')).toBeNull();
-        expect(find('[data-link="ab"]')?.textContent).toContain('standby');
+        expect(await cable.getMark()).toBe('open');
+        expect(await cable.getText()).toContain('standby');
     });
 
     it('keeps the element of a symbol when only its status changes', async () => {
-        const { fixture, find } = await render({ nodes: new Map([['a', node('A', '5 kW')]]) });
-        const before = find('[data-node="a"] hmi-test-box');
-        fixture.componentRef.setInput('statuses', { nodes: new Map([['a', node('A', '6 kW')]]) });
-        await fixture.whenStable();
+        const { mimic, set } = await render({ statuses: { nodes: new Map([['a', node('A', '5 kW')]]) } });
+        const a = await mimic.getNode('a');
+        const before = (await elementOf(a)).querySelector('hmi-test-box');
 
-        expect(find('[data-node="a"] hmi-test-box')).toBe(before);
-        expect(before?.textContent).toBe('a: 6 kW');
+        set({ statuses: { nodes: new Map([['a', node('A', '6 kW')]]) } });
+
+        expect(await a.getText()).toBe('a: 6 kW');
+        expect((await elementOf(await mimic.getNode('a'))).querySelector('hmi-test-box')).toBe(before);
     });
 
     it('selects nothing unless the screen allows it', async () => {
-        const { find } = await render({ nodes: new Map() });
+        const { mimic, selected } = await render();
+        const a = await mimic.getNode('a');
 
-        expect(find('[data-node="a"]')?.getAttribute('role')).toBe('img');
-        expect(find('[data-node][tabindex]')).toBeNull();
+        await a.click();
+
+        expect(await a.isSelectable()).toBe(false);
+        expect(await a.isTabStop()).toBe(false);
+        expect(selected()).toBeNull();
     });
 
     it('selects by click, and takes it back by a second one', async () => {
-        const { fixture, find } = await render({ nodes: new Map() });
-        fixture.componentRef.setInput('selectable', new Set(['a']));
-        await fixture.whenStable();
-        const frame = find('[data-node="a"] .frame');
+        const { mimic, selected } = await render({ selectable: new Set(['a']) });
+        const a = await mimic.getNode('a');
 
-        // Centred on the node, whatever the symbol draws.
-        expect(['x', 'y', 'width', 'height'].map((name) => frame?.getAttribute(name))).toEqual([
-            '-22',
-            '-12',
-            '44',
-            '24',
-        ]);
+        await a.click();
+        expect(selected()).toBe('a');
+        expect(await a.isSelected()).toBe(true);
 
-        const click = () => find('[data-node="a"] .frame')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await a.click();
+        expect(selected()).toBeNull();
+        expect(await a.isSelected()).toBe(false);
+    });
 
-        click();
-        await fixture.whenStable();
+    it('centres the frame on the node, whatever the symbol draws', async () => {
+        const { mimic } = await render({ selectable: new Set(['a']) });
 
-        expect(fixture.componentInstance.selected()).toBe('a');
-        expect(find('[data-node="a"]')?.getAttribute('aria-pressed')).toBe('true');
-
-        click();
-
-        expect(fixture.componentInstance.selected()).toBeNull();
+        expect(await (await mimic.getNode('a')).getFrame()).toEqual(['-22', '-12', '44', '24']);
     });
 
     it('steps back while a node is selected; a click beside the nodes takes the selection back', async () => {
-        const { fixture, find } = await render({ nodes: new Map() });
-        fixture.componentRef.setInput('selectable', new Set(['a']));
-        fixture.componentRef.setInput('selected', 'a');
-        await fixture.whenStable();
-        expect(find('.canvas')?.classList.contains('dimmed')).toBe(true);
+        const { mimic, selected } = await render({ selectable: new Set(['a']), selected: 'a' });
+        expect(await mimic.isDimmed()).toBe(true);
 
-        find('svg')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        await fixture.whenStable();
-        expect(fixture.componentInstance.selected()).toBeNull();
-        expect(find('.canvas')?.classList.contains('dimmed')).toBe(false);
+        await mimic.clickBesideNodes();
+
+        expect(selected()).toBeNull();
+        expect(await mimic.isDimmed()).toBe(false);
     });
 
     it('is one Tab stop: arrows move the focus, Enter selects, Escape clears', async () => {
-        const { fixture, element, find } = await render({ nodes: new Map() });
-        fixture.componentRef.setInput('selectable', new Set(['a', 'b']));
-        await fixture.whenStable();
-        document.body.append(element);
-        const press = async (id: string, key: string) => {
-            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-            find(`[data-node="${id}"]`)?.dispatchEvent(event);
-            await fixture.whenStable();
+        const { mimic, selected } = await render({ selectable: new Set(['a', 'b']) });
+        const [a, b] = [await mimic.getNode('a'), await mimic.getNode('b')];
+        expect([await a.isTabStop(), await b.isTabStop()]).toEqual([true, false]);
 
-            return event.defaultPrevented;
-        };
+        await a.press(TestKey.RIGHT_ARROW);
+        expect(await b.isFocused()).toBe(true);
+        expect([await a.isTabStop(), await b.isTabStop()]).toEqual([false, true]);
+        expect(selected()).toBeNull();
 
-        expect(find('[data-node="a"]')?.getAttribute('tabindex')).toBe('0');
-        expect(find('[data-node="b"]')?.getAttribute('tabindex')).toBe('-1');
+        await b.press(TestKey.ENTER);
+        expect(selected()).toBe('b');
 
-        expect(await press('a', 'ArrowRight')).toBe(true);
-        expect(document.activeElement).toBe(find('[data-node="b"]'));
-        expect(find('[data-node="b"]')?.getAttribute('tabindex')).toBe('0');
-        expect(fixture.componentInstance.selected()).toBeNull();
+        await b.press(TestKey.ESCAPE);
+        expect(selected()).toBeNull();
+    });
 
-        await press('b', 'Enter');
+    it('leaves the shortcuts of the browser alone', async () => {
+        const { mimic, selected } = await render({ selectable: new Set(['a', 'b']) });
+        const b = await mimic.getNode('b');
 
-        expect(fixture.componentInstance.selected()).toBe('b');
+        await b.press(TestKey.LEFT_ARROW, { alt: true });
+        await b.press(TestKey.ENTER, { control: true });
 
-        await press('b', 'Escape');
+        expect(await b.isFocused()).toBe(true);
+        expect(selected()).toBeNull();
+    });
 
-        expect(fixture.componentInstance.selected()).toBeNull();
-        expect(await press('b', 'Tab')).toBe(false);
+    it('keeps the page from scrolling, and does not flicker while a key is held down', async () => {
+        const { mimic, selected } = await render({ selectable: new Set(['a', 'b']) });
+        const element = await elementOf(await mimic.getNode('b'));
+        const isStopped = (init: KeyboardEventInit) =>
+            !element.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }));
+
+        expect(isStopped({ key: 'ArrowLeft' })).toBe(true);
+        expect(isStopped({ key: 'ArrowLeft', altKey: true })).toBe(false);
+        expect(isStopped({ key: 'Tab' })).toBe(false);
+
+        expect(isStopped({ key: ' ' })).toBe(true);
+        expect(isStopped({ key: ' ', repeat: true })).toBe(true);
+        expect(selected()).toBe('b');
+    });
+
+    it('takes the focus itself only when there is no node to stop at', async () => {
+        const { mimic, set } = await render();
+        expect(await mimic.isTabStop()).toBe(true);
+
+        set({ selectable: new Set(['a']) });
+
+        expect(await mimic.isTabStop()).toBe(false);
+    });
+
+    it('does not step back for a selected node it does not have', async () => {
+        const { mimic } = await render({ selectable: new Set(['a']), selected: 'elsewhere' });
+
+        expect(await mimic.isDimmed()).toBe(false);
+    });
+
+    it('keeps the selection of the screen when nothing can be selected here', async () => {
+        const { mimic, selected } = await render({ selected: 'a' });
+
+        await mimic.clickBesideNodes();
+        await mimic.pressEscape();
+
+        expect(selected()).toBe('a');
     });
 
     it('refuses a scheme that is not valid and names the problem', async () => {
         const links = [{ id: 'ab', from: { node: 'a', port: 'top' }, to: { node: 'c' } }];
 
-        await expect(render({ nodes: new Map() }, { ...SCHEME, links })).rejects.toThrow('node "c"');
+        await expect(render({ scheme: { ...SCHEME, links } })).rejects.toThrow('node "c"');
     });
 });
