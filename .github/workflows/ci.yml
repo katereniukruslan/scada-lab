@@ -1,0 +1,32 @@
+# Builds and tests the repository on a clean machine after every push (NFR-07).
+# The commands are the ones a developer runs (COMMANDS.md), so a red run can be repeated locally.
+name: CI
+
+on: push
+
+# The jobs only read the code: the token GitHub gives them cannot change the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the running check pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet:
+    name: .NET
+    runs-on: ubuntu-24.04
+    # The integration tests wait for real sockets; a hung one must not run for the default six hours.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # The SDK version has one owner, global.json.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - run: dotnet restore
+      - run: dotnet build --no-restore
+      - run: dotnet test --no-build
