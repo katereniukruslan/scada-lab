@@ -1,0 +1,48 @@
+# Stage 1 — core, Modbus and dashboard: work plan
+
+Acceptance criteria: `docs/concept/01-concept.md`, section "Stage 1". Stage 0 is accepted separately, by its [checklist](../lab/acceptance-stage-0.md): until `v0.1`, code of stage 1 does not go into `main`.
+
+## Already there
+
+Built early, in stage 0: the farm of 8 turbines, Overview with expected power, live updates, quality marks, faults from the Lab screen (`stage-0.md`).
+
+## Order
+
+Agreed 2026-12-26. Each step ends with a scenario.
+
+1. **History:** the values of all tags in SQLite, through a restart ([ADR-0042](../decisions/0042-history-every-change-with-its-time.md)).
+2. **Trends:** a chart of a tag over the last hours, with gaps and quality. The history API is designed here, with its first user.
+3. **Alarms:** lost communication and too much power; list, acknowledgement, log. Before the code: ISA-18.2 notes in `docs/research/`, and which time the screens show (`docs/open-questions.md`).
+4. **Modbus inspector:** request and response in hex, dissected by field, the parser under unit tests. To decide: which device it talks to when the farm is behind the gateway.
+5. **Model and dashboard:** turbine modes, a bay meter, load factor, energy of the day.
+6. **Scenarios 1 and 2 in the UI, the report.** Whether the report waits for stage 5 is open.
+
+Also a criterion: another Modbus source, e.g. OpenPLC, needs only a configuration change. An experiment, at any time.
+
+## Step 1. History
+
+- [x] ADR-0042 accepted
+- [x] `ChangedAt` in `TagChange`, with tests
+- [ ] The project `ScadaLab.History` with its table and first migration; new package `Microsoft.EntityFrameworkCore.Sqlite` 11.0.1 (MIT), the tool `dotnet-ef` for migrations
+- [ ] The writer: batches, periods, a failing disk
+- [ ] Deleting old rows; the file in a Docker volume
+- [ ] A scenario: stop a turbine, then the SCADA, and find both in the history; the glossary gets the new terms
+
+### Examples, to become the tests
+
+What was the power of WTG01? Times are `ChangedAt`.
+
+| # | Situation | History says |
+| --- | --- | --- |
+| K1 | 1,000 kW at 10:00:00, 1,200 kW at 10:00:05 | At 10:00:03 1,000 kW `Good`; at 10:00:05 exactly 1,200 kW |
+| K2 | 1,000 kW at 10:00:00, then unchanged until 10:10 | One row; at 10:09 still 1,000 kW `Good` |
+| K3 | The link is lost; `Bad` since 10:00:08, the value was read at 10:00:05 | At 10:00:07 `Good`, at 10:00:08 `Bad` with the last value |
+| K4 | The turbine is back at 10:01:00 | At 10:01:00 `Good` with the new value |
+| K5 | The SCADA stops at 10:00 and starts at 10:30 | At 10:15 nothing: a gap, neither 0 nor the last value |
+| K6 | The first poll after a start has not finished | `Bad (NoDataYet)`, no value |
+| K7 | The SCADA crashes between two writes | The period ends at its last write; at most about a second is missing |
+| K8 | The disk refuses writes for 20 s | Nothing is missing, live data never stopped |
+| K9 | The disk refuses writes for 2 minutes | A gap, then a new period; live data never stopped |
+| K10 | A time range starts between two changes | The row before its left edge is included |
+| K11 | Two changes of a tag in one batch | Two rows, in their order |
+| K12 | A change is older than 48 h but still holds | It stays until a newer row is old enough too |

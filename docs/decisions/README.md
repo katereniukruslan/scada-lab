@@ -51,5 +51,6 @@ The long versions written before 2026-12-24: `git show 4b26e29:docs/decisions/<f
 | 0039 | Station layout: the server says what the station consists of | Accepted |
 | 0040 | Expected power: the server calculates it, the result travels as tags | Accepted |
 | 0041 | Frontend architecture: layers, domains, state, libraries | Accepted |
+| 0042 | History: every change with its own time, a gap where nobody was collecting | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

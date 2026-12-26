@@ -18,7 +18,7 @@ These describe the system as it is. If one disagrees with the code, it is a bug:
 | Where does frontend code go | [frontend-architecture.md](frontend-architecture.md) |
 | What is in the registers | [modbus-map.md](modbus-map.md) |
 | What changed in an API | [REST telemetry](api/telemetry-changelog.md), [telemetry hub](api/telemetry-hub-changelog.md), [station layout](api/station-layout-changelog.md), [Lab](api/lab-changelog.md) |
-| What is done, what is next | [plan/stage-0.md](plan/stage-0.md), [plan/process.md](plan/process.md) |
+| What is done, what is next | [plan/stage-0.md](plan/stage-0.md), [plan/stage-1.md](plan/stage-1.md), [plan/process.md](plan/process.md) |
 | How is stage 0 accepted | [lab/acceptance-stage-0.md](lab/acceptance-stage-0.md) |
 | What is not decided | [open-questions.md](open-questions.md), [questions-for-expert.md](questions-for-expert.md) |
 | Which defects are known | [lab/ai-review-findings.md](lab/ai-review-findings.md) |
