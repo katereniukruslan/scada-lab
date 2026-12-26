@@ -62,6 +62,17 @@ internal static class OpcUaStatus
         };
     }
 
+    /// <summary>The life counter of a device behind the server (ADR-0034).</summary>
+    /// <param name="statusCode">The full 32-bit StatusCode.</param>
+    /// <param name="value">The value as the stack boxed it: a UInt16 when it is good.</param>
+    public static HeartbeatReading ToHeartbeat(uint statusCode, object? value) => ToOutcome(statusCode, value, null) switch
+    {
+        ReadOutcome.Read when value is ushort counter => new HeartbeatReading.Value(counter),
+        // Nothing was read from the device, so its tags are lost as well: the link rule covers them.
+        ReadOutcome.DeviceUnreachable => new HeartbeatReading.NoAnswer(),
+        _ => new HeartbeatReading.Rejected(),
+    };
+
     /// <summary>The link check: the server's <c>ServerStatus/State</c> [UA Part 5 12.6].</summary>
     /// <param name="statusCode">The StatusCode of the State read.</param>
     /// <param name="state">The ServerState value, <c>null</c> if it could not be read as a number.</param>

@@ -93,6 +93,6 @@ Throwaway probe in the scratchpad, then the adapter (`scada/ScadaLab.Acquisition
 - [x] Gateway on lost turbine: Bad_NoCommunication with NULL, decided 2026-12-22 (ADR-0034). Still unverified: what real OEM gateways do.
 - [x] SourceTimestamp from a Modbus device: the gateway's poll time (ADR-0034).
 - Stack 2.0.4, seen 2026-12-22: the fluent `IValueUpdater` takes a typed value only; a nullable type throws `BadNotSupported` (FluentVariant.ToVariant), so a Bad with NULL is written to the variable directly, with the same recipe as the stack's ValueUpdater (`gateway/…/OpcUa/VariableWriter.cs`). A variable with a NULL value and status Good is read as `BadWaitingForInitialData` (BaseVariableState.cs at 2.0.4).
-- [ ] Frozen device heartbeat behind the gateway: which code, or does the gateway expose the heartbeat as a variable and let the SCADA decide (as today)?
+- [x] Frozen device behind the gateway: the gateway exposes the heartbeat as a variable and the SCADA decides, decided 2026-12-26 (ADR-0034). Still unverified: what real OEM gateways do.
 - [x] Bad_WaitingForInitialData: read in Part 4 7.38.2; the SCADA treats it like a turbine lost behind the gateway, so a tag shows `Bad (DeviceUnreachable)` (ADR-0002 D8) until the gateway has read the turbine (step 2).
 - [ ] Security mode for the lab and the third-party client choice.

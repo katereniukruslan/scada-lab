@@ -106,6 +106,22 @@ public class PollingWorkerTests
     }
 
     [Fact]
+    public async Task D6_a_frozen_device_behind_a_gateway_is_Uncertain_alone()
+    {
+        var gateway = new FakeDevice("TurbineGateway", Power, OtherPower) { FrozenBehind = "WTG01" };
+        await using var polling = await Polling.StartAsync(gateway);
+
+        var frozen = await polling.UntilAsync(Power, t => t.Quality == DataQuality.Uncertain);
+        Assert.Equal((QualityReason.DeviceStale, FakeDevice.Value), (frozen.Reason, frozen.Value));
+        var readsBefore = gateway.Reads;
+        await polling.UntilAsync(OtherPower, _ => gateway.Reads > readsBefore + 5);
+        Assert.Equal(DataQuality.Good, polling.Tag(OtherPower).Quality);
+
+        gateway.FrozenBehind = null;
+        await polling.UntilAsync(Power, t => t.Quality == DataQuality.Good);
+    }
+
+    [Fact]
     public async Task B9_a_rejected_heartbeat_is_logged_when_it_starts_not_on_every_poll()
     {
         var log = new WarningLog();
@@ -237,6 +253,7 @@ public class PollingWorkerTests
         private volatile bool _rejectedHeartbeat;
         private volatile bool _brokenRead;
         private volatile bool _hangUntilCancelled;
+        private volatile string? _frozenBehind;
         private volatile int _reads;
 
         public string? BrokenTag { get => _brokenTag; set => _brokenTag = value; }
@@ -256,6 +273,9 @@ public class PollingWorkerTests
         /// <summary>Completes when a read has started to hang.</summary>
         public Task Hanging => _hanging.Task;
 
+        /// <summary>The device behind this source whose heartbeat stands still.</summary>
+        public string? FrozenBehind { get => _frozenBehind; set => _frozenBehind = value; }
+
         public int Reads => _reads;
 
         public string Name => name;
@@ -264,14 +284,14 @@ public class PollingWorkerTests
 
         public TimeSpan PollPeriod => TimeSpan.FromMilliseconds(10);
 
-        public IReadOnlyList<TagDefinition> Tags { get; } = [.. tags.Select(t => new TagDefinition(t, "kW"))];
+        public IReadOnlyList<TagDefinition> Tags { get; } = [.. tags.Select(t => new TagDefinition(t, "kW", t.Split('.')[0]))];
 
         public Task<HeartbeatReading> ReadHeartbeatAsync(CancellationToken cancellationToken) => BrokenHeartbeat
             ? throw new IndexOutOfRangeException("A bug in the heartbeat read.")
             : Task.FromResult<HeartbeatReading>(
                 RejectedHeartbeat ? new HeartbeatReading.Rejected() : new HeartbeatReading.NotConfigured());
 
-        public async Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken)
+        public async Task<TagReadings> ReadTagsAsync(CancellationToken cancellationToken)
         {
             if (HangUntilCancelled)
             {
@@ -284,9 +304,11 @@ public class PollingWorkerTests
                 throw new IndexOutOfRangeException("A bug in the group read.");
             }
 
-            Interlocked.Increment(ref _reads);
-            return Tags.Where(tag => tag.Name != ForgottenTag).ToDictionary(tag => tag.Name, tag => ReadOutcome.Of(() =>
+            var counter = (ushort)Interlocked.Increment(ref _reads);
+            var outcomes = Tags.Where(tag => tag.Name != ForgottenTag).ToDictionary(tag => tag.Name, tag => ReadOutcome.Of(() =>
                 tag.Name == BrokenTag ? throw new IndexOutOfRangeException("A bug in the tag read.") : new ReadOutcome.Read(Value)));
+            return new TagReadings(outcomes, Tags.Select(t => t.Device!).Distinct().ToDictionary(
+                device => device, HeartbeatReading (device) => new HeartbeatReading.Value(device == FrozenBehind ? (ushort)0 : counter)));
         }
 
         public void Dispose() { }

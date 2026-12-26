@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props. -->
-  <!-- The SCADA's Modbus adapter against the simulator's real Modbus server, over TCP on loopback. -->
+  <!-- The SCADA against the simulator's real Modbus server, directly and through the real gateway, over TCP on loopback. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../simulator/ScadaLab.Simulator/ScadaLab.Simulator.csproj" />
+    <ProjectReference Include="../../gateway/ScadaLab.TurbineGateway/ScadaLab.TurbineGateway.csproj" />
     <ProjectReference Include="../../scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
   </ItemGroup>
 

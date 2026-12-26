@@ -103,6 +103,15 @@ public class OpcUaStatusTests
     }
 
     [Fact]
+    public void A_heartbeat_is_a_UInt16_and_a_lost_device_says_nothing_about_it()
+    {
+        Assert.Equal(new HeartbeatReading.Value(65535), OpcUaStatus.ToHeartbeat(Good, (ushort)65535));
+        Assert.IsType<HeartbeatReading.NoAnswer>(OpcUaStatus.ToHeartbeat(BadNoCommunication, null));
+        Assert.IsType<HeartbeatReading.Rejected>(OpcUaStatus.ToHeartbeat(BadDeviceFailure, null));
+        Assert.IsType<HeartbeatReading.Rejected>(OpcUaStatus.ToHeartbeat(Good, 1.5)); // the name points at another variable
+    }
+
+    [Fact]
     public void An_unreadable_state_is_rejected()
     {
         Assert.IsType<HeartbeatReading.Rejected>(OpcUaStatus.ToLink(BadNodeIdUnknown, null));

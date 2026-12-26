@@ -25,7 +25,12 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
 
     private ManagedSession? _session;
 
-    // Tag name → NodeId, for the current session; null until resolved. A tag missing here was not found.
+    private readonly IReadOnlyDictionary<string, string> _paths;
+
+    // Device → the browse path of its heartbeat; empty when none is configured.
+    private readonly IReadOnlyDictionary<string, string> _heartbeatPaths;
+
+    // Browse path → NodeId, for the current session; null until resolved. A path missing here was not found.
     private Dictionary<string, NodeId>? _nodes;
     private string? _lastFailure;
 
@@ -37,7 +42,13 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
         _server = server;
         _sessions = sessions;
         _logger = logger;
-        Tags = server.Tags.Select(t => new TagDefinition(t.Name, t.Unit)).ToList();
+        Tags = server.Tags.Select(t => new TagDefinition(t.Name, t.Unit, DeviceOf(t))).ToList();
+        _paths = server.Tags.ToDictionary(t => t.Name, t => t.BrowsePath, StringComparer.Ordinal);
+        _heartbeatPaths = Tags.Select(t => t.Device).OfType<string>().Distinct(StringComparer.Ordinal)
+            .ToDictionary(device => device, device => $"{device}/{server.HeartbeatName}", StringComparer.Ordinal);
+
+        string? DeviceOf(OpcUaPointBinding tag) =>
+            server.HeartbeatName is null ? null : BrowsePathNames.Folder(tag.BrowsePath);
     }
 
     public string Name => _server.Name;
@@ -78,30 +89,37 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
         }
     }
 
-    public async Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken)
+    public async Task<TagReadings> ReadTagsAsync(CancellationToken cancellationToken)
     {
         try
         {
             var nodes = await NodesAsync(cancellationToken);
-            var found = Tags.Where(tag => nodes.ContainsKey(tag.Name)).ToList();
-            var outcomes = Tags.ToDictionary(tag => tag.Name, ReadOutcome (_) => new ReadOutcome.Rejected(), StringComparer.Ordinal);
+            var found = nodes.Keys.ToList();
+            var values = new Dictionary<string, DataValue>(StringComparer.Ordinal);
             if (found.Count > 0)
             {
+                // One request, so a heartbeat and the values beside it are of the same moment.
                 // The results come in the order of the request [UA Part 4 5.11.2].
-                var values = await ReadValuesAsync([.. found.Select(tag => nodes[tag.Name])], cancellationToken);
+                var results = await ReadValuesAsync([.. found.Select(path => nodes[path])], cancellationToken);
                 for (var i = 0; i < found.Count; i++)
                 {
-                    var (tag, value) = (found[i], values[i]);
-                    outcomes[tag.Name] = ReadOutcome.Of(() => ToOutcome(tag, value));
+                    values[found[i]] = results[i];
                 }
             }
 
-            return outcomes;
+            return new TagReadings(
+                Tags.ToDictionary(tag => tag.Name, tag => values.TryGetValue(_paths[tag.Name], out var value)
+                    ? ReadOutcome.Of(() => ToOutcome(tag, value))
+                    : new ReadOutcome.Rejected(), StringComparer.Ordinal),
+                _heartbeatPaths.ToDictionary(h => h.Key, h => values.TryGetValue(h.Value, out var value)
+                    ? OpcUaStatus.ToHeartbeat(value.StatusCode.Code, value.WrappedValue.AsBoxedObject())
+                    : new HeartbeatReading.Rejected(), StringComparer.Ordinal));
         }
         catch (Exception ex) when (IsCommunicationFailure(ex, cancellationToken))
         {
             Lost(ex);
-            return Tags.ToDictionary(tag => tag.Name, ReadOutcome (_) => new ReadOutcome.CommFailed(), StringComparer.Ordinal);
+            return new TagReadings(
+                Tags.ToDictionary(tag => tag.Name, ReadOutcome (_) => new ReadOutcome.CommFailed(), StringComparer.Ordinal));
         }
     }
 
@@ -152,7 +170,7 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
         return _session;
     }
 
-    // TranslateBrowsePathsToNodeIds once per session (or after a failure) for every configured tag.
+    // TranslateBrowsePathsToNodeIds once per session (or after a failure) for every configured tag and heartbeat.
     private async Task<Dictionary<string, NodeId>> NodesAsync(CancellationToken cancellationToken)
     {
         if (_nodes is not null)
@@ -169,13 +187,13 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
             return _nodes = nodes;
         }
 
-        var tags = _server.Tags;
-        var paths = tags.Select(t => new BrowsePath
+        var names = _paths.Values.Concat(_heartbeatPaths.Values).Distinct(StringComparer.Ordinal).ToList();
+        var paths = names.Select(path => new BrowsePath
         {
             StartingNode = ObjectIds.ObjectsFolder,
             RelativePath = new RelativePath
             {
-                Elements = BrowsePathNames.Split(t.BrowsePath)!.Select(name => new RelativePathElement
+                Elements = BrowsePathNames.Split(path)!.Select(name => new RelativePathElement
                 {
                     ReferenceTypeId = ReferenceTypeIds.HierarchicalReferences,
                     IsInverse = false,
@@ -187,17 +205,16 @@ internal sealed class OpcUaServerReader : IDeviceReader, IAsyncDisposable
 
         using var timeout = Timeout(cancellationToken);
         var response = await session.TranslateBrowsePathsToNodeIdsAsync(null, paths, timeout.Token);
-        for (var i = 0; i < tags.Count; i++)
+        for (var i = 0; i < names.Count; i++)
         {
             var result = response.Results[i];
             if (StatusCode.IsGood(result.StatusCode) && result.Targets.Count > 0)
             {
-                nodes[tags[i].Name] = ExpandedNodeId.ToNodeId(result.Targets[0].TargetId, session.NamespaceUris);
+                nodes[names[i]] = ExpandedNodeId.ToNodeId(result.Targets[0].TargetId, session.NamespaceUris);
             }
             else
             {
-                _logger.LogWarning("{Tag}: browse path {Path} not found on {Server} ({Status})",
-                    tags[i].Name, tags[i].BrowsePath, _server.Name, result.StatusCode);
+                _logger.LogWarning("Browse path {Path} not found on {Server} ({Status})", names[i], _server.Name, result.StatusCode);
             }
         }
 

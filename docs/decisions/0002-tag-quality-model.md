@@ -16,7 +16,7 @@ An operator must never mistake missing data for a real value: 0 kW on a lost lin
 | D3 | `SourceTimestamp`: for Modbus the time of the response; for OPC UA the time from the DataValue [UA Part 4 7.11] | Modbus carries no time |
 | D4 | NaN or infinity → `Bad`, no value, `InvalidValue` | It cannot be shown and must not become 0 |
 | D5 | A reason next to quality: `None`, `NoDataYet`, `CommFailure`, `ConfigError`, `InvalidValue`, `DeviceStale`, `InternalError`, `DeviceUnreachable`, `SourceError` | "No link" and "wrong address" need different actions |
-| D6 | The same heartbeat 3 polls in a row → `Uncertain`, `DeviceStale`. Compare "equal or not": 65535 → 0 is a change | One repeat is phase jitter between two timers |
+| D6 | The same heartbeat 3 polls in a row → `Uncertain`, `DeviceStale`. Compare "equal or not": 65535 → 0 is a change. Behind a gateway every device has its own heartbeat (ADR-0034) | One repeat is phase jitter between two timers |
 | D7 | An unexpected exception → `Bad` at once, `InternalError`, for the affected tag only (all tags if the heartbeat read failed); polling goes on | It is our bug; `CommFailure` would send the operator to a healthy cable |
 | D8 | The source answers but has no value: it lost the device → `DeviceUnreachable`, with the wait of D1; any other or unknown problem → `SourceError` at once; a request it refuses → `ConfigError` | Show only what is known, and on which side the fault is |
 | D9 | `Source` is the unique name of the data source. When every tag of a source with several devices is `Bad (CommFailure)`, the HMI shows one line for the source | Eight tiles with one reason hide one fault |

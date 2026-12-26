@@ -51,8 +51,6 @@ cd frontend && pnpm lint && pnpm test        # frontend
 
 ## Known gaps
 
-- Through the gateway a frozen turbine controller still shows `Good`: the gateway does not pass the heartbeat on yet.
-- The HMI does not retry a lost server by itself: it waits for the network, the tab or a reload.
 - No authentication, and OPC UA runs without security: for a lab machine only.
 
 All findings of the last review: [docs/lab/ai-review-findings.md](docs/lab/ai-review-findings.md). The model is correct in principle, not for engineering calculations: [model simplifications](docs/concept/01-concept.md#model-simplifications).

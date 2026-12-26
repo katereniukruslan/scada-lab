@@ -9,7 +9,10 @@ namespace ScadaLab.TurbineGateway.OpcUa;
 /// FluentVariant.ToVariant throws BadNotSupported). This class uses the same recipe as the stack's ValueUpdater:
 /// set the attributes, then ClearChangeMasks, under one lock.
 /// </remarks>
-internal sealed class VariableWriter(BaseVariableState variable, ISystemContext context)
+/// <param name="variable">The variable to write.</param>
+/// <param name="context">The context of its node manager.</param>
+/// <param name="isCounter">Whether the variable is a UInt16 and not a Double.</param>
+internal sealed class VariableWriter(BaseVariableState variable, ISystemContext context, bool isCounter = false)
 {
     private readonly Lock _lock = new();
 
@@ -18,7 +21,7 @@ internal sealed class VariableWriter(BaseVariableState variable, ISystemContext 
     {
         lock (_lock)
         {
-            variable.Value = value is { } v ? new Variant(v) : Variant.Null;
+            variable.Value = value is not { } v ? Variant.Null : isCounter ? new Variant((ushort)v) : new Variant(v);
             variable.StatusCode = status;
             variable.Timestamp = sourceTimestamp;
             variable.ClearChangeMasks(context, includeChildren: false);

@@ -31,11 +31,20 @@ public class TurbineReadingTests
     [Fact]
     public void An_answer_becomes_Good_with_the_value_and_the_poll_time_as_source_timestamp()
     {
-        var (value, status, source) = TurbinePoller.ToDataValue(new TurbineReading.Values(1506.5, 8.25, At), TurbineSignal.ActivePower);
+        var (value, status, source) = TurbinePoller.ToDataValue(new TurbineReading.Values(1506.5, 8.25, 7, At), TurbineSignal.ActivePower);
 
         Assert.Equal(1506.5, value);
         Assert.Equal(StatusCodes.Good, status);
         Assert.Equal(At.UtcDateTime, source);
+    }
+
+    [Fact]
+    public void A_refused_heartbeat_is_Bad_alone_and_the_measurements_stay_Good()
+    {
+        var reading = new TurbineReading.Values(1506.5, 8.25, Heartbeat: null, At);
+
+        Assert.Equal((null, StatusCodes.BadDeviceFailure, At.UtcDateTime), TurbinePoller.ToDataValue(reading, TurbineSignal.Heartbeat));
+        Assert.Equal((1506.5, StatusCodes.Good, At.UtcDateTime), TurbinePoller.ToDataValue(reading, TurbineSignal.ActivePower));
     }
 
     [Fact]

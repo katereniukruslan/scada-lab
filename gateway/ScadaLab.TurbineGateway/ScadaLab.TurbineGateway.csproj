@@ -17,6 +17,7 @@
   <ItemGroup>
     <!-- Types are internal by default; the test project may still see them (ADR-0013). -->
     <InternalsVisibleTo Include="ScadaLab.TurbineGateway.Tests" />
+    <InternalsVisibleTo Include="ScadaLab.IntegrationTests" />
   </ItemGroup>
 
 </Project>

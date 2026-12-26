@@ -45,7 +45,7 @@ internal sealed class ModbusDeviceReader : IDeviceReader
     }
 
     /// <summary>One request per block of neighbouring registers (ADR-0038).</summary>
-    public async Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken)
+    public async Task<TagReadings> ReadTagsAsync(CancellationToken cancellationToken)
     {
         var outcomes = new Dictionary<string, ReadOutcome>(StringComparer.Ordinal);
         foreach (var block in _blocks)
@@ -60,7 +60,7 @@ internal sealed class ModbusDeviceReader : IDeviceReader
             }
         }
 
-        return outcomes;
+        return new TagReadings(outcomes);
     }
 
     /// <returns><c>false</c> if the device rejected a request for several points: it does not say which one is wrong.</returns>

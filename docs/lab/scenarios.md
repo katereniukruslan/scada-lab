@@ -56,10 +56,10 @@ Two different links can break, and the operator must be able to tell them apart:
 | --- | --- |
 | Situation | The turbine controller still answers but its program is stuck and keeps returning old numbers |
 | Predict | Can the SCADA tell this apart from a healthy device using only the power value? What does it use instead? |
-| Run | Start the simulator with `--Simulator:Faults:FreezeAfter=00:00:05`: after 5 s its logic stops and the registers stop changing, while the Modbus server keeps answering. Or `scripts/scenarios.sh --scada S-03`. On a running turbine, at any moment: `scripts/sim freeze WTG01` (local) or `./field freeze wtg16` (plant), `unfreeze` undoes it |
-| Expected | The heartbeat does not change for 3 polls → quality `Uncertain`; the connection itself stays fine |
+| Run | Start the simulator with `--Simulator:Faults:FreezeAfter=00:00:05`: after 5 s its logic stops and the registers stop changing, while the Modbus server keeps answering. Or `scripts/scenarios.sh --scada S-03`. On a running turbine, at any moment: `scripts/sim freeze WTG01` (local) or `./field freeze wtg16` (plant), `unfreeze` undoes it. Behind the gateway: `scripts/dev.sh farm`, then `scripts/sim freeze WTG03` |
+| Expected | The heartbeat does not change for 3 polls → quality `Uncertain`; the connection itself stays fine. Behind the gateway only the frozen turbine changes |
 | Why | Architecture rule 2; ADR-0002; Modbus carries no quality or timestamps, so the SCADA derives them |
-| Automated by | Quality rule unit test "frozen heartbeat → Uncertain" |
+| Automated by | Quality rule unit test "frozen heartbeat → Uncertain"; `GatewayChainTests` behind the gateway |
 | Available | Week 2 |
 
 ### S-04. A wrong address in the configuration

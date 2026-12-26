@@ -12,10 +12,10 @@ public class ArchitectureTests
     [Fact]
     public void Polling_and_the_address_space_do_not_know_the_Modbus_adapter()
     {
-        // GatewayOptions holds the adapter's settings and Program.cs registers it: the only two places outside.
+        // GatewayOptions holds the adapter's settings and GatewayHost.cs registers it: the only two places outside.
         var users = FilesWith("ScadaLab.TurbineGateway.Modbus").Where(f => !f.StartsWith("Modbus/", StringComparison.Ordinal));
 
-        Assert.Equal(["GatewayOptions.cs", "Program.cs"], users.Order(StringComparer.Ordinal));
+        Assert.Equal(["GatewayHost.cs", "GatewayOptions.cs"], users.Order(StringComparer.Ordinal));
     }
 
     private static IEnumerable<string> FilesWith(string text)

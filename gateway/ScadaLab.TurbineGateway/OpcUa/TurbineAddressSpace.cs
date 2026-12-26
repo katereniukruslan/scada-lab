@@ -35,8 +35,10 @@ internal static class TurbineAddressSpace
             var folder = nodes.AddFolder(turbineId, turbines.NodeId).Node;
             foreach (var signal in TurbineSignal.All)
             {
-                var variable = nodes.AddVariable<double>(signal.Name, folder.NodeId).Node;
-                variables.Add(turbineId, signal, new VariableWriter(variable, nodes.Context));
+                BaseVariableState variable = signal.IsCounter
+                    ? nodes.AddVariable<ushort>(signal.Name, folder.NodeId).Node
+                    : nodes.AddVariable<double>(signal.Name, folder.NodeId).Node;
+                variables.Add(turbineId, signal, new VariableWriter(variable, nodes.Context, signal.IsCounter));
 
                 // Until the first poll: no value, and the status says why.
                 // [UA Part 4 7.38] 7.38.2: Bad_WaitingForInitialData: "Waiting for the Server to obtain values

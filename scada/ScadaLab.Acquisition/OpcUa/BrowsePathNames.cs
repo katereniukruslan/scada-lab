@@ -17,4 +17,10 @@ internal static class BrowsePathNames
         var names = path.Split('/');
         return names.Any(string.IsNullOrWhiteSpace) ? null : names;
     }
+
+    /// <summary>
+    /// The folder a variable is in: <c>Turbines/WTG01</c> for <c>Turbines/WTG01/ActivePower</c>, or <c>null</c> for a
+    /// variable directly in the Objects folder.
+    /// </summary>
+    public static string? Folder(string path) => path.LastIndexOf('/') is > 0 and var end ? path[..end] : null;
 }

@@ -17,8 +17,11 @@ namespace ScadaLab.Acquisition.Polling;
 /// </remarks>
 internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality, TagStore store, ILogger logger)
 {
-    private HeartbeatState _heartbeat = HeartbeatState.Initial;
-    private bool _heartbeatRejected;
+    private readonly HeartbeatMonitor _sourceHeartbeat = new(device.Name, device.Endpoint, quality, logger);
+    // One per device behind the source (a gateway): a frozen turbine must not make its neighbours Uncertain.
+    private readonly Dictionary<string, HeartbeatMonitor> _deviceHeartbeats = device.Tags
+        .Select(t => t.Device).OfType<string>().Distinct(StringComparer.Ordinal)
+        .ToDictionary(name => name, name => new HeartbeatMonitor(name, device.Endpoint, quality, logger), StringComparer.Ordinal);
     private readonly Dictionary<string, TagValue> _values =
         device.Tags.ToDictionary(t => t.Name, t => TagValue.NoDataYet(t.Name, t.Unit, device.Name), StringComparer.Ordinal);
 
@@ -44,28 +47,15 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
             return;
         }
 
-        // Only a successful read moves the heartbeat state; a failed read is the link rule's business (ADR-0002, D6).
-        if (heartbeat is HeartbeatReading.Value value)
-        {
-            _heartbeat = _heartbeat.Next(value.Counter);
-        }
-
+        _sourceHeartbeat.Take(heartbeat);
         var linkDown = heartbeat is HeartbeatReading.NoAnswer;
-        if (!linkDown)
-        {
-            NoteRejected(heartbeat is HeartbeatReading.Rejected);
-        }
 
-        var freshness = _heartbeatRejected ? Freshness.Unverifiable
-            : _heartbeat.IsStale(quality) ? Freshness.Stale
-            : Freshness.Fresh;
-
-        IReadOnlyDictionary<string, ReadOutcome>? outcomes = null;
+        TagReadings? readings = null;
         if (!linkDown)
         {
             try
             {
-                outcomes = await device.ReadTagsAsync(cancellationToken);
+                readings = await device.ReadTagsAsync(cancellationToken);
             }
             catch (Exception e) when (!IsShutdown(e, cancellationToken))
             {
@@ -74,14 +64,24 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
             }
         }
 
+        foreach (var (name, monitor) in _deviceHeartbeats)
+        {
+            monitor.Take(readings?.Heartbeats.GetValueOrDefault(name) ?? new HeartbeatReading.NoAnswer());
+        }
+
         foreach (var tag in device.Tags)
         {
             var previous = _values[tag.Name];
             // The heartbeat got no answer: the link is down, so the tags were not asked for and did not wait for a timeout.
-            var outcome = outcomes is null
+            var outcome = readings is null
                 ? new ReadOutcome.CommFailed()
-                : outcomes.GetValueOrDefault(tag.Name)
+                : readings.Outcomes.GetValueOrDefault(tag.Name)
                     ?? new ReadOutcome.Broken(new InvalidOperationException($"The reader returned no outcome for {tag.Name}."));
+
+            // The source comes first: without it nothing behind it is known to be fresh.
+            var freshness = _sourceHeartbeat.Freshness is not Freshness.Fresh and var ofSource ? ofSource
+                : tag.Device is null ? Freshness.Fresh
+                : _deviceHeartbeats[tag.Device].Freshness;
 
             // Only this tag is affected (D7). Logged when it starts, not on every poll.
             if (outcome is ReadOutcome.Broken { Error: var error } && previous.Reason != QualityReason.InternalError)
@@ -91,19 +91,6 @@ internal sealed class DevicePoller(IDeviceReader device, QualityOptions quality,
 
             Publish(QualityRules.Next(previous, outcome, freshness, now, quality));
         }
-    }
-
-    // Logged when it starts, not on every poll. A lost link says nothing about the address, so it does not end it.
-    private void NoteRejected(bool rejected)
-    {
-        if (rejected && !_heartbeatRejected)
-        {
-            logger.LogWarning(
-                "{Device}: the heartbeat cannot be read, {Endpoint} rejects the request; a frozen device would go unnoticed, so its tags are not Good. Check the configured heartbeat",
-                device.Name, device.Endpoint);
-        }
-
-        _heartbeatRejected = rejected;
     }
 
     private void BreakAll(Exception error, string what)

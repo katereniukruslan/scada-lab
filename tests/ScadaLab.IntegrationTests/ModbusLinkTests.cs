@@ -163,7 +163,7 @@ public sealed class ModbusLinkTests : IAsyncLifetime
             ],
         });
 
-        var outcomes = await reader.ReadTagsAsync(CancellationToken.None);
+        var outcomes = (await reader.ReadTagsAsync(CancellationToken.None)).Outcomes;
 
         Assert.Equal(new ReadOutcome.Read(3600), outcomes["WTG01.ActivePower"]);
         Assert.Equal(new ReadOutcome.Read(12), outcomes["WTG01.WindSpeed"]);
@@ -185,7 +185,7 @@ public sealed class ModbusLinkTests : IAsyncLifetime
         });
 
         Assert.IsType<HeartbeatReading.Rejected>(await reader.ReadHeartbeatAsync(CancellationToken.None));
-        Assert.Equal(new ReadOutcome.Read(3600), (await reader.ReadTagsAsync(CancellationToken.None))["WTG01.ActivePower"]);
+        Assert.Equal(new ReadOutcome.Read(3600), (await reader.ReadTagsAsync(CancellationToken.None)).Outcomes["WTG01.ActivePower"]);
     }
 
     private ModbusDeviceConnection Connection(byte unitId = 1, int? port = null) => new(new ModbusDeviceOptions

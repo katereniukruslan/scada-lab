@@ -41,6 +41,6 @@ Goal: `docker compose up` on a clean machine gives a live value at `http://local
 
 They do not block the acceptance unless the concept says so.
 
-- [ ] Gateway: the frozen heartbeat (step 1c), an integration test over both hops (2b), its node in the field with two zones and a firewall
+- [ ] Gateway: its node in the field with two zones and a firewall
 - [ ] Turbine model: farm wind, operating modes with restart hysteresis, rotor, pitch, temperatures, individual faults
 - [ ] Field: the SCADA as a lab node, the rest of `plant/README.md`, "To do"

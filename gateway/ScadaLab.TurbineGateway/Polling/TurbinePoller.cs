@@ -29,7 +29,9 @@ internal sealed class TurbinePoller(
         {
             // SourceTimestamp = the time in the reading. For Modbus it is the gateway's poll time: Modbus carries
             // no time, the gateway is the first to stamp the value (proposal in docs/research/opc-ua/notes.md, [UA Part 4 7.11]).
-            TurbineReading.Values v => (signal.ValueOf(v), StatusCodes.Good, v.At.UtcDateTime),
+            TurbineReading.Values v when signal.ValueOf(v) is { } value => (value, StatusCodes.Good, v.At.UtcDateTime),
+            // This one signal was refused, the others were not: as DeviceError below, but for the signal alone.
+            TurbineReading.Values v => (null, StatusCodes.BadDeviceFailure, v.At.UtcDateTime),
             // Bad severity carries a null value [UA Part 4 7.11]. The last value is kept by the SCADA, not here
             // (ADR-0034, ADR-0002). Bad_NoCommunication [UA Part 8 7.3].
             TurbineReading.NoAnswer n => (null, StatusCodes.BadNoCommunication, n.At.UtcDateTime),

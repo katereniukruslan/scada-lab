@@ -24,7 +24,7 @@ flowchart LR
   API -- "HTTP + WebSocket" --> UI
 ```
 
-Profile `http` (default): the SCADA reads one turbine over Modbus directly. Only the configuration differs. This path also reads the turbine's heartbeat, which the gateway does not pass on yet.
+Profile `http` (default): the SCADA reads one turbine over Modbus directly. Only the configuration differs.
 
 **Beside the data path:** `scripts/sim` and the Lab service act on a simulator through its Unix socket (ADR-0032, ADR-0035); the `field` CLI breaks power and cables in Containerlab (ADR-0031). The SCADA knows none of them: it sees only the effect on the wire.
 
@@ -67,14 +67,14 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | Turbine silent, refused, link broken | `Bad_NoCommunication`, NULL | After 3 s `Bad (DeviceUnreachable)`, last value kept | Last value, unreliable |
 | Turbine rejects the request | `Bad_DeviceFailure`, NULL | `Bad (SourceError)` at once | The same |
-| Turbine controller frozen | `Good`: the heartbeat is not passed on | `Good`, **wrong**; read directly: `Uncertain (DeviceStale)` | Nothing in `farm` |
+| Turbine controller frozen | `Good`, a `Heartbeat` that stands still | After 3 equal heartbeats `Uncertain (DeviceStale)`, that turbine only | The value, questionable |
 | Value NaN or infinity | `Good` + NaN | `Bad (InvalidValue)`, no value | "No data" |
 | Gateway has not polled yet | `Bad_WaitingForInitialData` | `Bad (DeviceUnreachable)` | "No data" |
 | Gateway shutting down | `Good` with frozen values for ~5 s, State = SHUTDOWN | The state counts as a lost link | As below |
 | Gateway gone | — | After 3 s all its tags `Bad (CommFailure)` | One line: "TurbineGateway: no answer. 8 turbines affected." |
 | A bug in the gateway | `Bad_InternalError`, NULL | `Bad (SourceError)`, the code in the log | Last value, unreliable |
 | A bug in the SCADA while reading a tag | — | `Bad (InternalError)` at once, polling goes on | Last value, unreliable |
-| SCADA gone or hung | — | — | Within 10 s the header says so; the last values stay, marked. It connects again when the network returns, the tab is shown or the page is reloaded |
+| SCADA gone or hung | — | — | Within 10 s the header says so; the last values stay, marked. It connects again by itself (ADR-0025) |
 
 ## 5. What it takes to replace a part
 

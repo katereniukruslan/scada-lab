@@ -23,19 +23,35 @@ internal interface IDeviceReader : IDisposable
 
     IReadOnlyList<TagDefinition> Tags { get; }
 
-    /// <summary>Reads the device heartbeat, if the device has one.</summary>
+    /// <summary>Reads the heartbeat of the source itself, if it has one: it is also the check of the link.</summary>
     Task<HeartbeatReading> ReadHeartbeatAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Reads all <see cref="Tags"/> in as few requests as the protocol allows (ADR-0038) and returns an outcome for each,
-    /// by tag name. A problem with one tag is that tag's outcome and leaves the others alone; an exception means that
+    /// Reads all <see cref="Tags"/> and the heartbeats of the devices behind the source, in as few requests as the protocol
+    /// allows (ADR-0038). A problem with one tag is that tag's outcome and leaves the others alone; an exception means that
     /// nothing is known about any of them.
     /// </summary>
-    Task<IReadOnlyDictionary<string, ReadOutcome>> ReadTagsAsync(CancellationToken cancellationToken);
+    Task<TagReadings> ReadTagsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>A tag as polling sees it: a name and a unit, nothing about where it lives in a protocol.</summary>
-internal sealed record TagDefinition(string Name, string Unit);
+/// <param name="Name">The tag name.</param>
+/// <param name="Unit">The engineering unit.</param>
+/// <param name="Device">
+/// The device behind the source whose own heartbeat covers this tag, <c>null</c> when only the source has one (ADR-0034).
+/// </param>
+internal sealed record TagDefinition(string Name, string Unit, string? Device = null);
+
+/// <summary>What one poll of a source brought.</summary>
+/// <param name="Outcomes">How the read of every tag ended, by tag name.</param>
+/// <param name="Heartbeats">The heartbeat of every device behind the source, by <see cref="TagDefinition.Device"/>.</param>
+internal sealed record TagReadings(
+    IReadOnlyDictionary<string, ReadOutcome> Outcomes, IReadOnlyDictionary<string, HeartbeatReading> Heartbeats)
+{
+    /// <summary>A source with no devices behind it, or none with a heartbeat of its own.</summary>
+    public TagReadings(IReadOnlyDictionary<string, ReadOutcome> outcomes)
+        : this(outcomes, new Dictionary<string, HeartbeatReading>()) { }
+}
 
 /// <summary>How a heartbeat read ended.</summary>
 internal abstract record HeartbeatReading

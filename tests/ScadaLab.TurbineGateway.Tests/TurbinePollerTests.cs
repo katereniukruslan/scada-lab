@@ -15,6 +15,7 @@ public class TurbinePollerTests
 
     private readonly BaseDataVariableState _activePower = new(null);
     private readonly BaseDataVariableState _windSpeed = new(null);
+    private readonly BaseDataVariableState _heartbeat = new(null);
     private readonly TurbinePoller _poller;
 
     public TurbinePollerTests()
@@ -22,6 +23,7 @@ public class TurbinePollerTests
         var variables = new TurbineVariables();
         variables.Add(Turbine, TurbineSignal.ActivePower, new VariableWriter(_activePower, new SystemContext(null!)));
         variables.Add(Turbine, TurbineSignal.WindSpeed, new VariableWriter(_windSpeed, new SystemContext(null!)));
+        variables.Add(Turbine, TurbineSignal.Heartbeat, new VariableWriter(_heartbeat, new SystemContext(null!), isCounter: true));
         _poller = new TurbinePoller(
             [], Options.Create(new GatewayOptions()), variables, TimeProvider.System, NullLogger<TurbinePoller>.Instance);
     }
@@ -50,6 +52,7 @@ public class TurbinePollerTests
         Assert.Equal(StatusCodes.Good, _activePower.StatusCode);
         Assert.Equal(1506.5, _activePower.Value.AsBoxedObject());
         Assert.Equal(8.25, _windSpeed.Value.AsBoxedObject());
+        Assert.Equal((ushort)7, _heartbeat.Value.AsBoxedObject());
     }
 
     [Fact]
@@ -69,7 +72,7 @@ public class TurbinePollerTests
         _poller.PollOnceAsync(new FakeTurbine(read), previous, CancellationToken.None);
 
     private static Task<TurbineReading> Answer(CancellationToken cancellationToken) =>
-        Task.FromResult<TurbineReading>(new TurbineReading.Values(1506.5, 8.25, At));
+        Task.FromResult<TurbineReading>(new TurbineReading.Values(1506.5, 8.25, 7, At));
 
     private static Task<TurbineReading> Bug(CancellationToken cancellationToken) =>
         throw new IndexOutOfRangeException("A bug in the poll.");

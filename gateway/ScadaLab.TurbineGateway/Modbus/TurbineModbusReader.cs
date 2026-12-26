@@ -30,7 +30,7 @@ internal sealed class TurbineModbusReader(
 
     public string TurbineId => turbine.Id;
 
-    /// <summary>Reads active power and wind speed (function 03), in one request when their registers are neighbours.</summary>
+    /// <summary>Reads active power and wind speed (function 03), in one request when their registers are neighbours, then the heartbeat.</summary>
     public async Task<TurbineReading> ReadAsync(CancellationToken cancellationToken)
     {
         try
@@ -43,7 +43,7 @@ internal sealed class TurbineModbusReader(
             var (power, wind) = await ReadFloatsAsync(
                 client, registers.ActivePowerAddress, registers.WindSpeedAddress, timeout.Token);
             // The poll time is the value's time: Modbus carries no timestamp, the gateway is the first to stamp it.
-            return new TurbineReading.Values(power, wind, time.GetUtcNow());
+            return new TurbineReading.Values(power, wind, await ReadHeartbeatAsync(client, timeout.Token), time.GetUtcNow());
         }
         catch (ModbusException e) when (e.ExceptionCode > 0)
         {
@@ -66,6 +66,20 @@ internal sealed class TurbineModbusReader(
     }
 
     public void Dispose() => Disconnect();
+
+    // A refused heartbeat must not take the power and the wind with it: they were read.
+    private async Task<ushort?> ReadHeartbeatAsync(ModbusTcpClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var bytes = await client.ReadHoldingRegistersAsync(registers.UnitId, registers.HeartbeatAddress, 1, cancellationToken);
+            return BinaryPrimitives.ReadUInt16BigEndian(bytes.Span);
+        }
+        catch (ModbusException e) when (e.ExceptionCode > 0)
+        {
+            return null; // an exception response [APP 7]
+        }
+    }
 
     // One request also means one moment: power and wind of the same state of the controller. Registers that are not
     // neighbours are read separately, because a request across a gap may be rejected (docs/modbus-map.md).

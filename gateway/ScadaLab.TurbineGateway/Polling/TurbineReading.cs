@@ -5,7 +5,11 @@ namespace ScadaLab.TurbineGateway.Polling;
 internal abstract record TurbineReading(DateTimeOffset At)
 {
     /// <summary>The controller answered: its values of one moment.</summary>
-    public sealed record Values(double ActivePowerKw, double WindSpeedMs, DateTimeOffset At) : TurbineReading(At);
+    /// <param name="ActivePowerKw">Active power, kW.</param>
+    /// <param name="WindSpeedMs">Wind speed, m/s.</param>
+    /// <param name="Heartbeat">The controller's life counter, <c>null</c> when it refuses to give it.</param>
+    /// <param name="At">When the controller answered.</param>
+    public sealed record Values(double ActivePowerKw, double WindSpeedMs, ushort? Heartbeat, DateTimeOffset At) : TurbineReading(At);
 
     /// <summary>The controller is reachable, but answered with an error; the reason is in the protocol's words, for the log.</summary>
     public sealed record DeviceError(string Reason, DateTimeOffset At) : TurbineReading(At);

@@ -28,6 +28,12 @@ internal sealed class OpcUaServerOptions
     /// <summary>How long to wait for a connection or an answer.</summary>
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// The browse name of the life counter that stands beside the tags of every device, e.g. <c>Heartbeat</c> for
+    /// <c>Turbines/WTG01/Heartbeat</c>. None: a frozen device behind the server goes unnoticed (ADR-0034).
+    /// </summary>
+    public string? HeartbeatName { get; set; }
+
     public List<OpcUaPointBinding> Tags { get; set; } = [];
 }
 

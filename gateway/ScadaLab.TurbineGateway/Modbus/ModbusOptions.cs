@@ -23,6 +23,9 @@ internal sealed class RegisterOptions
     /// <summary>0-based protocol address of the float32 wind speed, m/s (HR 40003–40004).</summary>
     public ushort WindSpeedAddress { get; set; } = 2;
 
+    /// <summary>0-based protocol address of the uint16 heartbeat (HR 40010).</summary>
+    public ushort HeartbeatAddress { get; set; } = 9;
+
     /// <summary>Word order of every float32: the high word in the lower register (ABCD), ADR-0001.</summary>
     public bool HighWordFirst { get; set; } = true;
 }
