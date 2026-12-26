@@ -26,5 +26,5 @@ Types written by hand on both sides drift apart silently: a renamed field become
 ## Consequences
 
 - A contract change is a visible diff, and TypeScript shows every place that must follow.
-- CI is to run the generator and fail on a difference (stage 0, week 4).
+- CI runs the build and the generator and fails on a difference (`.github/workflows/ci.yml`).
 - Revisit design-first and the package when the API gets consumers outside this repository.

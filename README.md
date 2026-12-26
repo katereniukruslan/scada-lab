@@ -1,8 +1,10 @@
 # ScadaLab (working title)
 
+[![CI](https://github.com/katereniukruslan/scada-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/katereniukruslan/scada-lab/actions/workflows/ci.yml)
+
 A SCADA system for a virtual wind farm, built like a real product: turbines speak Modbus TCP, a gateway passes them on over OPC UA, a .NET server gives every value a quality and a time, and an Angular HMI shows it live. A Lab layer breaks things on purpose, to see what the operator would see.
 
-> **Status: stage 0, walking skeleton, in progress.** The chain from the turbine to the browser works. Not built yet: CI, history, alarms, commands. Known gaps are listed below.
+> **Status: stage 0, walking skeleton, in progress.** The chain from the turbine to the browser works. Not built yet: history, alarms, commands. Known gaps are listed below.
 
 ## How it works
 
@@ -78,7 +80,7 @@ Stack: C# / .NET 11, ASP.NET Core, SignalR, FluentModbus, OPC Foundation UA .NET
 
 ## What comes next
 
-Close stage 0 (Docker Compose, CI, the gaps above), then history and alarms, a 110/35 kV substation with switching, IEC 60870-5-104. The full plan with acceptance criteria: [concept](docs/concept/01-concept.md).
+Close stage 0 (the gaps above), then history and alarms, a 110/35 kV substation with switching, IEC 60870-5-104. The full plan with acceptance criteria: [concept](docs/concept/01-concept.md).
 
 ## License
 

@@ -1,4 +1,5 @@
-# Checks the repository on a clean machine after every push (NFR-07): .NET build and tests, the build of the frontend.
+# Checks the repository on a clean machine after every push (NFR-07): .NET build and tests, the build of the frontend,
+# and that the generated API contract and client in git match their source (ADR-0015).
 # The commands are the ones a developer runs (COMMANDS.md), so a red run can be repeated locally.
 name: CI
 
@@ -29,6 +30,14 @@ jobs:
 
       - run: dotnet restore
       - run: dotnet build --no-restore
+
+      # The build has just written the OpenAPI documents again: a difference means they were not committed.
+      # --intent-to-add makes a new file visible to `git diff` as well.
+      - name: OpenAPI documents match the endpoints
+        run: |
+          git add --intent-to-add scada/openapi lab/openapi
+          git diff --exit-code -- scada/openapi lab/openapi
+
       - run: dotnet test --no-build
 
   frontend:
@@ -61,3 +70,34 @@ jobs:
       # Lint and unit tests are run by the developer: `pnpm check:agents`.
       - run: pnpm exec nx build api
       - run: pnpm exec nx build hmi --excludeTaskDependencies
+
+  api-client:
+    name: API client
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # openapi-generator is a Java program (ADR-0019); the same major version as in the dev container.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: corepack enable
+      - run: pnpm ci
+      - run: pnpm api:generate
+
+      - name: Angular client matches the OpenAPI documents
+        run: |
+          git add --intent-to-add libs/api/generated
+          git diff --exit-code -- libs/api/generated

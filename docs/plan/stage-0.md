@@ -33,7 +33,7 @@ Goal: `docker compose up` on a clean machine gives a live value at `http://local
 - [x] Security headers in nginx: done, with a strict CSP and a nonce for Angular's component styles; `docker compose exec web nc -zv wtg01 502` fails. HSTS moves to where TLS ends. Every screen opened in Chrome without a CSP violation (2026-12-26)
 - [x] Cache headers in nginx: files with a hash in the name for a year (`immutable`), `index.html` checked every time (`no-cache`), fonts for a shorter time, their names have no hash. Checked in Chrome on 2026-12-26: a reload takes only the page and the API answers from the network
 - [x] S-02 in compose: stop a turbine → Bad within 5 s, start → Good within 5 s (2026-12-26: 3.6 s and 0.8 s)
-- [ ] GitHub Actions: build and tests of both sides, contract drift (`pnpm api:generate`, `git diff --exit-code`); a badge in the README
+- [ ] GitHub Actions: .NET build and tests, the Angular build, contract drift and a badge in the README are there; left: the Angular unit tests, which the concept asks for
 - [ ] A screenshot in the README and a 30–60 s video: stop, Bad, start, recovered
 - [ ] Tag `v0.1`
 
