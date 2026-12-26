@@ -247,3 +247,15 @@ These run in the `plant` machine, on the field of `plant/field/` (ADR-0031): eve
 | Why | ADR-0040 (15 % below the expected power is still normal, a constant of ice loss studies); architecture rule 2 (a bad state is not a bad value) |
 | Automated by | `ExpectedPowerTests` (curve, limit, quality), `TurbineStateTests` (reduced power), `power-zones.spec.ts`, `OverPowerTests` |
 | Available | Now, for the local farm |
+
+### S-19. What the history says about a bad night
+
+| Field | Content |
+| --- | --- |
+| Situation | In the morning the engineer asks what WTG03 did at night. The turbine lost its link for a while, and later the SCADA server itself was down |
+| Predict | Two times without good data: will they look the same in the history? What does it say about the power while the turbine was lost, and while the server was down? From which moment is the turbine lost: when its last value was read, or later? |
+| Run | `scripts/dev.sh farm`, wait a minute. `scripts/sim offline WTG03`, wait 20 s, `scripts/sim online WTG03`, wait 20 s. Then `Ctrl+C` in the `scada` pane, wait 20 s, `Enter` in the pane, wait 20 s. `node scripts/history.mjs WTG03.ActivePower`, then the same for `WTG04.ActivePower`, and with `--all` |
+| Expected | WTG03: `Good`, then about 20 s of `Bad (DeviceUnreachable)` with the last value, `Good` again, a gap of about 20 s, a moment of `Bad (NoDataYet)` without a value, `Good`. `Bad` begins some seconds after the last reading: a lost link is believed only after 3 s. WTG04: only the gap. Never 0 in place of missing data |
+| Why | ADR-0042: `Bad` is knowledge about the turbine, a gap is the absence of any; ADR-0002 (D1, I5); architecture rule 2 |
+| Automated by | `HistoryCollectorTests` (K2–K13), `TagStoreTests` (K3, K4) |
+| Available | Now; on a chart with the trends of stage 1 |

@@ -28,6 +28,12 @@ dotnet test --filter PowerCurveTests   # one test class
 
 The SCADA writes every tag change to `data/history.db` in its content root: `scada/ScadaLab.Scada/data/` with `dotnet run`. `History__File` sets another file. Expected in the log: `History: collecting … tags since …`. Deleting the file while the SCADA is stopped starts an empty history.
 
+```bash
+node scripts/history.mjs WTG01.ActivePower             # the last 15 minutes: quality, value range, gaps; --all for every change
+# from Docker Compose: copy the folder first, the newest changes are in history.db-wal
+docker cp scada-lab-scada-1:/data /tmp/history && node scripts/history.mjs WTG01.ActivePower --file=/tmp/history/history.db
+```
+
 The tables follow the classes in `scada/ScadaLab.History/Storage`. After changing one, generate a migration and read its SQL before committing; never edit a migration that is already on a server.
 
 ```bash

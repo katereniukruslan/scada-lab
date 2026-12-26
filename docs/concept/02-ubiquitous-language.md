@@ -104,6 +104,9 @@ Storing values over time and calculating indicators.
 | Term | In code | Definition |
 | --- | --- | --- |
 | Historian | `Historian` | Storage of tag values over time |
+| Stored change | `StoredChange` | One change of one tag with the time it happened; it holds until the next change of the tag |
+| Collection period | `CollectionPeriod` | A time during which the history was collected without a break |
+| Gap | `Gap` | The time between two collection periods: what the tags were is unknown; not zero and not the last value |
 | Deadband | `Deadband` | The minimum change for a new value to be written to history |
 | Aggregate | `Aggregate` | A summarised value for an interval: average, minimum, maximum |
 | Metering interval | `MeteringInterval` | The time slot for energy metering; 30 minutes in our project |

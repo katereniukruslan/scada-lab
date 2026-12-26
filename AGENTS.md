@@ -126,6 +126,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    sim-image.sh builds the simulator image and exports it for the plant (ADR-0031);
                                    sim talks to running simulator turbines through their service ports: ls, status, freeze, watch (ADR-0032);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages);
+                                   history.mjs prints what the history knows about one tag;
                                    kiosk.sh opens the HMI in Chrome kiosk mode on the Mac;
                                    debug-chrome.sh opens it with a debugging port for the Chrome DevTools MCP server
 private/                           gitignored: Russian texts, journal, personal notes, archive
