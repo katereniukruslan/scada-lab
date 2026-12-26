@@ -46,6 +46,22 @@ describe('powerZones', () => {
         expect(powerZones(new Map(), WTG01)).toEqual(above(false, false));
     });
 
+    it.each([0, -20])('has no zones at %s kW: the turbine does not work', (power) => {
+        const values = { ActivePower: power, ExpectedPower: 3600, ExpectedPowerMin: 3060 };
+
+        expect(powerZones(tags(values), WTG01)).toEqual([]);
+    });
+
+    it('has all zones as soon as there is some power', () => {
+        const values = { ActivePower: 1, ExpectedPower: 3600, ExpectedPowerMin: 3060 };
+
+        expect(powerZones(tags(values), WTG01)).toHaveLength(4);
+    });
+
+    it('does not call a turbine stopped by an unreliable 0', () => {
+        expect(powerZones(tags({ ActivePower: 0 }, 'Bad'), WTG01)).toEqual(above(false, false));
+    });
+
     it('lights the zones up to the level of the server: critical does not replace warning', () => {
         expect(powerZones(tags({ OverPower: 1 }), WTG01)).toEqual(above(true, false));
         expect(powerZones(tags({ OverPower: 2 }), WTG01)).toEqual(above(true, true));

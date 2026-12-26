@@ -161,11 +161,11 @@ export class TurbineSymbol implements MimicSymbol {
     public readonly cell = input.required<SchemeCell>();
 
     protected readonly filled = computed(() => part(0, this.status().level ?? 0));
-    /** Behind the load: what is left of them to its right is the power that is missing. */
+
     protected readonly zones = computed(() =>
         this.placed().filter(({ kind }) => kind === 'below' || kind === 'normal'),
     );
-    /** In front of the load, so it does not cover their colour. */
+
     protected readonly above = computed(() =>
         this.placed().filter(({ kind }) => kind === 'warning' || kind === 'critical'),
     );

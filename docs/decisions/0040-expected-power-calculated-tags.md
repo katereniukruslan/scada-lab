@@ -18,6 +18,7 @@ A module `ScadaLab.Operations`, where alarms will live, calculates three tags pe
 | `OverPower` | 0; 1 above rated power (warning); 2 above the maximum of the type (critical) |
 
 - **Too little and too much are different things.** Too little is lost energy: neutral colours, no text. Too much loads the turbine beyond its rating: yellow, then red, with words.
+- **No power, no zones.** At 0 kW the scale is empty, whatever the wind, so Overview shows at a glance which turbines work. No text: why one stands is for its own screen. An unreliable 0 does not count as stopped.
 - **Quality comes from the input:** a calculated tag is as good and as old as the wind or power behind it. Without a wind there is no value, not 0.
 - **15 %** is one of the two constants usual in ice loss studies ([IEA Wind TCP Task 19](https://iea-wind.org/task19/t19icelossmethod/)). Using it for any shortfall is our simplification; it is a setting.
 - **The maximum, 110 % of rated, is our assumption:** the turbines are fictional. For a real one it comes from the manufacturer.
@@ -32,5 +33,5 @@ A module `ScadaLab.Operations`, where alarms will live, calculates three tags pe
 ## Consequences
 
 - This is not an alarm yet: no list, no acknowledgement, no delay, so a short gust turns yellow and back.
-- A turbine standing still in a good wind does not catch the eye. That needs a `TurbineMode` tag.
+- An empty scale does not say whether the wind is missing or the turbine is stopped: the wind speed on the tile does. The reason needs a `TurbineMode` tag.
 - Nothing in the contract tells calculated tags from measured ones, and nothing checks that a configured tag does not use a calculated name.
