@@ -76,11 +76,20 @@ describe('TurbineFaults', () => {
         expect(events).toEqual([0, null, 115]);
     });
 
-    it.each([
-        ['a command is running', WTG03, true],
-        ['the simulator does not answer', { ...WTG03, reachable: false }, false],
-    ])('allows no command while %s', async (_case, turbine, busy) => {
-        const { buttons, power } = await render(turbine, busy);
+    it('takes no command while one is running, and keeps the focus on the pressed button (WCAG 2.4.3)', async () => {
+        const { events, buttons, power } = await render(WTG03, true);
+        const all = [...buttons, ...power];
+
+        all.forEach((button) => {
+            button.click();
+        });
+        expect(events).toEqual([]);
+        // A disabled button would lose the focus, and the keyboard would start again from the top of the page.
+        expect(all.every((button) => !button.disabled && button.getAttribute('aria-disabled') === 'true')).toBe(true);
+    });
+
+    it('allows no command while the simulator does not answer', async () => {
+        const { buttons, power } = await render({ ...WTG03, reachable: false });
 
         expect([...buttons, ...power].every((button) => button.disabled)).toBe(true);
     });

@@ -54,7 +54,8 @@
     color: var(--hmi-color-selection-text);
 }
 
-.hmi-button:disabled {
+.hmi-button:disabled,
+.hmi-button[aria-disabled='true'] {
     cursor: not-allowed;
     opacity: 0.5;
 }

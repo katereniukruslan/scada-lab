@@ -101,7 +101,9 @@ describe('FaultInjectionScreen', () => {
         lab.available.set(false);
         await fixture.whenStable();
 
-        expect(element.querySelector<HTMLButtonElement>('hmi-turbine-faults button')?.disabled).toBe(true);
+        await click('hmi-turbine-faults button');
+        expect(element.querySelector('hmi-turbine-faults button')?.getAttribute('aria-disabled')).toBe('true');
+        expect(commands).toEqual([]);
 
         await click('.refresh');
 

@@ -20,6 +20,7 @@ export class TurbineFaults {
     /** `null`: none is selected. The card keeps its place and says `placeholder`. */
     public readonly turbine = input.required<LabTurbine | null>();
     public readonly placeholder = input('');
+    /** A command is running: the buttons take no other one, but stay in place for the keyboard. */
     public readonly busy = input(false);
 
     public readonly offlineChange = output<boolean>();
@@ -33,7 +34,7 @@ export class TurbineFaults {
         return turbine?.reachable === true ? (turbine.powerPercent ?? FULL_POWER) : null;
     });
 
-    protected readonly disabled = computed(() => this.busy() || this.turbine()?.reachable !== true);
+    protected readonly disabled = computed(() => this.turbine()?.reachable !== true);
 
     private readonly isWindHeld = computed(() => (this.turbine()?.windHeldMs ?? null) !== null);
 
@@ -68,14 +69,17 @@ export class TurbineFaults {
     }
 
     protected toggleLink(): void {
+        if (this.busy()) return;
         this.offlineChange.emit(this.turbine()?.offline !== true);
     }
 
     protected setPower(percent: number): void {
+        if (this.busy()) return;
         this.powerChange.emit(percent === FULL_POWER ? null : percent);
     }
 
     protected toggleWind(): void {
+        if (this.busy()) return;
         this.windChange.emit(this.isWindHeld() ? null : STORM_MS);
     }
 }
