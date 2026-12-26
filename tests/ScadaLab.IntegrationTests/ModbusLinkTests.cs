@@ -17,7 +17,11 @@ namespace ScadaLab.IntegrationTests;
 /// </summary>
 public sealed class ModbusLinkTests : IAsyncLifetime
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(500);
+    /// <summary>For the tests that wait for the timeout itself.</summary>
+    private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>For a device that answers: long enough for a busy CI machine, where 500 ms was not (2026-12-26).</summary>
+    private static readonly TimeSpan AmpleTimeout = TimeSpan.FromSeconds(5);
 
     private readonly int _port = FreePort();
     private ModbusDevice? _device;
@@ -53,13 +57,13 @@ public sealed class ModbusLinkTests : IAsyncLifetime
     [Fact]
     public async Task S06_a_wrong_unit_id_gets_no_answer_within_the_timeout()
     {
-        using var connection = Connection(unitId: 0);
+        using var connection = Connection(unitId: 0, timeout: ShortTimeout);
         var watch = Stopwatch.StartNew();
 
         var read = await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None);
 
         Assert.IsType<RegisterRead.NoAnswer>(read);
-        Assert.InRange(watch.Elapsed, Timeout * 0.8, Timeout * 4);   // not forever: the timeout is set
+        Assert.InRange(watch.Elapsed, ShortTimeout * 0.8, ShortTimeout * 4);   // not forever: the timeout is set
     }
 
     [Fact]
@@ -130,13 +134,13 @@ public sealed class ModbusLinkTests : IAsyncLifetime
             }
 
             await Task.Delay(200);
-            using var connection = Connection(port: silentPort);
+            using var connection = Connection(port: silentPort, timeout: ShortTimeout);
             var watch = Stopwatch.StartNew();
 
             var read = await connection.ReadHoldingRegistersAsync(0, 2, CancellationToken.None);
 
             Assert.IsType<RegisterRead.NoAnswer>(read);
-            Assert.InRange(watch.Elapsed, Timeout * 0.8, Timeout * 4);
+            Assert.InRange(watch.Elapsed, ShortTimeout * 0.8, ShortTimeout * 4);
         }
         finally
         {
@@ -154,7 +158,7 @@ public sealed class ModbusLinkTests : IAsyncLifetime
             Name = "WTG01",
             Host = "localhost",
             Port = _port,
-            RequestTimeout = Timeout,
+            RequestTimeout = AmpleTimeout,
             Tags =
             [
                 Binding(),
@@ -179,7 +183,7 @@ public sealed class ModbusLinkTests : IAsyncLifetime
             Name = "WTG01",
             Host = "localhost",
             Port = _port,
-            RequestTimeout = Timeout,
+            RequestTimeout = AmpleTimeout,
             HeartbeatAddress = 100,
             Tags = [Binding()],
         });
@@ -188,13 +192,13 @@ public sealed class ModbusLinkTests : IAsyncLifetime
         Assert.Equal(new ReadOutcome.Read(3600), (await reader.ReadTagsAsync(CancellationToken.None)).Outcomes["WTG01.ActivePower"]);
     }
 
-    private ModbusDeviceConnection Connection(byte unitId = 1, int? port = null) => new(new ModbusDeviceOptions
+    private ModbusDeviceConnection Connection(byte unitId = 1, int? port = null, TimeSpan? timeout = null) => new(new ModbusDeviceOptions
     {
         Name = "WTG01",
         Host = "localhost",
         Port = port ?? _port,
         UnitId = unitId,
-        RequestTimeout = Timeout,
+        RequestTimeout = timeout ?? AmpleTimeout,
         Tags = [Binding()],
     });
 
