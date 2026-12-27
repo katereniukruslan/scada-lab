@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
+import { workstationTime } from '../../../core/time';
+import { TIME_DISPLAY } from '../../../ui';
 import { Clock } from './clock.component';
 
 describe('Clock', () => {
@@ -11,6 +13,7 @@ describe('Clock', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date(2026, 11, 24, 19, 36, 1));
 
+        TestBed.configureTestingModule({ providers: [{ provide: TIME_DISPLAY, useFactory: workstationTime }] });
         const fixture = TestBed.createComponent(Clock);
         await fixture.whenStable();
         const element: unknown = fixture.nativeElement;

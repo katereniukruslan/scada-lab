@@ -14,13 +14,13 @@ export type HmiDensity = (typeof HMI_DENSITIES)[number];
 export const HMI_FONTS = ['plex', 'plex-mono'] as const;
 export type HmiFont = (typeof HMI_FONTS)[number];
 
-export interface DisplayOptions {
+export interface AppearanceOptions {
     readonly density: HmiDensity;
     readonly font: HmiFont;
     readonly theme: HmiThemeOptions;
 }
 
-export function provideDisplay(options: DisplayOptions): EnvironmentProviders {
+export function provideAppearance(options: AppearanceOptions): EnvironmentProviders {
     return makeEnvironmentProviders([
         { provide: HMI_THEME_OPTIONS, useValue: options.theme },
         provideEnvironmentInitializer(() => {

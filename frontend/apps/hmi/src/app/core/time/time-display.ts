@@ -9,7 +9,7 @@ const FORMATS = {
     full: 'd MMMM y, zzzz',
 };
 
-/** Times of tags (ADR-0023). A factory for a provider: call it in an injection context. */
+/** The same on every workstation. A factory for a provider: call it in an injection context. */
 export function utcTime() {
     return {
         format: formatter('UTC'),

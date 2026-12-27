@@ -1,14 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 
-import { workstationTime } from '../../../core/time';
-import { TIME_DISPLAY, Timestamp, type TimeDisplay } from '../../../ui';
+import { Timestamp } from '../../../ui';
 
 @Component({
     selector: 'hmi-clock',
     imports: [Timestamp],
     template: `<hmi-timestamp [time]="now()" />`,
     styleUrl: './clock.style.css',
-    providers: [{ provide: TIME_DISPLAY, useFactory: (): TimeDisplay => workstationTime() }], // the clock on the wall (ADR-0023)
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Clock {

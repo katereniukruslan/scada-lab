@@ -15,14 +15,19 @@ import { TAGS_TEXTS } from '../tags.texts';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TagsScreen {
+    private readonly display = inject(TIME_DISPLAY);
     protected readonly store = inject(TelemetryStore);
 
     protected readonly texts = TAGS_TEXTS;
     protected readonly reasons = QUALITY_REASON_TEXTS;
-    protected readonly zone = inject(TIME_DISPLAY).zoneName(new Date());
     protected readonly trendsLink = screenLink('trends');
 
     protected readonly status = telemetryStatus();
+
+    /** Asked again with every update: a screen left open sees the clocks change. */
+    protected zone(): string {
+        return this.display.zoneName(new Date());
+    }
 
     protected trendParams(tag: string): Record<string, string> {
         return { [TREND_PARAMS.tag]: tag };

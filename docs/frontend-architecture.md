@@ -48,7 +48,7 @@ domain  → core
 - Every slice of `core`, `domain`, `pattern` and `feature` has an `index.ts`, and others import only that. `ui/` has one for the whole layer. No `index.ts` in the folder of a component: it hides nothing and invites cycles.
 - Features do not import each other, nor do domains.
 - `ui/` knows no domain types. The table from `DataQuality` to what a component shows, `VALUE_STATES`, is in `pattern/telemetry`, and so are the operator's words for a quality reason.
-- Providers are wired in `app.config.ts`, or in the routes when only one feature needs them.
+- Providers are wired in `app.config.ts` (how it looks: `app.display.ts`), or in the routes when only one feature needs them.
 - A layout loads with its consumer. The shell is imported statically, so it is in the startup bundle.
 
 `pnpm lint` checks this, and `pnpm build` runs lint first; `pnpm start` does not.

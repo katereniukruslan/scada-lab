@@ -5,7 +5,9 @@ import { provideRouter } from '@angular/router';
 import { ChannelRegistry } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { describeScreen } from '../../../core/navigation';
-import { provideDisplay } from '../../../core/theme';
+import { provideAppearance } from '../../../core/theme';
+import { workstationTime } from '../../../core/time';
+import { TIME_DISPLAY } from '../../../ui';
 import { Shell } from './shell.component';
 
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
@@ -30,6 +32,7 @@ async function renderShell(
                 { path: '', pathMatch: 'full', redirectTo: 'tags' },
             ]),
             { provide: ChannelRegistry, useClass: FakeChannels },
+            { provide: TIME_DISPLAY, useFactory: workstationTime },
             ...uiKit,
         ],
     });
@@ -113,7 +116,7 @@ describe('Shell', () => {
         localStorage.setItem('hmi.theme', 'light');
 
         const { element } = await renderShell([
-            provideDisplay({
+            provideAppearance({
                 density: 'comfortable',
                 font: 'plex-mono',
                 theme: { initial: 'dark', userCanSwitch: false },
@@ -130,7 +133,7 @@ describe('Shell', () => {
         localStorage.setItem('hmi.theme', 'dark');
 
         await renderShell([
-            provideDisplay({ density: 'compact', font: 'plex', theme: { initial: 'light', userCanSwitch: true } }),
+            provideAppearance({ density: 'compact', font: 'plex', theme: { initial: 'light', userCanSwitch: true } }),
         ]);
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');

@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { TIME_DISPLAY, type TimeStyle } from '../time-display/time-display';
 import { TIMESTAMP_TEXTS } from './timestamp.texts';
 
-/** One look for every moment on screen; the title has the date and the zone. */
 @Component({
     selector: 'hmi-timestamp',
     templateUrl: './timestamp.template.html',
