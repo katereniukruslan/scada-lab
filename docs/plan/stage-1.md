@@ -12,7 +12,7 @@ Agreed 2026-12-26. Each step ends with a scenario.
 
 1. **History:** the values of all tags in SQLite, through a restart ([ADR-0042](../decisions/0042-history-every-change-with-its-time.md)).
 2. **Trends:** a chart of a tag over the last hours, with gaps and quality. The history API is designed here, with its first user.
-3. **Alarms:** lost communication and too much power; list, acknowledgement, log. Before the code: ISA-18.2 notes in `docs/research/`, and which time the screens show (`docs/open-questions.md`).
+3. **Alarms:** lost communication and too much power; list, acknowledgement, log ([notes](../research/hmi-alarms/notes.md)).
 4. **Modbus inspector:** request and response in hex, dissected by field, the parser under unit tests. To decide: which device it talks to when the farm is behind the gateway.
 5. **Model and dashboard:** turbine modes, a bay meter, load factor, energy of the day.
 6. **Scenarios 1 and 2 in the UI, the report.** Whether the report waits for stage 5 is open.
@@ -72,3 +72,30 @@ A range is divided into `points` places.
 | T6 | `Bad` without a value | A span without `min` and `max`, not 0 |
 | T7 | An unknown tag | 404 |
 | T8 | A value that held for an hour after many short ones | A span of its own: the short ones do not look an hour long |
+
+## Step 3. Alarms
+
+- [x] [ADR-0043](../decisions/0043-alarms-with-a-life-of-their-own.md) accepted
+- [ ] The rules: states and delays, a pure function with the tests below
+- [ ] The log in SQLite, the state back after a restart
+- [ ] The `alarms` document: the list, the log, the acknowledgement; the hub
+- [ ] The Alarms screen; the count by priority in the header
+- [ ] Scenario S-20, the new terms in the glossary
+
+### Examples, to become the tests
+
+| # | Situation | Alarm |
+| --- | --- | --- |
+| M1 | Above rated for 14 s, then normal | None |
+| M2 | Above rated for 15 s | Unacknowledged, low |
+| M3 | Acknowledged, then normal for 15 s | Leaves the list; both moments are in the log |
+| M4 | Normal for 15 s, nobody acknowledged | Over, stays in the list until acknowledged |
+| M5 | M4, then above rated again for 15 s | Unacknowledged again, a new occurrence |
+| M6 | Low and acknowledged, then above the maximum | High and unacknowledged at once |
+| M7 | Active, then normal for 14 s, then above again | The same occurrence, no new row |
+| M8 | Active, then the link is lost | Stays active; a second alarm: no data |
+| M9 | Above rated for 10 s, a lost link, above rated again | The 15 s start again |
+| M10 | The gateway of 8 turbines is lost | One alarm, not 8 |
+| M11 | An acknowledgement of an older occurrence | 409, nothing changes |
+| M12 | A restart of the SCADA with an acknowledged alarm, the cause still there | Still acknowledged, no new row |
+| M13 | A restart, the cause gone meanwhile | Ends 15 s after the first good value |

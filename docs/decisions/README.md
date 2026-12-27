@@ -52,5 +52,6 @@ The long versions written before 2026-12-24: `git show 4b26e29:docs/decisions/<f
 | 0040 | Expected power: the server calculates it, the result travels as tags | Accepted |
 | 0041 | Frontend architecture: layers, domains, state, libraries | Accepted |
 | 0042 | History: every change with its own time, a gap where nobody was collecting | Accepted |
+| 0043 | Alarms: a state on the server that survives a restart | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.
