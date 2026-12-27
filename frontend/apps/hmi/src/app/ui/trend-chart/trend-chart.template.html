@@ -1,13 +1,24 @@
 @let at = cursor();
+@let selected = band();
 <div class="chart" role="group" [attr.aria-label]="label()">
     <span class="unit" aria-hidden="true">{{ unit() }}</span>
-    <span class="reading" aria-hidden="true">{{ at?.text }}</span>
+    <span class="reading" aria-hidden="true">
+        @if (said(); as text) {
+            {{ text }}
+        } @else if (selectable()) {
+            <span class="hint">{{ texts.howToSelect }}</span>
+        }
+    </span>
 
     <div class="plot">
         <div class="marks" aria-hidden="true">
             @for (zone of zones(); track $index) {
                 <span class="zone" [attr.data-kind]="zone.kind" [style.left.%]="zone.left" [style.width.%]="zone.width">
                 </span>
+            }
+
+            @if (selected !== null) {
+                <span class="selection" [style.left.%]="selected.left" [style.width.%]="selected.width"></span>
             }
 
             @if (at !== null) {
@@ -24,10 +35,13 @@
             aria-valuemax="100"
             [attr.aria-label]="texts.cursor(label())"
             [attr.aria-valuenow]="at?.left ?? 100"
-            [attr.aria-valuetext]="at?.text"
+            [attr.aria-valuetext]="said()"
+            [attr.aria-description]="selectable() ? texts.howToSelect : null"
             (pointermove)="point($event, area)"
             (pointerleave)="leave()"
-            (pointerdown)="pin($event, area)"
+            (pointerdown)="press($event, area)"
+            (pointerup)="release($event)"
+            (pointercancel)="cancel()"
             (focus)="focus()"
             (blur)="blur()"
             (keydown)="move($event)"

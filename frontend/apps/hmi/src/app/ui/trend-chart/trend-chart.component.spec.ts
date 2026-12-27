@@ -127,6 +127,73 @@ describe('TrendChart', () => {
             expect(await reading()).toContain('26 Dec, 20:30:00');
         });
 
+        describe('selection', () => {
+            async function selectable() {
+                const rendered = await render(spans);
+                const selected: unknown[] = [];
+                rendered.fixture.componentRef.setInput('selectable', true);
+                rendered.fixture.componentInstance.periodSelected.subscribe((period) => selected.push(period));
+                await rendered.fixture.whenStable();
+                rendered.slider.setPointerCapture = vi.fn();
+                vi.spyOn(rendered.slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 1200, 200));
+                const key = (name: string, shiftKey = false) =>
+                    rendered.slider.dispatchEvent(new KeyboardEvent('keydown', { key: name, shiftKey }));
+                const pointer = (type: string, clientX: number, pointerType = 'mouse') =>
+                    rendered.slider.dispatchEvent(new PointerEvent(type, { clientX, pointerType }));
+
+                return { ...rendered, selected, key, pointer };
+            }
+
+            it('takes a drag in either direction, and says how long it is', async () => {
+                const { reading, pointer, selected } = await selectable();
+
+                pointer('pointerdown', 500);
+                pointer('pointermove', 300);
+                expect(await reading()).toBe('26 Dec, 20:00:00 UTC to 26 Dec, 22:00:00 UTC  (2 h)');
+
+                pointer('pointerup', 300);
+                expect(selected).toEqual([{ from: at(20), to: at(22) }]);
+            });
+
+            it.each([
+                ['a click', 'mouse', 302],
+                ['a finger, which moves the cursor', 'touch', 500],
+            ])('is not %s', async (_name, pointerType, end) => {
+                const { pointer, selected } = await selectable();
+
+                pointer('pointerdown', 300, pointerType);
+                pointer('pointermove', end, pointerType);
+                pointer('pointerup', end, pointerType);
+
+                expect(selected).toEqual([]);
+            });
+
+            it('goes by keyboard: Shift with the arrows, then Enter', async () => {
+                const { slider, key, selected } = await selectable();
+                slider.focus();
+
+                key('ArrowLeft', true);
+                key('ArrowLeft', true);
+                key('Enter');
+
+                expect(selected).toEqual([{ from: at(21), to: at(24) }]);
+            });
+
+            it('is dropped by Escape and by a step without Shift', async () => {
+                const { slider, key, selected } = await selectable();
+                slider.focus();
+
+                key('ArrowLeft', true);
+                key('Escape');
+                key('Enter');
+                key('ArrowLeft', true);
+                key('ArrowLeft');
+                key('Enter');
+
+                expect(selected).toEqual([]);
+            });
+        });
+
         it('stays at the edge when the range moves on', async () => {
             const { fixture, slider, press, reading } = await render(spans);
             slider.focus();

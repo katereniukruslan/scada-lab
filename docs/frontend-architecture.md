@@ -121,7 +121,7 @@ Lint and Prettier check most of the style. What they do not say:
 ## Screens and channels
 
 - A screen is a route, so it can be linked, and Back works. Tabs are child routes. Whether a faceplate is a route or an overlay is open.
-- State goes into the URL when a colleague opening the link would need it; hover, zoom and an expanded row stay in the component.
+- State goes into the URL when a colleague opening the link would need it; hover, the zoom of a diagram and an expanded row stay in the component. The period of a trend is in the URL.
 - A channel and its state live differently: alarms are always open, frames of an inspector only while its screen is.
 
 ## Diagrams

@@ -1,4 +1,4 @@
-import { endAtLastCollected, type TagHistory } from './tag-history';
+import { endAtLastCollected, mayGrow, type TagHistory } from './tag-history';
 
 const at = (second: number): Date => new Date(Date.UTC(2026, 11, 26, 10, 0, second));
 
@@ -19,5 +19,15 @@ describe('endAtLastCollected', () => {
         const nothing = { from: at(0), to: at(59), spans: [] };
 
         expect(endAtLastCollected(nothing)).toEqual(nothing);
+    });
+});
+
+describe('mayGrow', () => {
+    it.each([
+        ['until now', { kind: 'last', lengthMs: 1000 }, true],
+        ['that has just ended, not all of it is written', { kind: 'fixed', from: at(0), to: at(55) }, true],
+        ['of the past', { kind: 'fixed', from: at(0), to: at(40) }, false],
+    ] as const)('for a period %s', (_name, period, expected) => {
+        expect(mayGrow(period, at(59))).toBe(expected);
     });
 });

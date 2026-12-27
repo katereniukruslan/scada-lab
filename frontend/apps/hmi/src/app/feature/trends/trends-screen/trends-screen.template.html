@@ -28,6 +28,16 @@
                 </a>
             }
         </nav>
+
+        <div class="ranges" role="group" [attr.aria-label]="texts.period">
+            @for (option of steps(); track option.name) {
+                <button class="hmi-button" type="button" [disabled]="option.disabled" (click)="step(option.name)">
+                    {{ texts.steps[option.name] }}
+                </button>
+            }
+        </div>
+
+        <span class="period">{{ periodText() }}</span>
     </div>
 
     @if (selected === null) {
@@ -42,6 +52,8 @@
                     [spans]="data.value.spans"
                     [from]="data.value.from"
                     [to]="data.value.to"
+                    [selectable]="true"
+                    (periodSelected)="show($event)"
                 />
             }
         </div>

@@ -27,7 +27,10 @@ function setUp(first: Observable<TagHistory>) {
             { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
         ],
     });
-    const query = signal<TagHistoryQuery | null>({ tag: 'WTG01.ActivePower', lengthMs: 900_000 });
+    const query = signal<TagHistoryQuery | null>({
+        tag: 'WTG01.ActivePower',
+        period: { kind: 'last', lengthMs: 900_000 },
+    });
     const resource = TestBed.runInInjectionContext(() => tagHistoryResource(query));
     TestBed.tick();
 
@@ -118,12 +121,21 @@ describe('tagHistoryResource', () => {
         await pass(100);
         get.mockReturnValue(NEVER);
 
-        query.set({ tag: 'WTG02.ActivePower', lengthMs: 900_000 });
+        query.set({ tag: 'WTG02.ActivePower', period: { kind: 'last', lengthMs: 900_000 } });
         TestBed.tick();
         await pass(4_900);
 
         expect(resource()).toEqual(LOADING);
         expect(get.mock.calls.map(([{ tag }]) => tag)).toEqual(['WTG01.ActivePower', 'WTG02.ActivePower']);
+    });
+
+    it('reads a period of the past once', async () => {
+        const { get, query, pass } = setUp(of(FIRST));
+        query.set({ tag: 'WTG01.ActivePower', period: { kind: 'fixed', from: new Date(0), to: new Date(1000) } });
+        TestBed.tick();
+        await pass(60_000);
+
+        expect(get.mock.calls.filter(([{ period }]) => period.kind === 'fixed')).toHaveLength(1);
     });
 
     it('asks for nothing without a query', async () => {

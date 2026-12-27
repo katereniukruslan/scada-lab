@@ -14,6 +14,8 @@ export const TREND_CHART_TEXTS = {
     reliableValues: 'Reliable values',
     noReliableValues: 'No reliable values',
     notDrawn: 'The line could not be drawn. Reload the page.',
+    howToSelect: 'Drag over a period to zoom in. By keyboard: Shift with the arrows, then Enter.',
+    selection: (from: string, to: string, duration: string): string => `${from} to ${to}  (${duration})`,
     cursor: (label: string): string => `${label}: cursor`,
     duration: (ms: number): string => {
         const seconds = Math.round(ms / SECOND);

@@ -12,6 +12,7 @@ export { TIME_DISPLAY } from './time-display/time-display';
 export type { TimeDisplay, TimeStyle } from './time-display/time-display';
 export { Timestamp } from './timestamp/timestamp.component';
 export { TrendChart } from './trend-chart/trend-chart.component';
+export type { TimeRange } from './trend-chart/trend-chart.geometry';
 export type { TrendSpan } from './trend-chart/trend-span';
 export { ValueDisplay } from './value-display/value-display.component';
 export type { ValueState } from './value-display/value-display.component';

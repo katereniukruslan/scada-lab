@@ -11,12 +11,15 @@ import { toTagHistory } from './history.mapper';
 export class HistoryApi {
     private readonly client = inject(HistoryService);
 
-    /** Until the moment of the call: to move on, call it again. */
-    public get({ tag, lengthMs }: TagHistoryQuery): Observable<TagHistory> {
+    /** A period until now ends at the moment of the call: to move on, call it again. */
+    public get({ tag, period }: TagHistoryQuery): Observable<TagHistory> {
+        if (period.kind === 'fixed') return this.read(tag, period.from, period.to);
         const now = Date.now();
 
-        return this.client
-            .getTagHistory(tag, new Date(now - lengthMs).toISOString(), new Date(now).toISOString())
-            .pipe(map((response) => endAtLastCollected(toTagHistory(response))));
+        return this.read(tag, new Date(now - period.lengthMs), new Date(now)).pipe(map(endAtLastCollected));
+    }
+
+    private read(tag: string, from: Date, to: Date): Observable<TagHistory> {
+        return this.client.getTagHistory(tag, from.toISOString(), to.toISOString()).pipe(map(toTagHistory));
     }
 }

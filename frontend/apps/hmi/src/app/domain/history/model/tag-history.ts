@@ -17,12 +17,21 @@ export interface TagHistory {
 
 export interface TagHistoryQuery {
     readonly tag: string;
-    /** How far back from now. */
-    readonly lengthMs: number;
+    readonly period: HistoryPeriod;
 }
+
+/** Until now, moving on with it, or between two moments. */
+export type HistoryPeriod =
+    | { readonly kind: 'last'; readonly lengthMs: number }
+    | { readonly kind: 'fixed'; readonly from: Date; readonly to: Date };
 
 /** The server calls a longer standstill a gap (ADR-0042). */
 const STILL_COLLECTING_MS = 10_000;
+
+/** Whether the history of the period can still grow. The past does not change (ADR-0042). */
+export function mayGrow(period: HistoryPeriod, now: Date): boolean {
+    return period.kind === 'last' || now.getTime() - period.to.getTime() < STILL_COLLECTING_MS;
+}
 
 /**
  * The collector writes once a second, so the last moments before "now" are always missing. That is not a gap: the range

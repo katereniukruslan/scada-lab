@@ -57,6 +57,7 @@ One tag and a range of time on a screen of its own, drawn by uPlot behind our ow
 - [x] The screen: tag and range in the URL, a link from Tags
 - [x] The live edge: a new request 5 s after every answer, none while the page is hidden
 - [x] Accessibility: the cursor by keyboard, a summary in words; S-19 on the chart
+- [x] Zoom: a period by drag, by keyboard or by buttons, in the URL; the server gives it in more detail
 
 ### Examples, to become the tests
 

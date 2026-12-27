@@ -88,6 +88,63 @@ describe('TrendsScreen', () => {
         expect(text('hmi-status-line')).toBe('');
     });
 
+    it('shows a period of the address, says it is not live and marks no range', async () => {
+        const [from, to] = [iso(NOW - 3 * HOUR), iso(NOW - 2 * HOUR)];
+        const { request, text } = await open(`/trends?tag=WTG01.ActivePower&from=${from}&to=${to}`);
+        const { request: sent } = asked(request());
+
+        expect([param(sent, 'from'), param(sent, 'to')]).toEqual([from, to]);
+        expect(text('.period')).toBe('26 Dec, 09:00:00 to 26 Dec, 10:00:00 UTC, not live');
+        expect(text('[aria-current=page]')).toBeNull();
+    });
+
+    it('zooms to the selected period and keeps the old chart, marked, until the new one is there', async () => {
+        const { harness, element, drawn, request } = await open('/trends?tag=WTG01.ActivePower&range=6h');
+        asked(request()).flush(history(NOW - 6 * HOUR, NOW));
+        await harness.fixture.whenStable();
+        const chart = drawn();
+
+        chart?.periodSelected.emit({ from: new Date(NOW - 2 * HOUR), to: new Date(NOW - HOUR) });
+        await vi.waitFor(() => {
+            expect(TestBed.inject(Router).url).toContain('from=');
+        });
+        harness.detectChanges();
+        const { request: sent, flush } = asked(request());
+
+        expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(NOW - 2 * HOUR), iso(NOW - HOUR)]);
+        expect(element.querySelector('.hmi-stale')).not.toBeNull();
+
+        flush(history(NOW - 2 * HOUR, NOW - HOUR));
+        await harness.fixture.whenStable();
+        expect(drawn()).toBe(chart);
+        expect([chart?.from(), chart?.to()]).toEqual([new Date(NOW - 2 * HOUR), new Date(NOW - HOUR)]);
+        expect(element.querySelector('.hmi-stale')).toBeNull();
+    });
+
+    it('zooms and moves by buttons', async () => {
+        const { harness, element, request } = await open('/trends?tag=WTG01.ActivePower&range=1h');
+        asked(request()).flush(history(NOW - HOUR, NOW));
+        await harness.fixture.whenStable();
+        const button = (name: string) =>
+            [...element.querySelectorAll('button')].find((found) => found.textContent.trim() === name);
+
+        expect(['Zoom in', 'Zoom out', 'Earlier', 'Later'].map((name) => button(name)?.disabled)).toEqual([
+            false,
+            true,
+            false,
+            true,
+        ]);
+
+        button('Zoom in')?.click();
+        await vi.waitFor(() => {
+            expect(TestBed.inject(Router).url).toContain('from=');
+        });
+        harness.detectChanges();
+
+        expect(param(asked(request()).request, 'from')).toBe(iso(NOW - 0.75 * HOUR));
+        expect(button('Later')?.disabled).toBe(false);
+    });
+
     it('asks for nothing without a tag and says what to do', async () => {
         const { http, text } = await open('/trends');
 

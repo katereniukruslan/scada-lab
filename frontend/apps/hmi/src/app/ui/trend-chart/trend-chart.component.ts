@@ -11,6 +11,7 @@ import {
     inject,
     input,
     LOCALE_ID,
+    output,
     PendingTasks,
     signal,
     viewChild,
@@ -26,6 +27,7 @@ import {
     trendSegments,
     trendZones,
     valueScale,
+    type TimeRange,
     type TrendSegment,
     type TrendZone,
 } from './trend-chart.geometry';
@@ -39,8 +41,14 @@ const KINDS: readonly TrendZone['kind'][] = ['questionable', 'unreliable', 'gap'
 const NAMED_WIDTH = 30;
 /** In the order the drawing takes them. */
 const LINE_STATES = ['reliable', 'questionable', 'unreliable'] as const;
+/** In pixels: a shorter way of the pointer is a click that was not quite still. */
+const DRAG_DISTANCE = 5;
 /** Of the range, for Page Up and Page Down. */
 const LARGE_STEP = 0.1;
+
+type Anchor =
+    | { readonly by: 'keyboard'; readonly time: Date }
+    | { readonly by: 'pointer'; readonly time: Date; readonly clientX: number };
 
 /** The drawing code comes from the server on demand, so it can be late or not come at all. */
 type DrawingState =
@@ -54,7 +62,8 @@ type DrawingState =
  * of quality, the cursor and the key. A value holds until the next one; a gap is never bridged.
  *
  * The cursor follows the pointer; a click pins it. By keyboard it is a slider: an arrow goes to the next segment, so
- * the shortest one can be reached (ADR-0016). A screen reader hears the reading, and the key under the chart sums up.
+ * the shortest one can be reached (ADR-0016). With `selectable` a drag, or Shift with those keys and then Enter, selects a
+ * period; what follows is the parent's business. A screen reader hears the reading, and the key under the chart sums up.
  */
 @Component({
     selector: 'hmi-trend-chart',
@@ -83,12 +92,19 @@ export class TrendChart {
     /** What it means that there is no span. */
     public readonly gapText = input.required<string>();
 
+    /** Whether a period can be selected. A drag needs another way beside it, for example buttons (WCAG 2.5.7). */
+    public readonly selectable = input(false);
+
+    public readonly periodSelected = output<TimeRange>();
+
     private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
     private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
 
     protected readonly drawing = signal<DrawingState>({ state: 'loading' });
     private readonly pointed = signal<Date | null>(null);
     private readonly pinned = signal<Date | null>(null);
+    /** Where a selection began; its other end is the cursor. */
+    private readonly anchor = signal<Anchor | null>(null);
 
     private readonly range = computed(() => ({ from: this.from(), to: this.to() }));
     private readonly scale = computed(() => valueScale(this.spans()));
@@ -141,6 +157,39 @@ export class TrendChart {
             : { left: timeShare(inside, this.range()), text: `${this.timeText(inside)}  ${this.reading(segment)}` };
     });
 
+    private readonly selection = computed<TimeRange | null>(() => {
+        const anchor = this.anchor();
+        const end = anchor?.by === 'pointer' ? this.pointed() : this.pinned();
+
+        if (anchor === null || end === null) return null;
+        const [from, to] = [anchor.time.getTime(), end.getTime()].sort((a, b) => a - b).map((ms) => this.inRange(ms));
+
+        return from === undefined || to === undefined || from >= to ? null : { from, to };
+    });
+
+    protected readonly band = computed(() => {
+        const selection = this.selection();
+
+        if (selection === null) return null;
+        const left = timeShare(selection.from, this.range());
+
+        return { left, width: timeShare(selection.to, this.range()) - left };
+    });
+
+    /** What is under the cursor, or how long the selection is. */
+    protected readonly said = computed(() => {
+        const selection = this.selection();
+
+        if (selection === null) return this.cursor()?.text;
+        const { from, to } = selection;
+
+        return this.texts.selection(
+            this.timeText(from),
+            this.timeText(to),
+            this.texts.duration(to.getTime() - from.getTime()),
+        );
+    });
+
     public constructor() {
         afterNextRender(() => {
             this.pendingTasks.run(() => this.loadDrawing());
@@ -158,11 +207,33 @@ export class TrendChart {
     }
 
     protected leave(): void {
-        this.pointed.set(null);
+        if (this.anchor()?.by !== 'pointer') this.pointed.set(null);
     }
 
-    protected pin(event: PointerEvent, area: HTMLElement): void {
-        this.pinned.set(this.timeAt(event, area));
+    protected press(event: PointerEvent, area: HTMLElement): void {
+        if (event.button !== 0) return;
+        const time = this.timeAt(event, area);
+        this.pinned.set(time);
+        this.anchor.set(null);
+
+        // A finger moves the cursor and scrolls the page; it has the other way.
+        if (!this.selectable() || event.pointerType === 'touch') return;
+        this.pointed.set(time);
+        this.anchor.set({ by: 'pointer', time, clientX: event.clientX });
+        area.setPointerCapture(event.pointerId); // a drag may end outside the plot
+    }
+
+    protected release(event: PointerEvent): void {
+        const anchor = this.anchor();
+
+        if (anchor?.by !== 'pointer') return;
+        if (Math.abs(event.clientX - anchor.clientX) >= DRAG_DISTANCE) this.select();
+        this.anchor.set(null);
+    }
+
+    protected cancel(): void {
+        this.anchor.set(null);
+        this.pointed.set(null);
     }
 
     protected focus(): void {
@@ -170,15 +241,32 @@ export class TrendChart {
     }
 
     protected blur(): void {
+        this.anchor.set(null);
         this.pinned.set(null);
     }
 
     protected move(event: KeyboardEvent): void {
+        if (event.key === 'Enter' || event.key === 'Escape') {
+            if (event.key === 'Enter') this.select();
+            this.anchor.set(null);
+
+            return;
+        }
+
         const time = this.keyTarget(event.key);
 
         if (time === null) return;
         event.preventDefault(); // the page must not scroll
+
+        if (!event.shiftKey || !this.selectable()) this.anchor.set(null);
+        else if (this.anchor() === null) this.anchor.set({ by: 'keyboard', time: this.pinned() ?? this.to() });
         this.pinned.set(time);
+    }
+
+    private select(): void {
+        const selection = this.selection();
+
+        if (selection !== null) this.periodSelected.emit(selection);
     }
 
     private async loadDrawing(): Promise<void> {
