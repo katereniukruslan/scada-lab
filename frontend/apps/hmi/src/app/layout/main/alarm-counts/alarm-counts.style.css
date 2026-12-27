@@ -1,0 +1,27 @@
+:host {
+    display: block;
+}
+
+a {
+    position: relative; /* holds the spoken text */
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: var(--hmi-space-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.count {
+    display: flex;
+    align-items: center;
+    gap: var(--hmi-space-xs);
+}
+
+/* Read by a screen reader, not seen: the marks and the numbers say it to the eye. */
+.spoken {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

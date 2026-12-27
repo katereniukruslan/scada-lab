@@ -1,0 +1,12 @@
+/* Every row has the height of one with a button: an acknowledgement moves nothing. */
+tbody td {
+    height: var(--hmi-control-min-height);
+}
+
+.waiting .state {
+    font: var(--hmi-font-label);
+}
+
+.action {
+    width: 7.5rem;
+}

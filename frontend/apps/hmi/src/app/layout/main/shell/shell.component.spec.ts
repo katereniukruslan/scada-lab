@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChangeDetectionStrategy, Component, type EnvironmentProviders } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -7,6 +9,7 @@ import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { describeScreen } from '../../../core/navigation';
 import { provideAppearance } from '../../../core/theme';
 import { workstationTime } from '../../../core/time';
+import { provideAlarmsApi } from '../../../domain/alarms';
 import { TIME_DISPLAY } from '../../../ui';
 import { Shell } from './shell.component';
 
@@ -32,6 +35,9 @@ async function renderShell(
                 { path: '', pathMatch: 'full', redirectTo: 'tags' },
             ]),
             { provide: ChannelRegistry, useClass: FakeChannels },
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideAlarmsApi(),
             { provide: TIME_DISPLAY, useFactory: workstationTime },
             ...uiKit,
         ],

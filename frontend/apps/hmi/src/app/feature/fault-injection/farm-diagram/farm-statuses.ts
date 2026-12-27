@@ -2,6 +2,7 @@ import { formatNumber } from '@angular/common';
 
 import type { Condition, MimicStatuses, NodeStatus } from '@scadalab/mimic';
 
+import type { LoadState } from '../../../core/loadable';
 import { QUALITY_REASON_SHORT_TEXTS, QUALITY_REASON_TEXTS } from '../../../pattern/telemetry';
 import { OVER_POWER_TEXTS } from '../../../pattern/turbine-power';
 import { FARM_DIAGRAM_TEXTS } from './farm-diagram.texts';
@@ -15,17 +16,23 @@ const CONDITIONS: Record<TurbineState, Condition> = {
     'no-tag': 'unknown',
 };
 
-/** What a turbine shows without a snapshot: only a loaded one can tell that a tag is missing. */
-export type NoSnapshot = 'loading' | 'no-data';
+/** What stands in place of a value that is not there. */
+export const MISSING_TEXTS: Record<LoadState, { readonly text: string; readonly label: string }> = {
+    loading: { text: FARM_DIAGRAM_TEXTS.loading, label: FARM_DIAGRAM_TEXTS.loadingLabel },
+    error: { text: FARM_DIAGRAM_TEXTS.noData, label: FARM_DIAGRAM_TEXTS.noData },
+    result: { text: FARM_DIAGRAM_TEXTS.noData, label: FARM_DIAGRAM_TEXTS.noData },
+    stale: { text: FARM_DIAGRAM_TEXTS.noData, label: FARM_DIAGRAM_TEXTS.noData },
+};
 
 /** The binding of the farm to the diagram engine (ADR-0036): the engine and its symbols know no tags and no kW. */
-export function farmStatuses(views: readonly TurbineView[], noSnapshot: NoSnapshot | null = null): MimicStatuses {
+export function farmStatuses(views: readonly TurbineView[], telemetry: LoadState): MimicStatuses {
     return {
         nodes: new Map([
             ...[...EQUIPMENT_NAMES].map(([id, name]): [string, NodeStatus] => [id, equipmentStatus(name)]),
             ...views.map((view): [string, NodeStatus] => [
                 view.turbine.id,
-                noSnapshot === null ? turbineStatus(view) : emptyStatus(view, noSnapshot),
+                // Only a received list of tags can tell that a tag is missing.
+                telemetry === 'result' || telemetry === 'stale' ? turbineStatus(view) : emptyStatus(view, telemetry),
             ]),
         ]),
     };
@@ -46,16 +53,10 @@ function turbineStatus(view: TurbineView): NodeStatus {
     };
 }
 
-function emptyStatus({ turbine, zones }: TurbineView, reason: NoSnapshot): NodeStatus {
-    const { loading, loadingLabel, noData } = FARM_DIAGRAM_TEXTS;
+function emptyStatus({ turbine, zones }: TurbineView, telemetry: LoadState): NodeStatus {
+    const { text, label } = MISSING_TEXTS[telemetry];
 
-    return {
-        condition: 'unknown',
-        lines: [reason === 'loading' ? loading : noData],
-        level: null,
-        zones,
-        label: `${turbine.id}, ${reason === 'loading' ? loadingLabel : noData}`,
-    };
+    return { condition: 'unknown', lines: [text], level: null, zones, label: `${turbine.id}, ${label}` };
 }
 
 function valueText({ state, powerKw }: TurbineView): string {

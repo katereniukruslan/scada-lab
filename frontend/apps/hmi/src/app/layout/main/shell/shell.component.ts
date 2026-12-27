@@ -5,6 +5,8 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { ConnectionStore } from '../../../core/channels';
 import { CurrentScreen, PRODUCT_NAME, screenMenu } from '../../../core/navigation';
 import { ThemeSetting } from '../../../core/theme';
+import { AlarmsStore } from '../../../domain/alarms';
+import { AlarmCounts } from '../alarm-counts/alarm-counts.component';
 import { Clock } from '../clock/clock.component';
 import { ConnectionBanner } from '../connection-banner/connection-banner.component';
 import { ConnectionStatus } from '../connection-status/connection-status.component';
@@ -27,6 +29,7 @@ import { ScreenTitle } from '../screen-title/screen-title.component';
         AccordionGroup,
         AccordionPanel,
         AccordionTrigger,
+        AlarmCounts,
         Clock,
         ConnectionBanner,
         ConnectionStatus,
@@ -41,6 +44,7 @@ export class Shell {
 
     protected readonly screen = inject(CurrentScreen).info;
     protected readonly connection = inject(ConnectionStore);
+    protected readonly alarms = inject(AlarmsStore);
     protected readonly theme = this.themeSetting.current;
     protected readonly canSwitchTheme = this.themeSetting.userCanSwitch;
 

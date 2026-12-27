@@ -1,11 +1,13 @@
+@let layout = feeders();
+@let telemetry = telemetryStore.data().state;
 <hmi-screen-frame [status]="status()">
-    @if (layoutStore.layout() === null) {
-        <hmi-empty-state
-            [message]="layoutStore.isLoading() ? texts.loadingLayout : (layoutStore.error() ?? texts.noLayout)"
-        />
+    @if (layout.state === 'loading') {
+        <hmi-empty-state [message]="texts.loadingLayout" />
+    } @else if (layout.state === 'error') {
+        <hmi-empty-state [message]="layout.error" />
     } @else {
-        <div class="feeders" [class.hmi-stale]="telemetryStore.isStale()">
-            @for (feeder of feeders(); track feeder.id) {
+        <div class="feeders" [class.hmi-stale]="telemetry === 'stale'">
+            @for (feeder of layout.value; track feeder.id) {
                 <section [attr.aria-labelledby]="'feeder-' + feeder.id" [style.--turbines]="feeder.turbines.length">
                     <h2 [id]="'feeder-' + feeder.id">{{ texts.feeder(feeder.id) }}</h2>
                     <ul>
@@ -18,8 +20,7 @@
                                     [windSpeed]="turbine.windSpeed"
                                     [zones]="turbine.zones"
                                     [overPower]="turbine.overPower"
-                                    [isLoading]="telemetryStore.isLoading()"
-                                    [hasData]="telemetryStore.hasData()"
+                                    [telemetry]="telemetry"
                                 />
                             </li>
                         }

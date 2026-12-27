@@ -3,10 +3,8 @@
         <section>
             <h2>{{ texts.diagram }}</h2>
             <hmi-farm-diagram
-                [class.hmi-stale]="telemetry.isStale()"
-                [tags]="telemetry.tags()"
-                [isLoading]="telemetry.isLoading()"
-                [hasData]="telemetry.hasData()"
+                [class.hmi-stale]="telemetry.data().state === 'stale'"
+                [telemetry]="telemetry.data()"
                 [selectable]="true"
                 [(selected)]="selected"
             />

@@ -35,9 +35,11 @@
 
     grid-area: top;
     display: grid;
-    grid-template-areas: 'product banner connection clock theme';
+    grid-template-areas: 'product banner alarms connection clock theme';
     grid-template-columns:
-        var(--product-width) minmax(0, 1fr) var(--hmi-shell-status-width) var(--hmi-shell-clock-width)
+        var(--product-width) minmax(0, 1fr) var(--hmi-shell-alarms-width) var(--hmi-shell-status-width) var(
+            --hmi-shell-clock-width
+        )
         auto;
     align-items: center;
     column-gap: var(--hmi-space-lg);
@@ -61,6 +63,10 @@
 
 .banner {
     grid-area: banner;
+}
+
+.alarms {
+    grid-area: alarms;
 }
 
 .connection {

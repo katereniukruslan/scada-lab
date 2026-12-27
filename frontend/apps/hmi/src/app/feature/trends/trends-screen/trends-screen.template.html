@@ -1,4 +1,5 @@
 @let selected = tag();
+@let data = chart();
 <hmi-screen-frame [status]="status()">
     <div class="controls">
         <label class="tag">
@@ -32,15 +33,15 @@
     @if (selected === null) {
         <hmi-empty-state [message]="texts.noTag" />
     } @else {
-        <div class="hmi-card panel" [class.hmi-stale]="isStale()">
-            @if (chart(); as shown) {
+        <div class="hmi-card panel" [class.hmi-stale]="data.state === 'stale'">
+            @if (data.state === 'result' || data.state === 'stale') {
                 <hmi-trend-chart
                     [label]="selected"
                     [unit]="unit()"
                     [gapText]="texts.gap"
-                    [spans]="shown.spans"
-                    [from]="shown.from"
-                    [to]="shown.to"
+                    [spans]="data.value.spans"
+                    [from]="data.value.from"
+                    [to]="data.value.to"
                 />
             }
         </div>

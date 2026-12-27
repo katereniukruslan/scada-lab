@@ -7,4 +7,5 @@ export type { SilentSource } from './model/source';
 export { provideTelemetryApi } from './api/telemetry.provider';
 export { DATA_QUALITIES, QUALITY_REASONS } from './model/tag';
 export type { DataQuality, QualityReason, TagChanges, TagSnapshot, TagValue } from './model/tag';
+export { knownTags } from './state/known-tags';
 export { TelemetryStore } from './state/telemetry.store';

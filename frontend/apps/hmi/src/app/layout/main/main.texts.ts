@@ -1,6 +1,7 @@
 import type { ChannelState } from '../../core/channels';
 import type { ScreenCategory } from '../../core/navigation';
 import type { HmiTheme } from '../../core/theme';
+import type { AlarmPriority } from '../../domain/alarms';
 
 export const MAIN_TEXTS = {
     plant: 'Wind farm',
@@ -25,6 +26,20 @@ export const MAIN_TEXTS = {
         connected: 'Connected',
         disconnected: 'Offline',
     } satisfies Record<ChannelState, string>,
+
+    alarms: {
+        missing: { loading: '…', error: '–' },
+        unknown: 'Alarms: not known.',
+        stale: 'Not live.',
+        summary: (counts: readonly { priority: AlarmPriority; count: number }[], unacknowledged: number): string => {
+            const present = counts.filter(({ count }) => count > 0);
+
+            if (present.length === 0) return 'No alarms.';
+            const list = present.map(({ priority, count }) => `${String(count)} ${priority.toLowerCase()}`).join(', ');
+
+            return `Alarms: ${list}. Not acknowledged: ${String(unacknowledged)}.`;
+        },
+    },
 
     /** Room in the header for two lines of about this length (ADR-0037). */
     connectionLost: {

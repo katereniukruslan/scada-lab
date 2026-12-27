@@ -1,0 +1,58 @@
+/* Both tables of the screen: the same columns stand at the same places (ADR-0037). */
+:host {
+    display: block;
+    overflow-x: auto;
+    background: var(--hmi-color-card);
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: var(--hmi-radius);
+}
+
+table {
+    min-width: 60rem;
+    table-layout: fixed;
+}
+
+thead th {
+    font: var(--hmi-font-label);
+    color: var(--hmi-color-text-secondary);
+}
+
+tbody th {
+    font: var(--hmi-font-code);
+    font-weight: normal;
+}
+
+tbody td,
+tbody th {
+    vertical-align: middle; /* a mark has no baseline */
+}
+
+tbody tr:last-child > * {
+    border-bottom: 0; /* the panel has its own line */
+}
+
+.priority {
+    width: 6rem;
+}
+
+.subject {
+    width: 9rem;
+}
+
+.state {
+    width: 11.5rem;
+}
+
+.time {
+    width: 8.5rem;
+}
+
+.mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--hmi-space-sm);
+}
+
+.empty {
+    color: var(--hmi-color-text-secondary);
+}

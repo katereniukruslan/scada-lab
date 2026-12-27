@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
 import { PageActivity } from '../../../core/browser';
+import { LOADING, result } from '../../../core/loadable';
 import { HistoryApi } from '../api/history.api';
 import type { TagHistory, TagHistoryQuery } from '../model/tag-history';
 import { tagHistoryResource } from './tag-history.resource';
@@ -50,13 +51,13 @@ describe('tagHistoryResource', () => {
     it('asks again 5 s after the answer', async () => {
         const { get, resource, pass } = setUp(of(FIRST));
         await pass(4_900);
-        expect(resource.history()).toBe(FIRST);
+        expect(resource()).toEqual(result(FIRST));
         expect(get).toHaveBeenCalledTimes(1);
 
         get.mockReturnValue(of(SECOND));
         await pass(200);
 
-        expect(resource.history()).toBe(SECOND);
+        expect(resource()).toEqual(result(SECOND));
     });
 
     it('never has two requests on their way', async () => {
@@ -71,26 +72,23 @@ describe('tagHistoryResource', () => {
         const { get, resource, pass } = setUp(of(FIRST));
         get.mockReturnValue(failure(502));
         await pass(5_100);
-        expect(resource.history()).toBe(FIRST);
-        expect(resource.error()).toBe('The SCADA server does not answer.');
+        expect(resource()).toEqual({ state: 'stale', value: FIRST, error: 'The SCADA server does not answer.' });
 
         get.mockReturnValue(of(SECOND));
         await pass(5_000);
 
-        expect(resource.history()).toBe(SECOND);
-        expect(resource.error()).toBeNull();
+        expect(resource()).toEqual(result(SECOND));
     });
 
     it('gives up a request the server never answers and goes on', async () => {
         const { get, resource, pass } = setUp(NEVER);
 
         await pass(5_100);
-        expect(resource.error()).toBe('The SCADA server does not answer.');
-        expect(resource.isLoading()).toBe(false);
+        expect(resource()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
 
         get.mockReturnValue(of(SECOND));
         await pass(5_000);
-        expect(resource.history()).toBe(SECOND);
+        expect(resource()).toEqual(result(SECOND));
     });
 
     it('does not repeat a request the server refused', async () => {
@@ -124,8 +122,7 @@ describe('tagHistoryResource', () => {
         TestBed.tick();
         await pass(4_900);
 
-        expect(resource.history()).toBeNull();
-        expect(resource.isLoading()).toBe(true);
+        expect(resource()).toEqual(LOADING);
         expect(get.mock.calls.map(([{ tag }]) => tag)).toEqual(['WTG01.ActivePower', 'WTG02.ActivePower']);
     });
 

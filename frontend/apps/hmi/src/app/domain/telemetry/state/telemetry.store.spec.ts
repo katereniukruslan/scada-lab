@@ -4,11 +4,13 @@ import { TestBed } from '@angular/core/testing';
 
 import { Subject, type Observable } from 'rxjs';
 
-import type { ParseResult } from '../api/tag.schema';
+import type { ParseResult } from '../../../core/channels';
+import { mapLoadable, valueOr } from '../../../core/loadable';
 import type { TelemetryStream } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
 import { TELEMETRY_STREAM } from '../api/telemetry.token';
 import type { TagChanges, TagSnapshot, TagValue } from '../model/tag';
+import { knownTags } from './known-tags';
 import { TelemetryStore } from './telemetry.store';
 
 function tag(name: string, value: number): TagValue {
@@ -52,9 +54,21 @@ function setUp() {
         ],
     });
     const store = TestBed.inject(TelemetryStore);
-    const values = () => store.tags().map((t) => `${t.name}=${String(t.value)}`);
+    const values = () => knownTags(store.data()).map((t) => `${t.name}=${String(t.value)}`);
+    const state = () => store.data().state;
+    /** Why there is no value, or why it is old. */
+    const error = () => {
+        const data = store.data();
 
-    return { store, connected, changes, snapshots, values, liveness, reported };
+        return data.state === 'error' || data.state === 'stale' ? data.error : null;
+    };
+    const sequence = () =>
+        valueOr(
+            mapLoadable(store.data(), (known) => known.sequence),
+            null,
+        );
+
+    return { state, error, sequence, connected, changes, snapshots, values, liveness, reported };
 }
 
 describe('TelemetryStore (ADR-0006)', () => {
@@ -63,8 +77,8 @@ describe('TelemetryStore (ADR-0006)', () => {
     });
 
     it('waits for the connection, then requests a snapshot and applies changes newer than it', () => {
-        const { store, connected, changes, snapshots, values } = setUp();
-        expect(store.isLoading()).toBe(true);
+        const { state, connected, changes, snapshots, values } = setUp();
+        expect(state()).toBe('loading');
         expect(snapshots).toHaveLength(0);
 
         connected.next();
@@ -90,70 +104,64 @@ describe('TelemetryStore (ADR-0006)', () => {
     });
 
     it('distinguishes an empty snapshot from loading and a lost connection', () => {
-        const { store, connected, snapshots, liveness } = setUp();
-        expect(store.hasData()).toBe(false);
-        expect(store.isLive()).toBe(false);
+        const { error, state, connected, snapshots, liveness, values } = setUp();
+        expect(state()).not.toBe('result');
         liveness.set('interrupted');
-        expect(store.error()).toBe('The SCADA server does not answer.');
-        expect(store.isLoading()).toBe(false);
+        expect(error()).toBe('The SCADA server does not answer.');
+        expect(state()).not.toBe('loading');
         liveness.set('live');
         connected.next();
         snapshots[0]?.next({ sequence: 0, tags: [] });
-        expect(store.hasData()).toBe(true);
-        expect(store.isLoading()).toBe(false);
-        expect(store.isLive()).toBe(true);
-        expect(store.tags()).toEqual([]);
+        expect(state()).not.toBe('loading');
+        expect(state()).toBe('result');
+        expect(values()).toEqual([]);
         liveness.set('interrupted');
-        expect(store.isLive()).toBe(false);
-        expect(store.hasData()).toBe(true);
+        expect(state()).not.toBe('result');
     });
 
     it('keeps stale tags and the error until the next connection restores a continuous sequence', () => {
-        const { store, connected, changes, snapshots, values } = setUp();
+        const { sequence, error, state, connected, changes, snapshots, values } = setUp();
         connected.next();
         snapshots[0]?.next({ sequence: 10, tags: [tag('WTG01.ActivePower', 100)] });
         connected.next();
-        expect(store.isLive()).toBe(false);
+        expect(state()).not.toBe('result');
         snapshots[1]?.error(new HttpErrorResponse({ status: 503 }));
         changes.next(change(12, 'WTG01.ActivePower', 120));
-        expect(store.error()).toBe('The SCADA server does not answer.');
-        expect(store.isLive()).toBe(false);
-        expect(store.hasData()).toBe(true);
-        expect(store.isLoading()).toBe(false);
-        expect(store.sequence()).toBe(10);
+        expect(error()).toBe('The SCADA server does not answer.');
+        expect(state()).not.toBe('result');
+        expect(state()).not.toBe('loading');
+        expect(sequence()).toBe(10);
         expect(values()).toEqual(['WTG01.ActivePower=100']);
         connected.next();
         changes.next(change(12, 'WTG01.ActivePower', 120));
         snapshots[2]?.next({ sequence: 11, tags: [tag('WTG01.ActivePower', 110)] });
-        expect(store.error()).toBeNull();
-        expect(store.isLive()).toBe(true);
-        expect(store.sequence()).toBe(12);
+        expect(error()).toBeNull();
+        expect(state()).toBe('result');
+        expect(sequence()).toBe(12);
         expect(values()).toEqual(['WTG01.ActivePower=120']);
     });
 
-    it('is loading while a snapshot is awaited, also with older data on screen, and not after a failure', () => {
-        const { store, connected, snapshots } = setUp();
+    it('calls older data stale while a new snapshot is awaited, not loading, and says why when it fails', () => {
+        const { state, error, connected, snapshots } = setUp();
         connected.next();
         snapshots[0]?.next({ sequence: 10, tags: [] });
-        expect(store.isLoading()).toBe(false);
+        expect(state()).toBe('result');
 
         connected.next();
-        expect(store.isLoading()).toBe(true);
-        expect(store.hasData()).toBe(true);
-        expect(store.isStale()).toBe(true);
+        expect(state()).toBe('stale');
 
         snapshots[1]?.error(new HttpErrorResponse({ status: 503 }));
-        expect(store.isLoading()).toBe(false);
+        expect([state(), error()]).toEqual(['stale', 'The SCADA server does not answer.']);
     });
 
     it('is not loading when the server refused the subscription: no snapshot will be asked for', () => {
-        const { store, changes } = setUp();
-        expect(store.isLoading()).toBe(true);
-        expect(store.isStale()).toBe(false);
+        const { state, changes } = setUp();
+        expect(state()).toBe('loading');
+        expect(state()).not.toBe('stale');
 
         changes.next({ ok: false, error: 'Subscribe all: refused' });
 
-        expect(store.isLoading()).toBe(false);
+        expect(state()).not.toBe('loading');
     });
 
     it('starts over on every reconnect', () => {
@@ -169,11 +177,11 @@ describe('TelemetryStore (ADR-0006)', () => {
 
     it('reports a message that does not match the contract and never calls the values live', () => {
         vi.useFakeTimers();
-        const { store, connected, changes, snapshots, values, reported } = setUp();
+        const { error, state, connected, changes, snapshots, values, reported } = setUp();
         const mismatch = 'The SCADA server sent data this page does not understand. Reload the page.';
         connected.next();
         snapshots[0]?.next({ sequence: 10, tags: [tag('WTG01.ActivePower', 100)] });
-        expect(store.isLive()).toBe(true);
+        expect(state()).toBe('result');
 
         changes.next({ ok: false, error: 'changes.0.quality: invalid option' });
         changes.next({ ok: false, error: 'changes.0.quality: invalid option' });
@@ -181,7 +189,7 @@ describe('TelemetryStore (ADR-0006)', () => {
         expect(reported).toEqual([
             new Error('A telemetry message does not match the contract: changes.0.quality: invalid option'), // once
         ]);
-        expect(store.error()).toBe(mismatch);
+        expect(error()).toBe(mismatch);
         expect(values()).toEqual(['WTG01.ActivePower=100']);
         expect(snapshots).toHaveLength(1); // not a request per message
 
@@ -190,20 +198,20 @@ describe('TelemetryStore (ADR-0006)', () => {
         changes.next(change(13, 'WTG01.ActivePower', 130)); // the stream is still read
 
         expect(values()).toEqual(['WTG01.ActivePower=130']);
-        expect(store.error()).toBe(mismatch);
-        expect(store.isLive()).toBe(false);
+        expect(error()).toBe(mismatch);
+        expect(state()).not.toBe('result');
     });
 
     it('forgets a contract mismatch on the next connection: the server may be a new one', () => {
-        const { store, connected, changes, snapshots } = setUp();
+        const { error, state, connected, changes, snapshots } = setUp();
         connected.next();
         changes.next({ ok: false, error: 'sequence: expected number' });
 
         connected.next();
         snapshots[1]?.next({ sequence: 1, tags: [] });
 
-        expect(store.error()).toBeNull();
-        expect(store.isLive()).toBe(true);
+        expect(error()).toBeNull();
+        expect(state()).toBe('result');
     });
 
     describe('when a snapshot fails (ADR-0025)', () => {
@@ -219,14 +227,14 @@ describe('TelemetryStore (ADR-0006)', () => {
         const unavailable = new HttpErrorResponse({ status: 503 });
 
         it('asks again after a growing pause while the link is live, and says what is wrong all the time', () => {
-            const { store, connected, snapshots, values } = setUp();
+            const { error, state, connected, snapshots, values } = setUp();
             connected.next();
 
             snapshots[0]?.error(unavailable);
             vi.advanceTimersByTime(1_000);
             expect(snapshots).toHaveLength(2);
-            expect(store.error()).toBe('The SCADA server does not answer.'); // no flicker with every attempt
-            expect(store.isLoading()).toBe(false);
+            expect(error()).toBe('The SCADA server does not answer.'); // no flicker with every attempt
+            expect(state()).not.toBe('loading');
 
             snapshots[1]?.error(unavailable);
             vi.advanceTimersByTime(1_900);
@@ -235,8 +243,8 @@ describe('TelemetryStore (ADR-0006)', () => {
             expect(snapshots).toHaveLength(3);
 
             snapshots[2]?.next({ sequence: 1, tags: [tag('WTG01.ActivePower', 100)] });
-            expect(store.error()).toBeNull();
-            expect(store.isLive()).toBe(true);
+            expect(error()).toBeNull();
+            expect(state()).toBe('result');
             expect(values()).toEqual(['WTG01.ActivePower=100']);
         });
 
@@ -253,14 +261,14 @@ describe('TelemetryStore (ADR-0006)', () => {
         });
 
         it('does not repeat a request the server calls wrong', () => {
-            const { store, connected, snapshots } = setUp();
+            const { error, connected, snapshots } = setUp();
             connected.next();
 
             snapshots[0]?.error(new HttpErrorResponse({ status: 404 }));
             vi.advanceTimersByTime(600_000);
 
             expect(snapshots).toHaveLength(1);
-            expect(store.error()).toBe('The SCADA server answered with HTTP 404.');
+            expect(error()).toBe('The SCADA server answered with HTTP 404.');
         });
 
         it('asks for nothing while the link is lost: the next connection starts over', () => {
@@ -277,7 +285,7 @@ describe('TelemetryStore (ADR-0006)', () => {
         });
 
         it('forgets a planned attempt when a new connection has already asked', () => {
-            const { store, connected, snapshots } = setUp();
+            const { state, connected, snapshots } = setUp();
             connected.next();
             snapshots[0]?.error(unavailable);
 
@@ -286,7 +294,7 @@ describe('TelemetryStore (ADR-0006)', () => {
             vi.advanceTimersByTime(600_000);
 
             expect(snapshots).toHaveLength(2);
-            expect(store.isLive()).toBe(true);
+            expect(state()).toBe('result');
         });
 
         it('asks less and less often when messages keep failing the contract', () => {
@@ -312,26 +320,26 @@ describe('TelemetryStore (ADR-0006)', () => {
     });
 
     it('says the server does not answer when the link is lost while a snapshot is awaited (S-07, ADR-0025)', () => {
-        const { store, connected, snapshots, liveness } = setUp();
+        const { error, state, connected, snapshots, liveness } = setUp();
         connected.next();
-        expect(store.isLoading()).toBe(true); // the request itself has no time limit
+        expect(state()).toBe('loading'); // the request itself has no time limit
 
         liveness.set('interrupted');
-        expect(store.error()).toBe('The SCADA server does not answer.');
+        expect(error()).toBe('The SCADA server does not answer.');
 
         liveness.set('live');
         connected.next();
         snapshots[1]?.next({ sequence: 1, tags: [] });
-        expect(store.error()).toBeNull();
-        expect(store.isLive()).toBe(true);
+        expect(error()).toBeNull();
+        expect(state()).toBe('result');
     });
 
     it('names the status when the server answers with an error', () => {
-        const { store, connected, snapshots } = setUp();
+        const { error, connected, snapshots } = setUp();
         connected.next();
 
         snapshots[0]?.error(new HttpErrorResponse({ status: 500 }));
 
-        expect(store.error()).toBe('The SCADA server answered with HTTP 500.');
+        expect(error()).toBe('The SCADA server answered with HTTP 500.');
     });
 });

@@ -6,12 +6,12 @@ Where code goes and how it is written. The reasons are in ADR-0041 (structure, s
 
 ```
 apps/hmi/src/app/
-  core/       infrastructure: browser, channels, errors, navigation, theme, time
-  domain/     headless domains: telemetry, history, station-layout, lab
+  core/       infrastructure: browser, channels, errors, loadable, navigation, theme, time
+  domain/     headless domains: telemetry, alarms, history, station-layout, lab
   layout/     frames around the screens: the shell and its parts
   ui/         components with inputs and outputs only; ui/symbols/ for diagrams
   pattern/    shared presentation of application data
-  feature/    lazy screens: overview, tags, fault-injection
+  feature/    lazy screens: overview, alarms, trends, tags, fault-injection
   tmp/        throwaway screens (the Gallery); nothing imports it
 apps/hmi/src/styles/   the kit: tokens and one CSS file per widget
 libs/api/              generated REST client, one entry per document
@@ -58,7 +58,7 @@ domain  → core
 | Segment | What is in it |
 | --- | --- |
 | `model/` | Types and pure functions; in a domain plain TypeScript only |
-| `state/` | Stores and synchronisation; the only place for NgRx |
+| `state/` | What changes: stores (`.store.ts`, the only place for NgRx), resources (`.resource.ts`), synchronisation. Which of them: ADR-0041 |
 | `api/` | The server: generated client, Zod schemas, wire → model; the live stream |
 | `testing/` | Fakes for tests |
 | the root | `index.ts`, routes, providers, a folder per component |
@@ -72,8 +72,9 @@ Server → `domain/telemetry/api` → `TelemetryStore` → screen → `TagValueD
 - `core/channels` gives every domain the same shape, whatever the transport: `LiveFeed<T>` with `liveness`, `connected` (each connection: start over) and `messages`. The domain hides its feed behind a token (`TELEMETRY_STREAM`), so a test or a replay replaces it.
 - `state/telemetry-sync.ts` is snapshot + sequence + deltas as pure functions (ADR-0006).
 - REST answers are typed by the generated client. Hub messages arrive as `unknown`, and a Zod schema checks every field.
-- The connection says only that the channel is open. Whether values are live, only the store knows (`isLive()`).
-- A read with parameters is a resource created by a function of the domain. Filters, sorting and page come from the URL.
+- The connection says only that the channel is open. Whether values are live, only the store knows (`state` of its data).
+- `domain/alarms` needs no deltas: the hub sends the whole list, the greater `sequence` wins, and a new connection starts over.
+- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/channels` asks again every 5 s. Filters, sorting and page come from the URL.
 
 ## Errors and loading
 
@@ -86,9 +87,21 @@ A **state** is shown where it lives, as long as it lasts. Only an **event** may 
 | Bad quality of a value | At the value |
 | Result of an operator action | In its dialog and the event log |
 | A programming error | The global `ErrorHandler` |
-| A process alarm | The alarm list and the header (stage 4) |
+| A process alarm | The Alarms screen, and its count by priority in the header (ADR-0043) |
+| A refused acknowledgement | The status line of the Alarms screen, until the next one |
 
-A screen with live data is wrapped in `<hmi-screen-frame [status]="status()">` with `status = telemetryStatus()`. The part with live values gets `[class.hmi-stale]="store.isStale()"`; controls do not.
+Every store and resource gives `Loadable<T>` (`core/loadable`), and a consumer switches over its `state`:
+
+| `state` | Meaning | On screen |
+| --- | --- | --- |
+| `loading` | Nothing came yet | The structure with "…" in place of values |
+| `error` | Nothing came, and why | The reason in the status line, "No data" in place of values |
+| `result` | The server said this, also when it is an empty list | The values, or "there are none" |
+| `stale` | The last value, not the present one; `error` says why when it is known | The last values, dimmed |
+
+Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. `dataStatus` in `pattern/data-status` makes the message for the status line; `overLink` in `core/channels` turns a result into `stale` when the link is gone.
+
+A screen with live data is wrapped in `<hmi-screen-frame [status]="status()">` with `status = telemetryStatus()`. The part with live values gets `[class.hmi-stale]="data.state === 'stale'"`; controls do not.
 
 ## Code style
 
@@ -96,6 +109,7 @@ Lint and Prettier check most of the style. What they do not say:
 
 - **File names:** `<name>.<role>.ts` when the role helps (`.component`, `.store`, `.api`, `.schema`, `.mapper`, `.provider`, `.token`, `.config`, `.texts`, `.routes`); never `.service`, `.model`, `.utils`, `.helpers`. A component has `.component.ts`, `.template.html`, `.style.css` and its tests in one folder.
 - **UI text** is in a `*.texts.ts` beside its consumer; a message with parameters is a function that gives the whole sentence. Route titles are in `route.texts.ts`.
+- **A type parameter says what it stands for:** `TData`, `TParams`, not `T` and `P`; lint checks it.
 - **No `as`,** parsers included: a parser narrows, it does not trust. `as const` is fine.
 - **A `switch` over a union names every member, without `default`,** so a new member from the server fails lint where it is not handled.
 - **Missing data is `null` and an explicit "no data",** never `?? 0`.

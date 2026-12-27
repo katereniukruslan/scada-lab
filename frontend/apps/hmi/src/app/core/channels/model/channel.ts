@@ -6,10 +6,10 @@ import type { ChannelState } from './channel-state';
 
 export type Liveness = 'waiting' | 'live' | 'interrupted';
 
-export interface LiveFeed<T> {
+export interface LiveFeed<TMessage> {
     readonly liveness: Signal<Liveness>;
     readonly connected: Observable<void>;
-    readonly messages: Observable<T>;
+    readonly messages: Observable<TMessage>;
 }
 
 export interface ChannelConnection {
@@ -22,5 +22,5 @@ export interface ChannelConnection {
 }
 
 export interface Channel extends ChannelConnection {
-    feed<T>(name: string, parse: (message: unknown) => T): LiveFeed<T>;
+    feed<TMessage>(name: string, parse: (message: unknown) => TMessage): LiveFeed<TMessage>;
 }

@@ -1,0 +1,16 @@
+@let data = counts();
+<a class="hmi-selectable" [class.hmi-stale]="data.state === 'stale'" [routerLink]="link" [title]="summary()">
+    @for (priority of priorities; track priority) {
+        <span class="count" aria-hidden="true">
+            @if (data.state === 'loading' || data.state === 'error') {
+                <hmi-priority-mark [level]="priority" />
+                {{ texts.missing[data.state] }}
+            } @else {
+                <hmi-priority-mark [level]="priority" [filled]="data.value[priority].unacknowledged > 0" />
+                {{ data.value[priority].all }}
+            }
+        </span>
+    }
+
+    <span class="spoken" role="status">{{ summary() }}</span>
+</a>

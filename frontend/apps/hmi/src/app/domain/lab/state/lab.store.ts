@@ -17,13 +17,14 @@ import {
 import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 
+import { afterFailure, LOADING, result, type Loadable } from '../../../core/loadable';
 import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
 
+const NO_ANSWER = 'The Lab service does not answer. Start it: dotnet run --project lab/ScadaLab.Lab';
+
 interface LabState {
-    readonly turbines: readonly LabTurbine[] | null;
-    readonly available: boolean;
-    readonly isLoading: boolean;
+    readonly turbines: Loadable<readonly LabTurbine[]>;
     readonly busy: readonly string[];
     readonly failed: string | null;
 }
@@ -34,7 +35,7 @@ interface Command {
 }
 
 export const LabStore = signalStore(
-    withState<LabState>({ turbines: null, available: true, isLoading: false, busy: [], failed: null }),
+    withState<LabState>({ turbines: LOADING, busy: [], failed: null }),
     withProps(() => ({ _api: inject(LabApi), _refresh: new Subject<void>() })),
     withMethods((store) => {
         const execute = rxMethod<Command>(
@@ -63,17 +64,14 @@ export const LabStore = signalStore(
             // A command asks for a fresh list at once; switchMap drops an answer that was asked for before it.
             _load: rxMethod<unknown>(
                 pipe(
-                    tap(() => {
-                        patchState(store, { isLoading: true });
-                    }),
                     switchMap(() =>
                         store._api.list().pipe(
-                            map((turbines) => ({ turbines, available: true })),
-                            catchError(() => of({ available: false })),
+                            map((turbines) => result(turbines)),
+                            catchError(() => of(afterFailure(store.turbines(), NO_ANSWER))),
                         ),
                     ),
-                    tap((state) => {
-                        patchState(store, { ...state, isLoading: false });
+                    tap((turbines) => {
+                        patchState(store, { turbines });
                     }),
                 ),
             ),

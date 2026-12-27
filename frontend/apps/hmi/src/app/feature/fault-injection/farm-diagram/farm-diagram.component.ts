@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 
 import { Mimic } from '@scadalab/mimic';
 
-import type { TagValue } from '../../../domain/telemetry';
+import type { Loadable } from '../../../core/loadable';
+import { knownTags, type TagSnapshot } from '../../../domain/telemetry';
 import { FARM_DIAGRAM_TEXTS } from './farm-diagram.texts';
-import { farmStatuses, type NoSnapshot } from './farm-statuses';
+import { farmStatuses, MISSING_TEXTS } from './farm-statuses';
 import { FARM_SYMBOLS } from './farm-symbols';
 import { FARM_SCHEME, FARM_TURBINES } from './farm.scheme';
 import { farmOutput, turbineViews } from './turbine-view';
@@ -26,23 +27,14 @@ export class FarmDiagram {
     protected readonly scheme = FARM_SCHEME;
     protected readonly symbols = FARM_SYMBOLS;
 
-    public readonly tags = input.required<readonly TagValue[]>();
-    public readonly isLoading = input.required<boolean>();
-    public readonly hasData = input.required<boolean>();
+    public readonly telemetry = input.required<Loadable<TagSnapshot>>();
     /** Whether turbines can be selected. */
     public readonly selectable = input(false);
     public readonly selected = model<string | null>(null);
 
-    private readonly turbines = computed(() => turbineViews(FARM_TURBINES, this.tags()));
-    private readonly noSnapshot = computed((): NoSnapshot | null => {
-        if (this.hasData()) return null;
-
-        return this.isLoading() ? 'loading' : 'no-data';
-    });
+    private readonly turbines = computed(() => turbineViews(FARM_TURBINES, knownTags(this.telemetry())));
     protected readonly selectableIds = computed(() => (this.selectable() ? TURBINE_IDS : NOTHING));
     protected readonly output = computed(() => farmOutput(this.turbines()));
-    protected readonly missing = computed(() =>
-        this.isLoading() ? FARM_DIAGRAM_TEXTS.loading : FARM_DIAGRAM_TEXTS.noData,
-    );
-    protected readonly statuses = computed(() => farmStatuses(this.turbines(), this.noSnapshot()));
+    protected readonly missing = computed(() => MISSING_TEXTS[this.telemetry().state].text);
+    protected readonly statuses = computed(() => farmStatuses(this.turbines(), this.telemetry().state));
 }

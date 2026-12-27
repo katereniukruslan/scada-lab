@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError, type Observable } from 'rxjs';
 
 import { ConnectionStore, type ChannelState } from '../../../core/channels';
+import { LOADING, result } from '../../../core/loadable';
 import { StationLayoutApi } from '../api/station-layout.api';
 import type { StationLayout } from '../model/station-layout';
 import { StationLayoutStore } from './station-layout.store';
@@ -38,25 +39,22 @@ describe('StationLayoutStore', () => {
     it('is loading from the request to the answer', () => {
         const answer = new Subject<StationLayout>();
         const store = load(answer);
-        expect(store.isLoading()).toBe(true);
+        expect(store.layout()).toEqual(LOADING);
 
         answer.next(LAYOUT);
-        expect(store.isLoading()).toBe(false);
+        expect(store.layout()).toEqual(result(LAYOUT));
     });
 
     it('has the feeders once the server answered', () => {
         const store = load(of(LAYOUT));
 
-        expect(store.feeders()).toEqual(LAYOUT.feeders);
-        expect(store.error()).toBeNull();
+        expect(store.layout()).toEqual(result(LAYOUT));
     });
 
     it('says why there is no layout', () => {
         const store = load(noAnswer());
 
-        expect(store.isLoading()).toBe(false);
-        expect(store.layout()).toBeNull();
-        expect(store.error()).toBe('The SCADA server does not answer.');
+        expect(store.layout()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
     });
 
     it('asks again when the link comes up: the HMI may start before the SCADA', () => {
@@ -66,8 +64,7 @@ describe('StationLayoutStore', () => {
         state.set('connected');
         TestBed.tick();
 
-        expect(store.layout()).toEqual(LAYOUT);
-        expect(store.error()).toBeNull();
+        expect(store.layout()).toEqual(result(LAYOUT));
     });
 
     it('keeps the layout while the server is away', () => {
@@ -77,7 +74,7 @@ describe('StationLayoutStore', () => {
         state.set('connected');
         TestBed.tick();
 
-        expect(store.layout()).toEqual(LAYOUT);
+        expect(store.layout()).toEqual({ state: 'stale', value: LAYOUT, error: 'The SCADA server does not answer.' });
     });
 
     describe('without a change of the link', () => {
@@ -91,11 +88,10 @@ describe('StationLayoutStore', () => {
 
             vi.advanceTimersByTime(1_000);
             expect(get).toHaveBeenCalledTimes(2);
-            expect(store.isLoading()).toBe(false);
-            expect(store.error()).toBe('The SCADA server does not answer.');
+            expect(store.layout()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
 
             answer.next(LAYOUT);
-            expect(store.layout()).toEqual(LAYOUT);
+            expect(store.layout()).toEqual(result(LAYOUT));
         });
 
         it('does not repeat a request the server refused', () => {

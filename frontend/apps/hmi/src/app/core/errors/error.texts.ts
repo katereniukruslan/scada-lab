@@ -7,5 +7,7 @@ export const ERROR_TEXTS = {
         stationLayout: 'The station layout could not be loaded.',
         history: 'The history could not be loaded.',
         events: 'The events could not be loaded.',
+        alarms: 'The alarms could not be loaded.',
+        alarmLog: 'The log of alarms could not be loaded.',
     },
 };

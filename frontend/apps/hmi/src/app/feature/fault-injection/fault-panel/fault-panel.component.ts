@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 
+import { valueOr } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
+import { dataStatus } from '../../../pattern/data-status';
 import { StatusLine, type StatusMessage } from '../../../ui';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
 import { TurbineFaults } from '../turbine-faults/turbine-faults.component';
@@ -24,30 +26,35 @@ export class FaultPanel {
 
     public readonly selected = model.required<string | null>();
 
-    protected readonly turbines = computed(() => this.lab.turbines() ?? []);
+    protected readonly turbines = computed(() => valueOr(this.lab.turbines(), []));
     protected readonly turbine = computed(() => this.turbines().find(({ id }) => id === this.selected()) ?? null);
     protected readonly placeholder = computed(() => {
         const id = this.selected();
 
-        return id === null || this.lab.turbines() === null
-            ? FAULT_INJECTION_TEXTS.hint
-            : FAULT_INJECTION_TEXTS.notRunning(id);
+        if (id === null) return FAULT_INJECTION_TEXTS.hint;
+        switch (this.lab.turbines().state) {
+            case 'loading':
+            case 'error':
+                return FAULT_INJECTION_TEXTS.hint;
+            case 'result':
+            case 'stale':
+                return FAULT_INJECTION_TEXTS.notRunning(id);
+        }
     });
     protected readonly busy = computed(() => {
         const id = this.selected();
 
-        return !this.lab.available() || (id !== null && this.lab.busy().includes(id));
+        return this.lab.turbines().state !== 'result' || (id !== null && this.lab.busy().includes(id));
     });
 
     protected readonly status = computed((): StatusMessage | null => {
+        const data = this.lab.turbines();
         const failed = this.lab.failed();
 
-        if (!this.lab.available()) return { level: 'critical', text: FAULT_INJECTION_TEXTS.unavailable };
+        if (data.state !== 'result') return dataStatus(data, FAULT_INJECTION_TEXTS.loading);
         if (failed !== null) return { level: 'warning', text: FAULT_INJECTION_TEXTS.failed(failed) };
-        if (this.lab.turbines() === null && this.lab.isLoading())
-            return { level: 'normal', text: FAULT_INJECTION_TEXTS.loading };
 
-        return this.turbines().length === 0 ? { level: 'warning', text: FAULT_INJECTION_TEXTS.noTurbines } : null;
+        return data.value.length === 0 ? { level: 'warning', text: FAULT_INJECTION_TEXTS.noTurbines } : null;
     });
 
     protected setOffline(offline: boolean): void {

@@ -8,6 +8,7 @@
     </p>
 
     <hmi-connection-banner class="banner" [since]="connection.longLostSince()" (retried)="connection.retryNow()" />
+    <hmi-alarm-counts class="alarms" [counts]="alarms.counts()" />
     <hmi-connection-status class="connection" [state]="connection.state()" />
     <hmi-clock class="clock" />
 

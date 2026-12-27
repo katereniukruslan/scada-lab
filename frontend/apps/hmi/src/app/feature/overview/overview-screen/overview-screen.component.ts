@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
+import { mapLoadable } from '../../../core/loadable';
 import { StationLayoutStore } from '../../../domain/station-layout';
-import { TelemetryStore } from '../../../domain/telemetry';
+import { knownTags, TelemetryStore } from '../../../domain/telemetry';
 import { telemetryStatus } from '../../../pattern/telemetry';
 import { EmptyState, ScreenFrame } from '../../../ui';
 import { overviewFeeders } from '../overview-feeders';
@@ -23,6 +24,8 @@ export class OverviewScreen {
 
     protected readonly status = telemetryStatus();
     protected readonly feeders = computed(() =>
-        overviewFeeders(this.layoutStore.feeders(), this.telemetryStore.tags()),
+        mapLoadable(this.layoutStore.layout(), ({ feeders }) =>
+            overviewFeeders(feeders, knownTags(this.telemetryStore.data())),
+        ),
     );
 }

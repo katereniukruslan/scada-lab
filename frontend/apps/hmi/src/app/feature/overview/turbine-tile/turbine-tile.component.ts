@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+import type { LoadState } from '../../../core/loadable';
 import type { TagValue } from '../../../domain/telemetry';
 import {
     QUALITY_REASON_SHORT_TEXTS,
@@ -28,17 +29,10 @@ export class TurbineTile {
     public readonly windSpeed = input.required<TagValue | null>();
     public readonly zones = input<readonly IndicatorZone[]>([]);
     public readonly overPower = input<DeviationLevel | null>(null);
-    public readonly isLoading = input.required<boolean>();
-    public readonly hasData = input.required<boolean>();
+    /** Where the tags are: says why a value is not there. */
+    public readonly telemetry = input.required<LoadState>();
 
     protected readonly valueStates = VALUE_STATES;
-
-    /** Only a loaded snapshot can tell that a tag is missing. */
-    protected readonly pending = computed(() => {
-        if (this.hasData()) return null;
-
-        return this.isLoading() ? OVERVIEW_TEXTS.loading : OVERVIEW_TEXTS.noData;
-    });
 
     private readonly qualityLevel = computed<DeviationLevel | null>(() => {
         switch (this.power()?.quality) {

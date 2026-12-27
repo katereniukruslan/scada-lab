@@ -6,7 +6,7 @@
     @if (tag !== null) {
         <hmi-tag-value-display [tag]="tag" digits="1.0-0" />
     } @else {
-        {{ pending() ?? texts.noPowerTag }}
+        {{ texts.missingPower[telemetry()] }}
     }
 </p>
 
@@ -22,7 +22,7 @@
     @if (wind !== null) {
         <hmi-tag-value-display [tag]="wind" digits="1.1-1" />
     } @else {
-        {{ pending() ?? texts.noWindTag }}
+        {{ texts.missingWind[telemetry()] }}
     }
 </p>
 

@@ -22,6 +22,7 @@
     --hmi-shell-header-padding-block: 10px;
     --hmi-shell-header-padding-inline: 20px;
     --hmi-shell-navigation-width: 196px;
+    --hmi-shell-alarms-width: 148px; /* three counts of two digits */
     --hmi-shell-status-width: 88px; /* the dot and the longest state, "Connecting" */
     --hmi-shell-clock-width: 72px;
     --hmi-status-line-height: calc(1.4 * var(--hmi-font-size-body));

@@ -13,6 +13,14 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/overview').then((m) => m.OVERVIEW_ROUTES),
     },
     {
+        path: SCREEN_PATHS.alarms,
+        ...describeScreen({
+            ...ROUTE_TEXTS.alarms,
+            category: 'Operations',
+        }),
+        loadChildren: () => import('./feature/alarms').then((m) => m.ALARMS_ROUTES),
+    },
+    {
         path: SCREEN_PATHS.trends,
         ...describeScreen({
             ...ROUTE_TEXTS.trends,

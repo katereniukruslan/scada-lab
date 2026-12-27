@@ -13,8 +13,10 @@
     --hmi-color-border: #a3a9af;
     --hmi-color-status-normal: #2f6a40;
     --hmi-color-alarm-critical: #b52d28;
+    --hmi-color-alarm-medium: #d9660a;
     --hmi-color-alarm-warning: #f0b800;
     --hmi-color-alarm-critical-text: #a42823;
+    --hmi-color-alarm-medium-text: #97420a;
     --hmi-color-alarm-warning-text: #7a5200;
     --hmi-color-selection-active: #376e9e;
     --hmi-color-quality-unknown: #565e66;

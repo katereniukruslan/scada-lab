@@ -1,8 +1,11 @@
 export { provideChannels } from './channels.provider';
 export { CHANNEL_STATES, type ChannelState } from './model/channel-state';
 export type { LiveFeed, Liveness, Channel } from './model/channel';
+export { describeIssues, type ParseResult } from './model/parse-result';
 export { ChannelRegistry } from './state/channel-registry';
 export { injectRetrySchedule } from './inject-retry-schedule';
+export { overLink } from './over-link';
+export { refreshedResource } from './refreshed-resource';
 export { ConnectionStore } from './state/connection.store';
 export { DEFAULT_CHANNEL_CONFIG, CHANNEL_CONFIG } from './channel.config';
 export type { ChannelConfig } from './channel.config';

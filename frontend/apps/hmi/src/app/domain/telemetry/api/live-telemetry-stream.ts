@@ -2,9 +2,9 @@ import { computed, inject, signal } from '@angular/core';
 
 import { catchError, EMPTY, merge, Subject, switchMap, tap } from 'rxjs';
 
-import { ChannelRegistry } from '../../../core/channels';
+import { ChannelRegistry, type ParseResult } from '../../../core/channels';
 import type { TagChanges } from '../model/tag';
-import { parseTagsChanged, type ParseResult } from './tag.schema';
+import { parseTagsChanged } from './tag.schema';
 import type { TelemetryStream } from './telemetry-stream';
 
 const CHANNEL_PATH = '/hubs/telemetry';

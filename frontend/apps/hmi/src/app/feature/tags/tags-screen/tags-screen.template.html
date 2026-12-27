@@ -1,12 +1,13 @@
+@let data = store.data();
 <hmi-screen-frame [status]="status()">
-    @if (store.hasData() && store.tags().length === 0) {
+    @if (data.state === 'result' && data.value.tags.length === 0) {
         <hmi-empty-state [message]="texts.empty" />
     } @else {
-        <div class="panel" [class.hmi-stale]="store.isStale()">
+        <div class="panel" [class.hmi-stale]="data.state === 'stale'">
             <table class="hmi-table">
                 <caption>
                     {{
-                        texts.sequence(store.sequence())
+                        texts.sequence(sequence())
                     }}
                 </caption>
                 <thead>
@@ -18,7 +19,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @for (tag of store.tags(); track tag.name) {
+                    @for (tag of tags(); track tag.name) {
                         <tr>
                             <th scope="row">
                                 <a class="hmi-link" [routerLink]="trendsLink" [queryParams]="trendParams(tag.name)">{{

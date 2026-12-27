@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { result } from '../../../core/loadable';
 import { utcTime } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { TIME_DISPLAY, TrendChart } from '../../../ui';
@@ -24,7 +25,14 @@ async function open(url: string) {
             { provide: TIME_DISPLAY, useFactory: utcTime },
             {
                 provide: TelemetryStore,
-                useValue: { tags: signal([{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }]) },
+                useValue: {
+                    data: signal(
+                        result({
+                            sequence: 1,
+                            tags: [{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }],
+                        }),
+                    ),
+                },
             },
         ],
     });

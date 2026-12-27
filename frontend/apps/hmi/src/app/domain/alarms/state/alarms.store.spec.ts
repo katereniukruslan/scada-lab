@@ -1,0 +1,188 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ErrorHandler, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { Subject, type Observable } from 'rxjs';
+
+import type { ParseResult } from '../../../core/channels';
+import { LOADING, valueOr } from '../../../core/loadable';
+import { ALARMS_STREAM, type AlarmsStream } from '../api/alarms-stream';
+import { AlarmsApi } from '../api/alarms.api';
+import type { Alarm, AlarmList, AlarmState } from '../model/alarm';
+import { AlarmsStore } from './alarms.store';
+
+const ALARM: Alarm = {
+    id: 'WTG05.OverPower',
+    subject: 'WTG05',
+    condition: 'AboveMaximum',
+    priority: 'High',
+    state: 'Unacknowledged',
+    number: 1,
+    raisedAt: new Date(0),
+    endedAt: null,
+};
+
+function list(sequence: number, state: AlarmState | null = 'Unacknowledged', number = 1): AlarmList {
+    return { sequence, alarms: state === null ? [] : [{ ...ALARM, state, number }] };
+}
+
+/** A fake server: the test decides when the hub connects, what it sends and how each request ends. */
+function setUp() {
+    const connected = new Subject<void>();
+    const messages = new Subject<ParseResult<AlarmList>>();
+    const liveness = signal<'live' | 'interrupted'>('live');
+    const stream: AlarmsStream = { liveness, connected, messages };
+    const lists: Subject<AlarmList>[] = [];
+    const acknowledged: Subject<void>[] = [];
+    const reported: unknown[] = [];
+
+    function open<TAnswer>(requests: Subject<TAnswer>[]): Observable<TAnswer> {
+        const answer = new Subject<TAnswer>();
+        requests.push(answer);
+
+        return answer;
+    }
+    TestBed.configureTestingModule({
+        providers: [
+            { provide: ErrorHandler, useValue: { handleError: (error: unknown) => reported.push(error) } },
+            {
+                provide: AlarmsApi,
+                useValue: { getList: () => open(lists), acknowledge: () => open(acknowledged) },
+            },
+            { provide: ALARMS_STREAM, useValue: stream },
+        ],
+    });
+    const store = TestBed.inject(AlarmsStore);
+
+    return {
+        store,
+        connected,
+        liveness,
+        lists,
+        acknowledged,
+        reported,
+        send: (value: AlarmList) => {
+            messages.next({ ok: true, value });
+        },
+        sendWrong: () => {
+            messages.next({ ok: false, error: 'alarms.0.state' });
+        },
+        states: () => valueOr(store.alarms(), []).map(({ state, number }) => `${state} ${String(number)}`),
+        state: () => store.alarms().state,
+    };
+}
+
+describe('AlarmsStore (ADR-0043)', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('knows nothing before the first list: not the same as no alarms', () => {
+        const { store, connected, lists } = setUp();
+        connected.next();
+        expect([store.alarms(), store.counts()]).toEqual([LOADING, LOADING]);
+
+        lists[0]?.next(list(3, null));
+
+        expect(store.alarms()).toEqual({ state: 'result', value: [] });
+        expect(store.counts()).toMatchObject({ state: 'result', value: { High: { all: 0 } } });
+    });
+
+    it('takes the newer list, whichever way it came', () => {
+        const { connected, lists, send, states } = setUp();
+        connected.next();
+        send(list(5, 'Acknowledged'));
+
+        lists[0]?.next(list(4)); // asked for before the change
+
+        expect(states()).toEqual(['Acknowledged 1']);
+    });
+
+    it('after a lost link shows the old list as old and takes the new one, though a restarted server counts from 1', () => {
+        const { connected, liveness, lists, states, state } = setUp();
+        connected.next();
+        lists[0]?.next(list(40));
+        liveness.set('interrupted');
+        expect(state()).toBe('stale');
+        expect(states()).toEqual(['Unacknowledged 1']);
+
+        liveness.set('live');
+        connected.next();
+        expect(state()).toBe('stale'); // the link is back, the list is not
+        lists[1]?.next(list(1, 'Acknowledged'));
+
+        expect(states()).toEqual(['Acknowledged 1']);
+        expect(state()).toBe('result');
+    });
+
+    it('asks again after a failure, e.g. the 503 of a server that has just started', async () => {
+        const { store, connected, lists, state } = setUp();
+        connected.next();
+        lists[0]?.error(new HttpErrorResponse({ status: 503 }));
+        expect(store.alarms()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
+
+        await vi.advanceTimersByTimeAsync(2_000);
+        lists[1]?.next(list(1));
+
+        expect(state()).toBe('result');
+    });
+
+    it('does not hide a message it cannot read, and the next good one makes up for it', () => {
+        const { store, connected, lists, reported, send, sendWrong, states, state } = setUp();
+        connected.next();
+        lists[0]?.next(list(1));
+
+        sendWrong();
+        expect(store.alarms()).toMatchObject({
+            state: 'stale',
+            error: 'The SCADA server sent data this page does not understand. Reload the page.',
+        });
+        expect(reported).toHaveLength(1);
+
+        send(list(3, 'Acknowledged'));
+        expect(state()).toBe('result');
+        expect(states()).toEqual(['Acknowledged 1']);
+    });
+
+    it('is acknowledging from the click until the list shows it, not only until the server answers', () => {
+        const { store, connected, lists, acknowledged, send, states } = setUp();
+        connected.next();
+        lists[0]?.next(list(1));
+
+        store.acknowledge(ALARM);
+        acknowledged[0]?.next();
+        acknowledged[0]?.complete();
+        expect(store.isBeingAcknowledged(ALARM)).toBe(true);
+        expect(states()).toEqual(['Unacknowledged 1']); // never ahead of the server
+
+        send(list(2, 'Acknowledged'));
+        expect(store.isBeingAcknowledged(ALARM)).toBe(false);
+    });
+
+    it('says why an acknowledgement was refused, until the next one', () => {
+        const { store, connected, lists, acknowledged, send } = setUp();
+        connected.next();
+        lists[0]?.next(list(1));
+        store.acknowledge(ALARM);
+        send(list(2, 'Unacknowledged', 2));
+
+        acknowledged[0]?.error(new HttpErrorResponse({ status: 409 }));
+
+        expect(store.acknowledgeError()).toBe('WTG05: the alarm has changed since. Look at it again.');
+        const raisedAgain = { ...ALARM, number: 2 };
+        expect(store.isBeingAcknowledged(raisedAgain)).toBe(false);
+        store.acknowledge(raisedAgain);
+        expect(store.acknowledgeError()).toBeNull();
+    });
+
+    it('lets the operator try again when the server does not answer', async () => {
+        const { store, connected, lists } = setUp();
+        connected.next();
+        lists[0]?.next(list(1));
+        store.acknowledge(ALARM);
+
+        await vi.advanceTimersByTimeAsync(6_000);
+
+        expect(store.isBeingAcknowledged(ALARM)).toBe(false);
+        expect(store.acknowledgeError()).toBe('WTG05: not acknowledged. The SCADA server does not answer.');
+    });
+});

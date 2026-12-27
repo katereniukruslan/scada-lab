@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { mapLoadable, valueOr } from '../../../core/loadable';
 import { screenLink, TREND_PARAMS } from '../../../core/navigation';
-import { TelemetryStore } from '../../../domain/telemetry';
+import { knownTags, TelemetryStore } from '../../../domain/telemetry';
 import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryStatus } from '../../../pattern/telemetry';
 import { EmptyState, ScreenFrame, TIME_DISPLAY, Timestamp } from '../../../ui';
 import { TAGS_TEXTS } from '../tags.texts';
@@ -23,6 +24,13 @@ export class TagsScreen {
     protected readonly trendsLink = screenLink('trends');
 
     protected readonly status = telemetryStatus();
+    protected readonly tags = computed(() => knownTags(this.store.data()));
+    protected readonly sequence = computed(() =>
+        valueOr(
+            mapLoadable(this.store.data(), ({ sequence }) => sequence),
+            null,
+        ),
+    );
 
     /** Asked again with every update: a screen left open sees the clocks change. */
     protected zone(): string {

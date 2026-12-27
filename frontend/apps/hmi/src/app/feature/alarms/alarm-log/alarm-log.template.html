@@ -1,0 +1,47 @@
+@let data = page();
+<table class="hmi-table" [class.hmi-stale]="data.state === 'stale'">
+    <thead>
+        <tr>
+            <th scope="col" class="priority">{{ texts.priority }}</th>
+            <th scope="col" class="subject">{{ texts.subject }}</th>
+            <th scope="col">{{ texts.condition }}</th>
+            <th scope="col" class="state">{{ texts.event }}</th>
+            <th scope="col" class="time">{{ texts.at(zone()) }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (data.state === 'loading' || data.state === 'error') {
+            <tr>
+                <td colspan="5" class="empty">{{ texts.missing[data.state] }}</td>
+            </tr>
+        } @else {
+            @for (line of data.value.lines; track line.id) {
+                <tr>
+                    <td>
+                        <span class="mark"
+                            ><hmi-priority-mark [level]="line.priority" />{{ priorities[line.priority] }}</span
+                        >
+                    </td>
+                    <th scope="row">{{ line.subject }}</th>
+                    <td>{{ conditions[line.condition] }}</td>
+                    <td>{{ transitions[line.transition] }}</td>
+                    <td><hmi-timestamp [time]="line.at" format="dateTime" /></td>
+                </tr>
+            } @empty {
+                <tr>
+                    <td colspan="5" class="empty">{{ isNewest() ? texts.logEmpty : texts.logEnd }}</td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
+
+<nav [attr.aria-label]="texts.pages">
+    @if (!isNewest()) {
+        <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(null)">{{ texts.newest }}</a>
+    }
+
+    @if ((data.state === 'result' || data.state === 'stale') && data.value.olderThan !== null) {
+        <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(data.value.olderThan)">{{ texts.older }}</a>
+    }
+</nav>

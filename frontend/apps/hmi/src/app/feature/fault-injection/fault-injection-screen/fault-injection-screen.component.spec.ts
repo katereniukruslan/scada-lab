@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../../core/channels';
+import { result } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
 import { TelemetryStore, type TagValue } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
@@ -23,18 +24,9 @@ function turbine(id: string, changes: Partial<LabTurbine> = {}): LabTurbine {
 
 async function render(turbines: readonly LabTurbine[]) {
     const commands: unknown[] = [];
-    const telemetry = {
-        tags: signal([POWER]),
-        isLoading: signal(false),
-        error: signal(null),
-        hasData: signal(true),
-        isLive: signal(true),
-        isStale: signal(false),
-    };
+    const telemetry = { data: signal(result({ sequence: 1, tags: [POWER] })) };
     const lab = {
-        turbines: signal(turbines),
-        available: signal(true),
-        isLoading: signal(false),
+        turbines: signal(result(turbines)),
         busy: signal<readonly string[]>([]),
         failed: signal(null),
         refresh: () => commands.push('refresh'),
@@ -98,7 +90,7 @@ describe('FaultInjectionScreen', () => {
     it('offers the list again while the Lab service does not answer and every command is locked', async () => {
         const { element, lab, commands, click, fixture } = await render([turbine('WTG01')]);
         await click('.turbines button');
-        lab.available.set(false);
+        lab.turbines.set({ state: 'stale', value: [turbine('WTG01')], error: 'No answer.' });
         await fixture.whenStable();
 
         await click('hmi-turbine-faults button');

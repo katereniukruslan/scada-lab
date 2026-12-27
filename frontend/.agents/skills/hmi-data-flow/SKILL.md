@@ -10,3 +10,4 @@ description: Screen routes, domain boundaries, data flow and API changes.
 - For screens read “Screens and channels” in docs/frontend-architecture.md. Register metadata via describeScreen and route.texts.ts. Lazy-load features via their public entry points from app.routes.ts.
 - For server search and pagination derive query parameters in the feature and pass them to the domain query. Keep Router out of domain code and use rxResource for parameterized reads.
 - Regenerate libs/api/generated/ from the contract with pnpm api:generate. Inspect the diff and run lint and tests.
+- Data from the server are a `Loadable<T>` (core/loadable, ADR-0041): `loading`, `error`, `result`, `stale`. Stores and resources expose it, consumers switch over `state`. Never infer the state from `null`, an empty list or a flag beside the data (`hasData`, `isLoading`: lint refuses them). `null` is only for a fact inside a result.

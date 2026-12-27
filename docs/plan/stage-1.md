@@ -79,7 +79,7 @@ A range is divided into `points` places.
 - [x] The rules: states and delays, a pure function with the tests below
 - [x] The log in SQLite, the state back after a restart
 - [x] The `alarms` document: the list, the log, the acknowledgement; the hub
-- [ ] The Alarms screen; the count by priority in the header
+- [x] The Alarms screen; the count by priority in the header
 - [ ] Scenario S-20, the new terms in the glossary
 
 ### Examples, to become the tests

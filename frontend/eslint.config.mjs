@@ -392,6 +392,30 @@ export default defineConfig([
     ];
   }),
   {
+    // A type parameter says what it stands for: TData, TParams, not T and P.
+    basePath: import.meta.dirname,
+    files: [`${APP}/**/*.ts`, 'libs/mimic/src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/naming-convention': [
+        'error',
+        {
+          selector: 'typeParameter',
+          format: ['PascalCase'],
+          custom: { regex: '^T[A-Z][a-z]', match: true },
+        },
+      ],
+    },
+  },
+  {
+    // Data from the server say their state themselves, `Loadable` in core/loadable (ADR-0041). A flag beside the data
+    // brings back the guess: "empty" and "not here yet" look the same to whoever forgets to ask it.
+    basePath: import.meta.dirname,
+    files: [`${APP}/**/*.ts`],
+    rules: {
+      'id-denylist': ['error', 'hasData', 'isLoading', 'isStale', 'isLive', 'isLoaded', 'hasLoaded'],
+    },
+  },
+  {
     basePath: import.meta.dirname,
     files: [`${APP}/{core,domain}/*/state/**/*.ts`],
     rules: {

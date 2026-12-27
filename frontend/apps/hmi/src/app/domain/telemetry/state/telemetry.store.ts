@@ -4,12 +4,12 @@ import { catchError, defer, EMPTY, pipe, switchMap, tap } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { injectRetrySchedule } from '../../../core/channels';
-import { CONTRACT_MISMATCH, describeDataError, isRetryable, NO_RESPONSE } from '../../../core/errors';
-import type { ParseResult } from '../api/tag.schema';
+import { injectRetrySchedule, overLink, type ParseResult } from '../../../core/channels';
+import { CONTRACT_MISMATCH, describeDataError, isRetryable } from '../../../core/errors';
+import { afterFailure, LOADING, outdated, result, type Loadable } from '../../../core/loadable';
 import { TelemetryApi } from '../api/telemetry.api';
 import { TELEMETRY_STREAM } from '../api/telemetry.token';
-import type { TagChanges, TagValue } from '../model/tag';
+import type { TagChanges, TagSnapshot } from '../model/tag';
 import { receiveChanges, receiveSnapshot, startSync, type SyncStep, type TelemetrySync } from './telemetry-sync';
 
 type Synced = Extract<TelemetrySync, { phase: 'synced' }>;
@@ -35,6 +35,21 @@ function errorOf(state: TelemetryState): string | null {
     return state.phase === 'buffering' || state.phase === 'failed' ? state.error : null;
 }
 
+/** What the server said; whether the link still holds is not in it. */
+function received(state: TelemetryState): Loadable<TagSnapshot> {
+    const last = lastSynced(state);
+    const error = errorOf(state);
+    const known = last === null ? LOADING : result(toSnapshot(last));
+
+    if (error !== null) return afterFailure(known, error);
+
+    return state.phase === 'synced' ? known : outdated(known);
+}
+
+function toSnapshot({ sequence, tags }: Synced): TagSnapshot {
+    return { sequence, tags: [...tags.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+}
+
 export const TelemetryStore = signalStore(
     { providedIn: 'root' },
     withState<{ _telemetry: TelemetryState; _rejected: readonly string[] }>({
@@ -47,42 +62,15 @@ export const TelemetryStore = signalStore(
         _api: inject(TelemetryApi),
         _errors: inject(ErrorHandler),
     })),
-    withComputed(({ _telemetry, _rejected, _stream }) => {
-        const snapshot = computed(() => lastSynced(_telemetry()));
-        const isLive = computed(
-            () => _telemetry().phase === 'synced' && _stream.liveness() === 'live' && _rejected().length === 0,
-        );
-        const error = computed(() => {
-            if (_rejected().length > 0) return CONTRACT_MISMATCH;
-            const failure = errorOf(_telemetry());
+    withComputed(({ _telemetry, _rejected, _stream }) => ({
+        data: computed((): Loadable<TagSnapshot> => {
+            const known = received(_telemetry());
 
-            if (failure !== null) return failure;
-
-            return _stream.liveness() === 'interrupted' && snapshot() === null ? NO_RESPONSE : null;
-        });
-
-        return {
-            error,
-            hasData: computed(() => snapshot() !== null),
-            isLoading: computed(() => {
-                const { phase } = _telemetry();
-
-                return (
-                    (phase === 'connecting' || phase === 'buffering') &&
-                    errorOf(_telemetry()) === null &&
-                    _stream.liveness() !== 'interrupted'
-                );
-            }),
-            isLive,
-            isStale: computed(() => snapshot() !== null && !isLive()),
-            sequence: computed(() => snapshot()?.sequence ?? null),
-            tags: computed((): readonly TagValue[] => {
-                const current = snapshot();
-
-                return current === null ? [] : [...current.tags.values()].sort((a, b) => a.name.localeCompare(b.name));
-            }),
-        };
-    }),
+            return _rejected().length > 0
+                ? afterFailure(known, CONTRACT_MISMATCH)
+                : overLink(known, _stream.liveness());
+        }),
+    })),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
             // Without a link the next connection starts over anyway.

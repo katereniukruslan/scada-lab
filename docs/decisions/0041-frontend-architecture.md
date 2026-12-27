@@ -14,11 +14,14 @@ Nine decisions of one week corrected each other. This one states what holds. Two
 
 **A domain is headless:** `model/` is plain TypeScript, `api/` is the only place that knows the server, `state/` owns what changes. Missing data is `null`; data from outside is narrowed, never cast.
 
+**Data from the server say their state:** `loading`, `error`, `result` or `stale` (the last value, no longer live), one union `Loadable<T>` in `core/loadable`. Nobody guesses it from the data: `null`, an empty list or a flag beside them mean different things to different readers.
+
 **Every value has one owner:**
 
 | Value | Owner |
 | --- | --- |
 | Live data and recovery | An NgRx SignalStore in `domain/*/state/` |
+| Shared data read once, without parameters: the station layout | A SignalStore too: one copy, retried, read again after a reconnect |
 | A read with parameters | A resource per consumer, from a function of the domain |
 | Filters, sorting, page | The URL |
 | Input and selection | The component, or a service scoped to it |

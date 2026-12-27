@@ -1,0 +1,7 @@
+<hmi-screen-frame [status]="status()">
+    <h2>{{ texts.list }}</h2>
+    <hmi-alarm-table [alarms]="store.alarms()" [isBusy]="isBusy" (acknowledged)="store.acknowledge($event)" />
+
+    <h2>{{ texts.log }}</h2>
+    <hmi-alarm-log [page]="log()" [isNewest]="before() === null" />
+</hmi-screen-frame>

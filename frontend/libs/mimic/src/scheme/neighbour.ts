@@ -7,11 +7,11 @@ export type Direction = readonly [dx: 1 | -1, dy: 0] | readonly [dx: 0, dy: 1 | 
  * The place an arrow key leads to: the nearest one in that direction. A step aside counts twice, so the key stays in
  * its row or column while it can. `undefined` when nothing lies that way.
  */
-export function neighbour<T extends SchemePoint>(
-    places: readonly T[],
+export function neighbour<TPlace extends SchemePoint>(
+    places: readonly TPlace[],
     from: SchemePoint,
     [dx, dy]: Direction,
-): T | undefined {
+): TPlace | undefined {
     const ahead = places.flatMap((place) => {
         const [x, y] = [place.x - from.x, place.y - from.y];
         const forward = x * dx + y * dy;

@@ -1,0 +1,8 @@
+h2 {
+    margin-block: 0 var(--hmi-space-sm);
+    font: var(--hmi-font-section-title);
+}
+
+hmi-alarm-table + h2 {
+    margin-block-start: var(--hmi-page-section-gap);
+}

@@ -1,0 +1,36 @@
+:host {
+    display: inline-block;
+    flex: none;
+    inline-size: 12px;
+    block-size: 12px;
+}
+
+svg {
+    display: block;
+}
+
+path {
+    fill: none;
+    stroke: var(--outline);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.filled {
+    fill: var(--fill);
+}
+
+[data-level='High'] {
+    --outline: var(--hmi-color-alarm-critical-text);
+    --fill: var(--hmi-color-alarm-critical);
+}
+
+[data-level='Medium'] {
+    --outline: var(--hmi-color-alarm-medium-text);
+    --fill: var(--hmi-color-alarm-medium);
+}
+
+[data-level='Low'] {
+    --outline: var(--hmi-color-alarm-warning-text);
+    --fill: var(--hmi-color-alarm-warning);
+}

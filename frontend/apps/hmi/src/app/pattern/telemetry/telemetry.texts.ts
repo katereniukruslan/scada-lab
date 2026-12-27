@@ -5,12 +5,10 @@ const NAMED_DEVICES = 4;
 
 export const TELEMETRY_TEXTS: Readonly<{
     connecting: string;
-    stale: string;
     sourceSilent: (source: string, turbines: number) => string;
     unreliable: (devices: readonly string[]) => string;
 }> = {
     connecting: 'Connecting to the SCADA server…',
-    stale: 'Not live. Showing the last received values.',
     sourceSilent: (source, turbines) => `${source}: no answer. ${String(turbines)} turbines affected.`,
     unreliable: (devices) => {
         const more = devices.length - NAMED_DEVICES;

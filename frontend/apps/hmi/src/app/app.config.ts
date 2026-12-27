@@ -8,6 +8,7 @@ import { provideDisplay } from './app.display';
 import { routes } from './app.routes';
 import { provideChannels } from './core/channels';
 import { CurrentScreen } from './core/navigation';
+import { provideAlarmsApi } from './domain/alarms';
 import { provideStationLayoutApi } from './domain/station-layout';
 import { provideTelemetryApi } from './domain/telemetry';
 
@@ -21,6 +22,7 @@ export const appConfig: ApplicationConfig = {
         provideChannels(),
         provideTelemetryApi(),
         provideStationLayoutApi(),
+        provideAlarmsApi(),
         provideDisplay({
             density: 'compact',
             font: 'plex',

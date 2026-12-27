@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../../core/channels';
+import { result, type Loadable } from '../../../core/loadable';
 import { StationLayoutStore, type StationLayout } from '../../../domain/station-layout';
 import { TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
@@ -26,31 +27,16 @@ const LAYOUT: StationLayout = {
     ],
 };
 
-async function render(
-    initial: readonly TagValue[],
-    layout: StationLayout | null = LAYOUT,
-    error: string | null = null,
-) {
-    const tags = signal(initial);
-    const store = {
-        tags,
-        isLoading: signal(false),
-        error: signal(null),
-        hasData: signal(true),
-        isLive: signal(true),
-        isStale: signal(false),
-    };
-    const layoutStore = {
-        layout: signal(layout),
-        feeders: signal(layout?.feeders ?? []),
-        error: signal(error),
-        isLoading: signal(false),
+async function render(initial: readonly TagValue[], layout: Loadable<StationLayout> = result(LAYOUT)) {
+    const data = signal(result({ sequence: 1, tags: initial }));
+    const receive = (tags: readonly TagValue[]) => {
+        data.set(result({ sequence: 2, tags }));
     };
     TestBed.configureTestingModule({
         providers: [
             { provide: ConnectionStore, useValue: { longLostSince: signal(null) } },
-            { provide: TelemetryStore, useValue: store },
-            { provide: StationLayoutStore, useValue: layoutStore },
+            { provide: TelemetryStore, useValue: { data } },
+            { provide: StationLayoutStore, useValue: { layout: signal(layout) } },
         ],
     });
     const fixture = TestBed.createComponent(OverviewScreen);
@@ -63,12 +49,12 @@ async function render(
     const notices = () =>
         [...element.querySelectorAll('hmi-status-line hmi-status-text')].map((line) => line.textContent.trim());
 
-    return { fixture, tags, element, notices };
+    return { fixture, receive, element, notices };
 }
 
 describe('OverviewScreen', () => {
     it('H1: says once that the gateway is silent, keeps the last values, and names what is left when it answers', async () => {
-        const { fixture, tags, element, notices } = await render([
+        const { fixture, receive, element, notices } = await render([
             power('WTG01', 'TurbineGateway', 'CommFailure'),
             power('WTG02', 'TurbineGateway', 'CommFailure'),
         ]);
@@ -76,12 +62,12 @@ describe('OverviewScreen', () => {
         expect(notices()).toEqual(['TurbineGateway: no answer. 2 turbines affected.']);
         expect(element.querySelectorAll('hmi-turbine-tile.critical')).toHaveLength(2);
 
-        tags.set([power('WTG01', 'TurbineGateway', 'None'), power('WTG02', 'TurbineGateway', 'DeviceUnreachable')]);
+        receive([power('WTG01', 'TurbineGateway', 'None'), power('WTG02', 'TurbineGateway', 'DeviceUnreachable')]);
         await fixture.whenStable();
 
         expect(notices()).toEqual(['No reliable data: WTG02.']);
 
-        tags.set([power('WTG01', 'TurbineGateway', 'None'), power('WTG02', 'TurbineGateway', 'None')]);
+        receive([power('WTG01', 'TurbineGateway', 'None'), power('WTG02', 'TurbineGateway', 'None')]);
         await fixture.whenStable();
 
         expect(notices()).toEqual([]);
@@ -111,7 +97,7 @@ describe('OverviewScreen', () => {
     });
 
     it('says why there are no turbines when the layout did not come', async () => {
-        const { element } = await render([], null, 'The SCADA server does not answer.');
+        const { element } = await render([], { state: 'error', error: 'The SCADA server does not answer.' });
 
         expect(element.querySelector('hmi-empty-state')?.textContent).toBe('The SCADA server does not answer.');
     });

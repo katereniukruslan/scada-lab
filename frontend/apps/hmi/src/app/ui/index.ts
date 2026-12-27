@@ -1,6 +1,8 @@
 export { AnalogIndicator } from './analog-indicator/analog-indicator.component';
 export type { IndicatorZone } from './analog-indicator/analog-indicator.component';
 export { EmptyState } from './empty-state/empty-state.component';
+export { PriorityMark } from './priority-mark/priority-mark.component';
+export type { PriorityLevel } from './priority-mark/priority-mark.component';
 export { ScreenFrame } from './screen-frame/screen-frame.component';
 export { StatusLine } from './status-line/status-line.component';
 export type { StatusMessage } from './status-line/status-line.component';

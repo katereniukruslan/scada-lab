@@ -9,7 +9,7 @@ const PORTS = Object.fromEntries(Object.entries(FARM_SYMBOLS).map(([kind, { port
 
 describe('the farm on the diagram engine', () => {
     it('has a valid scheme and a status for every node of it', () => {
-        const { nodes } = farmStatuses(turbineViews(FARM_TURBINES, []));
+        const { nodes } = farmStatuses(turbineViews(FARM_TURBINES, []), 'result');
 
         expect(schemeProblems(FARM_SCHEME, PORTS)).toEqual([]);
         expect([...nodes.keys()].sort()).toEqual(FARM_SCHEME.nodes.map((node) => node.id).sort());
@@ -37,6 +37,9 @@ describe('the farm on the diagram engine', () => {
     });
 
     it('does not call equipment normal that nobody measures', () => {
-        expect(farmStatuses([]).nodes.get('busbar')).toMatchObject({ condition: 'unknown', label: 'Busbar 35 kV' });
+        expect(farmStatuses([], 'result').nodes.get('busbar')).toMatchObject({
+            condition: 'unknown',
+            label: 'Busbar 35 kV',
+        });
     });
 });

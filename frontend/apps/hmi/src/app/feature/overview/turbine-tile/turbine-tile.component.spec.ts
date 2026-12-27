@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import type { LoadState } from '../../../core/loadable';
 import type { DataQuality, QualityReason, TagValue } from '../../../domain/telemetry';
 import type { DeviationLevel } from '../../../ui';
 import { TurbineTile } from './turbine-tile.component';
@@ -19,11 +20,7 @@ function power(quality: DataQuality, reason: QualityReason, value: number | null
 
 async function render(
     tag: TagValue | null,
-    {
-        isLoading = false,
-        hasData = true,
-        overPower = null,
-    }: { isLoading?: boolean; hasData?: boolean; overPower?: DeviationLevel | null } = {},
+    { telemetry = 'result', overPower = null }: { telemetry?: LoadState; overPower?: DeviationLevel | null } = {},
 ): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(TurbineTile);
     fixture.componentRef.setInput('device', 'WTG01');
@@ -31,8 +28,7 @@ async function render(
     fixture.componentRef.setInput('overPower', overPower);
     fixture.componentRef.setInput('power', tag);
     fixture.componentRef.setInput('windSpeed', null);
-    fixture.componentRef.setInput('isLoading', isLoading);
-    fixture.componentRef.setInput('hasData', hasData);
+    fixture.componentRef.setInput('telemetry', telemetry);
     await fixture.whenStable();
     const element: unknown = fixture.nativeElement;
 
@@ -87,10 +83,10 @@ describe('TurbineTile', () => {
     });
 
     it.each([
-        ['…', { isLoading: true, hasData: false }],
-        ['No data', { isLoading: false, hasData: false }],
-    ])('without a snapshot says "%s", not that the tag is missing', async (text, state) => {
-        const tile = await render(null, state);
+        ['…', 'loading'],
+        ['No data', 'error'],
+    ] as const)('without a snapshot says "%s", not that the tag is missing', async (text, telemetry) => {
+        const tile = await render(null, { telemetry });
 
         expect(tile.textContent).toContain(text);
         expect(tile.textContent).not.toContain('No active power tag');

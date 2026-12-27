@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Subject, throwError, type Observable } from 'rxjs';
 
+import { LOADING, result } from '../../../core/loadable';
 import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
 import { LabStore } from './lab.store';
@@ -62,32 +63,30 @@ describe('LabStore', () => {
         lists[1]?.next([{ ...WTG01, offline: true }]);
 
         expect(store.busy()).toEqual([]);
-        expect(store.turbines()?.[0]?.offline).toBe(true);
+        expect(store.turbines()).toEqual(result([{ ...WTG01, offline: true }]));
     });
 
     it('keeps the list and says so when the Lab service stops', () => {
         const { store, lists, commands } = setUp();
-        expect(store.isLoading()).toBe(true);
+        expect(store.turbines()).toEqual(LOADING);
         lists[0]?.next([WTG01]);
 
         store.setOffline('WTG01', true);
         commands[0]?.complete();
         lists[1]?.error(new Error('no answer'));
 
-        expect(store.available()).toBe(false);
-        expect(store.turbines()).toEqual([WTG01]);
+        expect(store.turbines()).toMatchObject({ state: 'stale', value: [WTG01] });
     });
 
     it('comes back after a failed request when the person asks for the list again', () => {
         const { store, lists } = setUp();
         lists[0]?.error(new Error('no answer'));
-        expect(store.available()).toBe(false);
+        expect(store.turbines().state).toBe('error');
 
         store.refresh();
         lists[1]?.next([WTG01]);
 
-        expect(store.available()).toBe(true);
-        expect(store.turbines()).toEqual([WTG01]);
+        expect(store.turbines()).toEqual(result([WTG01]));
     });
 
     it('asks for the list once, not on a timer', () => {

@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { mapLoadable } from '../../../core/loadable';
 import { TREND_PARAMS } from '../../../core/navigation';
 import { tagHistoryResource } from '../../../domain/history';
-import { TelemetryStore } from '../../../domain/telemetry';
+import { knownTags, TelemetryStore } from '../../../domain/telemetry';
+import { dataStatus } from '../../../pattern/data-status';
 import { VALUE_STATES } from '../../../pattern/telemetry';
-import { EmptyState, ScreenFrame, TrendChart, type StatusMessage } from '../../../ui';
+import { EmptyState, ScreenFrame, TrendChart } from '../../../ui';
 import { TREND_RANGE_MS, TREND_RANGES, trendRangeOf } from '../trend-range';
 import { TRENDS_TEXTS } from '../trends.texts';
 
@@ -28,6 +30,8 @@ export class TrendsScreen {
     protected readonly texts = TRENDS_TEXTS;
     protected readonly ranges = TREND_RANGES.map((range) => ({ range, params: { [TREND_PARAMS.range]: range } }));
 
+    private readonly tags = computed(() => knownTags(this.telemetry.data()));
+
     /** `null` when the address has none. */
     protected readonly tag = computed(() => {
         const tag = this.address().get(TREND_PARAMS.tag);
@@ -38,14 +42,14 @@ export class TrendsScreen {
 
     /** The tag of the address is offered even when the SCADA does not have it now: its history may still be there. */
     protected readonly tagNames = computed(() => {
-        const names = this.telemetry.tags().map(({ name }) => name);
+        const names = this.tags().map(({ name }) => name);
         const tag = this.tag();
 
         return tag === null || names.includes(tag) ? names : [tag, ...names];
     });
 
     /** The history does not keep units. */
-    protected readonly unit = computed(() => this.telemetry.tags().find(({ name }) => name === this.tag())?.unit ?? '');
+    protected readonly unit = computed(() => this.tags().find(({ name }) => name === this.tag())?.unit ?? '');
 
     private readonly query = computed(() => {
         const tag = this.tag();
@@ -53,36 +57,26 @@ export class TrendsScreen {
         return tag === null ? null : { tag, lengthMs: TREND_RANGE_MS[this.range()] };
     });
 
-    private readonly resource = tagHistoryResource(this.query);
+    private readonly history = tagHistoryResource(this.query);
 
-    protected readonly chart = computed(() => {
-        const history = this.resource.history();
+    protected readonly chart = computed(() =>
+        mapLoadable(this.history(), ({ from, to, spans }) => ({
+            from,
+            to,
+            spans: spans.map((span) => ({
+                from: span.from,
+                to: span.to,
+                min: span.min,
+                max: span.max,
+                state: VALUE_STATES[span.quality],
+            })),
+        })),
+    );
 
-        return history === null
-            ? null
-            : {
-                  from: history.from,
-                  to: history.to,
-                  spans: history.spans.map(({ from, to, min, max, quality }) => ({
-                      from,
-                      to,
-                      min,
-                      max,
-                      state: VALUE_STATES[quality],
-                  })),
-              };
-    });
-
-    /** The last refresh failed: what is drawn is older than it looks. */
-    protected readonly isStale = computed(() => this.resource.error() !== null);
-
-    protected readonly status = computed((): StatusMessage | null => {
-        const error = this.resource.error();
-
-        if (error !== null) return { level: 'critical', text: error };
-
-        return this.resource.isLoading() ? { level: 'normal', text: TRENDS_TEXTS.loading } : null;
-    });
+    /** Without a tag nothing is loading: the screen itself says what to do. */
+    protected readonly status = computed(() =>
+        this.tag() === null ? null : dataStatus(this.history(), TRENDS_TEXTS.loading),
+    );
 
     protected choose(tag: string): void {
         void this.router.navigate([], {

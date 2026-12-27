@@ -23,7 +23,7 @@ export class BrowserStorage {
         }, undefined);
     }
 
-    private use<T>(action: (storage: Storage) => T, fallback: T): T {
+    private use<TResult>(action: (storage: Storage) => TResult, fallback: TResult): TResult {
         try {
             const storage = this.window?.localStorage;
 
