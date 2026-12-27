@@ -1,5 +1,13 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using ScadaLab.Operations.Alarms;
+using ScadaLab.Operations.Alarms.Storage;
 using ScadaLab.Operations.ExpectedPower;
 
 namespace ScadaLab.Operations;
@@ -8,7 +16,7 @@ namespace ScadaLab.Operations;
 public static class OperationsModule
 {
     /// <summary>
-    /// Registers the calculated tags of the turbines, configured in the <c>Operations</c> section. The host must have added
+    /// Registers the calculated tags of the turbines and the alarms, configured in the <c>Operations</c> section. The host must have added
     /// the acquisition and the station layout modules.
     /// </summary>
     public static IServiceCollection AddOperations(this IServiceCollection services, IConfiguration configuration)
@@ -21,6 +29,38 @@ public static class OperationsModule
             .Validate(o => o.IsValid, $"{ExpectedPowerOptions.SectionName}: AllowedShortfallPercent must be above 0 and below 100.")
             .ValidateOnStart();
         services.AddHostedService<TurbinePowerWorker>();
+
+        services.AddOptions<AlarmOptions>()
+            .Bind(configuration.GetSection(AlarmOptions.SectionName))
+            .Validate(o => o.IsValid, $"{AlarmOptions.SectionName}: File must be set, Retention above zero, delays not negative.")
+            .ValidateOnStart();
+        services.AddDbContextFactory<AlarmDbContext>((sp, db) =>
+        {
+            var file = Path.Combine(
+                sp.GetRequiredService<IHostEnvironment>().ContentRootPath, sp.GetRequiredService<IOptions<AlarmOptions>>().Value.File);
+            db.UseSqlite($"Data Source={file}");
+            // The SQL is for debugging, and a failure is reported once, by the log itself.
+            db.ConfigureWarnings(w => w.Log(
+                (RelationalEventId.CommandExecuted, LogLevel.Debug),
+                (RelationalEventId.CommandError, LogLevel.Debug),
+                (RelationalEventId.ConnectionError, LogLevel.Debug),
+                (CoreEventId.SaveChangesFailed, LogLevel.Debug)));
+        });
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<AlarmScan>();
+        services.AddSingleton<AlarmLog>();
+        services.AddSingleton<AlarmList>();
         return services;
+    }
+
+    /// <summary>
+    /// Starts looking for alarms and writing their log, after <see cref="AddOperations"/>. A file that cannot be written
+    /// never stops the server.
+    /// </summary>
+    public static IServiceCollection AddAlarmWatching(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return services.AddHostedService<AlarmWorker>();
     }
 }

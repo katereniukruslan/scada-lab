@@ -43,6 +43,16 @@ dotnet ef migrations script --project scada/ScadaLab.History          # the SQL 
 dotnet test --filter HistoryDbContextTests                            # fails if a class changed without a migration
 ```
 
+## Log of alarms (ADR-0043)
+
+The SCADA writes every transition of an alarm to `data/alarms.db` beside the history; `Operations__Alarms__File` sets another file. Deleting it while the SCADA is stopped forgets the alarms and their acknowledgements.
+
+```bash
+node scripts/alarms.mjs                                # the last 50 lines: time (UTC), alarm, what happened, priority, state, number
+```
+
+Migrations as for the history, with `--project scada/ScadaLab.Operations --output-dir Alarms/Storage/Migrations`.
+
 ## Everything at once
 
 ```bash

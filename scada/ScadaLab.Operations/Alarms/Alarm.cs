@@ -30,6 +30,9 @@ internal enum AlarmState
 internal sealed record Alarm(
     AlarmState State, int Level, long Number, DateTimeOffset? RaisedAt, DateTimeOffset? EndedAt, ImmutableArray<DelayedSwitch> Switches)
 {
+    /// <summary>Whether the cause is there.</summary>
+    public bool IsActive => IsActiveIn(State);
+
     /// <summary>An alarm that has never been raised.</summary>
     public static Alarm Never(AlarmDefinition definition)
     {
@@ -48,9 +51,10 @@ internal sealed record Alarm(
 
         // The settings may have fewer levels than when it was stored.
         var known = Math.Min(level, definition.Levels.Count);
-        var active = state is AlarmState.Unacknowledged or AlarmState.Acknowledged;
-        return new(state, known, number, raisedAt, endedAt, SwitchesAt(definition, active ? known : 0));
+        return new(state, known, number, raisedAt, endedAt, SwitchesAt(definition, IsActiveIn(state) ? known : 0));
     }
+
+    private static bool IsActiveIn(AlarmState state) => state is AlarmState.Unacknowledged or AlarmState.Acknowledged;
 
     private static ImmutableArray<DelayedSwitch> SwitchesAt(AlarmDefinition definition, int level) =>
         [.. definition.Levels.Select((_, index) => new DelayedSwitch(index < level))];

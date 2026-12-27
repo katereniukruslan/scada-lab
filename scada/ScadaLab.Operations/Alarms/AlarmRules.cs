@@ -4,9 +4,8 @@ namespace ScadaLab.Operations.Alarms;
 
 /// <summary>The life of an alarm (ADR-0043).</summary>
 /// <remarks>
-/// Design: functional core, like a reducer: the previous alarm, what is seen now and the time in, the next alarm out. A
-/// transition to log is a new state, level or number; the delays alone are not one (and arrays compare by reference, so two
-/// alarms are not compared as a whole).
+/// Design: functional core, like a reducer: the previous alarm, what is seen now and the time in, the next alarm out. What
+/// happened in between is told by <see cref="AlarmTransitions"/>.
 /// </remarks>
 internal static class AlarmRules
 {
@@ -56,9 +55,7 @@ internal static class AlarmRules
 
     private static Alarm After(Alarm alarm, int raised, DateTimeOffset now)
     {
-        var active = alarm.State is AlarmState.Unacknowledged or AlarmState.Acknowledged;
-
-        return (active, raised) switch
+        return (alarm.IsActive, raised) switch
         {
             (false, 0) => alarm,
             (false, _) => alarm with { State = AlarmState.Unacknowledged, Level = raised, Number = alarm.Number + 1, RaisedAt = now, EndedAt = null },

@@ -24,7 +24,7 @@ layout {
         pane split_direction="horizontal" {
             // Only quality and link changes; the full log has a line per tag and second.
             pane name="scada (farm): http://localhost:5059 — quality and link changes" command="bash" {
-                args "-c" "dotnet run --project scada/ScadaLab.Scada --launch-profile farm 2>&1 | grep -E --line-buffered 'quality|link|History:|Polling|browse|listening|fail|error|Exception'"
+                args "-c" "dotnet run --project scada/ScadaLab.Scada --launch-profile farm 2>&1 | grep -E --line-buffered 'quality|link|History:|Alarm|Polling|browse|listening|fail|error|Exception'"
             }
             pane name="tags: GET /api/v1/tags every second" command="watch" {
                 args "-n1" "-t" "curl -s localhost:5059/api/v1/tags | jq -r '.tags[] | [.name, .quality, .reason, (.value // \"no data\" | tostring), (.sourceTimestamp // \"-\")] | @tsv' | column -t"

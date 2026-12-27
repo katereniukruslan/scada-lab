@@ -1,0 +1,222 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using ScadaLab.Acquisition;
+using ScadaLab.Operations.Alarms;
+using ScadaLab.Operations.Alarms.Storage;
+using ScadaLab.StationLayout;
+
+namespace ScadaLab.Operations.Tests;
+
+/// <summary>The alarms of the shipped farm, 8 turbines behind one gateway, with their log in a real SQLite file (ADR-0043).</summary>
+public sealed class AlarmListTests : IDisposable
+{
+    private const string OverPower = "WTG05.OverPower";
+    private static readonly DateTimeOffset T0 = new(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("scada-lab-alarms-");
+    private readonly ManualClock _clock = new() { Now = T0 };
+    private readonly Disk _disk;
+    private readonly ServiceProvider _station;
+    private readonly Dictionary<string, TagValue> _tags = [];
+    private AlarmLog _log;
+    private AlarmList _alarms;
+
+    public AlarmListTests()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings", "appsettings.Farm.json"))
+            .Build();
+        _station = new ServiceCollection().AddStationLayout(configuration).BuildServiceProvider();
+        // A folder that does not exist yet, as on the first start of a server.
+        _disk = new Disk(Path.Combine(_folder.FullName, "data", "alarms.db"));
+        for (var turbine = 1; turbine <= 8; turbine++) Set($"WTG0{turbine}", QualityReason.None);
+        (_log, _alarms) = Start();
+    }
+
+    public void Dispose()
+    {
+        _station.Dispose();
+        _folder.Delete(recursive: true);
+    }
+
+    [Fact]
+    public void Every_transition_is_a_line_with_its_time_and_priority()
+    {
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+        Assert.Equal(AcknowledgeResult.Accepted, _alarms.Acknowledge(OverPower, 1));
+        Set("WTG05", QualityReason.None);
+        Run(16);
+
+        Assert.Equal(
+            [
+                (0.0, AlarmTransition.Raised, AlarmState.Unacknowledged, AlarmPriority.High),
+                (1.0, AlarmTransition.Acknowledged, AlarmState.Acknowledged, AlarmPriority.High),
+                (16.0, AlarmTransition.Ended, AlarmState.Normal, AlarmPriority.High),
+            ],
+            Lines(OverPower));
+        Assert.Empty(_alarms.Current());
+    }
+
+    [Fact]
+    public void M10_a_silent_gateway_is_one_alarm()
+    {
+        for (var turbine = 1; turbine <= 8; turbine++) Set($"WTG0{turbine}", QualityReason.CommFailure);
+        Run(60);
+
+        Assert.Equal("TurbineGateway.Silent", Assert.Single(_alarms.Current()).Definition.Id);
+    }
+
+    [Fact]
+    public void M12_a_restart_keeps_the_acknowledgement_and_writes_no_line()
+    {
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+        _alarms.Acknowledge(OverPower, 1);
+        Run(1);
+
+        _clock.Now += TimeSpan.FromHours(1);
+        (_log, _alarms) = Start();
+        Set("WTG05", QualityReason.NoDataYet);
+        Run(3);
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(60);
+
+        var (_, alarm) = Assert.Single(_alarms.Current());
+        Assert.Equal((AlarmState.Acknowledged, 1L, T0), (alarm.State, alarm.Number, alarm.RaisedAt));
+        Assert.Equal(2, Lines(OverPower).Length);
+    }
+
+    [Fact]
+    public void An_acknowledgement_needs_the_present_number_of_a_known_alarm()
+    {
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+
+        Assert.Equal(AcknowledgeResult.Outdated, _alarms.Acknowledge(OverPower, 0));
+        Assert.Equal(AcknowledgeResult.Unknown, _alarms.Acknowledge("WTG99.OverPower", 1));
+        Assert.Equal(AlarmState.Unacknowledged, Assert.Single(_alarms.Current()).Alarm.State);
+    }
+
+    [Fact]
+    public void A_disk_that_fails_for_a_while_loses_no_line()
+    {
+        Run(1);
+        _disk.IsBroken = true;
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(5);
+        Assert.Single(_alarms.Current());
+        _alarms.Acknowledge(OverPower, 1);
+        Run(5);
+
+        _disk.IsBroken = false;
+        Run(1);
+
+        Assert.Equal([AlarmTransition.Raised, AlarmTransition.Acknowledged], Lines(OverPower).Select(l => l.Transition));
+    }
+
+    [Fact]
+    public void Without_a_log_the_alarms_still_work()
+    {
+        _disk.IsBroken = true;
+        (_log, _alarms) = Start();
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(5);
+
+        Assert.Single(_alarms.Current());
+    }
+
+    [Fact]
+    public void A_time_nobody_watched_does_not_count_as_a_delay()
+    {
+        Set("WTG05", QualityReason.None, level: 1);
+        Run(5);
+        _clock.Now += TimeSpan.FromHours(1); // A sleeping laptop.
+        Run(14);
+        Assert.Empty(_alarms.Current());
+
+        Run(2);
+
+        Assert.Single(_alarms.Current());
+    }
+
+    [Fact]
+    public void Old_lines_go_but_the_present_state_stays()
+    {
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+        _alarms.Acknowledge(OverPower, 1);
+        Run(1);
+
+        _clock.Now += TimeSpan.FromDays(91);
+        Run(1);
+
+        Assert.Equal([AlarmTransition.Acknowledged], Lines(OverPower).Select(l => l.Transition));
+    }
+
+    [Fact]
+    public void The_model_has_no_change_without_a_migration()
+    {
+        using var db = _disk.Open();
+
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
+    private (AlarmLog Log, AlarmList Alarms) Start()
+    {
+        var options = Options.Create(new AlarmOptions());
+        var log = new AlarmLog(_disk, _clock, options, NullLogger<AlarmLog>.Instance);
+        var alarms = new AlarmList(
+            new AlarmScan(_station.GetRequiredService<TurbinePowerCurves>(), options), log, _clock, NullLogger<AlarmList>.Instance);
+        alarms.Restore();
+        return (log, alarms);
+    }
+
+    /// <summary>What the worker does, once a second.</summary>
+    private void Run(int seconds)
+    {
+        for (var second = 0; second < seconds; second++)
+        {
+            _alarms.Look([.. _tags.Values]);
+            _log.Write();
+            _clock.Now += TimeSpan.FromSeconds(1);
+        }
+    }
+
+    private void Set(string turbine, QualityReason reason, double level = 0)
+    {
+        var quality = reason == QualityReason.None ? DataQuality.Good : DataQuality.Bad;
+        bool hasValue = reason != QualityReason.NoDataYet;
+        DateTimeOffset? time = hasValue ? _clock.Now : null;
+        _tags[$"{turbine}.ActivePower"] = new($"{turbine}.ActivePower", hasValue ? 1000 : null, "kW", "TurbineGateway", quality, reason, time, time);
+        _tags[$"{turbine}.OverPower"] = new($"{turbine}.OverPower", hasValue ? level : null, "", "TurbineGateway", quality, reason, time, time);
+    }
+
+    private (double At, AlarmTransition Transition, AlarmState State, AlarmPriority Priority)[] Lines(string alarm)
+    {
+        using var db = _disk.Open();
+        return [.. db.Transitions.Where(t => t.Alarm == alarm).OrderBy(t => t.Id).AsEnumerable()
+            .Select(t => ((t.At - T0).TotalSeconds, t.Transition, t.State, t.Priority))];
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    // No pooling: a closed connection lets go of the file, so the folder can be deleted.
+    private sealed class Disk(string file) : IDbContextFactory<AlarmDbContext>
+    {
+        public bool IsBroken { get; set; }
+
+        public AlarmDbContext CreateDbContext() => IsBroken ? throw new IOException("The disk is broken.") : Open();
+
+        public AlarmDbContext Open() =>
+            new(new DbContextOptionsBuilder<AlarmDbContext>().UseSqlite($"Data Source={file};Pooling=False").Options);
+    }
+}

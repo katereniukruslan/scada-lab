@@ -100,12 +100,12 @@ lab/ScadaLab.Lab/                  Lab service: faults in the simulator from the
 scada/ScadaLab.Scada/              ASP.NET Core host: wires modules, REST, SignalR
 scada/ScadaLab.Acquisition/        acquisition module: public contracts, internal Modbus and OPC UA adapters (ADR-0013)
 scada/ScadaLab.StationLayout/      what the station consists of, in CIM terms: substation, feeders, turbines (ADR-0039)
-scada/ScadaLab.Operations/         what the values mean: expected power as calculated tags (ADR-0040)
+scada/ScadaLab.Operations/         what the values mean: expected power as calculated tags (ADR-0040), alarms and their log (ADR-0043)
 scada/ScadaLab.History/            what the values were: every change in a SQLite file (ADR-0042)
 tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, wind)
 tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
 tests/ScadaLab.StationLayout.Tests/ unit tests, and the layout against the tags in the shipped settings
-tests/ScadaLab.Operations.Tests/   unit tests of the expected power rules
+tests/ScadaLab.Operations.Tests/   unit tests of the expected power and alarm rules
 tests/ScadaLab.History.Tests/      unit tests against a real SQLite file
 tests/ScadaLab.IntegrationTests/   SCADA ↔ the simulator's real Modbus server
 tests/ScadaLab.TurbineGateway.Tests/ unit tests of the gateway
@@ -127,6 +127,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    sim talks to running simulator turbines through their service ports: ls, status, freeze, watch (ADR-0032);
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages);
                                    history.mjs prints what the history knows about one tag;
+                                   alarms.mjs prints the log of alarms;
                                    kiosk.sh opens the HMI in Chrome kiosk mode on the Mac;
                                    debug-chrome.sh opens it with a debugging port for the Chrome DevTools MCP server
 private/                           gitignored: Russian texts, journal, personal notes, archive

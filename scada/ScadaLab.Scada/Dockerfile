@@ -26,9 +26,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 COPY --from=build /app ./
 
-# The history file (ADR-0042). Mount a volume at /data to keep it; a new named volume takes over the owner set here.
+# The history and the log of alarms (ADR-0042, ADR-0043). Mount a volume at /data to keep them; a new named volume takes over the owner set here.
 RUN mkdir /data && chown $APP_UID /data
 ENV History__File=/data/history.db
+ENV Operations__Alarms__File=/data/alarms.db
 
 # The aspnet image listens on 8080 (ASPNETCORE_HTTP_PORTS) and defines the non-root user `app`.
 EXPOSE 8080

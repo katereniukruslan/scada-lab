@@ -15,10 +15,11 @@ builder.Services.AddStationLayout(builder.Configuration);
 builder.Services.AddOperations(builder.Configuration);
 builder.Services.AddHistory(builder.Configuration);
 
-// `dotnet build` starts this program to write the OpenAPI documents (ADR-0015); it must not write into the history file.
+// `dotnet build` starts this program to write the OpenAPI documents (ADR-0015); it must not write into the files.
 if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
     builder.Services.AddHistoryCollecting();
+    builder.Services.AddAlarmWatching();
 }
 
 // A convention for every module's API: enums travel as their names ("Good"), not numbers (ADR-0015).

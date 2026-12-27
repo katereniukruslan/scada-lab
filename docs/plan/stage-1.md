@@ -77,7 +77,7 @@ A range is divided into `points` places.
 
 - [x] [ADR-0043](../decisions/0043-alarms-with-a-life-of-their-own.md) accepted
 - [x] The rules: states and delays, a pure function with the tests below
-- [ ] The log in SQLite, the state back after a restart
+- [x] The log in SQLite, the state back after a restart
 - [ ] The `alarms` document: the list, the log, the acknowledgement; the hub
 - [ ] The Alarms screen; the count by priority in the header
 - [ ] Scenario S-20, the new terms in the glossary

@@ -3,6 +3,14 @@ namespace ScadaLab.Operations.Alarms;
 /// <summary>Delays and priorities. The numbers are our assumptions (ADR-0043, <c>docs/research/hmi-alarms/</c>).</summary>
 internal sealed class AlarmOptions
 {
+    public const string SectionName = "Operations:Alarms";
+
+    /// <summary>The SQLite file of the log, relative to the content root. A local disk, as for the history (ADR-0042).</summary>
+    public string File { get; set; } = "data/alarms.db";
+
+    /// <summary>How long a line of the log is kept.</summary>
+    public TimeSpan Retention { get; set; } = TimeSpan.FromDays(90);
+
     /// <summary>
     /// How long the power must be above rated. 15 s is the usual starting point for flow and pressure [SIEMENS-AM table 2];
     /// no source for electrical power.
@@ -19,6 +27,9 @@ internal sealed class AlarmOptions
     public AlarmPriority NoData { get; set; } = AlarmPriority.Medium;
 
     public AlarmPriority SourceSilent { get; set; } = AlarmPriority.High;
+
+    public bool IsValid =>
+        !string.IsNullOrWhiteSpace(File) && Retention > TimeSpan.Zero && AboveRatedDelay >= TimeSpan.Zero && OffDelay >= TimeSpan.Zero;
 
     /// <summary>Levels as in the <c>OverPower</c> tag: 1 above rated, 2 above the maximum, which does not wait.</summary>
     public AlarmDefinition OverPowerOf(string turbine) =>
