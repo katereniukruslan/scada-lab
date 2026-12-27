@@ -1,0 +1,9 @@
+/* A canvas has no CSS: the drawing reads these. */
+:host {
+    --trend-line: var(--hmi-color-text-primary);
+    --trend-area: color-mix(in srgb, var(--hmi-color-text-secondary) 35%, transparent);
+    --trend-grid: color-mix(in srgb, var(--hmi-color-border) 60%, transparent);
+
+    display: block;
+    min-width: 0;
+}

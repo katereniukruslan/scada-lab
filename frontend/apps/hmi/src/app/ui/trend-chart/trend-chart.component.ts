@@ -1,23 +1,9 @@
 import { formatNumber } from '@angular/common';
-import {
-    afterNextRender,
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    DestroyRef,
-    effect,
-    ElementRef,
-    ErrorHandler,
-    inject,
-    input,
-    LOCALE_ID,
-    output,
-    PendingTasks,
-    signal,
-    viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID, output, signal } from '@angular/core';
 
 import { TIME_DISPLAY } from '../time-display/time-display';
+import { TrendCanvas } from './trend-canvas/trend-canvas.component';
+import type { TrendPicture } from './trend-canvas/trend-drawing';
 import {
     durations,
     segmentIndexAt,
@@ -32,7 +18,6 @@ import {
     type TrendZone,
 } from './trend-chart.geometry';
 import { TREND_CHART_TEXTS } from './trend-chart.texts';
-import type { TrendDrawing, TrendPicture } from './trend-drawing';
 import type { TrendSpan } from './trend-span';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,15 +35,11 @@ type Anchor =
     | { readonly by: 'keyboard'; readonly time: Date }
     | { readonly by: 'pointer'; readonly time: Date; readonly clientX: number };
 
-/** The drawing code comes from the server on demand, so it can be late or not come at all. */
-type DrawingState =
-    { readonly state: 'loading' | 'error' } | { readonly state: 'result'; readonly value: TrendDrawing };
-
 /**
  * Values over a range of time. The inputs are the whole contract, with one CSS property for the height,
  * `--hmi-trend-height`: the drawing behind them can be replaced, by a chart library too.
  *
- * uPlot draws the axes and the lines (`trend-drawing.ts`). What a canvas cannot tell a screen reader is HTML: the marks
+ * uPlot draws the axes and the lines (`trend-canvas/`). What a canvas cannot tell a screen reader is HTML: the marks
  * of quality, the cursor and the key. A value holds until the next one; a gap is never bridged.
  *
  * The cursor follows the pointer; a click pins it. By keyboard it is a slider: an arrow goes to the next segment, so
@@ -67,15 +48,13 @@ type DrawingState =
  */
 @Component({
     selector: 'hmi-trend-chart',
+    imports: [TrendCanvas],
     templateUrl: './trend-chart.template.html',
     styleUrl: './trend-chart.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrendChart {
     private readonly locale = inject(LOCALE_ID);
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly errorHandler = inject(ErrorHandler);
-    private readonly pendingTasks = inject(PendingTasks);
 
     protected readonly display = inject(TIME_DISPLAY);
     protected readonly texts = TREND_CHART_TEXTS;
@@ -97,10 +76,6 @@ export class TrendChart {
 
     public readonly periodSelected = output<TimeRange>();
 
-    private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
-    private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
-
-    protected readonly drawing = signal<DrawingState>({ state: 'loading' });
     private readonly pointed = signal<Date | null>(null);
     private readonly pinned = signal<Date | null>(null);
     /** Where a selection began; its other end is the cursor. */
@@ -122,6 +97,9 @@ export class TrendChart {
         });
     });
 
+    /** Merged values are drawn in another way than single ones, so the key says how. */
+    protected readonly hasBand = computed(() => this.spans().some(({ min, max }) => min !== max));
+
     protected readonly summary = computed(() => {
         const reliable = this.spans().filter(({ state }) => state === 'reliable');
         const lows = reliable.flatMap(({ min }) => min ?? []);
@@ -132,7 +110,7 @@ export class TrendChart {
         return low > high ? this.texts.noReliableValues : `${this.texts.reliableValues}: ${this.valueText(low, high)}`;
     });
 
-    private readonly picture = computed<TrendPicture>(() => ({
+    protected readonly picture = computed<TrendPicture>(() => ({
         range: this.range(),
         scale: this.scale(),
         states: LINE_STATES,
@@ -189,18 +167,6 @@ export class TrendChart {
             this.texts.duration(to.getTime() - from.getTime()),
         );
     });
-
-    public constructor() {
-        afterNextRender(() => {
-            this.pendingTasks.run(() => this.loadDrawing());
-        });
-
-        effect(() => {
-            const drawing = this.drawing();
-
-            if (drawing.state === 'result') drawing.value.show(this.picture());
-        });
-    }
 
     protected point(event: PointerEvent, area: HTMLElement): void {
         this.pointed.set(this.timeAt(event, area));
@@ -269,22 +235,6 @@ export class TrendChart {
         if (selection !== null) this.periodSelected.emit(selection);
     }
 
-    private async loadDrawing(): Promise<void> {
-        try {
-            const { TrendDrawing } = await import('./trend-drawing');
-
-            if (this.destroyRef.destroyed) return;
-            const value = new TrendDrawing(this.canvas().nativeElement, this.area().nativeElement);
-            this.destroyRef.onDestroy(() => {
-                value.destroy();
-            });
-            this.drawing.set({ state: 'result', value });
-        } catch (error) {
-            this.drawing.set({ state: 'error' });
-            this.errorHandler.handleError(error);
-        }
-    }
-
     private keyTarget(key: string): Date | null {
         const segments = this.segments();
         const now = this.pinned() ?? this.to();
@@ -322,11 +272,18 @@ export class TrendChart {
         return new Date(Math.min(this.to().getTime(), Math.max(this.from().getTime(), ms)));
     }
 
-    private reading({ kind, min, max }: TrendSegment): string {
+    private reading({ kind, min, max, mean }: TrendSegment): string {
         if (kind === 'gap') return this.gapText();
-        const value = min === null || max === null ? this.texts.noValue : this.valueText(min, max);
+        const value =
+            min === null || max === null || mean === null ? this.texts.noValue : this.spanText(min, max, mean);
 
         return kind === 'reliable' ? value : `${value} (${this.texts.states[kind].toLowerCase()})`;
+    }
+
+    private spanText(min: number, max: number, mean: number): string {
+        return min === max
+            ? this.valueText(min, max)
+            : this.texts.mean(this.valueText(mean, mean), this.valueText(min, max));
     }
 
     private valueText(min: number, max: number): string {

@@ -3,7 +3,11 @@ import { endAtLastCollected, mayGrow, type TagHistory } from './tag-history';
 const at = (second: number): Date => new Date(Date.UTC(2026, 11, 26, 10, 0, second));
 
 function collectedUntil(second: number): TagHistory {
-    return { from: at(0), to: at(59), spans: [{ from: at(0), to: at(second), min: 1, max: 1, quality: 'Good' }] };
+    return {
+        from: at(0),
+        to: at(59),
+        spans: [{ from: at(0), to: at(second), min: 1, max: 1, mean: 1, quality: 'Good' }],
+    };
 }
 
 describe('endAtLastCollected', () => {

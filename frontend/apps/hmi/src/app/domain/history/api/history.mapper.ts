@@ -11,6 +11,7 @@ export function toTagHistory({ from, to, spans }: TagHistoryResponse): TagHistor
             to: new Date(span.to),
             min: span.min,
             max: span.max,
+            mean: span.mean,
             quality: span.quality,
         })),
     };

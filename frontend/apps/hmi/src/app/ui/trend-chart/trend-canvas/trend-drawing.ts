@@ -1,7 +1,7 @@
 import uPlot from 'uplot';
 
-import type { ValueState } from '../value-display/value-display.component';
-import type { TimeLabel, TimeRange, TrendColumns, ValueScale } from './trend-chart.geometry';
+import type { ValueState } from '../../value-display/value-display.component';
+import type { TimeLabel, TimeRange, TrendColumns, ValueScale } from '../trend-chart.geometry';
 
 /** Everything on the canvas, ready to draw: what it means is decided outside. */
 export interface TrendPicture {
@@ -22,7 +22,7 @@ const LINE_WIDTH = 1.5;
 const NARROWEST_GAP = 3;
 
 /**
- * The only file that knows uPlot. The component loads it on demand: `ui/` is in the startup bundle, the library is not.
+ * The only file that knows uPlot.
  *
  * The page gives the layout, the drawing follows it: the plot of uPlot lies exactly over `frame`, the axes go to the
  * space around it inside `host`. A canvas has no CSS, so colours and the font are read from the host.
@@ -128,10 +128,17 @@ export class TrendDrawing {
                     values: (_chart, ticks) => ticks.map((tick) => this.picture?.valueText(tick) ?? ''),
                 },
             ],
-            series: [{}, ...states.flatMap((state) => [line(state, colour), line(state, colour)])],
+            series: [
+                {},
+                ...states.flatMap((state) => [
+                    series(colour('--trend-area')),
+                    series(colour('--trend-area')),
+                    { ...series(colour('--trend-line')), width: LINE_WIDTH, dash: DASH[state] },
+                ]),
+            ],
             // Between the highest and the lowest value of the same state.
             bands: states.map((_state, index) => ({
-                series: [2 * index + 1, 2 * index + 2],
+                series: [3 * index + 1, 3 * index + 2],
                 fill: colour('--trend-area'),
             })),
         };
@@ -150,11 +157,11 @@ export class TrendDrawing {
     }
 }
 
-function line(state: ValueState, colour: (name: string) => string): uPlot.Series {
+/** The edges of a band have its colour: a peak as narrow as a pixel stays visible. */
+function series(stroke: string): uPlot.Series {
     return {
-        stroke: colour('--trend-line'),
-        width: LINE_WIDTH,
-        dash: DASH[state],
+        stroke,
+        width: 1,
         points: { show: false },
         gaps: wideEnoughGaps,
         // Steps, not slopes: a value holds until the next one.
@@ -178,7 +185,9 @@ function wideEnoughGaps(chart: uPlot, seriesIndex: number, first: number, last: 
 
         if (lastValue !== null && index > lastValue + 1) {
             const from = pixel(lastValue);
-            gaps.push([from, Math.max(pixel(index), from + NARROWEST_GAP * uPlot.pxRatio)]);
+            // The step up to the next value is drawn in the middle of its pixel: half of the line would stick out.
+            const to = pixel(index) + Math.ceil((LINE_WIDTH * uPlot.pxRatio) / 2);
+            gaps.push([from, Math.max(to, from + NARROWEST_GAP * uPlot.pxRatio)]);
         }
         lastValue = index;
     }
@@ -186,6 +195,6 @@ function wideEnoughGaps(chart: uPlot, seriesIndex: number, first: number, last: 
     return gaps;
 }
 
-function toData({ times, edges }: TrendColumns): uPlot.AlignedData {
-    return [[...times], ...edges.map((values) => [...values])];
+function toData({ times, lines }: TrendColumns): uPlot.AlignedData {
+    return [[...times], ...lines.map((values) => [...values])];
 }

@@ -57,6 +57,7 @@ One tag and a range of time on a screen of its own, drawn by uPlot behind our ow
 - [x] The screen: tag and range in the URL, a link from Tags
 - [x] The live edge: a new request 5 s after every answer, none while the page is hidden
 - [x] Accessibility: the cursor by keyboard, a summary in words; S-19 on the chart
+- [x] One line, the mean, in a band from the lowest to the highest value
 - [x] Zoom: a period by drag, by keyboard or by buttons, in the URL; the server gives it in more detail
 
 ### Examples, to become the tests
@@ -73,6 +74,7 @@ A range is divided into `points` places.
 | T6 | `Bad` without a value | A span without `min` and `max`, not 0 |
 | T7 | An unknown tag | 404 |
 | T8 | A value that held for an hour after many short ones | A span of its own: the short ones do not look an hour long |
+| T9 | 1,000 kW for 9 s and 4,000 kW for 1 s in one place | `mean` 1,300, not 2,500: by time, not by the number of changes |
 
 ## Step 3. Alarms
 

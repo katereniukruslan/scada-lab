@@ -16,7 +16,7 @@ const at = (minute: number): Date => new Date(Date.UTC(2026, 11, 26, 10, minute)
 const RANGE = { from: at(0), to: at(100) };
 
 function span(from: number, to: number, value: number | null, more: Partial<TrendSpan> = {}): TrendSpan {
-    return { from: at(from), to: at(to), min: value, max: value, state: 'reliable', ...more };
+    return { from: at(from), to: at(to), min: value, max: value, mean: value, state: 'reliable', ...more };
 }
 
 describe('valueScale', () => {
@@ -148,16 +148,17 @@ describe('trendColumns', () => {
         trendColumns(trendSegments(spans, RANGE), ['reliable', 'unreliable']);
 
     it('holds a value until the next one, and the last one to the end', () => {
-        const { times, edges } = columns(span(0, 40, 20), span(40, 100, 70));
+        const { times, lines } = columns(span(0, 40, 20), span(40, 100, 70));
 
         expect(times).toEqual([0, 20, 40, 70, 100].map((minute) => at(minute).getTime()));
-        expect(edges[0]).toEqual([20, 20, 70, 70, 70]);
+        expect(lines[0]).toEqual([20, 20, 70, 70, 70]);
     });
 
-    it('has the highest and the lowest value of a merged span', () => {
-        expect(columns(span(0, 100, 20, { max: 90 })).edges.slice(0, 2)).toEqual([
+    it('has the highest, the lowest and the mean value of a merged span', () => {
+        expect(columns(span(0, 100, 20, { max: 90, mean: 30 })).lines.slice(0, 3)).toEqual([
             [90, 90, 90],
             [20, 20, 20],
+            [30, 30, 30],
         ]);
     });
 
@@ -166,13 +167,13 @@ describe('trendColumns', () => {
         ['a missing value', [span(0, 40, 20), span(40, 60, null), span(60, 100, 20)]],
         ['another state', [span(0, 40, 20), span(40, 60, 20, { state: 'unreliable' }), span(60, 100, 20)]],
     ])('breaks the line at %s', (_name, spans) => {
-        expect(columns(...spans).edges[0]).toEqual([20, 20, 20, null, 20, 20, 20]);
+        expect(columns(...spans).lines[0]).toEqual([20, 20, 20, null, 20, 20, 20]);
     });
 
     it('gives another state a line of its own', () => {
-        const { edges } = columns(span(0, 40, 20), span(40, 100, 30, { state: 'unreliable' }));
+        const { lines } = columns(span(0, 40, 20), span(40, 100, 30, { state: 'unreliable' }));
 
-        expect([edges[0], edges[2]]).toEqual([
+        expect([lines[0], lines[3]]).toEqual([
             [20, 20, 20, null, null],
             [null, null, 30, 30, 30],
         ]);
@@ -181,7 +182,7 @@ describe('trendColumns', () => {
     it('is empty without spans, not zero', () => {
         expect(
             columns()
-                .edges.flat()
+                .lines.flat()
                 .every((value) => value === null),
         ).toBe(true);
     });

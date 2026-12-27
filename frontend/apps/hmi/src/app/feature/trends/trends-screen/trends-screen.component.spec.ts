@@ -60,7 +60,17 @@ function history(from: number, to: number) {
         tag: 'WTG01.ActivePower',
         from: iso(from),
         to: iso(to),
-        spans: [{ from: iso(from), to: iso(to - 1500), min: 1000, max: 1000, quality: 'Bad', reason: 'CommFailure' }],
+        spans: [
+            {
+                from: iso(from),
+                to: iso(to - 1500),
+                min: 1000,
+                max: 1000,
+                mean: 1000,
+                quality: 'Bad',
+                reason: 'CommFailure',
+            },
+        ],
     };
 }
 

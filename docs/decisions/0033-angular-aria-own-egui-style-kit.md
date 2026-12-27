@@ -32,5 +32,5 @@ With Siemens iX every rule of ours was a mapping onto another design system, and
 - The initial bundle fell to 407 kB, 123 kB transferred (2026-12-21).
 - The look and its contrast are ours to keep: a new widget gets a file in `styles/components/`, an example in the Gallery and a contrast check in both themes.
 - What Aria and the CDK lack (a date picker) is ours to build or a new library to choose.
-- **Charts: uPlot 1.6 (MIT, no dependencies),** chosen on 2026-12-27 over our own SVG: several tags and zoom would mean writing a chart library. Only `ui/trend-chart/trend-drawing.ts` knows it, loaded on demand to stay out of the initial bundle. A canvas is invisible to a screen reader, so quality marks, the cursor and the key stay HTML.
+- **Charts: uPlot 1.6 (MIT, no dependencies),** chosen on 2026-12-27 over our own SVG: several tags and zoom would mean writing a chart library. Only `ui/trend-chart/trend-canvas/` knows it, loaded by `@defer` to stay out of the initial bundle. A canvas is invisible to a screen reader, so quality marks, the cursor and the key stay HTML.
 - Open: Windows high contrast, `tabular-nums` for live values, an error state of inputs.

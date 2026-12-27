@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 
 import { TIME_DISPLAY } from '../time-display/time-display';
 import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-display/time-display.fixture';
@@ -50,8 +50,8 @@ describe('TrendChart', () => {
 
     it('names in words what the marks mean', async () => {
         const { element } = await render([
-            { from: at(18), to: at(20), min: 1000, max: 1000, state: 'reliable' },
-            { from: at(20), to: at(21), min: 1000, max: 1000, state: 'unreliable' },
+            { from: at(18), to: at(20), min: 1000, max: 1000, mean: 1000, state: 'reliable' },
+            { from: at(20), to: at(21), min: 1000, max: 1000, mean: 1000, state: 'unreliable' },
         ]);
 
         expect(texts(element, '.key li')).toEqual([
@@ -70,12 +70,21 @@ describe('TrendChart', () => {
         expect(texts(element, '.key li')).toEqual(['No reliable values', 'Nothing here: 12 h']);
     });
 
+    it('says that the line is missing when its code did not load', async () => {
+        const { fixture, element } = await render([]);
+        const [canvas] = await fixture.getDeferBlocks();
+
+        await canvas?.render(DeferBlockState.Error);
+
+        expect(texts(element, '[role=status]')).toEqual(['The line could not be drawn. Reload the page.']);
+    });
+
     describe('cursor', () => {
         const spans: readonly TrendSpan[] = [
-            { from: at(18), to: at(20), min: 1000, max: 1480.5, state: 'reliable' },
-            { from: at(20), to: at(21), min: 990, max: 990, state: 'unreliable' },
-            { from: at(23), to: at(24), min: null, max: null, state: 'unreliable' },
-            { from: at(24), to: at(30), min: 1200, max: 1200, state: 'reliable' },
+            { from: at(18), to: at(20), min: 1000, max: 1480.5, mean: 1250, state: 'reliable' },
+            { from: at(20), to: at(21), min: 990, max: 990, mean: 990, state: 'unreliable' },
+            { from: at(23), to: at(24), min: null, max: null, mean: null, state: 'unreliable' },
+            { from: at(24), to: at(30), min: 1200, max: 1200, mean: 1200, state: 'reliable' },
         ];
 
         it('reads every segment by keyboard, a gap too, and stops at the ends', async () => {
@@ -87,8 +96,8 @@ describe('TrendChart', () => {
             expect(await press('ArrowLeft')).toBe('26 Dec, 23:00:00 UTC  No data (unreliable)');
             expect(await press('ArrowLeft')).toBe('26 Dec, 21:00:00 UTC  Nothing here');
             expect(await press('ArrowLeft')).toBe('26 Dec, 20:00:00 UTC  990 kW (unreliable)');
-            expect(await press('ArrowLeft')).toBe('26 Dec, 18:00:00 UTC  1,000 to 1,480.5 kW');
-            expect(await press('ArrowLeft')).toBe('26 Dec, 18:00:00 UTC  1,000 to 1,480.5 kW');
+            expect(await press('ArrowLeft')).toBe('26 Dec, 18:00:00 UTC  mean 1,250 kW, 1,000 to 1,480.5 kW');
+            expect(await press('ArrowLeft')).toBe('26 Dec, 18:00:00 UTC  mean 1,250 kW, 1,000 to 1,480.5 kW');
         });
 
         it('jumps by a tenth of the range and to the ends', async () => {

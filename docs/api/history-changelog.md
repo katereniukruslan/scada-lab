@@ -2,6 +2,10 @@
 
 Changes of the `history` OpenAPI document (`scada/openapi/ScadaLab.Scada_history.json`), the REST API of the History module (ADR-0042). Versions follow ADR-0018. The version in C# is `HistoryApi.Version`.
 
+# [1.1.0] - 2026-12-27
+
+- A span has `mean`: the mean of its values, each weighed by how long it held. Equal to `min` and `max` when it was one value, `null` exactly when they are.
+
 # [1.0.0] - 2026-12-26
 
 - `GET /api/v1/history/tags/{name}?from&to&points`: what a tag was during a range of time, as `spans`.

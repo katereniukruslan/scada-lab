@@ -3,7 +3,7 @@ using ScadaLab.History.Reading;
 
 namespace ScadaLab.History.Tests;
 
-/// <summary>Examples T1–T6 and T8 of docs/plan/stage-1.md. The range is 100 s with 10 places: a place is 10 s.</summary>
+/// <summary>Examples T1–T6, T8 and T9 of docs/plan/stage-1.md. The range is 100 s with 10 places: a place is 10 s.</summary>
 public class HistorySpansTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 26, 10, 0, 0, TimeSpan.Zero);
@@ -60,6 +60,7 @@ public class HistorySpansTests
         var spans = Merge(held);
 
         Assert.Equal([((double?)null, (double?)null), (1000, 1000), (1000, 1000)], spans.Select(s => (s.Min, s.Max)));
+        Assert.Null(spans[0].Mean);
     }
 
     [Fact]
@@ -72,6 +73,22 @@ public class HistorySpansTests
         Assert.Equal((At(20), At(100), 1900.0, 1900.0), (spans[^1].From, spans[^1].To, spans[^1].Min, spans[^1].Max));
         Assert.Equal((0.0, 900.0), (spans[0].Min, spans[0].Max));
     }
+
+    [Fact]
+    public void T9_the_mean_weighs_a_value_by_how_long_it_held()
+    {
+        // Two changes in the first place; the rest only makes them more than the places.
+        var held = Seconds(10, 90, _ => 0).Prepend(Held(9, 10, 4000)).Prepend(Held(0, 9, 1000)).ToArray();
+
+        var first = Merge(held)[0];
+
+        Assert.Equal((At(0), At(10)), (first.From, first.To));
+        Assert.Equal(1300, first.Mean!.Value, precision: 9);
+    }
+
+    [Fact]
+    public void The_mean_of_a_constant_is_the_constant() =>
+        Assert.All(Merge(Seconds(0, 100, _ => 0.1)), s => Assert.Equal((0.1, 0.1, 0.1), (s.Min, s.Max, s.Mean)));
 
     [Fact]
     public void Nothing_collected_is_no_span() => Assert.Empty(Merge([]));

@@ -48,7 +48,11 @@
         ></div>
     </div>
 
-    <div #canvas class="canvas" aria-hidden="true"></div>
+    @defer (on immediate) {
+        <hmi-trend-canvas class="canvas" [picture]="picture()" [frame]="area" />
+    } @error {
+        <p class="failure" role="status">{{ texts.notDrawn }}</p>
+    }
 
     <div class="names" aria-hidden="true">
         @for (zone of zones(); track $index) {
@@ -58,10 +62,6 @@
         }
     </div>
 
-    @if (drawing().state === 'error') {
-        <p class="failure" role="status">{{ texts.notDrawn }}</p>
-    }
-
     <span class="time-zone" aria-hidden="true">{{ zoneText() }}</span>
 
     <ul class="key">
@@ -69,6 +69,10 @@
 
         @for (item of key(); track item.kind) {
             <li><span class="sample" [attr.data-kind]="item.kind"></span>{{ item.text }}</li>
+        }
+
+        @if (hasBand()) {
+            <li>{{ texts.band }}</li>
         }
     </ul>
 </div>

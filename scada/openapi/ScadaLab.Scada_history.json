@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "ScadaLab.Scada | history",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/v1/history/tags/{name}": {
@@ -112,6 +112,7 @@
           "to",
           "min",
           "max",
+          "mean",
           "quality",
           "reason"
         ],
@@ -133,6 +134,13 @@
             "format": "double"
           },
           "max": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "mean": {
             "type": [
               "null",
               "number"

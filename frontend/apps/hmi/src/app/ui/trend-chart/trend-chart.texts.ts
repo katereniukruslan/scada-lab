@@ -10,6 +10,8 @@ export const TREND_CHART_TEXTS = {
         unreliable: 'Unreliable',
     } satisfies Record<Exclude<ValueState, 'reliable'>, string>,
 
+    mean: (mean: string, range: string): string => `mean ${mean}, ${range}`,
+    band: 'Line: mean by time. Band: lowest to highest.',
     noValue: 'No data',
     reliableValues: 'Reliable values',
     noReliableValues: 'No reliable values',

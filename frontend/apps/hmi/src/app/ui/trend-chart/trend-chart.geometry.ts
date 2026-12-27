@@ -20,6 +20,7 @@ export interface TrendSegment {
     readonly kind: ValueState | 'gap';
     readonly min: number | null;
     readonly max: number | null;
+    readonly mean: number | null;
 }
 
 /** A stretch of time that needs a mark of its own, in percent of the width. */
@@ -35,13 +36,13 @@ export interface TimeLabel {
 }
 
 /**
- * The lines as columns over the same moments. For each state in turn two of them, the highest and the lowest values; a
- * `null` breaks the line.
+ * The lines as columns over the same moments. For each state in turn three of them: the highest, the lowest and the
+ * mean values; a `null` breaks the line.
  */
 export interface TrendColumns {
     /** In ms, as `Date.getTime()`. */
     readonly times: readonly number[];
-    readonly edges: readonly (readonly (number | null)[])[];
+    readonly lines: readonly (readonly (number | null)[])[];
 }
 
 interface ValuedSpan extends TrendSpan {
@@ -125,12 +126,12 @@ export function trendSegments(spans: readonly TrendSpan[], range: TimeRange): re
     let covered = range.from;
 
     const addGap = (to: Date): void => {
-        if (to > covered) segments.push({ from: covered, to, kind: 'gap', min: null, max: null });
+        if (to > covered) segments.push({ from: covered, to, kind: 'gap', min: null, max: null, mean: null });
     };
 
-    for (const { from, to, state, min, max } of spans) {
+    for (const { from, to, state, min, max, mean } of spans) {
         addGap(from);
-        segments.push({ from, to, kind: state, min, max });
+        segments.push({ from, to, kind: state, min, max, mean });
         covered = to;
     }
     addGap(range.to);
@@ -176,7 +177,7 @@ export function trendColumns(segments: readonly TrendSegment[], states: readonly
 
     if (last !== undefined) times.push(last.to.getTime());
 
-    const edge = (state: ValueState, side: 'min' | 'max'): readonly (number | null)[] => {
+    const line = (state: ValueState, side: 'min' | 'max' | 'mean'): readonly (number | null)[] => {
         const valueIn = (segment: TrendSegment | undefined) => (segment?.kind === state ? segment[side] : null);
         const values = segments.flatMap((segment, index) => {
             const value = valueIn(segment);
@@ -188,7 +189,7 @@ export function trendColumns(segments: readonly TrendSegment[], states: readonly
         return last === undefined ? values : [...values, valueIn(last)];
     };
 
-    return { times, edges: states.flatMap((state) => [edge(state, 'max'), edge(state, 'min')]) };
+    return { times, lines: states.flatMap((state) => [line(state, 'max'), line(state, 'min'), line(state, 'mean')]) };
 }
 
 /** How far a moment is from the left edge, in percent of the width. */

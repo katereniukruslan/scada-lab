@@ -3,16 +3,10 @@
     min-width: 0;
 }
 
-/* A canvas has no CSS: the drawing reads these. */
+/* Wider than the plot by half a label on the top and on the right; the axes lie on the left and below. */
 .canvas {
-    --trend-line: var(--hmi-color-text-primary);
-    --trend-area: color-mix(in srgb, var(--hmi-color-text-secondary) 35%, transparent);
-    --trend-grid: color-mix(in srgb, var(--hmi-color-border) 60%, transparent);
-
-    /* Wider than the plot by half a label on the top and on the right; the axes lie on the left and below. */
     grid-area: 2 / 1 / 4 / 3;
     position: relative;
-    min-width: 0;
     margin-block-start: calc(-1 * var(--hmi-space-md));
     margin-inline-end: calc(-1 * var(--hmi-space-lg));
     pointer-events: none; /* the slider below takes them */

@@ -5,6 +5,8 @@ export interface HistorySpan {
     /** `null` when there was no value, never 0. */
     readonly min: number | null;
     readonly max: number | null;
+    /** By time: a value weighs as much as it held. */
+    readonly mean: number | null;
     readonly quality: 'Good' | 'Uncertain' | 'Bad';
 }
 

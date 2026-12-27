@@ -19,7 +19,9 @@ function span(
     max = min,
     state: TrendSpan['state'] = 'reliable',
 ): TrendSpan {
-    return { from: at(from), to: at(to), min, max, state };
+    const mean = min === null || max === null ? null : (min + max) / 2;
+
+    return { from: at(from), to: at(to), min, max, mean, state };
 }
 
 /** A day in 5-minute pieces: a slow wave with noise, one short peak, one minute of bad quality, a night without SCADA. */

@@ -20,7 +20,7 @@ public static class HistoryApi
     /// The contract version of the <c>history</c> document (ADR-0018). Raise it with every contract change and add an
     /// entry to <c>docs/api/history-changelog.md</c>.
     /// </summary>
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
 
     private const int DefaultPoints = 600;
     private const int MaxPoints = 5000;

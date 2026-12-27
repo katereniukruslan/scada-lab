@@ -32,11 +32,17 @@ internal static class HistorySpans
             if (held.Count > points && previous is HeldValue last && BelongTogether(last, next))
             {
                 var span = spans[^1];
-                spans[^1] = span with { To = next.To, Min = Lower(span.Min, next.Value), Max = Higher(span.Max, next.Value) };
+                spans[^1] = span with
+                {
+                    To = next.To,
+                    Min = Lower(span.Min, next.Value),
+                    Max = Higher(span.Max, next.Value),
+                    Mean = MeanWith(span, next),
+                };
             }
             else
             {
-                spans.Add(new HistorySpan(next.From, next.To, next.Value, next.Value, next.Quality, next.Reason));
+                spans.Add(new HistorySpan(next.From, next.To, next.Value, next.Value, next.Value, next.Quality, next.Reason));
             }
 
             previous = next;
@@ -52,6 +58,15 @@ internal static class HistorySpans
 
         long PlaceOf(HeldValue value) => (value.From - from).Ticks / Math.Max(1, place.Ticks);
     }
+
+    /// <summary>
+    /// The mean by time, not by the number of changes: silence means "unchanged" (ADR-0006), so a value weighs as much as
+    /// it held. Moved towards the next value instead of summed up: a constant stays exactly itself.
+    /// </summary>
+    private static double? MeanWith(HistorySpan span, HeldValue next) =>
+        span.Mean is double mean && next.Value is double value
+            ? mean + ((value - mean) * ((next.To - next.From) / (next.To - span.From)))
+            : null;
 
     private static double? Lower(double? a, double? b) => a is double x && b is double y ? Math.Min(x, y) : null;
 

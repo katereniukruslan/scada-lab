@@ -20,7 +20,10 @@ internal sealed record TagHistoryResponse(string Tag, DateTimeOffset From, DateT
 /// never 0. A Bad span after a lost link has the last value read; quality says it cannot be trusted.
 /// </param>
 /// <param name="Max">The highest value of the span; <c>null</c> exactly when <paramref name="Min"/> is.</param>
+/// <param name="Mean">
+/// The mean of the span, every value weighed by how long it held; <c>null</c> exactly when <paramref name="Min"/> is.
+/// </param>
 /// <param name="Quality">How far the values can be trusted.</param>
 /// <param name="Reason">Why they are not Good; <c>None</c> exactly when quality is Good.</param>
 internal sealed record HistorySpan(
-    DateTimeOffset From, DateTimeOffset To, double? Min, double? Max, DataQuality Quality, QualityReason Reason);
+    DateTimeOffset From, DateTimeOffset To, double? Min, double? Max, double? Mean, DataQuality Quality, QualityReason Reason);

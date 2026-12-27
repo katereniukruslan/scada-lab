@@ -127,6 +127,7 @@ export class TrendsScreen {
                 to: span.to,
                 min: span.min,
                 max: span.max,
+                mean: span.mean,
                 state: VALUE_STATES[span.quality],
             })),
         })),

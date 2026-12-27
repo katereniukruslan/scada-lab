@@ -16,6 +16,7 @@ export interface HistorySpan {
     to: string;
     min: number | null;
     max: number | null;
+    mean: number | null;
     quality: DataQuality;
     reason: QualityReason;
 }
