@@ -32,7 +32,7 @@
     @if (selected === null) {
         <hmi-empty-state [message]="texts.noTag" />
     } @else {
-        <div class="hmi-card panel">
+        <div class="hmi-card panel" [class.hmi-stale]="isStale()">
             @if (chart(); as shown) {
                 <hmi-trend-chart
                     [label]="selected"

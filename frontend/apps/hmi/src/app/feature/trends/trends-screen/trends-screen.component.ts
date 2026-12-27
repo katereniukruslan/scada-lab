@@ -73,6 +73,9 @@ export class TrendsScreen {
               };
     });
 
+    /** The last refresh failed: what is drawn is older than it looks. */
+    protected readonly isStale = computed(() => this.resource.error() !== null);
+
     protected readonly status = computed((): StatusMessage | null => {
         const error = this.resource.error();
 

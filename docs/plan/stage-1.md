@@ -55,7 +55,7 @@ One tag and a range of time on a screen of its own, drawn by our own SVG compone
 - [x] The server: spans, the endpoint, the `history` document
 - [x] The chart in `ui/`: spans in, steps, gaps and quality out
 - [x] The screen: tag and range in the URL, a link from Tags
-- [ ] The live edge: a new request every 5 s
+- [x] The live edge: a new request 5 s after every answer, none while the page is hidden
 - [ ] Accessibility: the cursor by keyboard, a summary in words; S-19 on the chart
 
 ### Examples, to become the tests

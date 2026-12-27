@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 
-import { defer, map, type Observable } from 'rxjs';
+import { map, type Observable } from 'rxjs';
 
 import { HistoryService } from '@scadalab/api/history';
 
@@ -11,12 +11,12 @@ import { toTagHistory } from './history.mapper';
 export class HistoryApi {
     private readonly client = inject(HistoryService);
 
-    /** "Now" is the moment of the request: a repeated one moves on. */
+    /** Until the moment of the call: to move on, call it again. */
     public get({ tag, lengthMs }: TagHistoryQuery): Observable<TagHistory> {
-        return defer(() => {
-            const now = Date.now();
+        const now = Date.now();
 
-            return this.client.getTagHistory(tag, new Date(now - lengthMs).toISOString(), new Date(now).toISOString());
-        }).pipe(map((response) => endAtLastCollected(toTagHistory(response))));
+        return this.client
+            .getTagHistory(tag, new Date(now - lengthMs).toISOString(), new Date(now).toISOString())
+            .pipe(map((response) => endAtLastCollected(toTagHistory(response))));
     }
 }
