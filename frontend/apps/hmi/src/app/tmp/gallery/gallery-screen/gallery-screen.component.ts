@@ -10,6 +10,7 @@ import { GalleryInputs } from '../gallery-inputs/gallery-inputs.component';
 import { GalleryLegibility } from '../gallery-legibility/gallery-legibility.component';
 import { GalleryMimic } from '../gallery-mimic/gallery-mimic.component';
 import { GalleryTable } from '../gallery-table/gallery-table.component';
+import { GalleryTrends } from '../gallery-trends/gallery-trends.component';
 import { GALLERY_TEXTS } from '../gallery.texts';
 
 /** Colour roles of tokens.rs and the egui widget layer, as the gallery lists them. */
@@ -59,6 +60,7 @@ type WordOrder = (typeof GALLERY_TEXTS.radioSamples)[number];
         GalleryLegibility,
         GalleryMimic,
         GalleryTable,
+        GalleryTrends,
         StatusText,
         Toolbar,
         ToolbarWidget,

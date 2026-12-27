@@ -79,6 +79,15 @@ export const GALLERY_TEXTS = {
         cut: 'Cut:',
         unknown: 'State unknown:',
     },
+    trends: {
+        title: 'Trend chart',
+        hint: 'Made-up values.',
+        samples: {
+            changes: '15 minutes: every change, bad quality, a gap, no value',
+            day: 'A day, merged: a short peak, a minute of bad quality, an hour without SCADA',
+            nothing: 'Nothing collected',
+        },
+    },
     indicators: {
         title: 'Labels and indicators',
         weak: 'Weak text: secondary information',

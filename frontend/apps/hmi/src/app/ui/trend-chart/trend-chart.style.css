@@ -1,0 +1,151 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.chart {
+    display: grid;
+    grid-template: auto var(--hmi-trend-height, 14rem) 1.5rem / 3.5rem minmax(0, 1fr);
+    column-gap: var(--hmi-space-sm);
+    padding-inline-end: var(--hmi-space-lg); /* half of the last time label */
+    font: var(--hmi-font-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--hmi-color-text-secondary);
+}
+
+.unit {
+    grid-column: 1;
+    padding-block-end: var(--hmi-space-sm);
+    text-align: end;
+}
+
+.values,
+.times,
+.plot {
+    position: relative;
+}
+
+.values {
+    grid-area: 2 / 1;
+}
+
+.plot {
+    grid-area: 2 / 2;
+    overflow: hidden;
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+}
+
+.utc {
+    grid-area: 3 / 1;
+    padding-block-start: var(--hmi-space-xs);
+    padding-inline-end: var(--hmi-space-lg); /* half of a time label at the left edge */
+    text-align: end;
+}
+
+.times {
+    grid-area: 3 / 2;
+}
+
+.value,
+.time,
+.row-line,
+.column-line,
+.zone,
+svg {
+    position: absolute;
+}
+
+.value {
+    inset-inline-end: 0;
+    transform: translateY(-50%);
+}
+
+.time {
+    padding-block-start: var(--hmi-space-xs);
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.row-line {
+    inset-inline: 0;
+    border-block-start: var(--hmi-border-width) solid var(--hmi-color-border);
+    opacity: 0.6;
+}
+
+.column-line {
+    inset-block: 0;
+    border-inline-start: var(--hmi-border-width) solid var(--hmi-color-border);
+    opacity: 0.6;
+}
+
+svg {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.area {
+    fill: var(--hmi-color-text-secondary);
+    fill-opacity: 0.35;
+}
+
+.edges {
+    fill: none;
+    stroke: var(--hmi-color-text-primary);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke; /* the drawing is stretched, the line is not */
+}
+
+/* The last value read, not a measurement: dashed, as the pointer of the analog indicator (ADR-0016). */
+.edges[data-state='questionable'],
+.edges[data-state='unreliable'] {
+    stroke-dasharray: 4 3;
+}
+
+/* Never thinner than 3 px: one second of a day must be seen. */
+.zone {
+    display: grid;
+    place-items: center;
+    min-width: 3px;
+    inset-block: 0;
+}
+
+/* The two qualities differ by the direction of the hatch, not by colour alone (ADR-0016). */
+[data-kind='questionable'] {
+    background: repeating-linear-gradient(45deg, var(--hmi-color-quality-questionable) 0 1px, transparent 1px 7px);
+}
+
+[data-kind='unreliable'] {
+    background: repeating-linear-gradient(-45deg, var(--hmi-color-quality-unreliable) 0 1px, transparent 1px 7px);
+}
+
+[data-kind='gap'] {
+    background: var(--hmi-color-card-dimmed);
+}
+
+.zone[data-kind='gap'] {
+    border-inline: var(--hmi-border-width) dashed var(--hmi-color-control-border);
+}
+
+.key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hmi-space-xs) var(--hmi-space-lg);
+    margin: var(--hmi-space-xs) 0 0;
+    padding: 0;
+    font: var(--hmi-font-caption);
+    color: var(--hmi-color-text-secondary);
+    list-style: none;
+}
+
+.key li {
+    display: flex;
+    gap: var(--hmi-space-xs);
+    align-items: center;
+}
+
+.sample {
+    width: var(--hmi-space-xl);
+    height: var(--hmi-space-md);
+    border: var(--hmi-border-width) solid var(--hmi-color-control-border);
+}

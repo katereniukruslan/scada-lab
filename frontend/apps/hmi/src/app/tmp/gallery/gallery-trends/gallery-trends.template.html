@@ -1,0 +1,15 @@
+<div class="hmi-card">
+    <h3>{{ texts.title }}</h3>
+    <p class="weak">{{ texts.hint }}</p>
+
+    @for (sample of samples; track sample.name) {
+        <h4>{{ texts.samples[sample.name] }}</h4>
+        <hmi-trend-chart
+            unit="kW"
+            [label]="texts.samples[sample.name]"
+            [spans]="sample.spans"
+            [from]="sample.from"
+            [to]="sample.to"
+        />
+    }
+</div>

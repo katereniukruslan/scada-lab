@@ -1,0 +1,50 @@
+<div class="chart" role="img" [attr.aria-label]="label()">
+    <span class="unit">{{ unit() }}</span>
+
+    <div class="values">
+        @for (tick of valueTicks(); track tick.value) {
+            <span class="value" [style.top.%]="tick.top">{{ tick.value | number: '1.0-6' }}</span>
+        }
+    </div>
+
+    <div class="plot">
+        @for (tick of valueTicks(); track tick.value) {
+            <span class="row-line" [style.top.%]="tick.top"></span>
+        }
+
+        @for (tick of timeTicks(); track tick.time.getTime()) {
+            <span class="column-line" [style.left.%]="tick.left"></span>
+        }
+
+        @for (zone of zones(); track $index) {
+            <span class="zone" [attr.data-kind]="zone.kind" [style.left.%]="zone.left" [style.width.%]="zone.width">
+                @if (zone.kind === 'gap' && zone.width >= namedWidth) {
+                    {{ texts.zones.gap }}
+                }
+            </span>
+        }
+
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            @for (line of lines(); track $index) {
+                <path class="area" [attr.d]="line.area" />
+                <path class="edges" [attr.data-state]="line.state" [attr.d]="line.edges" />
+            }
+        </svg>
+    </div>
+
+    <span class="utc">{{ texts.zone }}</span>
+
+    <div class="times">
+        @for (tick of timeTicks(); track tick.time.getTime()) {
+            <span class="time" [style.left.%]="tick.left">{{ tick.time | date: tick.format : 'UTC' }}</span>
+        }
+    </div>
+</div>
+
+@if (kinds().length > 0) {
+    <ul class="key">
+        @for (kind of kinds(); track kind) {
+            <li><span class="sample" [attr.data-kind]="kind"></span>{{ texts.zones[kind] }}</li>
+        }
+    </ul>
+}
