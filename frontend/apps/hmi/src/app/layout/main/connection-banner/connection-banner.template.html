@@ -4,7 +4,7 @@
     @if (lost !== null) {
         <p class="problem">
             {{ texts.since }}
-            <hmi-timestamp [time]="lost" zone="local" show="date-time" />
+            <hmi-timestamp [time]="lost" format="dateTime" />
         </p>
         <p>{{ texts.consequence }}</p>
     }

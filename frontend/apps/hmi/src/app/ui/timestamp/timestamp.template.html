@@ -2,7 +2,7 @@
 @if (current === null) {
     <span class="no-data">{{ texts.noData }}</span>
 } @else {
-    <time [attr.datetime]="current.toISOString()" [title]="current | date: 'd MMMM y, zzzz' : timezone()">{{
-        current | date: format() : timezone()
+    <time [attr.datetime]="current.toISOString()" [title]="display.format(current, 'full')">{{
+        display.format(current, format())
     }}</time>
 }

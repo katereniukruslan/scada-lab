@@ -14,7 +14,7 @@
                         <th scope="col" class="tag">{{ texts.tag }}</th>
                         <th scope="col" class="value number">{{ texts.value }}</th>
                         <th scope="col" class="reason">{{ texts.reason }}</th>
-                        <th scope="col" class="time">{{ texts.sourceTime }}</th>
+                        <th scope="col" class="time">{{ texts.sourceTime(zone) }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -27,7 +27,7 @@
                             </th>
                             <td class="number"><hmi-tag-value-display [tag]="tag" /></td>
                             <td class="reason">{{ reasons[tag.reason] }}</td>
-                            <td><hmi-timestamp [time]="tag.sourceTimestamp" zone="utc" /></td>
+                            <td><hmi-timestamp [time]="tag.sourceTimestamp" /></td>
                         </tr>
                     }
                 </tbody>

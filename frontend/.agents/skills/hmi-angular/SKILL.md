@@ -7,6 +7,7 @@ description: Angular components, templates, CSS and HMI accessibility.
 
 - **Angular 22:** standalone components, signals, zoneless, `OnPush`, `@microsoft/signalr`, NgRx SignalStore (ADR-0041).
 - `ui/` knows no domain types and no domain words: a text about the plant or the SCADA is an input. A component a library may replace keeps its contract apart from the drawing (`ui/trend-chart/trend-span.ts`), and tests of a screen check its inputs, not its DOM. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
+- Never write a time zone or a date format in a component, template or text: inject TIME_DISPLAY and call format(). ui/ has the token and the contract, core/time the implementations; app.config.ts provides one, and only a place with another zone provides its own (ADR-0023).
 - Accessibility — WCAG 2.2 AA (ADR-0016): `aria-live` only for changes of state, everything by keyboard, blinking ≤ 3 Hz.
 - Prefix `hmi-`, signals, `OnPush`, zoneless. Colours — `--hmi-*`, ISA-101: colour only for deviations, quality as a separate cue, not by colour alone.
 - Give each component its own folder except the root App. Use styleUrl for CSS (diagram symbols in ui/symbols/ keep template and `styles` in one file) and keep shared telemetry presentation in pattern/telemetry.

@@ -1,6 +1,7 @@
-import { DatePipe, DecimalPipe, formatDate, formatNumber } from '@angular/common';
+import { DecimalPipe, formatNumber } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID, signal } from '@angular/core';
 
+import { TIME_DISPLAY } from '../time-display/time-display';
 import {
     durations,
     segmentIndexAt,
@@ -35,7 +36,7 @@ const LARGE_STEP = 0.1;
  */
 @Component({
     selector: 'hmi-trend-chart',
-    imports: [DatePipe, DecimalPipe],
+    imports: [DecimalPipe],
     templateUrl: './trend-chart.template.html',
     styleUrl: './trend-chart.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +44,7 @@ const LARGE_STEP = 0.1;
 export class TrendChart {
     private readonly locale = inject(LOCALE_ID);
 
+    protected readonly display = inject(TIME_DISPLAY);
     protected readonly texts = TREND_CHART_TEXTS;
     protected readonly namedWidth = NAMED_WIDTH;
 
@@ -101,17 +103,19 @@ export class TrendChart {
     });
 
     protected readonly timeTicks = computed(() =>
-        timeTicks(this.range()).map((time) => ({
+        timeTicks(this.range(), this.display.offsetMs(this.from())).map((time) => ({
             time,
             left: timeShare(time, this.range()),
             // Midnight says which day begins.
-            format: time.getTime() % DAY === 0 ? 'd MMM' : this.timeFormat(),
+            text: this.display.format(time, this.clockMs(time) % DAY === 0 ? 'day' : this.tickStyle()),
         })),
     );
 
-    private readonly timeFormat = computed(() =>
-        this.to().getTime() - this.from().getTime() < 5 * 60 * 1000 ? 'HH:mm:ss' : 'HH:mm',
+    private readonly tickStyle = computed(() =>
+        this.to().getTime() - this.from().getTime() < 5 * 60 * 1000 ? 'time' : 'short',
     );
+
+    protected readonly zoneText = computed(() => this.display.zoneName(this.to()));
 
     /** The range may move on under a cursor that stands still: it stays at the edge. */
     protected readonly cursor = computed(() => {
@@ -206,8 +210,13 @@ export class TrendChart {
     }
 
     private timeText(time: Date): string {
-        const isOneDay = Math.floor(this.from().getTime() / DAY) === Math.floor(this.to().getTime() / DAY);
+        const isOneDay = Math.floor(this.clockMs(this.from()) / DAY) === Math.floor(this.clockMs(this.to()) / DAY);
 
-        return `${formatDate(time, isOneDay ? 'HH:mm:ss' : 'd MMM, HH:mm:ss', this.locale, 'UTC')} ${this.texts.zone}`;
+        return `${this.display.format(time, isOneDay ? 'time' : 'dateTime')} ${this.display.zoneName(time)}`;
+    }
+
+    /** As if the clock of the zone were UTC: a day ends where it ends there. */
+    private clockMs(time: Date): number {
+        return time.getTime() + this.display.offsetMs(time);
     }
 }

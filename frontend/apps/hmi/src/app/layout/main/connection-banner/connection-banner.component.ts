@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-import { Timestamp } from '../../../ui';
+import { workstationTime } from '../../../core/time';
+import { TIME_DISPLAY, Timestamp, type TimeDisplay } from '../../../ui';
 import { MAIN_TEXTS } from '../main.texts';
 
 /**
@@ -12,6 +13,7 @@ import { MAIN_TEXTS } from '../main.texts';
     imports: [Timestamp],
     templateUrl: './connection-banner.template.html',
     styleUrl: './connection-banner.style.css',
+    providers: [{ provide: TIME_DISPLAY, useFactory: (): TimeDisplay => workstationTime() }], // noticed here, read beside the clock (ADR-0023)
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectionBanner {

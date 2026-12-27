@@ -6,8 +6,9 @@ import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { utcTime } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
-import { TrendChart } from '../../../ui';
+import { TIME_DISPLAY, TrendChart } from '../../../ui';
 import { TRENDS_ROUTES } from '../trends.routes';
 
 const NOW = Date.UTC(2026, 11, 26, 12);
@@ -20,6 +21,7 @@ async function open(url: string) {
             provideRouter([{ path: 'trends', children: TRENDS_ROUTES }]),
             provideHttpClient(),
             provideHttpClientTesting(),
+            { provide: TIME_DISPLAY, useFactory: utcTime },
             {
                 provide: TelemetryStore,
                 useValue: { tags: signal([{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }]) },

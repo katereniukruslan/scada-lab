@@ -81,13 +81,17 @@ export function valueScale(spans: readonly TrendSpan[]): ValueScale | null {
     return { min: first * step, max: last * step, ticks };
 }
 
-/** Round moments of UTC inside the range. */
-export function timeTicks({ from, to }: TimeRange): readonly Date[] {
+/** Moments inside the range that are round on a clock `offsetMs` ahead of UTC. */
+export function timeTicks({ from, to }: TimeRange, offsetMs: number): readonly Date[] {
     const length = to.getTime() - from.getTime();
     const step = TIME_STEPS.find((candidate) => length / candidate <= MAX_TIME_TICKS) ?? roundDays(length);
     const ticks: Date[] = [];
 
-    for (let time = Math.ceil(from.getTime() / step) * step; time <= to.getTime(); time += step) {
+    for (
+        let time = Math.ceil((from.getTime() + offsetMs) / step) * step - offsetMs;
+        time <= to.getTime();
+        time += step
+    ) {
         ticks.push(new Date(time));
     }
 

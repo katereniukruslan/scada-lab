@@ -5,11 +5,11 @@ export const ROUTE_TEXTS = {
     },
     trends: {
         title: 'Trends',
-        description: 'What one tag was during the last minutes or hours, with its quality (UTC)',
+        description: 'What one tag was during the last minutes or hours, with its quality',
     },
     tags: {
         title: 'Tags',
-        description: 'Diagnostics: every tag with its quality and source time (UTC)',
+        description: 'Diagnostics: every tag with its quality and source time',
     },
     faultInjection: {
         title: 'Fault injection',

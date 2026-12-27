@@ -50,13 +50,22 @@ describe('timeTicks', () => {
         ['30 days', 30 * 24 * 3600, 5 * 24 * 3600],
     ])('has a few round moments in %s', (_name, seconds, step) => {
         const from = new Date(Date.UTC(2026, 11, 26, 10, 3, 7));
-        const ticks = timeTicks({ from, to: new Date(from.getTime() + seconds * 1000) }).map(
+        const ticks = timeTicks({ from, to: new Date(from.getTime() + seconds * 1000) }, 0).map(
             (tick) => tick.getTime() / 1000,
         );
 
         expect(ticks.length).toBeGreaterThan(1);
         expect(ticks.length).toBeLessThanOrEqual(7);
         expect(ticks.every((tick) => tick % step === 0)).toBe(true);
+    });
+});
+
+describe('timeTicks away from UTC', () => {
+    it('is round on that clock: midnight an hour ahead is 23:00 UTC', () => {
+        const from = new Date(Date.UTC(2026, 11, 26, 20, 30));
+        const ticks = timeTicks({ from, to: new Date(from.getTime() + 24 * 3_600_000) }, 3_600_000);
+
+        expect(ticks[0]?.toISOString()).toBe('2026-12-26T23:00:00.000Z');
     });
 });
 

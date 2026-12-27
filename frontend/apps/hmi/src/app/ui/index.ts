@@ -6,6 +6,8 @@ export { StatusLine } from './status-line/status-line.component';
 export type { StatusMessage } from './status-line/status-line.component';
 export { StatusText } from './status-text/status-text.component';
 export type { DeviationLevel, StatusLevel } from './status-text/status-text.component';
+export { TIME_DISPLAY } from './time-display/time-display';
+export type { TimeDisplay, TimeStyle } from './time-display/time-display';
 export { Timestamp } from './timestamp/timestamp.component';
 export { TrendChart } from './trend-chart/trend-chart.component';
 export type { TrendSpan } from './trend-chart/trend-span';

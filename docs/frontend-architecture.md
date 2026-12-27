@@ -6,7 +6,7 @@ Where code goes and how it is written. The reasons are in ADR-0041 (structure, s
 
 ```
 apps/hmi/src/app/
-  core/       infrastructure: browser, channels, errors, navigation, theme
+  core/       infrastructure: browser, channels, errors, navigation, theme, time
   domain/     headless domains: telemetry, history, station-layout, lab
   layout/     frames around the screens: the shell and its parts
   ui/         components with inputs and outputs only; ui/symbols/ for diagrams

@@ -44,7 +44,7 @@
     border: var(--hmi-border-width) solid var(--hmi-color-border);
 }
 
-.utc {
+.time-zone {
     grid-area: 3 / 1;
     padding-block-start: var(--hmi-space-xs);
     padding-inline-end: var(--hmi-space-lg); /* half of a time label at the left edge */

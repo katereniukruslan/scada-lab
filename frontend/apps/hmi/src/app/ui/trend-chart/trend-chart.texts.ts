@@ -5,7 +5,6 @@ const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 
 export const TREND_CHART_TEXTS = {
-    zone: 'UTC',
     states: {
         questionable: 'Questionable',
         unreliable: 'Unreliable',

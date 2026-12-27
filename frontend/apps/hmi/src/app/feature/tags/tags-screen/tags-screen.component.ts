@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { screenLink, TREND_PARAMS } from '../../../core/navigation';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryStatus } from '../../../pattern/telemetry';
-import { EmptyState, ScreenFrame, Timestamp } from '../../../ui';
+import { EmptyState, ScreenFrame, TIME_DISPLAY, Timestamp } from '../../../ui';
 import { TAGS_TEXTS } from '../tags.texts';
 
 @Component({
@@ -19,6 +19,7 @@ export class TagsScreen {
 
     protected readonly texts = TAGS_TEXTS;
     protected readonly reasons = QUALITY_REASON_TEXTS;
+    protected readonly zone = inject(TIME_DISPLAY).zoneName(new Date());
     protected readonly trendsLink = screenLink('trends');
 
     protected readonly status = telemetryStatus();

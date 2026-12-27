@@ -58,11 +58,11 @@
         ></div>
     </div>
 
-    <span class="utc" aria-hidden="true">{{ texts.zone }}</span>
+    <span class="time-zone" aria-hidden="true">{{ zoneText() }}</span>
 
     <div class="times" aria-hidden="true">
         @for (tick of timeTicks(); track tick.time.getTime()) {
-            <span class="time" [style.left.%]="tick.left">{{ tick.time | date: tick.format : 'UTC' }}</span>
+            <span class="time" [style.left.%]="tick.left">{{ tick.text }}</span>
         }
     </div>
 

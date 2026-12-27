@@ -4,5 +4,5 @@ export const TAGS_TEXTS = {
     tag: 'Tag',
     value: 'Value',
     reason: 'Reason',
-    sourceTime: 'Source time (UTC)',
+    sourceTime: (zone: string): string => `Source time (${zone})`,
 };

@@ -1,11 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 
+import { TIME_DISPLAY } from '../time-display/time-display';
+import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-display/time-display.fixture';
 import { TrendChart } from './trend-chart.component';
 import type { TrendSpan } from './trend-span';
 
 const at = (hour: number): Date => new Date(Date.UTC(2026, 11, 26, hour));
 
-async function render(spans: readonly TrendSpan[]) {
+async function render(spans: readonly TrendSpan[], display = UTC_FIXTURE) {
+    TestBed.configureTestingModule({ providers: [{ provide: TIME_DISPLAY, useValue: display }] });
     const fixture = TestBed.createComponent(TrendChart);
     fixture.componentRef.setInput('spans', spans);
     fixture.componentRef.setInput('from', at(18));
@@ -44,6 +47,13 @@ describe('TrendChart', () => {
 
         expect(texts(element, '.time')).toEqual(['18:00', '20:00', '22:00', '27 Dec', '02:00', '04:00', '06:00']);
         expect(texts(element, '.key li')).toEqual(['Reliable values: 1,000 kW']);
+    });
+
+    it('goes by the clock its parent provides: the axis, its midnight and the zone', async () => {
+        const { element } = await render([], HOUR_AHEAD_FIXTURE);
+
+        expect(texts(element, '.time')).toEqual(['20:00', '22:00', '27 Dec', '02:00', '04:00', '06:00']);
+        expect(texts(element, '.time-zone')).toEqual(['GMT+1']);
     });
 
     it('names in words what the marks mean', async () => {

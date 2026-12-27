@@ -8,8 +8,10 @@ import { routes } from './app.routes';
 import { provideChannels } from './core/channels';
 import { CurrentScreen } from './core/navigation';
 import { provideDisplay } from './core/theme';
+import { utcTime } from './core/time';
 import { provideStationLayoutApi } from './domain/station-layout';
 import { provideTelemetryApi } from './domain/telemetry';
+import { TIME_DISPLAY, type TimeDisplay } from './ui';
 
 export const appConfig: ApplicationConfig = {
     providers: [
@@ -21,6 +23,7 @@ export const appConfig: ApplicationConfig = {
         provideChannels(),
         provideTelemetryApi(),
         provideStationLayoutApi(),
+        { provide: TIME_DISPLAY, useFactory: (): TimeDisplay => utcTime() },
         provideDisplay({ density: 'compact', font: 'plex', theme: { initial: 'light', userCanSwitch: true } }),
     ],
 };
