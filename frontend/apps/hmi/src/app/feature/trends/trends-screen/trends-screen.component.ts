@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { TREND_PARAMS } from '../../../core/navigation';
 import { tagHistoryResource } from '../../../domain/history';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { VALUE_STATES } from '../../../pattern/telemetry';
@@ -25,15 +26,15 @@ export class TrendsScreen {
     private readonly address = toSignal(this.route.queryParamMap, { requireSync: true });
 
     protected readonly texts = TRENDS_TEXTS;
-    protected readonly ranges = TREND_RANGES;
+    protected readonly ranges = TREND_RANGES.map((range) => ({ range, params: { [TREND_PARAMS.range]: range } }));
 
     /** `null` when the address has none. */
     protected readonly tag = computed(() => {
-        const tag = this.address().get('tag');
+        const tag = this.address().get(TREND_PARAMS.tag);
 
         return tag === '' ? null : tag;
     });
-    protected readonly range = computed(() => trendRangeOf(this.address().get('range')));
+    protected readonly range = computed(() => trendRangeOf(this.address().get(TREND_PARAMS.range)));
 
     /** The tag of the address is offered even when the SCADA does not have it now: its history may still be there. */
     protected readonly tagNames = computed(() => {
@@ -81,6 +82,10 @@ export class TrendsScreen {
     });
 
     protected choose(tag: string): void {
-        void this.router.navigate([], { relativeTo: this.route, queryParams: { tag }, queryParamsHandling: 'merge' });
+        void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { [TREND_PARAMS.tag]: tag },
+            queryParamsHandling: 'merge',
+        });
     }
 }

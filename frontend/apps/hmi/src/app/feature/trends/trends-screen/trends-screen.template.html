@@ -15,15 +15,15 @@
         </label>
 
         <nav class="ranges" [attr.aria-label]="texts.ranges">
-            @for (option of ranges; track option) {
+            @for (option of ranges; track option.range) {
                 <a
                     class="hmi-selectable"
                     [routerLink]="[]"
-                    [queryParams]="{ range: option }"
+                    [queryParams]="option.params"
                     queryParamsHandling="merge"
-                    [attr.aria-current]="option === range() ? 'page' : null"
+                    [attr.aria-current]="option.range === range() ? 'page' : null"
                 >
-                    {{ texts.range[option] }}
+                    {{ texts.range[option.range] }}
                 </a>
             }
         </nav>

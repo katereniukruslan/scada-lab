@@ -21,7 +21,7 @@
                     @for (tag of store.tags(); track tag.name) {
                         <tr>
                             <th scope="row">
-                                <a class="hmi-link" routerLink="/trends" [queryParams]="{ tag: tag.name }">{{
+                                <a class="hmi-link" [routerLink]="trendsLink" [queryParams]="trendParams(tag.name)">{{
                                     tag.name
                                 }}</a>
                             </th>

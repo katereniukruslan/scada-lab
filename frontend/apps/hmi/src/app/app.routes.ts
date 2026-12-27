@@ -1,11 +1,11 @@
 import type { Routes } from '@angular/router';
 
-import { describeScreen } from './core/navigation';
+import { describeScreen, SCREEN_PATHS } from './core/navigation';
 import { ROUTE_TEXTS } from './route.texts';
 
 export const routes: Routes = [
     {
-        path: 'overview',
+        path: SCREEN_PATHS.overview,
         ...describeScreen({
             ...ROUTE_TEXTS.overview,
             category: 'Operations',
@@ -13,7 +13,7 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/overview').then((m) => m.OVERVIEW_ROUTES),
     },
     {
-        path: 'trends',
+        path: SCREEN_PATHS.trends,
         ...describeScreen({
             ...ROUTE_TEXTS.trends,
             category: 'Operations',
@@ -21,7 +21,7 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/trends').then((m) => m.TRENDS_ROUTES),
     },
     {
-        path: 'tags',
+        path: SCREEN_PATHS.tags,
         ...describeScreen({
             ...ROUTE_TEXTS.tags,
             category: 'Diagnostics',
@@ -29,7 +29,7 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/tags').then((m) => m.TAGS_ROUTES),
     },
     {
-        path: 'lab/faults',
+        path: SCREEN_PATHS.faultInjection,
         ...describeScreen({
             ...ROUTE_TEXTS.faultInjection,
             category: 'Lab',
@@ -37,12 +37,12 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/fault-injection').then((m) => m.FAULT_INJECTION_ROUTES),
     },
     {
-        path: 'gallery',
+        path: SCREEN_PATHS.gallery,
         ...describeScreen({
             ...ROUTE_TEXTS.gallery,
             category: 'Lab',
         }),
         loadChildren: () => import('./tmp/gallery').then((m) => m.GALLERY_ROUTES),
     },
-    { path: '', pathMatch: 'full', redirectTo: 'overview' },
+    { path: '', pathMatch: 'full', redirectTo: SCREEN_PATHS.overview },
 ];

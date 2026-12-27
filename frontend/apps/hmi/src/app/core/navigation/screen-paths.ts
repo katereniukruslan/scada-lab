@@ -1,0 +1,16 @@
+/** The address of every screen, once: the routes and the links to a screen both take it from here. */
+export const SCREEN_PATHS = {
+    overview: 'overview',
+    trends: 'trends',
+    tags: 'tags',
+    faultInjection: 'lab/faults',
+    gallery: 'gallery',
+} as const;
+
+/** The query parameters of the Trends screen: other screens write them into links, Trends reads them. */
+export const TREND_PARAMS = { tag: 'tag', range: 'range' } as const;
+
+/** For `routerLink`: absolute, so it works from any screen. */
+export function screenLink(screen: keyof typeof SCREEN_PATHS): string {
+    return `/${SCREEN_PATHS[screen]}`;
+}

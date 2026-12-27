@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { screenLink, TREND_PARAMS } from '../../../core/navigation';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryStatus } from '../../../pattern/telemetry';
 import { EmptyState, ScreenFrame, Timestamp } from '../../../ui';
@@ -18,6 +19,11 @@ export class TagsScreen {
 
     protected readonly texts = TAGS_TEXTS;
     protected readonly reasons = QUALITY_REASON_TEXTS;
+    protected readonly trendsLink = screenLink('trends');
 
     protected readonly status = telemetryStatus();
+
+    protected trendParams(tag: string): Record<string, string> {
+        return { [TREND_PARAMS.tag]: tag };
+    }
 }
