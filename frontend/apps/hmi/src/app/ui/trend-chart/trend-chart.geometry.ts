@@ -1,14 +1,5 @@
 import type { ValueState } from '../value-display/value-display.component';
-
-/** A time during which the quality did not change, with the lowest and the highest value: equal when it was one value. */
-export interface TrendSpan {
-    readonly from: Date;
-    readonly to: Date;
-    /** `null` when there was no value, never 0. */
-    readonly min: number | null;
-    readonly max: number | null;
-    readonly state: ValueState;
-}
+import type { TrendSpan } from './trend-span';
 
 export interface TimeRange {
     readonly from: Date;
@@ -94,7 +85,7 @@ export function timeTicks({ from, to }: TimeRange): readonly Date[] {
     return ticks;
 }
 
-/** Where the line cannot be trusted, and where nobody was collecting. */
+/** Where the line cannot be trusted, and where there is no span. */
 export function trendZones(spans: readonly TrendSpan[], range: TimeRange): readonly TrendZone[] {
     const zones: TrendZone[] = [];
     let covered = range.from;
@@ -115,7 +106,7 @@ export function trendZones(spans: readonly TrendSpan[], range: TimeRange): reado
     return zones;
 }
 
-/** The line breaks at a gap, at a missing value and where the quality changes. */
+/** The line breaks at a gap, at a missing value and where the state changes. */
 export function trendLines(spans: readonly TrendSpan[], range: TimeRange, scale: ValueScale): readonly TrendLine[] {
     const runs: { readonly state: ValueState; readonly spans: ValuedSpan[] }[] = [];
     let previous: TrendSpan | undefined;

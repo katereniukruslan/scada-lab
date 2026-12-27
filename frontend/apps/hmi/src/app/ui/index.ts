@@ -8,6 +8,6 @@ export { StatusText } from './status-text/status-text.component';
 export type { DeviationLevel, StatusLevel } from './status-text/status-text.component';
 export { Timestamp } from './timestamp/timestamp.component';
 export { TrendChart } from './trend-chart/trend-chart.component';
-export type { TrendSpan } from './trend-chart/trend-chart.geometry';
+export type { TrendSpan } from './trend-chart/trend-span';
 export { ValueDisplay } from './value-display/value-display.component';
 export type { ValueState } from './value-display/value-display.component';

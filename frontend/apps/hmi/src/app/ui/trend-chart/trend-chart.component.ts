@@ -1,16 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import {
-    timeShare,
-    timeTicks,
-    trendLines,
-    trendZones,
-    valueScale,
-    type TrendSpan,
-    type TrendZone,
-} from './trend-chart.geometry';
+import { timeShare, timeTicks, trendLines, trendZones, valueScale, type TrendZone } from './trend-chart.geometry';
 import { TREND_CHART_TEXTS } from './trend-chart.texts';
+import type { TrendSpan } from './trend-span';
 
 const DAY = 24 * 60 * 60 * 1000;
 const KINDS: readonly TrendZone['kind'][] = ['questionable', 'unreliable', 'gap'];
@@ -18,8 +11,11 @@ const KINDS: readonly TrendZone['kind'][] = ['questionable', 'unreliable', 'gap'
 const NAMED_WIDTH = 30;
 
 /**
- * One tag over a range of time. The drawing stretches with its parent; texts are HTML around it and keep their size.
- * A value holds until the next one; a gap is never bridged.
+ * Values over a range of time. The inputs are the whole contract, with one CSS property for the height,
+ * `--hmi-trend-height`: the drawing behind them can be replaced, by a chart library too.
+ *
+ * It stretches with its parent; texts are HTML around the SVG and keep their size. A value holds until the next one; a
+ * gap is never bridged.
  */
 @Component({
     selector: 'hmi-trend-chart',
@@ -38,14 +34,21 @@ export class TrendChart {
     /** After `from`. */
     public readonly to = input.required<Date>();
     public readonly unit = input.required<string>();
-    /** The accessible name, e.g. the tag. */
+    /** The accessible name: what is drawn. */
     public readonly label = input.required<string>();
+    /** What it means that there is no span. */
+    public readonly gapText = input.required<string>();
 
     private readonly range = computed(() => ({ from: this.from(), to: this.to() }));
     private readonly scale = computed(() => valueScale(this.spans()));
 
     protected readonly zones = computed(() => trendZones(this.spans(), this.range()));
-    protected readonly kinds = computed(() => KINDS.filter((kind) => this.zones().some((zone) => zone.kind === kind)));
+    protected readonly key = computed(() =>
+        KINDS.filter((kind) => this.zones().some((zone) => zone.kind === kind)).map((kind) => ({
+            kind,
+            text: kind === 'gap' ? this.gapText() : this.texts.states[kind],
+        })),
+    );
     protected readonly lines = computed(() => {
         const scale = this.scale();
 

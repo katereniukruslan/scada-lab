@@ -2,10 +2,12 @@ import { provideHttpClient, type HttpRequest } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { TelemetryStore } from '../../../domain/telemetry';
+import { TrendChart } from '../../../ui';
 import { TRENDS_ROUTES } from '../trends.routes';
 
 const NOW = Date.UTC(2026, 11, 26, 12);
@@ -34,7 +36,13 @@ async function open(url: string) {
     const request = () => http.expectOne(({ url: address }) => address.includes('/api/v1/history/tags/'));
     const text = (selector: string) => element.querySelector(selector)?.textContent.trim() ?? null;
 
-    return { harness, element, http, request, text };
+    const drawn = (): TrendChart | null => {
+        const found: unknown = harness.fixture.debugElement.queryAll(By.directive(TrendChart)).at(0)?.componentInstance;
+
+        return found instanceof TrendChart ? found : null;
+    };
+
+    return { harness, element, drawn, http, request, text };
 }
 
 function history(from: number, to: number) {
@@ -51,7 +59,7 @@ describe('TrendsScreen', () => {
     afterEach(() => vi.useRealTimers());
 
     it('asks for the tag and the range of the address and draws the answer', async () => {
-        const { harness, element, request, text } = await open('/trends?tag=WTG01.ActivePower&range=6h');
+        const { harness, drawn, request, text } = await open('/trends?tag=WTG01.ActivePower&range=6h');
         const { request: sent, flush } = asked(request());
 
         expect(sent.url).toContain('/WTG01.ActivePower');
@@ -61,12 +69,12 @@ describe('TrendsScreen', () => {
         flush(history(NOW - 6 * HOUR, NOW));
         await harness.fixture.whenStable();
 
-        expect(element.querySelector('hmi-trend-chart [role=img]')?.getAttribute('aria-label')).toBe(
-            'WTG01.ActivePower',
-        );
-        expect(text('.unit')).toBe('kW');
-        // The last 1.5 s are not written yet: no gap in the key.
-        expect([...element.querySelectorAll('.key li')].map((item) => item.textContent.trim())).toEqual(['Unreliable']);
+        // What the chart is given, not how it draws it: the drawing can be replaced.
+        const chart = drawn();
+        expect([chart?.label(), chart?.unit()]).toEqual(['WTG01.ActivePower', 'kW']);
+        expect(chart?.spans().map(({ min, state }) => ({ min, state }))).toEqual([{ min: 1000, state: 'unreliable' }]);
+        // The last 1.5 s are not written yet: the range ends before them, without a gap.
+        expect([chart?.from(), chart?.to()]).toEqual([new Date(NOW - 6 * HOUR), new Date(NOW - 1500)]);
         expect(text('hmi-status-line')).toBe('');
     });
 
@@ -78,7 +86,7 @@ describe('TrendsScreen', () => {
     });
 
     it('keeps the range when another tag is chosen, and never shows the old one under the new name', async () => {
-        const { harness, element, request } = await open('/trends?tag=WTG01.ActivePower&range=24h');
+        const { harness, element, drawn, request } = await open('/trends?tag=WTG01.ActivePower&range=24h');
         asked(request()).flush(history(NOW - 24 * HOUR, NOW));
         await harness.fixture.whenStable();
         const choice = element.querySelector('select');
@@ -92,7 +100,7 @@ describe('TrendsScreen', () => {
         harness.detectChanges();
 
         expect(asked(request()).request.url).toContain('/WTG01.WindSpeed');
-        expect(element.querySelector('hmi-trend-chart')).toBeNull();
+        expect(drawn()).toBeNull();
     });
 
     it('takes an unknown range for an hour and marks it', async () => {

@@ -6,6 +6,7 @@
         <h4>{{ texts.samples[sample.name] }}</h4>
         <hmi-trend-chart
             unit="kW"
+            [gapText]="texts.gap"
             [label]="texts.samples[sample.name]"
             [spans]="sample.spans"
             [from]="sample.from"

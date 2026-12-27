@@ -1,4 +1,5 @@
-import { timeTicks, trendLines, trendZones, valueScale, type TrendSpan } from './trend-chart.geometry';
+import { timeTicks, trendLines, trendZones, valueScale } from './trend-chart.geometry';
+import type { TrendSpan } from './trend-span';
 
 const at = (minute: number): Date => new Date(Date.UTC(2026, 11, 26, 10, minute));
 const RANGE = { from: at(0), to: at(100) };
@@ -52,7 +53,7 @@ describe('timeTicks', () => {
 });
 
 describe('trendZones', () => {
-    it('is empty when everything was collected and reliable', () => {
+    it('is empty when reliable spans cover the range', () => {
         expect(trendZones([span(0, 40, 1), span(40, 100, 2)], RANGE)).toEqual([]);
     });
 
@@ -64,7 +65,7 @@ describe('trendZones', () => {
         ]);
     });
 
-    it('marks bad quality, with a value or without one', () => {
+    it('marks an untrusted state, with a value or without one', () => {
         const spans = [
             span(0, 40, null, { state: 'unreliable' }),
             span(40, 60, 5, { state: 'questionable' }),
@@ -77,7 +78,7 @@ describe('trendZones', () => {
         ]);
     });
 
-    it('is one gap when nothing was collected', () => {
+    it('is one gap without spans', () => {
         expect(trendZones([], RANGE)).toEqual([{ kind: 'gap', left: 0, width: 100 }]);
     });
 });
@@ -101,7 +102,7 @@ describe('trendLines', () => {
     it.each([
         ['a gap', [span(0, 40, 20), span(60, 100, 20)]],
         ['a missing value', [span(0, 40, 20), span(40, 60, null), span(60, 100, 20)]],
-        ['another quality', [span(0, 40, 20), span(40, 100, 20, { state: 'unreliable' })]],
+        ['another state', [span(0, 40, 20), span(40, 100, 20, { state: 'unreliable' })]],
     ])('never joins the line across %s', (_name, spans) => {
         expect(trendLines(spans, RANGE, scale)).toHaveLength(2);
     });

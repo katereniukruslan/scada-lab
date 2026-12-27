@@ -82,6 +82,7 @@ export const GALLERY_TEXTS = {
     trends: {
         title: 'Trend chart',
         hint: 'Made-up values.',
+        gap: 'No data collected',
         samples: {
             changes: '15 minutes: every change, bad quality, a gap, no value',
             day: 'A day, merged: a short peak, a minute of bad quality, an hour without SCADA',

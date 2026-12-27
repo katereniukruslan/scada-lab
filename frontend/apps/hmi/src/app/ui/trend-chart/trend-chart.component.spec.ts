@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { TrendChart } from './trend-chart.component';
-import type { TrendSpan } from './trend-chart.geometry';
+import type { TrendSpan } from './trend-span';
 
 const at = (hour: number): Date => new Date(Date.UTC(2026, 11, 26, hour));
 
@@ -11,7 +11,8 @@ async function render(spans: readonly TrendSpan[]): Promise<HTMLElement> {
     fixture.componentRef.setInput('from', at(18));
     fixture.componentRef.setInput('to', at(30));
     fixture.componentRef.setInput('unit', 'kW');
-    fixture.componentRef.setInput('label', 'WTG01.ActivePower');
+    fixture.componentRef.setInput('label', 'Power');
+    fixture.componentRef.setInput('gapText', 'Nothing here');
     await fixture.whenStable();
     const element: unknown = fixture.nativeElement;
 
@@ -37,14 +38,14 @@ describe('TrendChart', () => {
             { from: at(20), to: at(21), min: 1000, max: 1000, state: 'unreliable' },
         ]);
 
-        expect(texts(element, '.key li')).toEqual(['Unreliable', 'No data collected']);
-        expect(texts(element, '.zone')).toEqual(['', 'No data collected']);
+        expect(texts(element, '.key li')).toEqual(['Unreliable', 'Nothing here']);
+        expect(texts(element, '.zone')).toEqual(['', 'Nothing here']);
     });
 
-    it('draws no line and no scale when nothing was collected', async () => {
+    it('draws no line and no scale without spans', async () => {
         const element = await render([]);
 
         expect(element.querySelectorAll('path, .value')).toHaveLength(0);
-        expect(texts(element, '.zone')).toEqual(['No data collected']);
+        expect(texts(element, '.zone')).toEqual(['Nothing here']);
     });
 });

@@ -19,7 +19,7 @@
         @for (zone of zones(); track $index) {
             <span class="zone" [attr.data-kind]="zone.kind" [style.left.%]="zone.left" [style.width.%]="zone.width">
                 @if (zone.kind === 'gap' && zone.width >= namedWidth) {
-                    {{ texts.zones.gap }}
+                    {{ gapText() }}
                 }
             </span>
         }
@@ -41,10 +41,10 @@
     </div>
 </div>
 
-@if (kinds().length > 0) {
+@if (key().length > 0) {
     <ul class="key">
-        @for (kind of kinds(); track kind) {
-            <li><span class="sample" [attr.data-kind]="kind"></span>{{ texts.zones[kind] }}</li>
+        @for (item of key(); track item.kind) {
+            <li><span class="sample" [attr.data-kind]="item.kind"></span>{{ item.text }}</li>
         }
     </ul>
 }

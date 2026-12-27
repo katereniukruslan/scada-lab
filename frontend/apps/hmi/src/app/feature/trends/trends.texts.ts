@@ -12,5 +12,6 @@ export const TRENDS_TEXTS = {
         '48h': '48 h',
     } satisfies Record<TrendRange, string>,
     noTag: 'Choose a tag to see its history.',
+    gap: 'No data collected',
     loading: 'Loading the history…',
 };
