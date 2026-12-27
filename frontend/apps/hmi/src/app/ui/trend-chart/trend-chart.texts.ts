@@ -1,9 +1,30 @@
 import type { ValueState } from '../value-display/value-display.component';
 
+const SECOND = 1000;
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+
 export const TREND_CHART_TEXTS = {
     zone: 'UTC',
     states: {
         questionable: 'Questionable',
         unreliable: 'Unreliable',
     } satisfies Record<Exclude<ValueState, 'reliable'>, string>,
+
+    noValue: 'No data',
+    reliableValues: 'Reliable values',
+    noReliableValues: 'No reliable values',
+    cursor: (label: string): string => `${label}: cursor`,
+    duration: (ms: number): string => {
+        const seconds = Math.round(ms / SECOND);
+
+        if (seconds < 1) return 'under 1 s';
+        if (seconds < MINUTE) return `${String(seconds)} s`;
+        const [large, small, largeUnit, smallUnit] =
+            seconds < HOUR
+                ? [Math.floor(seconds / MINUTE), seconds % MINUTE, 'min', 's']
+                : [Math.floor(seconds / HOUR), Math.floor((seconds % HOUR) / MINUTE), 'h', 'min'];
+
+        return `${String(large)} ${largeUnit}${small === 0 ? '' : ` ${String(small)} ${smallUnit}`}`;
+    },
 };

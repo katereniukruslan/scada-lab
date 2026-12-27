@@ -5,7 +5,7 @@
 
 .chart {
     display: grid;
-    grid-template: auto var(--hmi-trend-height, 14rem) 1.5rem / 3.5rem minmax(0, 1fr);
+    grid-template: auto var(--hmi-trend-height, 14rem) 1.5rem auto / 3.5rem minmax(0, 1fr);
     column-gap: var(--hmi-space-sm);
     padding-inline-end: var(--hmi-space-lg); /* half of the last time label */
     font: var(--hmi-font-caption);
@@ -17,6 +17,15 @@
     grid-column: 1;
     padding-block-end: var(--hmi-space-sm);
     text-align: end;
+}
+
+.reading {
+    grid-area: 1 / 2;
+    min-height: 1lh; /* holds its place without a cursor (ADR-0037) */
+    font: var(--hmi-font-body);
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+    color: var(--hmi-color-text-primary);
 }
 
 .values,
@@ -46,6 +55,9 @@
     grid-area: 3 / 2;
 }
 
+.drawing,
+.slider,
+.cursor,
 .value,
 .time,
 .row-line,
@@ -76,6 +88,26 @@ svg {
     inset-block: 0;
     border-inline-start: var(--hmi-border-width) solid var(--hmi-color-border);
     opacity: 0.6;
+}
+
+.drawing,
+.slider {
+    inset: 0;
+}
+
+.slider {
+    cursor: crosshair;
+    touch-action: pan-y; /* a finger along the time moves the cursor, across it the page */
+}
+
+.slider:focus-visible {
+    outline: 2px solid var(--hmi-color-selection-active);
+    outline-offset: -2px; /* the plot cuts what is outside */
+}
+
+.cursor {
+    inset-block: 0;
+    border-inline-start: var(--hmi-border-width) solid var(--hmi-color-selection-active);
 }
 
 svg {
@@ -128,6 +160,7 @@ svg {
 }
 
 .key {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: var(--hmi-space-xs) var(--hmi-space-lg);

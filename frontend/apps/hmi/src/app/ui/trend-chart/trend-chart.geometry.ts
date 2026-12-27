@@ -12,9 +12,18 @@ export interface ValueScale {
     readonly ticks: readonly number[];
 }
 
+/** A span, or the time between two of them. The segments cover the whole range. */
+export interface TrendSegment {
+    readonly from: Date;
+    readonly to: Date;
+    readonly kind: ValueState | 'gap';
+    readonly min: number | null;
+    readonly max: number | null;
+}
+
 /** A stretch of time that needs a mark of its own, in percent of the width. */
 export interface TrendZone {
-    readonly kind: Exclude<ValueState, 'reliable'> | 'gap';
+    readonly kind: Exclude<TrendSegment['kind'], 'reliable'>;
     readonly left: number;
     readonly width: number;
 }
@@ -85,25 +94,51 @@ export function timeTicks({ from, to }: TimeRange): readonly Date[] {
     return ticks;
 }
 
-/** Where the line cannot be trusted, and where there is no span. */
-export function trendZones(spans: readonly TrendSpan[], range: TimeRange): readonly TrendZone[] {
-    const zones: TrendZone[] = [];
+/** The spans with the gaps before, between and after them. */
+export function trendSegments(spans: readonly TrendSpan[], range: TimeRange): readonly TrendSegment[] {
+    const segments: TrendSegment[] = [];
     let covered = range.from;
 
-    const add = (kind: TrendZone['kind'], from: Date, to: Date): void => {
-        const left = timeShare(from, range);
-        zones.push({ kind, left, width: round(timeShare(to, range) - left) });
+    const addGap = (to: Date): void => {
+        if (to > covered) segments.push({ from: covered, to, kind: 'gap', min: null, max: null });
     };
 
-    for (const span of spans) {
-        if (span.from > covered) add('gap', covered, span.from);
-        if (span.state !== 'reliable') add(span.state, span.from, span.to);
-        covered = span.to;
+    for (const { from, to, state, min, max } of spans) {
+        addGap(from);
+        segments.push({ from, to, kind: state, min, max });
+        covered = to;
+    }
+    addGap(range.to);
+
+    return segments;
+}
+
+/** The place of the segment that holds the moment; the nearest one for a moment outside the range. */
+export function segmentIndexAt(segments: readonly TrendSegment[], time: Date): number {
+    const next = segments.findIndex(({ to }) => time < to);
+
+    return next === -1 ? segments.length - 1 : next;
+}
+
+/** How long each kind lasted, in ms; a kind that did not happen is not there. */
+export function durations(segments: readonly TrendSegment[]): ReadonlyMap<TrendSegment['kind'], number> {
+    const total = new Map<TrendSegment['kind'], number>();
+
+    for (const { kind, from, to } of segments) {
+        total.set(kind, (total.get(kind) ?? 0) + to.getTime() - from.getTime());
     }
 
-    if (covered < range.to) add('gap', covered, range.to);
+    return total;
+}
 
-    return zones;
+/** Where the line cannot be trusted, and where there is no span. */
+export function trendZones(segments: readonly TrendSegment[], range: TimeRange): readonly TrendZone[] {
+    return segments.flatMap(({ kind, from, to }) => {
+        if (kind === 'reliable') return [];
+        const left = timeShare(from, range);
+
+        return [{ kind, left, width: round(timeShare(to, range) - left) }];
+    });
 }
 
 /** The line breaks at a gap, at a missing value and where the state changes. */

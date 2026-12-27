@@ -1,4 +1,12 @@
-import { timeTicks, trendLines, trendZones, valueScale } from './trend-chart.geometry';
+import {
+    durations,
+    segmentIndexAt,
+    timeTicks,
+    trendLines,
+    trendSegments,
+    trendZones,
+    valueScale,
+} from './trend-chart.geometry';
 import type { TrendSpan } from './trend-span';
 
 const at = (minute: number): Date => new Date(Date.UTC(2026, 11, 26, 10, minute));
@@ -53,12 +61,14 @@ describe('timeTicks', () => {
 });
 
 describe('trendZones', () => {
+    const zones = (spans: readonly TrendSpan[]) => trendZones(trendSegments(spans, RANGE), RANGE);
+
     it('is empty when reliable spans cover the range', () => {
-        expect(trendZones([span(0, 40, 1), span(40, 100, 2)], RANGE)).toEqual([]);
+        expect(zones([span(0, 40, 1), span(40, 100, 2)])).toEqual([]);
     });
 
     it('marks a gap at the start, in the middle and at the end', () => {
-        expect(trendZones([span(10, 40, 1), span(60, 90, 2)], RANGE)).toEqual([
+        expect(zones([span(10, 40, 1), span(60, 90, 2)])).toEqual([
             { kind: 'gap', left: 0, width: 10 },
             { kind: 'gap', left: 40, width: 20 },
             { kind: 'gap', left: 90, width: 10 },
@@ -72,14 +82,38 @@ describe('trendZones', () => {
             span(60, 100, 5),
         ];
 
-        expect(trendZones(spans, RANGE)).toEqual([
+        expect(zones(spans)).toEqual([
             { kind: 'unreliable', left: 0, width: 40 },
             { kind: 'questionable', left: 40, width: 20 },
         ]);
     });
 
     it('is one gap without spans', () => {
-        expect(trendZones([], RANGE)).toEqual([{ kind: 'gap', left: 0, width: 100 }]);
+        expect(zones([])).toEqual([{ kind: 'gap', left: 0, width: 100 }]);
+    });
+});
+
+describe('segments', () => {
+    const segments = trendSegments([span(10, 40, 1), span(60, 100, 2, { state: 'unreliable' })], RANGE);
+
+    it.each([
+        ['inside a span', 20, 1],
+        ['in a gap', 50, 2],
+        ['where one ends and the next begins', 40, 2],
+        ['at the right edge', 100, 3],
+        ['before the range, after it moved on', -5, 0],
+    ])('finds the one %s', (_name, minute, index) => {
+        expect(segmentIndexAt(segments, at(minute))).toBe(index);
+    });
+
+    it('adds up how long each kind lasted', () => {
+        const minute = 60_000;
+
+        expect(Object.fromEntries(durations(segments))).toEqual({
+            gap: 30 * minute,
+            reliable: 30 * minute,
+            unreliable: 40 * minute,
+        });
     });
 });
 
