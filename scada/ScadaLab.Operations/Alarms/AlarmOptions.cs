@@ -33,10 +33,11 @@ internal sealed class AlarmOptions
 
     /// <summary>Levels as in the <c>OverPower</c> tag: 1 above rated, 2 above the maximum, which does not wait.</summary>
     public AlarmDefinition OverPowerOf(string turbine) =>
-        new($"{turbine}.OverPower", new AlarmLevel(AboveRated, AboveRatedDelay, OffDelay), new AlarmLevel(AboveMaximum, TimeSpan.Zero, OffDelay));
+        new($"{turbine}.OverPower", turbine, new AlarmLevel(AlarmCondition.AboveRated, AboveRated, AboveRatedDelay, OffDelay),
+            new AlarmLevel(AlarmCondition.AboveMaximum, AboveMaximum, TimeSpan.Zero, OffDelay));
 
     /// <summary>No delay of its own: the quality has already waited (ADR-0002, D1 and D6).</summary>
-    public AlarmDefinition NoDataOf(string turbine) => new($"{turbine}.NoData", new AlarmLevel(NoData, TimeSpan.Zero, OffDelay));
+    public AlarmDefinition NoDataOf(string turbine) => new($"{turbine}.NoData", turbine, new AlarmLevel(AlarmCondition.NoData, NoData, TimeSpan.Zero, OffDelay));
 
-    public AlarmDefinition SilenceOf(string source) => new($"{source}.Silent", new AlarmLevel(SourceSilent, TimeSpan.Zero, OffDelay));
+    public AlarmDefinition SilenceOf(string source) => new($"{source}.Silent", source, new AlarmLevel(AlarmCondition.SourceSilent, SourceSilent, TimeSpan.Zero, OffDelay));
 }

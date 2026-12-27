@@ -20,6 +20,7 @@ internal sealed class AlarmDbContext(DbContextOptions<AlarmDbContext> options) :
             // By name: readable in the file, and reordering an enum changes nothing.
             transition.Property(t => t.Transition).HasConversion<string>();
             transition.Property(t => t.State).HasConversion<string>();
+            transition.Property(t => t.Condition).HasConversion<string>();
             transition.Property(t => t.Priority).HasConversion<string>();
 
             transition.HasIndex(t => new { t.Alarm, t.Id }); // the last line of an alarm

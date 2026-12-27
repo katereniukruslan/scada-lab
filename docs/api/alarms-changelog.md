@@ -1,0 +1,9 @@
+# alarms API changelog
+
+Changes of the `alarms` OpenAPI document (`scada/openapi/ScadaLab.Scada_alarms.json`), the REST API of the alarms in the Operations module (ADR-0043). Versions follow ADR-0018. The version in C# is `AlarmsApi.Version`; the hub has [its own](alarms-hub-changelog.md).
+
+# [1.0.0] - 2026-12-27
+
+- `GET /api/v1/alarms`: every alarm that asks for something, active or over and not acknowledged, with a `sequence`. 503 in the first second after a start: an empty list would say that all is well.
+- `POST /api/v1/alarms/{id}/acknowledge` with the `number` the operator saw. 204; the new list comes through the hub. 404: no such alarm. 409: the alarm was raised again or became worse since, the operator has to look first. The same number twice is no error.
+- `GET /api/v1/alarms/log?before&limit`: what happened, the newest first. `before` is the `id` of the last line of the page before. 503: the file cannot be read; the alarms themselves still work.

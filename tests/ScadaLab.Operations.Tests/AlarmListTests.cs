@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ScadaLab.Acquisition;
 using ScadaLab.Operations.Alarms;
+using ScadaLab.Operations.Alarms.Api;
 using ScadaLab.Operations.Alarms.Storage;
 using ScadaLab.StationLayout;
 
@@ -58,7 +60,7 @@ public sealed class AlarmListTests : IDisposable
                 (16.0, AlarmTransition.Ended, AlarmState.Normal, AlarmPriority.High),
             ],
             Lines(OverPower));
-        Assert.Empty(_alarms.Current());
+        Assert.Empty(_alarms.Current().Alarms);
     }
 
     [Fact]
@@ -67,7 +69,7 @@ public sealed class AlarmListTests : IDisposable
         for (var turbine = 1; turbine <= 8; turbine++) Set($"WTG0{turbine}", QualityReason.CommFailure);
         Run(60);
 
-        Assert.Equal("TurbineGateway.Silent", Assert.Single(_alarms.Current()).Definition.Id);
+        Assert.Equal("TurbineGateway.Silent", Assert.Single(_alarms.Current().Alarms).Definition.Id);
     }
 
     [Fact]
@@ -85,7 +87,7 @@ public sealed class AlarmListTests : IDisposable
         Set("WTG05", QualityReason.None, level: 2);
         Run(60);
 
-        var (_, alarm) = Assert.Single(_alarms.Current());
+        var (_, alarm) = Assert.Single(_alarms.Current().Alarms);
         Assert.Equal((AlarmState.Acknowledged, 1L, T0), (alarm.State, alarm.Number, alarm.RaisedAt));
         Assert.Equal(2, Lines(OverPower).Length);
     }
@@ -98,7 +100,7 @@ public sealed class AlarmListTests : IDisposable
 
         Assert.Equal(AcknowledgeResult.Outdated, _alarms.Acknowledge(OverPower, 0));
         Assert.Equal(AcknowledgeResult.Unknown, _alarms.Acknowledge("WTG99.OverPower", 1));
-        Assert.Equal(AlarmState.Unacknowledged, Assert.Single(_alarms.Current()).Alarm.State);
+        Assert.Equal(AlarmState.Unacknowledged, Assert.Single(_alarms.Current().Alarms).Alarm.State);
     }
 
     [Fact]
@@ -108,7 +110,7 @@ public sealed class AlarmListTests : IDisposable
         _disk.IsBroken = true;
         Set("WTG05", QualityReason.None, level: 2);
         Run(5);
-        Assert.Single(_alarms.Current());
+        Assert.Single(_alarms.Current().Alarms);
         _alarms.Acknowledge(OverPower, 1);
         Run(5);
 
@@ -126,7 +128,7 @@ public sealed class AlarmListTests : IDisposable
         Set("WTG05", QualityReason.None, level: 2);
         Run(5);
 
-        Assert.Single(_alarms.Current());
+        Assert.Single(_alarms.Current().Alarms);
     }
 
     [Fact]
@@ -136,11 +138,11 @@ public sealed class AlarmListTests : IDisposable
         Run(5);
         _clock.Now += TimeSpan.FromHours(1); // A sleeping laptop.
         Run(14);
-        Assert.Empty(_alarms.Current());
+        Assert.Empty(_alarms.Current().Alarms);
 
         Run(2);
 
-        Assert.Single(_alarms.Current());
+        Assert.Single(_alarms.Current().Alarms);
     }
 
     [Fact]
@@ -158,12 +160,85 @@ public sealed class AlarmListTests : IDisposable
     }
 
     [Fact]
+    public void The_list_is_unknown_before_the_first_look_and_moves_only_with_a_change()
+    {
+        Assert.Equal(503, Assert.IsType<ProblemHttpResult>(AlarmsApi.GetAlarms(_alarms).Result).StatusCode);
+
+        Run(1);
+        var first = _alarms.Current().Sequence;
+        Run(30);
+        Assert.Equal(first, _alarms.Current().Sequence);
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+
+        var list = Assert.IsType<Ok<AlarmListResponse>>(AlarmsApi.GetAlarms(_alarms).Result).Value!;
+        Assert.Equal(first + 1, list.Sequence);
+        var alarm = Assert.Single(list.Alarms);
+        Assert.Equal((OverPower, "WTG05", AlarmCondition.AboveMaximum, AlarmPriority.High), (alarm.Id, alarm.Subject, alarm.Condition, alarm.Priority));
+    }
+
+    [Fact]
+    public async Task Whoever_waits_for_the_list_gets_every_change()
+    {
+        Run(1);
+        var next = _alarms.NewerThanAsync(_alarms.Current().Sequence, CancellationToken.None);
+        Run(5);
+        Assert.False(next.IsCompleted);
+
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+        var raised = await next.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(raised.Alarms);
+
+        _alarms.Acknowledge(OverPower, 1);
+        var acknowledged = await _alarms.NewerThanAsync(raised.Sequence, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(AlarmState.Acknowledged, Assert.Single(acknowledged.Alarms).Alarm.State);
+    }
+
+    [Fact]
+    public void An_acknowledgement_is_204_404_or_409()
+    {
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+
+        Assert.Equal(404, Assert.IsType<ProblemHttpResult>(AlarmsApi.AcknowledgeAlarm("WTG99.OverPower", new(1), _alarms).Result).StatusCode);
+        Assert.Equal(409, Assert.IsType<ProblemHttpResult>(AlarmsApi.AcknowledgeAlarm(OverPower, new(7), _alarms).Result).StatusCode);
+        Assert.IsType<NoContent>(AlarmsApi.AcknowledgeAlarm(OverPower, new(1), _alarms).Result);
+    }
+
+    [Fact]
+    public void The_log_is_read_from_the_newest_line_page_by_page()
+    {
+        Set("WTG05", QualityReason.None, level: 2);
+        Run(1);
+        _alarms.Acknowledge(OverPower, 1);
+        Set("WTG05", QualityReason.None);
+        Run(16);
+
+        var first = ReadLog(null, 2);
+        var second = ReadLog(first[^1].Id, 2);
+
+        Assert.Equal([AlarmTransition.Ended, AlarmTransition.Acknowledged], first.Select(l => l.Transition));
+        Assert.Equal([AlarmTransition.Raised], second.Select(l => l.Transition));
+        Assert.All(first, line => Assert.Equal(("WTG05", AlarmCondition.AboveMaximum), (line.Subject, line.Condition)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(501)]
+    public void A_limit_that_makes_no_sense_is_400(int limit) =>
+        Assert.Equal(400, Assert.IsType<ProblemHttpResult>(AlarmsApi.GetAlarmLog(null, limit, _log, NullLogger<AlarmLog>.Instance).Result).StatusCode);
+
+    [Fact]
     public void The_model_has_no_change_without_a_migration()
     {
         using var db = _disk.Open();
 
         Assert.False(db.Database.HasPendingModelChanges());
     }
+
+    private IReadOnlyList<AlarmLogLineResponse> ReadLog(long? before, int limit) =>
+        Assert.IsType<Ok<AlarmLogResponse>>(AlarmsApi.GetAlarmLog(before, limit, _log, NullLogger<AlarmLog>.Instance).Result).Value!.Lines;
 
     private (AlarmLog Log, AlarmList Alarms) Start()
     {

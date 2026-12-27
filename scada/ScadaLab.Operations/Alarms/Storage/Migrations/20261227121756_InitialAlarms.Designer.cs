@@ -10,8 +10,8 @@ using ScadaLab.Operations.Alarms.Storage;
 namespace ScadaLab.Operations.Alarms.Storage.Migrations;
 
 [DbContext(typeof(AlarmDbContext))]
-[Migration("20261227121159_InitialAlarms")]
-partial class _20261227121159_InitialAlarms
+[Migration("20261227121756_InitialAlarms")]
+partial class _20261227121756_InitialAlarms
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -32,6 +32,10 @@ partial class _20261227121159_InitialAlarms
                 b.Property<long>("At")
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("Condition")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
                 b.Property<long?>("EndedAt")
                     .HasColumnType("INTEGER");
 
@@ -49,6 +53,10 @@ partial class _20261227121159_InitialAlarms
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Subject")
                     .IsRequired()
                     .HasColumnType("TEXT");
 

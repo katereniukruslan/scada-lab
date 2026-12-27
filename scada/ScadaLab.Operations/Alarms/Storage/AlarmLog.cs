@@ -49,6 +49,18 @@ internal sealed class AlarmLog(
         }
     }
 
+    /// <summary>The newest lines first. A file that cannot be read throws: the reader has to know.</summary>
+    /// <param name="before">Only lines older than the one with this id; <c>null</c> for the newest.</param>
+    /// <param name="limit">How many at most.</param>
+    /// <exception cref="System.Data.Common.DbException">The file cannot be read.</exception>
+    public IReadOnlyList<StoredTransition> Read(long? before, int limit)
+    {
+        using var db = database.CreateDbContext();
+        return db.Transitions.AsNoTracking()
+            .Where(t => before == null || t.Id < before)
+            .OrderByDescending(t => t.Id).Take(limit).ToArray();
+    }
+
     public void Add(StoredTransition transition)
     {
         ArgumentNullException.ThrowIfNull(transition);
@@ -88,6 +100,8 @@ internal sealed class AlarmLog(
     private static StoredTransition Copy(StoredTransition line) => new()
     {
         Alarm = line.Alarm,
+        Subject = line.Subject,
+        Condition = line.Condition,
         At = line.At,
         Transition = line.Transition,
         State = line.State,

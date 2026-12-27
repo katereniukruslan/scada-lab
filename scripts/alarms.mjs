@@ -19,7 +19,7 @@ const lines = new DatabaseSync(file, { readOnly: true })
     .all(last);
 
 if (lines.length === 0) console.log('No alarm yet.');
-for (const { At, Alarm, Transition, Priority, State, Number: number } of lines) {
+for (const { At, Alarm, Condition, Transition, Priority, State, Number: number } of lines) {
     const time = new Date(At).toISOString().slice(0, 19) + 'Z'; // UTC: the container does not know the zone of the screens
-    console.log(`${time}  ${Alarm.padEnd(24)} ${Transition.padEnd(13)} ${Priority.padEnd(7)} ${State.padEnd(23)} #${number}`);
+    console.log(`${time}  ${Alarm.padEnd(24)} ${Condition.padEnd(13)} ${Transition.padEnd(13)} ${Priority.padEnd(7)} ${State.padEnd(23)} #${number}`);
 }

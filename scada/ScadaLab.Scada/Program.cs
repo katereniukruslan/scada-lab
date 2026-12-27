@@ -51,6 +51,12 @@ builder.Services.AddOpenApi(HistoryApi.DocumentName, options => options.AddDocum
     return Task.CompletedTask;
 }));
 
+builder.Services.AddOpenApi(AlarmsApi.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Version = AlarmsApi.Version;
+    return Task.CompletedTask;
+}));
+
 // SignalR for the live data hubs, with the same JSON convention as the REST APIs: enums travel as their names.
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -76,6 +82,7 @@ app.MapHealthChecks("/health");
 app.MapTelemetry();
 app.MapStationLayout();
 app.MapHistory();
+app.MapAlarms();
 
 // The host is the only one that knows both modules, so it compares their lists (ADR-0039).
 var gaps = LayoutGaps.Between(

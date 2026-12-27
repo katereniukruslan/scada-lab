@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ScadaLab.Operations.Alarms;
+using ScadaLab.Operations.Alarms.Api;
 using ScadaLab.Operations.Alarms.Storage;
 using ScadaLab.Operations.ExpectedPower;
 
@@ -54,13 +55,14 @@ public static class OperationsModule
     }
 
     /// <summary>
-    /// Starts looking for alarms and writing their log, after <see cref="AddOperations"/>. A file that cannot be written
+    /// Starts looking for alarms, writing their log and sending them to the hub, after <see cref="AddOperations"/> and
+    /// <c>AddSignalR()</c> of the host. A file that cannot be written
     /// never stops the server.
     /// </summary>
     public static IServiceCollection AddAlarmWatching(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.AddHostedService<AlarmWorker>();
+        return services.AddHostedService<AlarmWorker>().AddHostedService<AlarmBroadcaster>();
     }
 }

@@ -1,55 +1,107 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.WebSockets;
 using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using ScadaLab.Acquisition;
 using ScadaLab.StationLayout;
 
 namespace ScadaLab.Operations.Tests;
 
-/// <summary>The module as the server starts it: settings, registrations, the worker with a real clock, the file.</summary>
+/// <summary>
+/// The module as the server starts it, over the network: settings, the workers with a real clock, the file, HTTP and the hub.
+/// </summary>
 public sealed class AlarmWatchingTests
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(15);
+
     [Fact]
-    public async Task A_started_module_writes_an_alarm_into_its_file()
+    public async Task An_alarm_is_listed_acknowledged_sent_to_the_hub_and_logged()
     {
         var folder = Directory.CreateTempSubdirectory("scada-lab-watching-");
-        var file = Path.Combine(folder.FullName, "data", "alarms.db");
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
-        builder.Configuration
-            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings", "appsettings.Farm.json"))
-            .AddInMemoryCollection([new("Operations:Alarms:File", file)]);
-        builder.Services.AddSingleton<ITagValues, OneTurbineAboveMaximum>().AddSingleton<ICalculatedTags, Nowhere>()
-            .AddStationLayout(builder.Configuration).AddOperations(builder.Configuration).AddAlarmWatching();
-
-        using (var host = builder.Build())
+        using var deadline = new CancellationTokenSource(Patience);
+        await using (var app = Build(Path.Combine(folder.FullName, "data", "alarms.db")))
         {
-            await host.StartAsync();
-            for (var attempt = 0; attempt < 100 && Lines(file) == 0; attempt++) await Task.Delay(100);
-            await host.StopAsync();
+            await app.StartAsync(deadline.Token);
+            var address = new Uri(app.Urls.Single());
+            using var http = new HttpClient { BaseAddress = address };
+            using var hub = await ConnectAsync(address, deadline.Token);
+
+            var list = await ListAsync(http, deadline.Token);
+            var alarm = Assert.Single(list.GetProperty("alarms").EnumerateArray());
+            Assert.Equal(("AboveMaximum", "Unacknowledged"), (alarm.GetProperty("condition").GetString(), alarm.GetProperty("state").GetString()));
+
+            var acknowledged = await http.PostAsJsonAsync("/api/v1/alarms/WTG05.OverPower/acknowledge", new { number = 1 }, deadline.Token);
+            Assert.Equal(HttpStatusCode.NoContent, acknowledged.StatusCode);
+            await ReceiveAsync(hub, "\"state\":\"Acknowledged\"", deadline.Token);
+
+            var log = await http.GetStringAsync("/api/v1/alarms/log", deadline.Token);
+            while (!log.Contains("\"transition\":\"Acknowledged\"", StringComparison.Ordinal))
+            {
+                await Task.Delay(100, deadline.Token); // Written once a second.
+                log = await http.GetStringAsync("/api/v1/alarms/log", deadline.Token);
+            }
+
+            await app.StopAsync(deadline.Token);
         }
 
-        Assert.Equal(1, Lines(file));
         SqliteConnection.ClearAllPools(); // Lets go of the file.
         folder.Delete(recursive: true);
     }
 
-    private static long Lines(string file)
+    private static WebApplication Build(string file)
     {
-        if (!File.Exists(file)) return 0;
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings", "appsettings.Farm.json"))
+            .AddInMemoryCollection([new("Operations:Alarms:File", file), new("urls", "http://127.0.0.1:0")]);
+        builder.Services.AddSingleton<ITagValues, OneTurbineAboveMaximum>().AddSingleton<ICalculatedTags, Nowhere>()
+            .AddStationLayout(builder.Configuration).AddOperations(builder.Configuration).AddAlarmWatching();
+        // As in the host: enums travel as their names.
+        builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        var app = builder.Build();
+        app.MapAlarms();
+        return app;
+    }
 
-        try
+    private static async Task<JsonElement> ListAsync(HttpClient http, CancellationToken cancellationToken)
+    {
+        while (true)
         {
-            using var connection = new SqliteConnection($"Data Source={file};Mode=ReadOnly;Pooling=False");
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT count(*) FROM Transitions WHERE Alarm = 'WTG05.OverPower' AND Transition = 'Raised'";
-            return (long)command.ExecuteScalar()!;
+            using var response = await http.GetAsync("/api/v1/alarms", cancellationToken);
+            if (response.IsSuccessStatusCode) return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode); // Before the first look.
+            await Task.Delay(50, cancellationToken);
         }
-        catch (SqliteException)
+    }
+
+    // The SignalR JSON protocol by hand, as in scripts/hub-watch.mjs: no client package for one message.
+    private static async Task<ClientWebSocket> ConnectAsync(Uri address, CancellationToken cancellationToken)
+    {
+        var socket = new ClientWebSocket();
+        await socket.ConnectAsync(new UriBuilder(address) { Scheme = "ws", Path = "/hubs/alarms" }.Uri, cancellationToken);
+        var handshake = Encoding.UTF8.GetBytes("{\"protocol\":\"json\",\"version\":1}\u001e");
+        await socket.SendAsync(handshake, WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+        await ReceiveAsync(socket, "{}", cancellationToken);
+        return socket;
+    }
+
+    private static async Task ReceiveAsync(ClientWebSocket socket, string expected, CancellationToken cancellationToken)
+    {
+        var received = new StringBuilder();
+        var buffer = new byte[4096];
+        while (!received.ToString().Contains(expected, StringComparison.Ordinal))
         {
-            return 0; // The table is not there yet.
+            var result = await socket.ReceiveAsync(buffer, cancellationToken);
+            received.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
         }
     }
 

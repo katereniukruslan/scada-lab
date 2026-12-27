@@ -1,7 +1,7 @@
 namespace ScadaLab.Operations.Alarms;
 
 /// <summary>What happened to an alarm: one line of the log.</summary>
-internal enum AlarmTransition
+public enum AlarmTransition
 {
     Raised,
 

@@ -1,0 +1,365 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "ScadaLab.Scada | alarms",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/alarms": {
+      "get": {
+        "tags": [
+          "Alarms"
+        ],
+        "summary": "All alarms that ask for something: active, or over and not acknowledged.",
+        "operationId": "GetAlarms",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmListResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alarms/log": {
+      "get": {
+        "tags": [
+          "Alarms"
+        ],
+        "summary": "What happened to the alarms, the newest first, page by page.",
+        "operationId": "GetAlarmLog",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "description": "Only lines older than the one with this id; left out: the newest.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many lines at most, 1 to 500; 100 when left out.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmLogResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alarms/{id}/acknowledge": {
+      "post": {
+        "tags": [
+          "Alarms"
+        ],
+        "summary": "The operator has seen the alarm. The new list comes through the hub.",
+        "operationId": "AcknowledgeAlarm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the alarm, e.g. WTG05.OverPower; case-sensitive.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AcknowledgeRequest": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AlarmCondition": {
+        "enum": [
+          "AboveRated",
+          "AboveMaximum",
+          "NoData",
+          "SourceSilent"
+        ]
+      },
+      "AlarmListResponse": {
+        "required": [
+          "sequence",
+          "alarms"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "alarms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlarmResponse"
+            }
+          }
+        }
+      },
+      "AlarmLogLineResponse": {
+        "required": [
+          "id",
+          "at",
+          "alarm",
+          "subject",
+          "condition",
+          "priority",
+          "transition",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alarm": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/AlarmCondition"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/AlarmPriority"
+          },
+          "transition": {
+            "$ref": "#/components/schemas/AlarmTransition"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AlarmLogResponse": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlarmLogLineResponse"
+            }
+          }
+        }
+      },
+      "AlarmPriority": {
+        "enum": [
+          "Low",
+          "Medium",
+          "High"
+        ]
+      },
+      "AlarmResponse": {
+        "required": [
+          "id",
+          "subject",
+          "condition",
+          "priority",
+          "state",
+          "number",
+          "raisedAt",
+          "endedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/AlarmCondition"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/AlarmPriority"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AlarmState"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AlarmState": {
+        "enum": [
+          "Normal",
+          "Unacknowledged",
+          "Acknowledged",
+          "ReturnedUnacknowledged"
+        ]
+      },
+      "AlarmTransition": {
+        "enum": [
+          "Raised",
+          "Worsened",
+          "Eased",
+          "Ended",
+          "Acknowledged"
+        ]
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Alarms"
+    }
+  ]
+}

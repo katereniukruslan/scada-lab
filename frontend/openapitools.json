@@ -67,6 +67,19 @@
           "supportsES6": true,
           "providedIn": "none"
         }
+      },
+      "alarms": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../scada/openapi/ScadaLab.Scada_alarms.json",
+        "output": "libs/api/generated",
+        "globalProperty": { "apis": "", "models": "", "supportingFiles": "api.ts:models.ts" },
+        "additionalProperties": {
+          "apiPackage": "alarms",
+          "modelPackage": "alarms/model",
+          "fileNaming": "kebab-case",
+          "supportsES6": true,
+          "providedIn": "none"
+        }
       }
     }
   }

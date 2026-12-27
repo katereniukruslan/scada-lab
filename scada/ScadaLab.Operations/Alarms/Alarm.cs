@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace ScadaLab.Operations.Alarms;
 
 /// <summary>Where an alarm is in its life (ADR-0043). Active and acknowledged are independent [UA Part 9 4.8].</summary>
-internal enum AlarmState
+public enum AlarmState
 {
     /// <summary>Nothing to say: not in the list.</summary>
     Normal,

@@ -9,6 +9,9 @@ internal sealed class StoredTransition
     /// <summary><see cref="AlarmDefinition.Id"/>.</summary>
     public required string Alarm { get; init; }
 
+    /// <summary><see cref="AlarmDefinition.Subject"/>.</summary>
+    public required string Subject { get; init; }
+
     public required DateTimeOffset At { get; init; }
 
     public required AlarmTransition Transition { get; init; }
@@ -17,9 +20,10 @@ internal sealed class StoredTransition
 
     public required int Level { get; init; }
 
-    /// <summary>
-    /// The priority when it happened: the settings may change later. That of the level before, for a line that closes the alarm.
-    /// </summary>
+    /// <summary>What was wrong. Of the level before, for a line that closes the alarm.</summary>
+    public required AlarmCondition Condition { get; init; }
+
+    /// <summary>The priority when it happened: the settings may change later. Of the same level as the condition.</summary>
     public required AlarmPriority Priority { get; init; }
 
     public required long Number { get; init; }

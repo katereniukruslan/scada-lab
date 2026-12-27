@@ -16,6 +16,11 @@ internal enum AcknowledgeResult
     Outdated,
 }
 
+/// <summary>The alarms that ask for something, at one point of their changes.</summary>
+/// <param name="Sequence">Grows with every change of the list, starts again when the server restarts. 0: nobody has looked yet.</param>
+/// <param name="Alarms">All but <see cref="AlarmState.Normal"/>.</param>
+internal sealed record AlarmSnapshot(long Sequence, IReadOnlyList<(AlarmDefinition Definition, Alarm Alarm)> Alarms);
+
 /// <summary>All alarms of the station as they are now, the one place that changes them.</summary>
 /// <remarks>
 /// Design: a small imperative shell around <see cref="AlarmRules"/>. A look comes from the worker and an acknowledgement
@@ -30,6 +35,8 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
     private readonly Dictionary<string, (AlarmDefinition Definition, Alarm Alarm)> _alarms = new(StringComparer.Ordinal);
     private Dictionary<string, StoredTransition> _stored = [];
     private DateTimeOffset? _lastLook;
+    private long _sequence;
+    private TaskCompletionSource _changed = NewSignal();
 
     /// <summary>Reads the state before the restart. Call once, before the first look.</summary>
     public void Restore() => _stored = log.Open().ToDictionary(t => t.Alarm, StringComparer.Ordinal);
@@ -40,6 +47,7 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
         var causes = scan.Of(tags);
         lock (_lock)
         {
+            var before = _sequence;
             var now = time.GetUtcNow();
             var stoodStill = now - _lastLook > StoodStillAfter;
             _lastLook = now;
@@ -51,6 +59,10 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
                 if (stoodStill) alarm = AlarmRules.Next(definition, alarm, null, now);
                 Change(definition, alarm, AlarmRules.Next(definition, alarm, level, now), now);
             }
+
+            // The first look brings back the alarms from before the restart, without a transition.
+            if (_sequence == 0) _sequence = 1;
+            if (_sequence != before) Announce();
         }
     }
 
@@ -64,19 +76,47 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
             if (!_alarms.TryGetValue(id, out var known)) return AcknowledgeResult.Unknown;
             if (AlarmRules.Acknowledge(known.Alarm, number) is not { } next) return AcknowledgeResult.Outdated;
 
+            var before = _sequence;
             Change(known.Definition, known.Alarm, next, time.GetUtcNow());
+            if (_sequence != before) Announce();
             return AcknowledgeResult.Accepted;
         }
     }
 
-    /// <summary>The alarms that ask for something: all but <see cref="AlarmState.Normal"/>.</summary>
-    public IReadOnlyList<(AlarmDefinition Definition, Alarm Alarm)> Current()
+    /// <summary>The list as it is now.</summary>
+    public AlarmSnapshot Current()
     {
         lock (_lock)
         {
-            return [.. _alarms.Values.Where(a => a.Alarm.State != AlarmState.Normal)];
+            return new(_sequence, [.. _alarms.Values.Where(a => a.Alarm.State != AlarmState.Normal)]);
         }
     }
+
+    /// <summary>
+    /// Waits until the list is newer than <paramref name="sequence"/> and returns it. Several changes in a row may come as
+    /// one: the list is whole, so nothing is lost.
+    /// </summary>
+    public async Task<AlarmSnapshot> NewerThanAsync(long sequence, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            Task changed;
+            lock (_lock) changed = _changed.Task; // Before the look at the list, or a change in between would be missed.
+
+            var current = Current();
+            if (current.Sequence > sequence) return current;
+            await changed.WaitAsync(cancellationToken);
+        }
+    }
+
+    private void Announce()
+    {
+        _changed.SetResult();
+        _changed = NewSignal();
+    }
+
+    // The one who waits goes on in its own time, not inside our lock.
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private Alarm First(AlarmDefinition definition) => _stored.Remove(definition.Id, out var last)
         ? Alarm.Restore(definition, last.State, last.Level, last.Number, last.RaisedAt, last.EndedAt)
@@ -87,20 +127,24 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
         _alarms[definition.Id] = (definition, after);
         if (AlarmTransitions.Between(before, after) is not { } transition) return;
 
-        // An alarm that leaves the list has no level any more; the line says how important it was.
-        var priority = definition.Levels[(after.Level > 0 ? after.Level : before.Level) - 1].Priority;
+        _sequence++;
+        // An alarm that leaves the list has no level any more; the line says what it was.
+        var level = definition.Levels[(after.Level > 0 ? after.Level : before.Level) - 1];
         log.Add(new()
         {
             Alarm = definition.Id,
+            Subject = definition.Subject,
             At = now,
             Transition = transition,
             State = after.State,
             Level = after.Level,
-            Priority = priority,
+            Condition = level.Condition,
+            Priority = level.Priority,
             Number = after.Number,
             RaisedAt = after.RaisedAt,
             EndedAt = after.EndedAt,
         });
-        logger.LogInformation("Alarm {Alarm}: {Transition}, {Priority}, now {State}", definition.Id, transition, priority, after.State);
+        logger.LogInformation(
+            "Alarm {Alarm}: {Transition}, {Condition}, {Priority}, now {State}", definition.Id, transition, level.Condition, level.Priority, after.State);
     }
 }

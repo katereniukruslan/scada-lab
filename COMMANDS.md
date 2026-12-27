@@ -22,7 +22,7 @@ dotnet test       # expected: all tests passed
 dotnet test --filter PowerCurveTests   # one test class
 ```
 
-`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json`, `scada/openapi/ScadaLab.Scada_history.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
+`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json`, `scada/openapi/ScadaLab.Scada_history.json`, `scada/openapi/ScadaLab.Scada_alarms.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
 
 ## History database (ADR-0042)
 
@@ -48,7 +48,13 @@ dotnet test --filter HistoryDbContextTests                            # fails if
 The SCADA writes every transition of an alarm to `data/alarms.db` beside the history; `Operations__Alarms__File` sets another file. Deleting it while the SCADA is stopped forgets the alarms and their acknowledgements.
 
 ```bash
-node scripts/alarms.mjs                                # the last 50 lines: time (UTC), alarm, what happened, priority, state, number
+node scripts/alarms.mjs                                # the last 50 lines: time (UTC), alarm, condition, what happened, priority, state, number
+```
+
+```bash
+curl -s localhost:5059/api/v1/alarms | jq                              # the list as it is now
+curl -s "localhost:5059/api/v1/alarms/log?limit=10" | jq               # what happened, the newest first
+curl -i -X POST localhost:5059/api/v1/alarms/WTG05.OverPower/acknowledge -H 'Content-Type: application/json' -d '{"number":1}'   # 204; 409 with an old number
 ```
 
 Migrations as for the history, with `--project scada/ScadaLab.Operations --output-dir Alarms/Storage/Migrations`.
