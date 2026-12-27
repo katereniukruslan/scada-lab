@@ -7,6 +7,7 @@
 @import url('./tokens/theme-light.css') layer(tokens);
 @import url('./tokens/theme-dark.css') layer(tokens);
 @import url('./base.css') layer(base);
+@import url('uplot/dist/uPlot.min.css') layer(components);
 @import url('./components/button.css') layer(components);
 @import url('./components/checkbox-radio.css') layer(components);
 @import url('./components/collapsing.css') layer(components);

@@ -3,6 +3,46 @@
     min-width: 0;
 }
 
+/* A canvas has no CSS: the drawing reads these. */
+.canvas {
+    --trend-line: var(--hmi-color-text-primary);
+    --trend-area: color-mix(in srgb, var(--hmi-color-text-secondary) 35%, transparent);
+    --trend-grid: color-mix(in srgb, var(--hmi-color-border) 60%, transparent);
+
+    /* Wider than the plot by half a label on the top and on the right; the axes lie on the left and below. */
+    grid-area: 2 / 1 / 4 / 3;
+    position: relative;
+    min-width: 0;
+    margin-block-start: calc(-1 * var(--hmi-space-md));
+    margin-inline-end: calc(-1 * var(--hmi-space-lg));
+    pointer-events: none; /* the slider below takes them */
+}
+
+/* Above the grid of the canvas. */
+.names {
+    grid-area: 2 / 2;
+    position: relative;
+    pointer-events: none;
+}
+
+.name {
+    position: absolute;
+    inset-block-start: 50%;
+    padding-inline: var(--hmi-space-xs);
+    white-space: nowrap;
+    background: var(--hmi-color-card-dimmed);
+    transform: translate(-50%, -50%);
+}
+
+.failure {
+    grid-area: 2 / 2;
+    position: relative;
+    place-self: center;
+    margin: 0;
+    font: var(--hmi-font-body);
+    color: var(--hmi-color-text-primary);
+}
+
 .chart {
     display: grid;
     grid-template: auto var(--hmi-trend-height, 14rem) 1.5rem auto / 3.5rem minmax(0, 1fr);
@@ -28,17 +68,8 @@
     color: var(--hmi-color-text-primary);
 }
 
-.values,
-.times,
 .plot {
     position: relative;
-}
-
-.values {
-    grid-area: 2 / 1;
-}
-
-.plot {
     grid-area: 2 / 2;
     overflow: hidden;
     border: var(--hmi-border-width) solid var(--hmi-color-border);
@@ -51,46 +82,14 @@
     text-align: end;
 }
 
-.times {
-    grid-area: 3 / 2;
-}
-
-.drawing,
+.marks,
 .slider,
 .cursor,
-.value,
-.time,
-.row-line,
-.column-line,
-.zone,
-svg {
+.zone {
     position: absolute;
 }
 
-.value {
-    inset-inline-end: 0;
-    transform: translateY(-50%);
-}
-
-.time {
-    padding-block-start: var(--hmi-space-xs);
-    white-space: nowrap;
-    transform: translateX(-50%);
-}
-
-.row-line {
-    inset-inline: 0;
-    border-block-start: var(--hmi-border-width) solid var(--hmi-color-border);
-    opacity: 0.6;
-}
-
-.column-line {
-    inset-block: 0;
-    border-inline-start: var(--hmi-border-width) solid var(--hmi-color-border);
-    opacity: 0.6;
-}
-
-.drawing,
+.marks,
 .slider {
     inset: 0;
 }
@@ -110,34 +109,8 @@ svg {
     border-inline-start: var(--hmi-border-width) solid var(--hmi-color-selection-active);
 }
 
-svg {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
-
-.area {
-    fill: var(--hmi-color-text-secondary);
-    fill-opacity: 0.35;
-}
-
-.edges {
-    fill: none;
-    stroke: var(--hmi-color-text-primary);
-    stroke-width: 1.5;
-    vector-effect: non-scaling-stroke; /* the drawing is stretched, the line is not */
-}
-
-/* The last value read, not a measurement: dashed, as the pointer of the analog indicator (ADR-0016). */
-.edges[data-state='questionable'],
-.edges[data-state='unreliable'] {
-    stroke-dasharray: 4 3;
-}
-
 /* Never thinner than 3 px: one second of a day must be seen. */
 .zone {
-    display: grid;
-    place-items: center;
     min-width: 3px;
     inset-block: 0;
 }

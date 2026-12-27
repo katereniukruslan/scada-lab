@@ -13,6 +13,7 @@ export const TREND_CHART_TEXTS = {
     noValue: 'No data',
     reliableValues: 'Reliable values',
     noReliableValues: 'No reliable values',
+    notDrawn: 'The line could not be drawn. Reload the page.',
     cursor: (label: string): string => `${label}: cursor`,
     duration: (ms: number): string => {
         const seconds = Math.round(ms / SECOND);

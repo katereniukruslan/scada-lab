@@ -1,13 +1,28 @@
-import { DecimalPipe, formatNumber } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID, signal } from '@angular/core';
+import { formatNumber } from '@angular/common';
+import {
+    afterNextRender,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    effect,
+    ElementRef,
+    ErrorHandler,
+    inject,
+    input,
+    LOCALE_ID,
+    PendingTasks,
+    signal,
+    viewChild,
+} from '@angular/core';
 
 import { TIME_DISPLAY } from '../time-display/time-display';
 import {
     durations,
     segmentIndexAt,
+    timeLabels,
     timeShare,
-    timeTicks,
-    trendLines,
+    trendColumns,
     trendSegments,
     trendZones,
     valueScale,
@@ -15,34 +30,43 @@ import {
     type TrendZone,
 } from './trend-chart.geometry';
 import { TREND_CHART_TEXTS } from './trend-chart.texts';
+import type { TrendDrawing, TrendPicture } from './trend-drawing';
 import type { TrendSpan } from './trend-span';
 
 const DAY = 24 * 60 * 60 * 1000;
 const KINDS: readonly TrendZone['kind'][] = ['questionable', 'unreliable', 'gap'];
 /** A name fits into a gap at least this wide, in percent; the key below the chart names the narrow ones. */
 const NAMED_WIDTH = 30;
+/** In the order the drawing takes them. */
+const LINE_STATES = ['reliable', 'questionable', 'unreliable'] as const;
 /** Of the range, for Page Up and Page Down. */
 const LARGE_STEP = 0.1;
+
+/** The drawing code comes from the server on demand, so it can be late or not come at all. */
+type DrawingState =
+    { readonly state: 'loading' | 'error' } | { readonly state: 'result'; readonly value: TrendDrawing };
 
 /**
  * Values over a range of time. The inputs are the whole contract, with one CSS property for the height,
  * `--hmi-trend-height`: the drawing behind them can be replaced, by a chart library too.
  *
- * It stretches with its parent; texts are HTML around the SVG and keep their size. A value holds until the next one; a
- * gap is never bridged.
+ * uPlot draws the axes and the lines (`trend-drawing.ts`). What a canvas cannot tell a screen reader is HTML: the marks
+ * of quality, the cursor and the key. A value holds until the next one; a gap is never bridged.
  *
  * The cursor follows the pointer; a click pins it. By keyboard it is a slider: an arrow goes to the next segment, so
  * the shortest one can be reached (ADR-0016). A screen reader hears the reading, and the key under the chart sums up.
  */
 @Component({
     selector: 'hmi-trend-chart',
-    imports: [DecimalPipe],
     templateUrl: './trend-chart.template.html',
     styleUrl: './trend-chart.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrendChart {
     private readonly locale = inject(LOCALE_ID);
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly errorHandler = inject(ErrorHandler);
+    private readonly pendingTasks = inject(PendingTasks);
 
     protected readonly display = inject(TIME_DISPLAY);
     protected readonly texts = TREND_CHART_TEXTS;
@@ -59,6 +83,10 @@ export class TrendChart {
     /** What it means that there is no span. */
     public readonly gapText = input.required<string>();
 
+    private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
+    private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
+
+    protected readonly drawing = signal<DrawingState>({ state: 'loading' });
     private readonly pointed = signal<Date | null>(null);
     private readonly pinned = signal<Date | null>(null);
 
@@ -88,32 +116,14 @@ export class TrendChart {
         return low > high ? this.texts.noReliableValues : `${this.texts.reliableValues}: ${this.valueText(low, high)}`;
     });
 
-    protected readonly lines = computed(() => {
-        const scale = this.scale();
-
-        return scale === null ? [] : trendLines(this.spans(), this.range(), scale);
-    });
-
-    protected readonly valueTicks = computed(() => {
-        const scale = this.scale();
-
-        return scale === null
-            ? []
-            : scale.ticks.map((value) => ({ value, top: (100 * (scale.max - value)) / (scale.max - scale.min) }));
-    });
-
-    protected readonly timeTicks = computed(() =>
-        timeTicks(this.range(), this.display.offsetMs(this.from())).map((time) => ({
-            time,
-            left: timeShare(time, this.range()),
-            // Midnight says which day begins.
-            text: this.display.format(time, this.clockMs(time) % DAY === 0 ? 'day' : this.tickStyle()),
-        })),
-    );
-
-    private readonly tickStyle = computed(() =>
-        this.to().getTime() - this.from().getTime() < 5 * 60 * 1000 ? 'time' : 'short',
-    );
+    private readonly picture = computed<TrendPicture>(() => ({
+        range: this.range(),
+        scale: this.scale(),
+        states: LINE_STATES,
+        columns: trendColumns(this.segments(), LINE_STATES),
+        timeLabels: timeLabels(this.range(), this.display),
+        valueText: (value) => formatNumber(value, this.locale, '1.0-6'),
+    }));
 
     protected readonly zoneText = computed(() => this.display.zoneName(this.to()));
 
@@ -130,6 +140,18 @@ export class TrendChart {
             ? null
             : { left: timeShare(inside, this.range()), text: `${this.timeText(inside)}  ${this.reading(segment)}` };
     });
+
+    public constructor() {
+        afterNextRender(() => {
+            this.pendingTasks.run(() => this.loadDrawing());
+        });
+
+        effect(() => {
+            const drawing = this.drawing();
+
+            if (drawing.state === 'result') drawing.value.show(this.picture());
+        });
+    }
 
     protected point(event: PointerEvent, area: HTMLElement): void {
         this.pointed.set(this.timeAt(event, area));
@@ -157,6 +179,22 @@ export class TrendChart {
         if (time === null) return;
         event.preventDefault(); // the page must not scroll
         this.pinned.set(time);
+    }
+
+    private async loadDrawing(): Promise<void> {
+        try {
+            const { TrendDrawing } = await import('./trend-drawing');
+
+            if (this.destroyRef.destroyed) return;
+            const value = new TrendDrawing(this.canvas().nativeElement, this.area().nativeElement);
+            this.destroyRef.onDestroy(() => {
+                value.destroy();
+            });
+            this.drawing.set({ state: 'result', value });
+        } catch (error) {
+            this.drawing.set({ state: 'error' });
+            this.errorHandler.handleError(error);
+        }
     }
 
     private keyTarget(key: string): Date | null {

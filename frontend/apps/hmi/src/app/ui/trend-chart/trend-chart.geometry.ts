@@ -1,3 +1,4 @@
+import type { TimeDisplay } from '../time-display/time-display';
 import type { ValueState } from '../value-display/value-display.component';
 import type { TrendSpan } from './trend-span';
 
@@ -28,11 +29,19 @@ export interface TrendZone {
     readonly width: number;
 }
 
-/** An unbroken piece of the line, as SVG paths in a box of 100 by 100. */
-export interface TrendLine {
-    readonly state: ValueState;
-    readonly edges: string;
-    readonly area: string;
+export interface TimeLabel {
+    readonly time: Date;
+    readonly text: string;
+}
+
+/**
+ * The lines as columns over the same moments. For each state in turn two of them, the highest and the lowest values; a
+ * `null` breaks the line.
+ */
+export interface TrendColumns {
+    /** In ms, as `Date.getTime()`. */
+    readonly times: readonly number[];
+    readonly edges: readonly (readonly (number | null)[])[];
 }
 
 interface ValuedSpan extends TrendSpan {
@@ -98,6 +107,18 @@ export function timeTicks({ from, to }: TimeRange, offsetMs: number): readonly D
     return ticks;
 }
 
+/** The names of those moments on the clock of the reader. */
+export function timeLabels(range: TimeRange, display: TimeDisplay): readonly TimeLabel[] {
+    const style = range.to.getTime() - range.from.getTime() < 5 * MINUTE ? 'time' : 'short';
+
+    return timeTicks(range, display.offsetMs(range.from)).map((time) => {
+        const isMidnight = (time.getTime() + display.offsetMs(time)) % (24 * HOUR) === 0;
+
+        // Midnight says which day begins.
+        return { time, text: display.format(time, isMidnight ? 'day' : style) };
+    });
+}
+
 /** The spans with the gaps before, between and after them. */
 export function trendSegments(spans: readonly TrendSpan[], range: TimeRange): readonly TrendSegment[] {
     const segments: TrendSegment[] = [];
@@ -145,41 +166,29 @@ export function trendZones(segments: readonly TrendSegment[], range: TimeRange):
     });
 }
 
-/** The line breaks at a gap, at a missing value and where the state changes. */
-export function trendLines(spans: readonly TrendSpan[], range: TimeRange, scale: ValueScale): readonly TrendLine[] {
-    const runs: { readonly state: ValueState; readonly spans: ValuedSpan[] }[] = [];
-    let previous: TrendSpan | undefined;
+/**
+ * The line breaks at a gap, at a missing value and where the state changes. Every segment has a moment in its middle:
+ * without it a line that ends where a short gap begins and goes on where it ends would have nothing in between.
+ */
+export function trendColumns(segments: readonly TrendSegment[], states: readonly ValueState[]): TrendColumns {
+    const times = segments.flatMap(({ from, to }) => [from.getTime(), (from.getTime() + to.getTime()) / 2]);
+    const last = segments.at(-1);
 
-    for (const span of spans) {
-        if (hasValue(span)) {
-            const run = runs.at(-1);
-            const continues =
-                previous !== undefined &&
-                hasValue(previous) &&
-                previous.state === span.state &&
-                previous.to.getTime() === span.from.getTime();
+    if (last !== undefined) times.push(last.to.getTime());
 
-            if (run !== undefined && continues) run.spans.push(span);
-            else runs.push({ state: span.state, spans: [span] });
-        }
-        previous = span;
-    }
+    const edge = (state: ValueState, side: 'min' | 'max'): readonly (number | null)[] => {
+        const valueIn = (segment: TrendSegment | undefined) => (segment?.kind === state ? segment[side] : null);
+        const values = segments.flatMap((segment, index) => {
+            const value = valueIn(segment);
 
-    const x = (time: Date): string => String(timeShare(time, range));
-    const y = (value: number): string => String(round((100 * (scale.max - value)) / (scale.max - scale.min)));
+            // Where two segments meet, the line of the one before ends, unless the next goes on.
+            return [value ?? valueIn(segments[index - 1]), value];
+        });
 
-    /** Steps, not slopes: a value holds until the next one. */
-    const steps = (run: readonly ValuedSpan[], edge: 'min' | 'max'): string =>
-        run.map((span, index) => `${index === 0 ? `M${x(span.from)} ` : 'V'}${y(span[edge])}H${x(span.to)}`).join('');
+        return last === undefined ? values : [...values, valueIn(last)];
+    };
 
-    return runs.map(({ state, spans: run }) => ({
-        state,
-        edges: steps(run, 'max') + steps(run, 'min'),
-        area: run
-            .filter((span) => span.min !== span.max)
-            .map((span) => `M${x(span.from)} ${y(span.max)}H${x(span.to)}V${y(span.min)}H${x(span.from)}Z`)
-            .join(''),
-    }));
+    return { times, edges: states.flatMap((state) => [edge(state, 'max'), edge(state, 'min')]) };
 }
 
 /** How far a moment is from the left edge, in percent of the width. */

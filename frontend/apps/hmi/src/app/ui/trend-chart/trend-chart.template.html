@@ -3,36 +3,12 @@
     <span class="unit" aria-hidden="true">{{ unit() }}</span>
     <span class="reading" aria-hidden="true">{{ at?.text }}</span>
 
-    <div class="values" aria-hidden="true">
-        @for (tick of valueTicks(); track tick.value) {
-            <span class="value" [style.top.%]="tick.top">{{ tick.value | number: '1.0-6' }}</span>
-        }
-    </div>
-
     <div class="plot">
-        <div class="drawing" aria-hidden="true">
-            @for (tick of valueTicks(); track tick.value) {
-                <span class="row-line" [style.top.%]="tick.top"></span>
-            }
-
-            @for (tick of timeTicks(); track tick.time.getTime()) {
-                <span class="column-line" [style.left.%]="tick.left"></span>
-            }
-
+        <div class="marks" aria-hidden="true">
             @for (zone of zones(); track $index) {
                 <span class="zone" [attr.data-kind]="zone.kind" [style.left.%]="zone.left" [style.width.%]="zone.width">
-                    @if (zone.kind === 'gap' && zone.width >= namedWidth) {
-                        {{ gapText() }}
-                    }
                 </span>
             }
-
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-                @for (line of lines(); track $index) {
-                    <path class="area" [attr.d]="line.area" />
-                    <path class="edges" [attr.data-state]="line.state" [attr.d]="line.edges" />
-                }
-            </svg>
 
             @if (at !== null) {
                 <span class="cursor" [style.left.%]="at.left"></span>
@@ -58,13 +34,21 @@
         ></div>
     </div>
 
-    <span class="time-zone" aria-hidden="true">{{ zoneText() }}</span>
+    <div #canvas class="canvas" aria-hidden="true"></div>
 
-    <div class="times" aria-hidden="true">
-        @for (tick of timeTicks(); track tick.time.getTime()) {
-            <span class="time" [style.left.%]="tick.left">{{ tick.text }}</span>
+    <div class="names" aria-hidden="true">
+        @for (zone of zones(); track $index) {
+            @if (zone.kind === 'gap' && zone.width >= namedWidth) {
+                <span class="name" [style.left.%]="zone.left + zone.width / 2">{{ gapText() }}</span>
+            }
         }
     </div>
+
+    @if (drawing().state === 'error') {
+        <p class="failure" role="status">{{ texts.notDrawn }}</p>
+    }
+
+    <span class="time-zone" aria-hidden="true">{{ zoneText() }}</span>
 
     <ul class="key">
         <li>{{ summary() }}</li>

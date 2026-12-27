@@ -1,8 +1,11 @@
+import type { TimeDisplay } from '../time-display/time-display';
+import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-display/time-display.fixture';
 import {
     durations,
     segmentIndexAt,
+    timeLabels,
     timeTicks,
-    trendLines,
+    trendColumns,
     trendSegments,
     trendZones,
     valueScale,
@@ -126,27 +129,60 @@ describe('segments', () => {
     });
 });
 
-describe('trendLines', () => {
-    const scale = { min: 0, max: 100, ticks: [] };
+describe('timeLabels', () => {
+    const hour = (value: number): Date => new Date(Date.UTC(2026, 11, 26, value));
+    const texts = (display: TimeDisplay) =>
+        timeLabels({ from: hour(18), to: hour(30) }, display).map(({ text }) => text);
 
-    it('draws steps: a value holds until the next one', () => {
-        const [line, ...others] = trendLines([span(0, 40, 20), span(40, 100, 70)], RANGE, scale);
-
-        expect(line).toEqual({ state: 'reliable', edges: 'M0 80H40V30H100M0 80H40V30H100', area: '' });
-        expect(others).toEqual([]);
+    it('names the day at midnight and the hours around it', () => {
+        expect(texts(UTC_FIXTURE)).toEqual(['18:00', '20:00', '22:00', '27 Dec', '02:00', '04:00', '06:00']);
     });
 
-    it('fills between the lowest and the highest value of a merged span', () => {
-        const lines = trendLines([span(0, 50, 20, { max: 90 })], RANGE, scale);
+    it('goes by the clock it is given', () => {
+        expect(texts(HOUR_AHEAD_FIXTURE)).toEqual(['20:00', '22:00', '27 Dec', '02:00', '04:00', '06:00']);
+    });
+});
 
-        expect(lines).toEqual([{ state: 'reliable', edges: 'M0 10H50M0 80H50', area: 'M0 10H50V80H0Z' }]);
+describe('trendColumns', () => {
+    const columns = (...spans: readonly TrendSpan[]) =>
+        trendColumns(trendSegments(spans, RANGE), ['reliable', 'unreliable']);
+
+    it('holds a value until the next one, and the last one to the end', () => {
+        const { times, edges } = columns(span(0, 40, 20), span(40, 100, 70));
+
+        expect(times).toEqual([0, 20, 40, 70, 100].map((minute) => at(minute).getTime()));
+        expect(edges[0]).toEqual([20, 20, 70, 70, 70]);
+    });
+
+    it('has the highest and the lowest value of a merged span', () => {
+        expect(columns(span(0, 100, 20, { max: 90 })).edges.slice(0, 2)).toEqual([
+            [90, 90, 90],
+            [20, 20, 20],
+        ]);
     });
 
     it.each([
         ['a gap', [span(0, 40, 20), span(60, 100, 20)]],
         ['a missing value', [span(0, 40, 20), span(40, 60, null), span(60, 100, 20)]],
-        ['another state', [span(0, 40, 20), span(40, 100, 20, { state: 'unreliable' })]],
-    ])('never joins the line across %s', (_name, spans) => {
-        expect(trendLines(spans, RANGE, scale)).toHaveLength(2);
+        ['another state', [span(0, 40, 20), span(40, 60, 20, { state: 'unreliable' }), span(60, 100, 20)]],
+    ])('breaks the line at %s', (_name, spans) => {
+        expect(columns(...spans).edges[0]).toEqual([20, 20, 20, null, 20, 20, 20]);
+    });
+
+    it('gives another state a line of its own', () => {
+        const { edges } = columns(span(0, 40, 20), span(40, 100, 30, { state: 'unreliable' }));
+
+        expect([edges[0], edges[2]]).toEqual([
+            [20, 20, 20, null, null],
+            [null, null, 30, 30, 30],
+        ]);
+    });
+
+    it('is empty without spans, not zero', () => {
+        expect(
+            columns()
+                .edges.flat()
+                .every((value) => value === null),
+        ).toBe(true);
     });
 });

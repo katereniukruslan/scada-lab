@@ -50,7 +50,7 @@ What was the power of WTG01? Times are `ChangedAt`.
 
 ## Step 2. Trends
 
-One tag and a range of time on a screen of its own, drawn by our own SVG component. The server merges the changes into spans, so the browser gets about as much as it can draw; uPlot stays an option if several tags and a smooth zoom are needed.
+One tag and a range of time on a screen of its own, drawn by uPlot behind our own component (ADR-0033). The server merges the changes into spans, so the browser gets about as much as it can draw.
 
 - [x] The server: spans, the endpoint, the `history` document
 - [x] The chart in `ui/`: spans in, steps, gaps and quality out

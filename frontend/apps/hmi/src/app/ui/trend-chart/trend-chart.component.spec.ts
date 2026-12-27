@@ -42,17 +42,9 @@ const texts = (element: HTMLElement, selector: string): string[] =>
     [...element.querySelectorAll(selector)].map((found) => found.textContent.trim());
 
 describe('TrendChart', () => {
-    it('names the day at midnight UTC and the hours around it', async () => {
-        const { element } = await render([{ from: at(18), to: at(30), min: 1000, max: 1000, state: 'reliable' }]);
-
-        expect(texts(element, '.time')).toEqual(['18:00', '20:00', '22:00', '27 Dec', '02:00', '04:00', '06:00']);
-        expect(texts(element, '.key li')).toEqual(['Reliable values: 1,000 kW']);
-    });
-
-    it('goes by the clock its parent provides: the axis, its midnight and the zone', async () => {
+    it('names the zone of the clock its parent provides', async () => {
         const { element } = await render([], HOUR_AHEAD_FIXTURE);
 
-        expect(texts(element, '.time')).toEqual(['20:00', '22:00', '27 Dec', '02:00', '04:00', '06:00']);
         expect(texts(element, '.time-zone')).toEqual(['GMT+1']);
     });
 
@@ -67,14 +59,14 @@ describe('TrendChart', () => {
             'Unreliable: 1 h',
             'Nothing here: 9 h',
         ]);
-        expect(texts(element, '.zone')).toEqual(['', 'Nothing here']);
+        expect(element.querySelectorAll('.zone')).toHaveLength(2);
+        expect(texts(element, '.name')).toEqual(['Nothing here']);
     });
 
-    it('draws no line and no scale without spans', async () => {
+    it('says that nothing is there without spans', async () => {
         const { element } = await render([]);
 
-        expect(element.querySelectorAll('path, .value')).toHaveLength(0);
-        expect(texts(element, '.zone')).toEqual(['Nothing here']);
+        expect(texts(element, '.name')).toEqual(['Nothing here']);
         expect(texts(element, '.key li')).toEqual(['No reliable values', 'Nothing here: 12 h']);
     });
 
