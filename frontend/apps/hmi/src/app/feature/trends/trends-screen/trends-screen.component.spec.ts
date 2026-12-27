@@ -1,0 +1,135 @@
+import { provideHttpClient, type HttpRequest } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { TelemetryStore } from '../../../domain/telemetry';
+import { TRENDS_ROUTES } from '../trends.routes';
+
+const NOW = Date.UTC(2026, 11, 26, 12);
+const HOUR = 3_600_000;
+const iso = (time: number): string => new Date(time).toISOString();
+
+async function open(url: string) {
+    TestBed.configureTestingModule({
+        providers: [
+            provideRouter([{ path: 'trends', children: TRENDS_ROUTES }]),
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            {
+                provide: TelemetryStore,
+                useValue: { tags: signal([{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }]) },
+            },
+        ],
+    });
+    const harness = await RouterTestingHarness.create(url);
+    const http = TestBed.inject(HttpTestingController);
+    const element = harness.routeNativeElement;
+
+    if (element === null) throw new Error('TrendsScreen did not render an element.');
+
+    /** The one request that is waiting: it is taken, the test answers it. */
+    const request = () => http.expectOne(({ url: address }) => address.includes('/api/v1/history/tags/'));
+    const text = (selector: string) => element.querySelector(selector)?.textContent.trim() ?? null;
+
+    return { harness, element, http, request, text };
+}
+
+function history(from: number, to: number) {
+    return {
+        tag: 'WTG01.ActivePower',
+        from: iso(from),
+        to: iso(to),
+        spans: [{ from: iso(from), to: iso(to - 1500), min: 1000, max: 1000, quality: 'Bad', reason: 'CommFailure' }],
+    };
+}
+
+describe('TrendsScreen', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: NOW }));
+    afterEach(() => vi.useRealTimers());
+
+    it('asks for the tag and the range of the address and draws the answer', async () => {
+        const { harness, element, request, text } = await open('/trends?tag=WTG01.ActivePower&range=6h');
+        const { request: sent, flush } = asked(request());
+
+        expect(sent.url).toContain('/WTG01.ActivePower');
+        expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(NOW - 6 * HOUR), iso(NOW)]);
+        expect(text('hmi-status-line')).toBe('Loading the history…');
+
+        flush(history(NOW - 6 * HOUR, NOW));
+        await harness.fixture.whenStable();
+
+        expect(element.querySelector('hmi-trend-chart [role=img]')?.getAttribute('aria-label')).toBe(
+            'WTG01.ActivePower',
+        );
+        expect(text('.unit')).toBe('kW');
+        // The last 1.5 s are not written yet: no gap in the key.
+        expect([...element.querySelectorAll('.key li')].map((item) => item.textContent.trim())).toEqual(['Unreliable']);
+        expect(text('hmi-status-line')).toBe('');
+    });
+
+    it('asks for nothing without a tag and says what to do', async () => {
+        const { http, text } = await open('/trends');
+
+        http.expectNone(() => true);
+        expect(text('hmi-empty-state')).toBe('Choose a tag to see its history.');
+    });
+
+    it('keeps the range when another tag is chosen, and never shows the old one under the new name', async () => {
+        const { harness, element, request } = await open('/trends?tag=WTG01.ActivePower&range=24h');
+        asked(request()).flush(history(NOW - 24 * HOUR, NOW));
+        await harness.fixture.whenStable();
+        const choice = element.querySelector('select');
+
+        if (choice === null) throw new Error('No choice of tags.');
+        choice.value = 'WTG01.WindSpeed';
+        choice.dispatchEvent(new Event('change'));
+        await vi.waitFor(() => {
+            expect(TestBed.inject(Router).url).toBe('/trends?tag=WTG01.WindSpeed&range=24h');
+        });
+        harness.detectChanges();
+
+        expect(asked(request()).request.url).toContain('/WTG01.WindSpeed');
+        expect(element.querySelector('hmi-trend-chart')).toBeNull();
+    });
+
+    it('takes an unknown range for an hour and marks it', async () => {
+        const { request, text } = await open('/trends?tag=WTG01.ActivePower&range=year');
+
+        expect(param(asked(request()).request, 'from')).toBe(iso(NOW - HOUR));
+        expect(text('[aria-current=page]')).toBe('1 h');
+    });
+
+    it.each([
+        [404, 'The SCADA has no such tag, and no history of it.'],
+        [503, 'The SCADA server cannot read its history now. Live values are not affected.'],
+        [502, 'The SCADA server does not answer.'],
+    ])('says why there is no chart after HTTP %i', async (status, message) => {
+        const { harness, element, request, text } = await open('/trends?tag=WTG99.ActivePower');
+
+        asked(request()).fail(status);
+        await harness.fixture.whenStable();
+
+        expect(text('hmi-status-line')).toBe(message);
+        expect(element.querySelector('select')?.value).toBe('WTG99.ActivePower');
+    });
+});
+
+/** As the server reads it from the address. */
+function param(request: HttpRequest<unknown>, name: string): string | null {
+    return new URL(request.urlWithParams, 'http://scada').searchParams.get(name);
+}
+
+function asked(testRequest: ReturnType<HttpTestingController['expectOne']>) {
+    return {
+        request: testRequest.request,
+        flush: (body: object) => {
+            testRequest.flush(body);
+        },
+        fail: (status: number) => {
+            testRequest.flush(null, { status, statusText: 'Failed' });
+        },
+    };
+}

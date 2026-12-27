@@ -20,7 +20,11 @@
                 <tbody>
                     @for (tag of store.tags(); track tag.name) {
                         <tr>
-                            <th scope="row">{{ tag.name }}</th>
+                            <th scope="row">
+                                <a class="hmi-link" routerLink="/trends" [queryParams]="{ tag: tag.name }">{{
+                                    tag.name
+                                }}</a>
+                            </th>
                             <td class="number"><hmi-tag-value-display [tag]="tag" /></td>
                             <td class="reason">{{ reasons[tag.reason] }}</td>
                             <td><hmi-timestamp [time]="tag.sourceTimestamp" zone="utc" /></td>

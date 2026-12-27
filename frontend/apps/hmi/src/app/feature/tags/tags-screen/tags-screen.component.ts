@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { TelemetryStore } from '../../../domain/telemetry';
 import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryStatus } from '../../../pattern/telemetry';
@@ -7,7 +8,7 @@ import { TAGS_TEXTS } from '../tags.texts';
 
 @Component({
     selector: 'hmi-tags-screen',
-    imports: [EmptyState, TagValueDisplay, ScreenFrame, Timestamp],
+    imports: [EmptyState, RouterLink, TagValueDisplay, ScreenFrame, Timestamp],
     templateUrl: './tags-screen.template.html',
     styleUrl: './tags-screen.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

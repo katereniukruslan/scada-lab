@@ -53,8 +53,8 @@ What was the power of WTG01? Times are `ChangedAt`.
 One tag and a range of time on a screen of its own, drawn by our own SVG component. The server merges the changes into spans, so the browser gets about as much as it can draw; uPlot stays an option if several tags and a smooth zoom are needed.
 
 - [x] The server: spans, the endpoint, the `history` document
-- [ ] The chart in `ui/`: spans in, steps, gaps and quality out
-- [ ] The screen: tag and range in the URL, a link from Tags
+- [x] The chart in `ui/`: spans in, steps, gaps and quality out
+- [x] The screen: tag and range in the URL, a link from Tags
 - [ ] The live edge: a new request every 5 s
 - [ ] Accessibility: the cursor by keyboard, a summary in words; S-19 on the chart
 

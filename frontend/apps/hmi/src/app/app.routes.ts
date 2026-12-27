@@ -13,6 +13,14 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/overview').then((m) => m.OVERVIEW_ROUTES),
     },
     {
+        path: 'trends',
+        ...describeScreen({
+            ...ROUTE_TEXTS.trends,
+            category: 'Operations',
+        }),
+        loadChildren: () => import('./feature/trends').then((m) => m.TRENDS_ROUTES),
+    },
+    {
         path: 'tags',
         ...describeScreen({
             ...ROUTE_TEXTS.tags,

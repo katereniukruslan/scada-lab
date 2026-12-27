@@ -315,6 +315,7 @@ Current values over REST (ADR-0015, ADR-0018), in another terminal:
 ```bash
 curl -s localhost:5059/api/v1/tags | jq
 curl -s "localhost:5059/api/v1/history/tags/WTG01.ActivePower?from=$(date -u -d -15min +%FT%TZ)&to=$(date -u +%FT%TZ)&points=20" | jq   # the last 15 minutes in about 20 spans (ADR-0042)
+# the same on screen: http://localhost:4200/trends?tag=WTG01.ActivePower&range=15m (15m, 1h, 6h, 24h, 48h)
 curl -s localhost:5059/api/v1/station-layout | jq   # substation, feeders, turbines with rated power (ADR-0039)
 ```
 

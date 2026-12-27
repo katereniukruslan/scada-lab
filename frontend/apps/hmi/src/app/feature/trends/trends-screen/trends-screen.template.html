@@ -1,0 +1,47 @@
+@let selected = tag();
+<hmi-screen-frame [status]="status()">
+    <div class="controls">
+        <label class="tag">
+            {{ texts.tag }}
+            <select #choice class="hmi-combo-box" (change)="choose(choice.value)">
+                @if (selected === null) {
+                    <option value="" selected disabled>{{ texts.chooseTag }}</option>
+                }
+
+                @for (name of tagNames(); track name) {
+                    <option [value]="name" [selected]="name === selected">{{ name }}</option>
+                }
+            </select>
+        </label>
+
+        <nav class="ranges" [attr.aria-label]="texts.ranges">
+            @for (option of ranges; track option) {
+                <a
+                    class="hmi-selectable"
+                    [routerLink]="[]"
+                    [queryParams]="{ range: option }"
+                    queryParamsHandling="merge"
+                    [attr.aria-current]="option === range() ? 'page' : null"
+                >
+                    {{ texts.range[option] }}
+                </a>
+            }
+        </nav>
+    </div>
+
+    @if (selected === null) {
+        <hmi-empty-state [message]="texts.noTag" />
+    } @else {
+        <div class="hmi-card panel">
+            @if (chart(); as shown) {
+                <hmi-trend-chart
+                    [label]="selected"
+                    [unit]="unit()"
+                    [spans]="shown.spans"
+                    [from]="shown.from"
+                    [to]="shown.to"
+                />
+            }
+        </div>
+    }
+</hmi-screen-frame>

@@ -3,6 +3,10 @@ export const ROUTE_TEXTS = {
         title: 'Overview',
         description: 'The plant at a glance: active power of every turbine against its rated power, and wind',
     },
+    trends: {
+        title: 'Trends',
+        description: 'What one tag was during the last minutes or hours, with its quality (UTC)',
+    },
     tags: {
         title: 'Tags',
         description: 'Diagnostics: every tag with its quality and source time (UTC)',

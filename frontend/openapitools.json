@@ -54,6 +54,19 @@
           "supportsES6": true,
           "providedIn": "none"
         }
+      },
+      "history": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../scada/openapi/ScadaLab.Scada_history.json",
+        "output": "libs/api/generated",
+        "globalProperty": { "apis": "", "models": "", "supportingFiles": "api.ts:models.ts" },
+        "additionalProperties": {
+          "apiPackage": "history",
+          "modelPackage": "history/model",
+          "fileNaming": "kebab-case",
+          "supportsES6": true,
+          "providedIn": "none"
+        }
       }
     }
   }

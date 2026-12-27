@@ -5,6 +5,7 @@ export const ERROR_TEXTS = {
     notLoaded: {
         tags: 'The tags could not be loaded.',
         stationLayout: 'The station layout could not be loaded.',
+        history: 'The history could not be loaded.',
         events: 'The events could not be loaded.',
     },
 };
