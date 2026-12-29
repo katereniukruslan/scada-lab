@@ -1,7 +1,7 @@
 # 0044. RBAC: endpoints ask for a permission, the server decides
 
 - Status: Accepted
-- Date: 2026-12-28
+- Date: 2026-12-28, last changed 2026-12-29
 
 ## Context
 
@@ -26,7 +26,7 @@ A module `ScadaLab.Access` (ADR-0013), **before the first control command.** The
 - **A workstation has an account of its own,** a viewer. An operator logs in over it, the next one over the previous; after a logout the screen goes on showing the plant.
 - **Failed logins slow down, never lock;** they are in the audit log and raise an alarm (AC-7).
 - **No password before a command:** a delay at a console in a critical event is a safety issue (6.2.1). Confirmation, select before operate and the audit log remain.
-- **The browser stores nothing about the user:** `GET /api/v1/session` gives the name and permissions, only to decide what to show.
+- **The browser stores nothing about the user:** `GET /api/v1/session` gives the name and permissions, only to decide what to show. It is asked again every 30 s (our choice), so a user disabled elsewhere is noticed; tabs of one browser tell each other at once. 503 means "not known", and nobody is thrown out.
 - **No links between the files of modules.** An acknowledgement keeps a copy of the user's id and name, taken from the session.
 
 ## Rejected

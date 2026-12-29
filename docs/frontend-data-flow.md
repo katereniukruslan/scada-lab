@@ -50,7 +50,7 @@ REST answers are typed by the client generated from OpenAPI. Hub messages have n
 | `telemetry` | REST and hub | The server sends changes | – | The page |
 | `alarms` | REST and hub | The server sends the whole list | Acknowledge | The page |
 | `alarms`, the log | REST | Every 5 s, the newest page only | – | The screen |
-| `access` | REST | When the link comes or goes | Log in, log out | The page |
+| `access` | REST | Every 30 s, and when another page logs in or out | Log in, log out | The page |
 | `station-layout` | REST | With every new connection | – | The page |
 | `history` | REST | Every 5 s while the period grows | – | The screen |
 | `lab` | REST | After every command, and by a button | Faults | The screen |
@@ -95,6 +95,7 @@ An acknowledgement does not change the list. The row waits until the hub sends a
 ```mermaid
 flowchart LR
     rest["GET /api/v1/session"] -- "401 = nobody" --> api[AccessApi] --> store[SessionStore]
+    pages["PageMessages<br/>BroadcastChannel"] -- "login, logout: ask" --> store
     store -- session --> header["Header, login page"]
     store -- "may()" --> button["Acknowledge button"]
     store -- hasAccess --> routes["app.session.ts"]
@@ -103,7 +104,7 @@ flowchart LR
     store -. "POST, DELETE" .-> api
 ```
 
-`SessionStore` knows who is logged in, `app.session.ts` where that leads. Hiding a button is a courtesy: the server checks every request (ADR-0044).
+`SessionStore` knows who is logged in, `app.session.ts` where that leads. The hub is not asked about sessions: it carries data. Hiding a button is a courtesy: the server checks every request (ADR-0044).
 
 ### station-layout
 

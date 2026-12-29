@@ -1,10 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NEVER, of, Subject, throwError, type Observable } from 'rxjs';
+import { filter, NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
-import { ConnectionStore, type ChannelState } from '../../../core/channels';
+import { PageActivity, PageMessages } from '../../../core/browser';
 import { result } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
 import type { Session } from '../model/session';
@@ -17,7 +16,8 @@ const CREDENTIALS = { login: 'piotr', password: 'correct horse battery' };
 const refusal = (status: number) => throwError(() => new HttpErrorResponse({ status }));
 
 function setUp(first: Observable<Session | null>) {
-    const state = signal<ChannelState | null>(null);
+    const [wakeUps, messages, send] = [new Subject<void>(), new Subject<string>(), vi.fn()];
+    let isHidden = false;
     const api = {
         getSession: vi.fn(() => first),
         logIn: vi.fn((): Observable<Session> => of(PIOTR)),
@@ -26,11 +26,15 @@ function setUp(first: Observable<Session | null>) {
     TestBed.configureTestingModule({
         providers: [
             { provide: AccessApi, useValue: api },
-            { provide: ConnectionStore, useValue: { state } },
+            { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
+            {
+                provide: PageMessages,
+                useValue: { received: (topic: string) => messages.pipe(filter((sent) => sent === topic)), send },
+            },
         ],
     });
 
-    return { store: TestBed.inject(SessionStore), api, state };
+    return { store: TestBed.inject(SessionStore), api, wakeUps, messages, send, hide: () => (isHidden = true) };
 }
 
 describe('SessionStore', () => {
@@ -124,20 +128,94 @@ describe('SessionStore', () => {
         expect(store.session()).toEqual(result(PIOTR));
     });
 
-    it.each(['connected', 'disconnected'] as const)(
-        'asks again when the link is %s: the user may be disabled',
-        (link) => {
-            const { store, api, state } = setUp(of(ANNA));
+    describe('while the page is open', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        it('notices within 30 s that the user was disabled', () => {
+            const { store, api } = setUp(of(ANNA));
             api.getSession.mockReturnValue(of(null));
 
-            state.set(link);
-            TestBed.tick();
+            vi.advanceTimersByTime(29_000);
+            expect(store.session()).toEqual(result(ANNA));
 
+            vi.advanceTimersByTime(1_000);
             expect(store.session()).toEqual(result(null));
-        },
-    );
+        });
 
-    it('asks again also after a bug of the server: the login page has no link that would come back', () => {
+        it('keeps the operator inside when the sessions cannot be read', () => {
+            const { store, api } = setUp(of(ANNA));
+            api.getSession.mockReturnValue(refusal(503));
+
+            vi.advanceTimersByTime(30_000);
+
+            expect(store.session().state).toBe('stale');
+            expect(store.hasAccess()).toBe(true);
+        });
+
+        it('asks for nothing while the page is hidden, and at once when it is shown again', () => {
+            const { api, hide, wakeUps } = setUp(of(ANNA));
+            hide();
+            vi.advanceTimersByTime(600_000);
+            expect(api.getSession).toHaveBeenCalledTimes(1);
+
+            wakeUps.next();
+
+            expect(api.getSession).toHaveBeenCalledTimes(2);
+        });
+
+        it('does not ask during a login: the old session has ended, the new one is not here yet', () => {
+            const { store, api, wakeUps } = setUp(of(ANNA));
+            api.logIn.mockReturnValueOnce(NEVER);
+            void store.logIn(CREDENTIALS);
+
+            vi.advanceTimersByTime(4_000);
+            expect(store.isChanging()).toBe(true);
+            wakeUps.next();
+
+            expect(api.getSession).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it.each(['login', 'logout'])('asks at once after a %s in another page', (topic) => {
+        const { store, api, messages } = setUp(of(ANNA));
+        api.getSession.mockReturnValue(of(null));
+
+        messages.next(topic);
+
+        expect(store.session()).toEqual(result(null));
+    });
+
+    it('announces every login, here or in another page: the old session ended with its connections', async () => {
+        const { store, api, messages } = setUp(of(ANNA));
+        let logins = 0;
+        store.loggedIn.subscribe(() => logins++);
+
+        api.logIn.mockReturnValueOnce(refusal(401));
+        await store.logIn(CREDENTIALS);
+        await store.logOut();
+        messages.next('logout');
+        expect(logins).toBe(0);
+
+        await store.logIn(CREDENTIALS);
+        expect(logins).toBe(1);
+        messages.next('login');
+        expect(logins).toBe(2);
+    });
+
+    it('tells the other pages about a login and a logout, not about a refusal', async () => {
+        const { store, api, send } = setUp(of(null));
+        api.logIn.mockReturnValueOnce(refusal(401));
+        await store.logIn(CREDENTIALS);
+        expect(send).not.toHaveBeenCalled();
+
+        await store.logIn(CREDENTIALS);
+        await store.logOut();
+
+        expect(send.mock.calls).toEqual([['login'], ['logout']]);
+    });
+
+    it('asks again soon also after a bug of the server: without a session there is no screen', () => {
         vi.useFakeTimers();
         onTestFinished(() => {
             vi.useRealTimers();

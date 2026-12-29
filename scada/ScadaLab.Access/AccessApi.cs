@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -22,7 +23,7 @@ public static class AccessApi
     /// The contract version of the <c>access</c> document (ADR-0018). Raise it with every contract change and add an entry to
     /// <c>docs/api/access-changelog.md</c>.
     /// </summary>
-    public const string Version = "1.1.0";
+    public const string Version = "1.2.0";
 
     /// <summary>Maps <c>/api/v1/session</c>, in the <c>access</c> document.</summary>
     public static IEndpointRouteBuilder MapAccess(this IEndpointRouteBuilder endpoints)
@@ -35,7 +36,8 @@ public static class AccessApi
         session.MapGet("", GetSession)
             .WithName("GetSession")
             .WithSummary("Who is logged in here, and what the user may do.")
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         session.MapPost("", LogIn)
             .WithName("LogIn")
@@ -53,10 +55,19 @@ public static class AccessApi
         return endpoints;
     }
 
-    internal static Results<Ok<SessionResponse>, ProblemHttpResult> GetSession(ClaimsPrincipal user) =>
-        user.Identity is { IsAuthenticated: true, Name: { } name }
-            ? TypedResults.Ok(ToResponse(name, user.FindAll(SessionAuthenticationHandler.PermissionClaim).Select(c => c.Value)))
+    internal static async Task<Results<Ok<SessionResponse>, ProblemHttpResult>> GetSession(ClaimsPrincipal user, HttpContext http)
+    {
+        if (user.Identity is { IsAuthenticated: true, Name: { } name })
+        {
+            return TypedResults.Ok(ToResponse(name, user.FindAll(SessionAuthenticationHandler.PermissionClaim).Select(c => c.Value)));
+        }
+
+        // "Not known" is not "nobody": the HMI would throw every operator out because of a disk (ADR-0044).
+        // The handler keeps its answer for the request, so the file is not read again.
+        return (await http.AuthenticateAsync(SessionAuthenticationHandler.SchemeName)).Failure is DbException
+            ? Unreadable()
             : TypedResults.Problem("Nobody is logged in.", statusCode: StatusCodes.Status401Unauthorized);
+    }
 
     internal static Results<Ok<SessionResponse>, ProblemHttpResult> LogIn(
         LoginRequest request, HttpContext http, UserDirectory users, SessionStore sessions, ILogger<SessionStore> logger)
@@ -110,6 +121,9 @@ public static class AccessApi
     private static ProblemHttpResult Unavailable(Exception exception, ILogger logger)
     {
         logger.LogError(exception, "Access: cannot use the file");
-        return TypedResults.Problem("Users and sessions cannot be read now.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        return Unreadable();
     }
+
+    private static ProblemHttpResult Unreadable() =>
+        TypedResults.Problem("Users and sessions cannot be read now.", statusCode: StatusCodes.Status503ServiceUnavailable);
 }

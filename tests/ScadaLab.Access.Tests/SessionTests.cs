@@ -213,6 +213,23 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
+    [Fact]
+    public async Task C7_sessions_that_cannot_be_read_are_not_nobody()
+    {
+        var cookie = await LogInAsync("anna");
+        await using (var file = new SqliteConnection($"Data Source={DatabaseFile}"))
+        {
+            await file.OpenAsync();
+            await using var broken = file.CreateCommand();
+            broken.CommandText = "DROP TABLE Sessions";
+            await broken.ExecuteNonQueryAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, await StatusAsync(cookie));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(cookie, HttpMethod.Get, "/read")); // Closed when in doubt.
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(cookie: null));
+    }
+
     private async Task<ClientWebSocket> OpenHubAsync(string cookie)
     {
         var socket = new ClientWebSocket();

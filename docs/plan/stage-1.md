@@ -144,3 +144,4 @@ A range is divided into `points` places.
 | C4 | An endpoint that names no permission | 403 for everybody |
 | C5 | A user is disabled while a hub is open | The hub closes within seconds; those of others stay |
 | C6 | A login while there are no users | 409, which says so |
+| C7 | The file cannot be read | `GET /api/v1/session` 503, the operator stays; everything else 401 |
