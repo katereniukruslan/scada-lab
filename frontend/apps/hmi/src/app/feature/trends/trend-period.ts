@@ -51,3 +51,19 @@ export function isShortest({ from, to }: Bounds): boolean {
 export function isLongest({ from, to }: Bounds): boolean {
     return to.getTime() - from.getTime() >= LONGEST_MS;
 }
+
+export type TrendStep = 'zoomIn' | 'zoomOut' | 'earlier' | 'later';
+
+const STEPS: Record<TrendStep, (shown: Bounds, now: Date) => Bounds> = {
+    zoomIn: (shown, now) => scalePeriod(shown, 0.5, now),
+    zoomOut: (shown, now) => scalePeriod(shown, 2, now),
+    earlier: (shown, now) => shiftPeriod(shown, -0.5, now),
+    later: (shown, now) => shiftPeriod(shown, 0.5, now),
+};
+
+/** From what is on the screen: a range until now is first taken as it stands at this moment. */
+export function stepPeriod(name: TrendStep, period: HistoryPeriod, now: Date): Bounds {
+    const shown = period.kind === 'last' ? { from: new Date(now.getTime() - period.lengthMs), to: now } : period;
+
+    return STEPS[name](shown, now);
+}

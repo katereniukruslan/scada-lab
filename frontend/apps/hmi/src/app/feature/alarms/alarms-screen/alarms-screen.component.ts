@@ -3,12 +3,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 
 import { ALARM_PARAMS } from '../../../core/navigation';
+import { SessionStore } from '../../../domain/access';
 import { alarmLogResource, AlarmsStore } from '../../../domain/alarms';
-import { ScreenFrame } from '../../../ui';
+import { dataStatus, screenStatus } from '../../../pattern/data-status';
+import { ScreenFrame, type StatusMessage } from '../../../ui';
 import { AlarmLog } from '../alarm-log/alarm-log.component';
 import { AlarmTable } from '../alarm-table/alarm-table.component';
 import { ALARMS_TEXTS } from '../alarms.texts';
-import { alarmsStatus } from './alarms-status';
 
 /** The alarms as they are now, and what happened before. */
 @Component({
@@ -20,6 +21,7 @@ import { alarmsStatus } from './alarms-status';
 })
 export class AlarmsScreen {
     protected readonly store = inject(AlarmsStore);
+    private readonly session = inject(SessionStore);
 
     private readonly address = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
@@ -33,7 +35,16 @@ export class AlarmsScreen {
     });
     protected readonly log = alarmLogResource(this.before);
 
-    protected readonly status = alarmsStatus(this.log);
+    protected readonly status = screenStatus(
+        () => dataStatus(this.store.alarms(), ALARMS_TEXTS.connecting),
+        () => refusal(this.store.acknowledgeError()),
+        () => dataStatus(this.log(), ALARMS_TEXTS.loadingLog),
+    );
 
+    protected readonly canAcknowledge = computed(() => this.session.may('alarms.acknowledge'));
     protected readonly isBusy = this.store.isBeingAcknowledged;
+}
+
+function refusal(text: string | null): StatusMessage | null {
+    return text === null ? null : { level: 'warning', text };
 }

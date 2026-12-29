@@ -52,7 +52,3 @@ tbody tr:last-child > * {
     align-items: center;
     gap: var(--hmi-space-sm);
 }
-
-.empty {
-    color: var(--hmi-color-text-secondary);
-}

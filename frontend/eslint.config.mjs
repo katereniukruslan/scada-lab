@@ -39,8 +39,9 @@ const ownClientOnly = (name) => ({
 });
 const notZod = {
   group: ['zod'],
-  message: 'Zod only in domain/<name>/api/: schemas stay inside the domain (ADR-0015).',
+  message: 'Zod only in domain/<name>/api/ and in the schema of a form, <name>-form.schema.ts (ADR-0015).',
 };
+const notWholeZod = { regex: '^zod$', message: 'Import zod/mini: it is many times smaller (ADR-0015).' };
 const notTransport = {
   group: ['@microsoft/signalr'],
   message: 'SignalR lives only in core/channels/signalr/: everything else uses ChannelRegistry (ADR-0007, ADR-0014).',
@@ -391,6 +392,22 @@ export default defineConfig([
       },
     ];
   }),
+  // The schema of a form stands beside the form and may use Zod; the other rules of its layer stay. After them: the last one wins.
+  ...appBoundaries
+    .filter(({ files: [glob] }) => /\/(layout|feature)\//.test(glob))
+    .map((config) => {
+      const [, { patterns }] = config.rules['@typescript-eslint/no-restricted-imports'];
+      return {
+        ...config,
+        files: [config.files[0].replace('/**/*.ts', '/**/*-form.schema.ts')],
+        rules: {
+          '@typescript-eslint/no-restricted-imports': [
+            'error',
+            { patterns: [...patterns.filter((pattern) => pattern !== notZod), notWholeZod] },
+          ],
+        },
+      };
+    }),
   {
     // A type parameter says what it stands for: TData, TParams, not T and P.
     basePath: import.meta.dirname,

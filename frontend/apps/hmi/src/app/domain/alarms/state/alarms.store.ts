@@ -5,7 +5,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withProp
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { CHANNEL_CONFIG, injectRetrySchedule, overLink, type ParseResult } from '../../../core/channels';
-import { CONTRACT_MISMATCH, describeDataError, isRetryable } from '../../../core/errors';
+import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
 import { afterFailure, LOADING, mapLoadable, outdated, result, type Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
@@ -72,16 +72,14 @@ export const AlarmsStore = signalStore(
         const load: RxMethod<void> = rxMethod(
             pipe(
                 switchMap(() =>
-                    defer(() => store._api.getList()).pipe(
-                        timeout(store._config.requestTimeoutMs),
-                        catchError((error: unknown) => {
-                            fail(describeDataError(error, 'alarms'));
-                            if (isRetryable(error)) retries.failed();
-
-                            return EMPTY;
-                        }),
-                        tap(receive),
-                    ),
+                    retries
+                        .request(
+                            () => store._api.getList(),
+                            (error) => {
+                                fail(describeDataError(error, 'alarms'));
+                            },
+                        )
+                        .pipe(tap(receive)),
                 ),
             ),
         );

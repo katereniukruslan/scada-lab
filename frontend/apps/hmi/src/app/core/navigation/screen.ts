@@ -1,4 +1,5 @@
 export const PRODUCT_NAME = 'ScadaLab HMI';
+export const PLANT_NAME = 'Wind farm';
 
 export interface ScreenInfo {
     readonly title: string;

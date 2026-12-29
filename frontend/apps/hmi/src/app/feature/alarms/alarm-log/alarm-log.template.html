@@ -1,5 +1,4 @@
-@let data = page();
-<table class="hmi-table" [class.hmi-stale]="data.state === 'stale'">
+<table class="hmi-table">
     <thead>
         <tr>
             <th scope="col" class="priority">{{ texts.priority }}</th>
@@ -7,31 +6,23 @@
             <th scope="col">{{ texts.condition }}</th>
             <th scope="col" class="state">{{ texts.event }}</th>
             <th scope="col" class="time">{{ texts.at(zone()) }}</th>
+            <th scope="col" class="user">{{ texts.user }}</th>
         </tr>
     </thead>
-    <tbody>
-        @if (data.state === 'loading' || data.state === 'error') {
+    <tbody *hmiLoaded="lines(); empty: isNewest() ? texts.logEmpty : texts.logEnd; let list">
+        @for (line of list; track line.id) {
             <tr>
-                <td colspan="5" class="empty">{{ texts.missing[data.state] }}</td>
+                <td>
+                    <span class="mark"
+                        ><hmi-priority-mark [level]="line.priority" />{{ priorities[line.priority] }}</span
+                    >
+                </td>
+                <th scope="row">{{ line.subject }}</th>
+                <td>{{ conditions[line.condition] }}</td>
+                <td>{{ transitions[line.transition] }}</td>
+                <td><hmi-timestamp [time]="line.at" format="dateTime" /></td>
+                <td>{{ line.user }}</td>
             </tr>
-        } @else {
-            @for (line of data.value.lines; track line.id) {
-                <tr>
-                    <td>
-                        <span class="mark"
-                            ><hmi-priority-mark [level]="line.priority" />{{ priorities[line.priority] }}</span
-                        >
-                    </td>
-                    <th scope="row">{{ line.subject }}</th>
-                    <td>{{ conditions[line.condition] }}</td>
-                    <td>{{ transitions[line.transition] }}</td>
-                    <td><hmi-timestamp [time]="line.at" format="dateTime" /></td>
-                </tr>
-            } @empty {
-                <tr>
-                    <td colspan="5" class="empty">{{ isNewest() ? texts.logEmpty : texts.logEnd }}</td>
-                </tr>
-            }
         }
     </tbody>
 </table>
@@ -41,7 +32,8 @@
         <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(null)">{{ texts.newest }}</a>
     }
 
-    @if ((data.state === 'result' || data.state === 'stale') && data.value.olderThan !== null) {
-        <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(data.value.olderThan)">{{ texts.older }}</a>
+    @let older = olderThan();
+    @if (older !== null) {
+        <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(older)">{{ texts.older }}</a>
     }
 </nav>

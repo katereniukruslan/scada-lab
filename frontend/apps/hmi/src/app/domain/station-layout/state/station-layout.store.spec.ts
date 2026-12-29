@@ -94,8 +94,8 @@ describe('StationLayoutStore', () => {
             expect(store.layout()).toEqual(result(LAYOUT));
         });
 
-        it('does not repeat a request the server refused', () => {
-            const { get } = setUp(noAnswer(404));
+        it.each([404, 500])('does not repeat a request answered with HTTP %i', (status) => {
+            const { get } = setUp(noAnswer(status));
 
             vi.advanceTimersByTime(60_000);
             expect(get).toHaveBeenCalledTimes(1);

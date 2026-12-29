@@ -12,15 +12,18 @@ export interface MenuSection {
     readonly items: readonly MenuItem[];
 }
 
+/** Of the described routes, also of those inside a frame: a route without a path of its own. */
 export function screenMenu(routes: readonly Route[]): readonly MenuSection[] {
-    const items = routes.flatMap((route) => {
-        const category = categoryOf(route);
-        const { path, title } = route;
+    const items = routes
+        .flatMap((route) => (route.path === '' ? (route.children ?? []) : [route]))
+        .flatMap((route) => {
+            const category = categoryOf(route);
+            const { path, title } = route;
 
-        return category !== null && typeof title === 'string' && path !== undefined
-            ? [{ category, title, link: `/${path}` }]
-            : [];
-    });
+            return category !== null && typeof title === 'string' && path !== undefined
+                ? [{ category, title, link: `/${path}` }]
+                : [];
+        });
 
     return SCREEN_CATEGORIES.map((category) => ({
         category,

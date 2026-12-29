@@ -1,0 +1,5 @@
+:host {
+    display: block;
+    color: var(--hmi-color-text-secondary);
+    font: var(--hmi-font-body);
+}

@@ -1,11 +1,11 @@
 import { inject } from '@angular/core';
 
-import { catchError, EMPTY, filter, pipe, switchMap, tap } from 'rxjs';
+import { filter, pipe, switchMap, tap } from 'rxjs';
 import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { ConnectionStore, injectRetrySchedule, type ChannelState } from '../../../core/channels';
-import { describeDataError, isRetryable } from '../../../core/errors';
+import { describeDataError } from '../../../core/errors';
 import { afterFailure, LOADING, result, type Loadable } from '../../../core/loadable';
 import { StationLayoutApi } from '../api/station-layout.api';
 import type { StationLayout } from '../model/station-layout';
@@ -26,20 +26,21 @@ export const StationLayoutStore = signalStore(
         const load: RxMethod<void> = rxMethod(
             pipe(
                 switchMap(() =>
-                    store._api.get().pipe(
-                        catchError((error: unknown) => {
-                            patchState(store, {
-                                layout: afterFailure(store.layout(), describeDataError(error, 'stationLayout')),
-                            });
-                            if (isRetryable(error)) retries.failed();
-
-                            return EMPTY;
-                        }),
-                        tap((layout) => {
-                            retries.recovered();
-                            patchState(store, { layout: result(layout) });
-                        }),
-                    ),
+                    retries
+                        .request(
+                            () => store._api.get(),
+                            (error) => {
+                                patchState(store, {
+                                    layout: afterFailure(store.layout(), describeDataError(error, 'stationLayout')),
+                                });
+                            },
+                        )
+                        .pipe(
+                            tap((layout) => {
+                                retries.recovered();
+                                patchState(store, { layout: result(layout) });
+                            }),
+                        ),
                 ),
             ),
         );

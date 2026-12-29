@@ -1,0 +1,33 @@
+:host {
+    display: block;
+}
+
+.user {
+    inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+dialog {
+    margin: auto; /* the kit's popup has none; a modal belongs in the middle */
+}
+
+dialog[open] {
+    display: grid;
+    gap: var(--hmi-space-sm);
+    inline-size: 20rem;
+}
+
+h2,
+p {
+    margin: 0;
+}
+
+h2 {
+    font: var(--hmi-font-component-title);
+}
+
+.log-out {
+    margin-inline-end: auto;
+}

@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { ConnectionStore } from '../../../core/channels';
 import { result } from '../../../core/loadable';
 import { utcTime } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
@@ -23,6 +24,7 @@ async function open(url: string) {
             provideHttpClient(),
             provideHttpClientTesting(),
             { provide: TIME_DISPLAY, useFactory: utcTime },
+            { provide: ConnectionStore, useValue: { longLostSince: signal(null), state: signal('connected') } },
             {
                 provide: TelemetryStore,
                 useValue: {

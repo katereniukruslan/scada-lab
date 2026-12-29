@@ -6,8 +6,10 @@ import { provideApi } from '@scadalab/api';
 
 import { provideDisplay } from './app.display';
 import { routes } from './app.routes';
+import { provideSessionWatcher } from './app.session';
 import { provideChannels } from './core/channels';
 import { CurrentScreen } from './core/navigation';
+import { provideAccessApi } from './domain/access';
 import { provideAlarmsApi } from './domain/alarms';
 import { provideStationLayoutApi } from './domain/station-layout';
 import { provideTelemetryApi } from './domain/telemetry';
@@ -20,11 +22,13 @@ export const appConfig: ApplicationConfig = {
         provideHttpClient(),
         provideApi(''),
         provideChannels(),
+        provideAccessApi(),
+        provideSessionWatcher(),
         provideTelemetryApi(),
         provideStationLayoutApi(),
         provideAlarmsApi(),
         provideDisplay({
-            density: 'compact',
+            density: 'standard',
             font: 'plex',
             theme: { initial: 'light', userCanSwitch: true },
             time: 'local',

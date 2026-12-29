@@ -16,6 +16,7 @@ These describe the system as it is. If one disagrees with the code, it is a bug:
 | How do I run or check something | [COMMANDS.md](../COMMANDS.md), [dev-environment.md](dev-environment.md) |
 | What is it called | [Ubiquitous language](concept/02-ubiquitous-language.md) |
 | Where does frontend code go | [frontend-architecture.md](frontend-architecture.md) |
+| How do data reach a screen, by layer and domain | [frontend-data-flow.md](frontend-data-flow.md) |
 | What is in the registers | [modbus-map.md](modbus-map.md) |
 | What changed in an API | [REST telemetry](api/telemetry-changelog.md), [telemetry hub](api/telemetry-hub-changelog.md), [station layout](api/station-layout-changelog.md), [history](api/history-changelog.md), [alarms](api/alarms-changelog.md), [alarms hub](api/alarms-hub-changelog.md), [Lab](api/lab-changelog.md) |
 | What is done, what is next | [plan/stage-0.md](plan/stage-0.md), [plan/stage-1.md](plan/stage-1.md), [plan/process.md](plan/process.md) |

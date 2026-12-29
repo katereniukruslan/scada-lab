@@ -1,15 +1,14 @@
-@let selected = tag();
-@let data = chart();
-<hmi-screen-frame [status]="status()">
+@let selected = view.tag();
+<hmi-screen-frame [status]="view.status()">
     <div class="controls">
         <label class="tag">
             {{ texts.tag }}
-            <select #choice class="hmi-combo-box" (change)="choose(choice.value)">
+            <select #choice class="hmi-combo-box" (change)="view.choose(choice.value)">
                 @if (selected === null) {
                     <option value="" selected disabled>{{ texts.chooseTag }}</option>
                 }
 
-                @for (name of tagNames(); track name) {
+                @for (name of view.tagNames(); track name) {
                     <option [value]="name" [selected]="name === selected">{{ name }}</option>
                 }
             </select>
@@ -22,7 +21,7 @@
                     [routerLink]="[]"
                     [queryParams]="option.params"
                     queryParamsHandling="merge"
-                    [attr.aria-current]="option.range === range() ? 'page' : null"
+                    [attr.aria-current]="option.range === view.range() ? 'page' : null"
                 >
                     {{ texts.range[option.range] }}
                 </a>
@@ -30,32 +29,31 @@
         </nav>
 
         <div class="ranges" role="group" [attr.aria-label]="texts.period">
-            @for (option of steps(); track option.name) {
-                <button class="hmi-button" type="button" [disabled]="option.disabled" (click)="step(option.name)">
+            @for (option of view.steps(); track option.name) {
+                <button class="hmi-button" type="button" [disabled]="option.disabled" (click)="view.step(option.name)">
                     {{ texts.steps[option.name] }}
                 </button>
             }
         </div>
 
-        <span class="period">{{ periodText() }}</span>
+        <span class="period">{{ view.periodText() }}</span>
     </div>
 
     @if (selected === null) {
         <hmi-empty-state [message]="texts.noTag" />
     } @else {
-        <div class="hmi-card panel" [class.hmi-stale]="data.state === 'stale'">
-            @if (data.state === 'result' || data.state === 'stale') {
-                <hmi-trend-chart
-                    [label]="selected"
-                    [unit]="unit()"
-                    [gapText]="texts.gap"
-                    [spans]="data.value.spans"
-                    [from]="data.value.from"
-                    [to]="data.value.to"
-                    [selectable]="true"
-                    (periodSelected)="show($event)"
-                />
-            }
+        <div class="hmi-card panel">
+            <hmi-trend-chart
+                *hmiLoaded="view.chart(); let history"
+                [label]="selected"
+                [unit]="view.unit()"
+                [gapText]="texts.gap"
+                [spans]="history.spans"
+                [from]="history.from"
+                [to]="history.to"
+                [selectable]="true"
+                (periodSelected)="view.show($event)"
+            />
         </div>
     }
 </hmi-screen-frame>

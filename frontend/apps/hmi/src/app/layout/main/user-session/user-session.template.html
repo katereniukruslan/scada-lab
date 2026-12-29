@@ -1,0 +1,29 @@
+<button
+    type="button"
+    class="hmi-button user"
+    aria-haspopup="dialog"
+    [class.hmi-stale]="store.session().state === 'stale'"
+    [attr.aria-label]="texts.button(label())"
+    [title]="label()"
+    (click)="dialog.showModal()"
+>
+    {{ label() }}
+</button>
+
+<dialog #dialog class="hmi-popup" aria-labelledby="user-session-title" (close)="form.clear()">
+    <h2 id="user-session-title">{{ texts.title }}</h2>
+
+    @if (name(); as present) {
+        <p>{{ texts.present(present) }}</p>
+    }
+
+    <hmi-login-form #form (loggedIn)="dialog.close()">
+        @if (name() !== null) {
+            <button type="button" class="hmi-button log-out" [disabled]="store.isChanging()" (click)="logOut(dialog)">
+                {{ texts.logOut }}
+            </button>
+        }
+
+        <button type="button" class="hmi-button" (click)="dialog.close()">{{ texts.cancel }}</button>
+    </hmi-login-form>
+</dialog>

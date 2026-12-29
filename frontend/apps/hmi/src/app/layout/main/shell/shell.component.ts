@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { ConnectionStore } from '../../../core/channels';
-import { CurrentScreen, PRODUCT_NAME, screenMenu } from '../../../core/navigation';
+import { CurrentScreen, PLANT_NAME, PRODUCT_NAME, screenMenu } from '../../../core/navigation';
 import { ThemeSetting } from '../../../core/theme';
 import { AlarmsStore } from '../../../domain/alarms';
 import { AlarmCounts } from '../alarm-counts/alarm-counts.component';
@@ -12,6 +12,7 @@ import { ConnectionBanner } from '../connection-banner/connection-banner.compone
 import { ConnectionStatus } from '../connection-status/connection-status.component';
 import { MAIN_TEXTS } from '../main.texts';
 import { ScreenTitle } from '../screen-title/screen-title.component';
+import { UserSession } from '../user-session/user-session.component';
 
 /**
  * The application frame in egui's panel layout: top panel, side panel, central panel.
@@ -34,6 +35,7 @@ import { ScreenTitle } from '../screen-title/screen-title.component';
         ConnectionBanner,
         ConnectionStatus,
         ScreenTitle,
+        UserSession,
     ],
     templateUrl: './shell.template.html',
     styleUrl: './shell.style.css',
@@ -52,6 +54,7 @@ export class Shell {
 
     protected readonly texts = MAIN_TEXTS;
     protected readonly product = PRODUCT_NAME;
+    protected readonly plant = PLANT_NAME;
 
     protected toggleTheme(): void {
         this.themeSetting.toggle();

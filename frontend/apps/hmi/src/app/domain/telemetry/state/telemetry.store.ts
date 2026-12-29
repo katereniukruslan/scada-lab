@@ -1,11 +1,11 @@
 import { computed, ErrorHandler, inject } from '@angular/core';
 
-import { catchError, defer, EMPTY, pipe, switchMap, tap } from 'rxjs';
+import { pipe, switchMap, tap } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { injectRetrySchedule, overLink, type ParseResult } from '../../../core/channels';
-import { CONTRACT_MISMATCH, describeDataError, isRetryable } from '../../../core/errors';
+import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
 import { afterFailure, LOADING, outdated, result, type Loadable } from '../../../core/loadable';
 import { TelemetryApi } from '../api/telemetry.api';
 import { TELEMETRY_STREAM } from '../api/telemetry.token';
@@ -80,19 +80,20 @@ export const TelemetryStore = signalStore(
         const requestSnapshot: RxMethod<void> = rxMethod(
             pipe(
                 switchMap(() =>
-                    defer(() => store._api.getSnapshot()).pipe(
-                        catchError((error: unknown) => {
-                            fail(describeDataError(error, 'tags'));
-                            if (isRetryable(error)) retries.failed();
-
-                            return EMPTY;
-                        }),
-                        tap((snapshot) => {
-                            // While messages keep failing the contract, a snapshot that worked is not a recovery.
-                            if (store._rejected().length === 0) retries.recovered();
-                            follow((state) => receiveSnapshot(state, snapshot));
-                        }),
-                    ),
+                    retries
+                        .request(
+                            () => store._api.getSnapshot(),
+                            (error) => {
+                                fail(describeDataError(error, 'tags'));
+                            },
+                        )
+                        .pipe(
+                            tap((snapshot) => {
+                                // While messages keep failing the contract, a snapshot that worked is not a recovery.
+                                if (store._rejected().length === 0) retries.recovered();
+                                follow((state) => receiveSnapshot(state, snapshot));
+                            }),
+                        ),
                 ),
             ),
         );

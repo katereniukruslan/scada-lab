@@ -6,3 +6,8 @@ nav {
     padding-inline: var(--hmi-space-sm);
     border-block-start: var(--hmi-border-width) solid var(--hmi-color-border);
 }
+
+/* As wide as "Over" and "Action" of the table above, so that the columns before it stand under each other (ADR-0037). */
+.user {
+    width: 16rem;
+}

@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { ChannelRegistry } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { utcTime } from '../../../core/time';
+import { SessionStore, type Permission } from '../../../domain/access';
 import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
 import { TIME_DISPLAY } from '../../../ui';
 import { ALARMS_ROUTES } from '../alarms.routes';
@@ -30,7 +31,7 @@ function list(sequence: number, state: string | null = 'Unacknowledged') {
     return { sequence, alarms: state === null ? [] : [alarm] };
 }
 
-function logLines(from: number, count: number) {
+function logLines(from: number, count: number, user: string | null = null) {
     return {
         lines: Array.from({ length: count }, (_, index) => ({
             id: from - index,
@@ -39,20 +40,26 @@ function logLines(from: number, count: number) {
             subject: 'WTG05',
             condition: 'AboveMaximum',
             priority: 'High',
-            transition: 'Raised',
+            transition: user === null ? 'Raised' : 'Acknowledged',
             number: 7,
+            user,
         })),
     };
 }
 
 /** The whole path without a server: the hub and HTTP are fakes, the store and the components are real. */
-async function open(url = '/alarms', log = logLines(0, 0)) {
+async function open(
+    url = '/alarms',
+    log = logLines(0, 0),
+    permissions: readonly Permission[] = ['plant.read', 'alarms.acknowledge'],
+) {
     TestBed.configureTestingModule({
         providers: [
             provideRouter([{ path: 'alarms', children: ALARMS_ROUTES }]),
             provideHttpClient(),
             provideHttpClientTesting(),
             provideAlarmsApi(),
+            { provide: SessionStore, useValue: { may: (asked: Permission) => permissions.includes(asked) } },
             FakeChannels,
             { provide: ChannelRegistry, useExisting: FakeChannels },
             { provide: TIME_DISPLAY, useFactory: utcTime },
@@ -106,6 +113,15 @@ describe('AlarmsScreen', () => {
         expect(screen.button(ACKNOWLEDGE)).toBeNull();
     });
 
+    it('offers no acknowledgement to a user who may not', async () => {
+        const { screen, request } = await open('/alarms', logLines(0, 0), ['plant.read']);
+        request('/api/v1/alarms').flush(list(1));
+        await screen.stable();
+
+        expect(screen.rows('now')[0]).toContain('Active, not acknowledged');
+        expect(screen.button(ACKNOWLEDGE)).toBeNull();
+    });
+
     it('says why the server refused', async () => {
         const { screen, request } = await open();
         request('/api/v1/alarms').flush(list(1));
@@ -120,6 +136,16 @@ describe('AlarmsScreen', () => {
 
         expect(screen.status()).toBe('WTG05: the alarm has changed since. Look at it again.');
         expect(screen.button(ACKNOWLEDGE)?.disabled).toBe(false);
+    });
+
+    it('says in the log who acknowledged', async () => {
+        const { screen, request } = await open('/alarms', logLines(1, 1, 'Anna Nowak'));
+        request('/api/v1/alarms').flush(list(1, null));
+        await screen.stable();
+
+        expect(screen.rows('log')).toEqual([
+            'High | WTG05 | Power above the turbine maximum | Acknowledged | 27 Dec, 12:13:46 | Anna Nowak',
+        ]);
     });
 
     it('opens the page of the log in the address and links to the next', async () => {

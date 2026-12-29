@@ -1,16 +1,8 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
 
-import { ConnectionStore } from '../../core/channels';
 import { LOADING, result, type Loadable } from '../../core/loadable';
-import {
-    TelemetryStore,
-    type DataQuality,
-    type QualityReason,
-    type TagSnapshot,
-    type TagValue,
-} from '../../domain/telemetry';
-import { telemetryStatus } from './telemetry-status';
+import { type DataQuality, type QualityReason, type TagSnapshot, type TagValue } from '../../domain/telemetry';
+import { telemetryMessage } from './telemetry-message';
 
 function power(device: string, quality: DataQuality, reason: QualityReason): TagValue {
     return {
@@ -32,18 +24,11 @@ function setUp() {
     const received = (tags: readonly TagValue[]) => {
         data.set(result({ sequence: 1, tags }));
     };
-    const longLostSince = signal<Date | null>(null);
-    TestBed.configureTestingModule({
-        providers: [
-            { provide: TelemetryStore, useValue: { data } },
-            { provide: ConnectionStore, useValue: { longLostSince } },
-        ],
-    });
 
-    return { data, received, longLostSince, status: TestBed.runInInjectionContext(() => telemetryStatus()) };
+    return { data, received, status: () => telemetryMessage(data()) };
 }
 
-describe('telemetryStatus', () => {
+describe('telemetryMessage', () => {
     it('speaks while loading and about a lost source, and is silent when all is well', () => {
         const { received, status } = setUp();
         expect(status()).toEqual({ level: 'normal', text: 'Connecting to the SCADA server…' });
@@ -81,16 +66,5 @@ describe('telemetryStatus', () => {
         const { received, status } = setUp();
         received([1, 2, 3, 4, 5, 6].map((n) => power(`WTG0${String(n)}`, 'Bad', 'DeviceUnreachable')));
         expect(status()?.text).toBe('No reliable data: WTG01, WTG02, WTG03, WTG04 and 2 more.');
-    });
-
-    it('leaves a long loss of the link to the banner: one message in one place', () => {
-        const { data, longLostSince, status } = setUp();
-        data.set({ state: 'error', error: 'The server does not answer.' });
-
-        longLostSince.set(new Date());
-        expect(status()).toBeNull();
-
-        longLostSince.set(null);
-        expect(status()).not.toBeNull();
     });
 });

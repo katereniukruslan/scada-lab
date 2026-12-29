@@ -8,8 +8,6 @@ export const ALARMS_TEXTS = {
     log: 'What happened',
     logEmpty: 'Nothing has happened yet.',
     logEnd: 'Nothing older is stored.',
-    /** In place of the rows; why, the status line says. */
-    missing: { loading: '…', error: 'No data' },
     pages: 'Pages of the log',
     newest: 'Newest',
     older: 'Older',
@@ -21,6 +19,7 @@ export const ALARMS_TEXTS = {
     condition: 'Alarm',
     state: 'State',
     event: 'Event',
+    user: 'By',
     action: 'Action',
     raisedAt: (zone: string): string => `Raised (${zone})`,
     endedAt: (zone: string): string => `Over (${zone})`,

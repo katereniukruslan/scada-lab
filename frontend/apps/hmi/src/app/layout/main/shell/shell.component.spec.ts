@@ -9,6 +9,7 @@ import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { describeScreen } from '../../../core/navigation';
 import { provideAppearance } from '../../../core/theme';
 import { workstationTime } from '../../../core/time';
+import { provideAccessApi } from '../../../domain/access';
 import { provideAlarmsApi } from '../../../domain/alarms';
 import { TIME_DISPLAY } from '../../../ui';
 import { Shell } from './shell.component';
@@ -37,6 +38,7 @@ async function renderShell(
             { provide: ChannelRegistry, useClass: FakeChannels },
             provideHttpClient(),
             provideHttpClientTesting(),
+            provideAccessApi(),
             provideAlarmsApi(),
             { provide: TIME_DISPLAY, useFactory: workstationTime },
             ...uiKit,

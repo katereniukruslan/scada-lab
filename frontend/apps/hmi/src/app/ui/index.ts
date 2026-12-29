@@ -1,6 +1,7 @@
 export { AnalogIndicator } from './analog-indicator/analog-indicator.component';
 export type { IndicatorZone } from './analog-indicator/analog-indicator.component';
 export { EmptyState } from './empty-state/empty-state.component';
+export { PasswordInput } from './field/password-input.directive';
 export { PriorityMark } from './priority-mark/priority-mark.component';
 export type { PriorityLevel } from './priority-mark/priority-mark.component';
 export { ScreenFrame } from './screen-frame/screen-frame.component';
@@ -8,6 +9,8 @@ export { StatusLine } from './status-line/status-line.component';
 export type { StatusMessage } from './status-line/status-line.component';
 export { StatusText } from './status-text/status-text.component';
 export type { DeviationLevel, StatusLevel } from './status-text/status-text.component';
+export { TextInput } from './field/text-input.directive';
+export { injectZoneName } from './time-display/inject-zone-name';
 export { TIME_DISPLAY } from './time-display/time-display';
 export type { TimeDisplay, TimeStyle } from './time-display/time-display';
 export { Timestamp } from './timestamp/timestamp.component';

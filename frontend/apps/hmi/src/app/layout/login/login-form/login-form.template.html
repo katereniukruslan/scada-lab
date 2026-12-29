@@ -1,0 +1,26 @@
+<form [formRoot]="credentials">
+    <label class="hmi-field">
+        {{ texts.login }}
+        <input hmiTextInput aria-required="true" autocomplete="username" [formField]="credentials.login" />
+    </label>
+    <label class="hmi-field">
+        {{ texts.password }}
+        <input
+            hmiPasswordInput
+            aria-required="true"
+            autocomplete="current-password"
+            [formField]="credentials.password"
+        />
+    </label>
+
+    <div class="error" role="alert">
+        @if (error(); as text) {
+            <hmi-status-text level="warning" [text]="text" />
+        }
+    </div>
+
+    <div class="actions">
+        <ng-content />
+        <button type="submit" class="hmi-button" [disabled]="store.isChanging()">{{ texts.logIn }}</button>
+    </div>
+</form>

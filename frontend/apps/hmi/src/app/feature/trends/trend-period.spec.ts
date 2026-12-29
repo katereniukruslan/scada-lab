@@ -1,4 +1,4 @@
-import { fitPeriod, scalePeriod, shiftPeriod, trendPeriodOf } from './trend-period';
+import { fitPeriod, scalePeriod, shiftPeriod, stepPeriod, trendPeriodOf } from './trend-period';
 
 const at = (minute: number): Date => new Date(Date.UTC(2026, 11, 26, 10, minute));
 const NOW = at(60);
@@ -48,5 +48,12 @@ describe('steps', () => {
 
     it('goes back in time', () => {
         expect(shiftPeriod({ from: at(30), to: at(50) }, -0.5, NOW)).toEqual({ from: at(20), to: at(40) });
+    });
+
+    it('takes a range until now as it stands at this moment', () => {
+        const lastHour = { kind: 'last', lengthMs: 3_600_000 } as const;
+
+        expect(stepPeriod('zoomIn', lastHour, NOW)).toEqual({ from: at(15), to: at(45) });
+        expect(stepPeriod('earlier', lastHour, NOW)).toEqual({ from: at(-30), to: at(30) });
     });
 });

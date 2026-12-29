@@ -1,19 +1,40 @@
+import { catchError, defer, EMPTY, timeout, type Observable } from 'rxjs';
+
+import { isRetryable } from '../errors';
 import { retryDelayMs, type RetryLimits } from './model/retry-delay';
 
 export class RetrySchedule {
     private readonly attempt: () => void;
     private readonly limits: RetryLimits;
     private readonly mayTry: () => boolean;
+    private readonly requestTimeoutMs: number;
 
     private failures = 0;
     private waiting = false;
     private stopped = false;
     private pause: ReturnType<typeof setTimeout> | undefined;
 
-    public constructor(attempt: () => void, limits: RetryLimits, mayTry: () => boolean) {
+    public constructor(attempt: () => void, limits: RetryLimits, mayTry: () => boolean, requestTimeoutMs: number) {
         this.attempt = attempt;
         this.limits = limits;
         this.mayTry = mayTry;
+        this.requestTimeoutMs = requestTimeoutMs;
+    }
+
+    public request<TData>(
+        ask: () => Observable<TData>,
+        onError: (error: unknown) => void,
+        mayPass: (error: unknown) => boolean = isRetryable,
+    ): Observable<TData> {
+        return defer(ask).pipe(
+            timeout({ first: this.requestTimeoutMs }),
+            catchError((error: unknown) => {
+                onError(error);
+                if (mayPass(error)) this.failed();
+
+                return EMPTY;
+            }),
+        );
     }
 
     public failed(): void {
@@ -24,6 +45,7 @@ export class RetrySchedule {
             () => {
                 if (this.mayTry()) this.start();
             },
+
             retryDelayMs(this.failures++, this.limits, Math.random()),
         );
     }

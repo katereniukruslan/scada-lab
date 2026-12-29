@@ -1,12 +1,30 @@
 import { computed, inject, type Signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toObservable } from '@angular/core/rxjs-interop';
 
-import { catchError, defer, map, of, race, repeat, scan, take, takeWhile, timeout, timer, type Observable } from 'rxjs';
+import {
+    catchError,
+    defer,
+    filter,
+    map,
+    of,
+    pairwise,
+    race,
+    repeat,
+    scan,
+    take,
+    takeWhile,
+    tap,
+    timeout,
+    timer,
+    type Observable,
+} from 'rxjs';
 
 import { PageActivity } from '../browser';
 import { isRetryable } from '../errors';
 import { afterFailure, LOADING, result, type Loadable } from '../loadable';
 import { CHANNEL_CONFIG } from './channel.config';
+import { retryDelayMs } from './model/retry-delay';
+import { ConnectionStore } from './state/connection.store';
 
 const REFRESH_MS = 5_000;
 
@@ -19,43 +37,73 @@ interface RefreshedOptions<TParams, TData> {
     readonly mayChange?: (params: TParams) => boolean;
 }
 
+/**
+ * When to ask again. `retry`: later and later, a server in trouble is not helped by more requests. `reconnected`: only a
+ * repaired server answers differently, and with it comes a new link. `never`: another request would bring nothing new.
+ */
+type Next = 'refresh' | 'retry' | 'reconnected' | 'never';
+
 interface Answer<TData> {
     readonly data: Loadable<TData>;
-    /** Another request would bring nothing new. */
-    readonly isFinal: boolean;
+    readonly next: Next;
 }
 
 /**
- * A read with parameters, asked for again 5 s after every answer or failure. New parameters start from `loading`: the
- * answer to others is never shown instead. A hidden page does not ask, a page that is
- * shown again asks at once. Call it in an injection context.
+ * A read with parameters, asked for again 5 s after every answer, and less often while it fails. New parameters start
+ * from `loading`: the answer to others is never shown instead. A hidden page does not ask, a page that is shown again
+ * asks at once. Call it in an injection context.
  */
 export function refreshedResource<TParams, TData>(options: RefreshedOptions<TParams, TData>): Signal<Loadable<TData>> {
     const page = inject(PageActivity);
-    const { requestTimeoutMs } = inject(CHANNEL_CONFIG);
+    const { requestTimeoutMs, retry } = inject(CHANNEL_CONFIG);
+    const reconnected = toObservable(inject(ConnectionStore).state).pipe(
+        pairwise(),
+        filter(([before, now]) => before !== 'connected' && now === 'connected'),
+    );
 
     const ask = (params: TParams): Observable<Answer<TData>> =>
         defer(() => options.load(params)).pipe(
-            timeout(requestTimeoutMs), // a server that hangs must not stop the refresh
-            map((value): Answer<TData> => ({ data: result(value), isFinal: options.mayChange?.(params) === false })),
+            timeout({ first: requestTimeoutMs }), // a server that hangs must not stop the refresh
+            map((value): Answer<TData> => ({
+                data: result(value),
+                next: options.mayChange?.(params) === false ? 'never' : 'refresh',
+            })),
             catchError((error: unknown) =>
-                of({ data: afterFailure<TData>(LOADING, options.describeError(error)), isFinal: !isRetryable(error) }),
+                of<Answer<TData>>({
+                    data: afterFailure<TData>(LOADING, options.describeError(error)),
+                    next: isRetryable(error) ? 'retry' : 'reconnected',
+                }),
             ),
         );
 
-    const pause = (): Observable<unknown> =>
-        (page.isHidden() ? page.wakeUps : race(timer(REFRESH_MS), page.wakeUps)).pipe(take(1));
+    const pause = (next: Next, failures: number): Observable<unknown> => {
+        if (next === 'reconnected') return reconnected.pipe(take(1));
+        if (page.isHidden()) return page.wakeUps.pipe(take(1));
+        if (next === 'refresh') return race(timer(REFRESH_MS), page.wakeUps).pipe(take(1));
+        const limits = { firstMs: 2 * REFRESH_MS, maxMs: retry.maxMs }; // half of it is chance: never below 5 s
+        const pauseMs = retryDelayMs(failures - 1, limits, Math.random());
+
+        return race(timer(pauseMs), page.wakeUps, reconnected).pipe(take(1));
+    };
 
     const answer = rxResource({
         params: () => options.params() ?? undefined,
-        stream: ({ params }) =>
-            ask(params).pipe(
-                repeat({ delay: pause }),
-                takeWhile(({ isFinal }) => !isFinal, true),
-                scan((last, next) =>
-                    next.data.state === 'error' ? { ...next, data: afterFailure(last.data, next.data.error) } : next,
+        stream: ({ params }) => {
+            let next: Next = 'refresh';
+            let failures = 0;
+
+            return ask(params).pipe(
+                tap((last) => {
+                    next = last.next;
+                    failures = last.data.state === 'error' ? failures + 1 : 0;
+                }),
+                repeat({ delay: () => pause(next, failures) }),
+                takeWhile((last) => last.next !== 'never', true),
+                scan((last, now) =>
+                    now.data.state === 'error' ? { ...now, data: afterFailure(last.data, now.data.error) } : now,
                 ),
-            ),
+            );
+        },
     });
 
     return computed(() => answer.value()?.data ?? LOADING);

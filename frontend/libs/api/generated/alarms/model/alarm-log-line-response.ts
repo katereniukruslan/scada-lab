@@ -21,6 +21,7 @@ export interface AlarmLogLineResponse {
     priority: AlarmPriority;
     transition: AlarmTransition;
     number: number;
+    user: string | null;
 }
 export namespace AlarmLogLineResponse {
 }

@@ -7,7 +7,7 @@ Where code goes and how it is written. The reasons are in ADR-0041 (structure, s
 ```
 apps/hmi/src/app/
   core/       infrastructure: browser, channels, errors, loadable, navigation, theme, time
-  domain/     headless domains: telemetry, alarms, history, station-layout, lab
+  domain/     headless domains: access, telemetry, alarms, history, station-layout, lab
   layout/     frames around the screens: the shell and its parts
   ui/         components with inputs and outputs only; ui/symbols/ for diagrams
   pattern/    shared presentation of application data
@@ -49,7 +49,7 @@ domain  → core
 - Features do not import each other, nor do domains.
 - `ui/` knows no domain types. The table from `DataQuality` to what a component shows, `VALUE_STATES`, is in `pattern/telemetry`, and so are the operator's words for a quality reason.
 - Providers are wired in `app.config.ts` (how it looks: `app.display.ts`), or in the routes when only one feature needs them.
-- A layout loads with its consumer. The shell is imported statically, so it is in the startup bundle.
+- A layout is a route: `/login`, or the shell with the screens as its children. Each loads when it is opened. Where the session leads, guards included, is in `app.session.ts`; who is logged in, in `SessionStore`.
 
 `pnpm lint` checks this, and `pnpm build` runs lint first; `pnpm start` does not.
 
@@ -65,16 +65,22 @@ domain  → core
 
 A segment exists when it has a file. In `pattern/`, `feature/`, `layout/` and `ui/` helpers stay beside the component that uses them.
 
+**Data for one screen are prepared in its component** with `computed`; a longer calculation is a pure function beside it (`overviewFeeders`). Only a component with many signals and actions gives them to a class of its own, `<name>-view.ts` in the `providers` of the component (`TrendsView`): the component then only draws. Not for every screen: a class that only passes data on is one more file to read.
+
 ## Live data
 
-Server → `domain/telemetry/api` → `TelemetryStore` → screen → `TagValueDisplay` → `ValueDisplay`.
+All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A value on screen: server → `domain/telemetry/api` → `TelemetryStore` → screen → `TagValueDisplay` → `ValueDisplay`.
 
 - `core/channels` gives every domain the same shape, whatever the transport: `LiveFeed<T>` with `liveness`, `connected` (each connection: start over) and `messages`. The domain hides its feed behind a token (`TELEMETRY_STREAM`), so a test or a replay replaces it.
 - `state/telemetry-sync.ts` is snapshot + sequence + deltas as pure functions (ADR-0006).
 - REST answers are typed by the generated client. Hub messages arrive as `unknown`, and a Zod schema checks every field.
 - The connection says only that the channel is open. Whether values are live, only the store knows (`state` of its data).
 - `domain/alarms` needs no deltas: the hub sends the whole list, the greater `sequence` wins, and a new connection starts over.
-- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/channels` asks again every 5 s. Filters, sorting and page come from the URL.
+- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/channels` asks again every 5 s, less often while it fails (ADR-0025). Filters, sorting and page come from the URL.
+
+## Forms
+
+Signal Forms (`@angular/forms/signals`), also for a small form, so that there is one way: the model is a signal, `[formRoot]` submits. The rules and their texts are a Zod schema (`zod/mini`) in `<name>-form.schema.ts` beside the form, joined with `validateStandardSchema`. It only checks: a `z.trim()` does not change the value of the form. It also does not tell the field that it is required, so the input gets `aria-required="true"`. A field is a `<label class="hmi-field">` around a native input with a directive from `ui/field/`: `hmiTextInput`, `hmiPasswordInput`. The directive brings `FormField` and the shared behaviour (`FieldValidity`: `aria-invalid`) through `hostDirectives`, so do not import `FormField` itself: then a bare `<input [formField]>` does not compile. A new kind of input is composed the same way. Not `FormsModule` or `ReactiveFormsModule`. What the server refuses stays in the domain store. A single control that applies at once, such as a filter, needs no form.
 
 ## Errors and loading
 
@@ -83,11 +89,15 @@ A **state** is shown where it lives, as long as it lasts. Only an **event** may 
 | What happened | Where it is shown |
 | --- | --- |
 | The browser lost the SCADA | The header, always; after 30 s with a banner in it (ADR-0025) |
+| A screen is being opened, or its first data are on their way | A thin bar at the top of the page (`layout/loading-bar`), after 0.2 s; not for a refresh and not while the link is gone. `*hmiLoaded` reports to it by itself |
 | Data not loaded, failed, not live, or a source is silent | The status line of the screen; the last values stay |
 | Bad quality of a value | At the value |
 | Result of an operator action | In its dialog and the event log |
 | A programming error | The global `ErrorHandler` |
 | A process alarm | The Alarms screen, and its count by priority in the header (ADR-0043) |
+| A refused login or logout | The dialog of the user in the header, or the login page |
+| Nobody with `plant.read` is logged in | `/login?returnUrl=…`; when a session ends while a screen is open, `SessionWatcher` (`app.session.ts`) goes there with a new page load, so no value stays in memory |
+| The link is gone while a screen is open | The screen stays, its data are marked as not live: never the login page |
 | A refused acknowledgement | The status line of the Alarms screen, until the next one |
 
 Every store and resource gives `Loadable<T>` (`core/loadable`), and a consumer switches over its `state`:
@@ -99,9 +109,9 @@ Every store and resource gives `Loadable<T>` (`core/loadable`), and a consumer s
 | `result` | The server said this, also when it is an empty list | The values, or "there are none" |
 | `stale` | The last value, not the present one; `error` says why when it is known | The last values, dimmed |
 
-Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. `dataStatus` in `pattern/data-status` makes the message for the status line; `overLink` in `core/channels` turns a result into `stale` when the link is gone.
+Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/data-status`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`mapLoadable`). `dataStatus` beside it makes the message for the status line; `overLink` in `core/channels` turns a result into `stale` when the link is gone.
 
-A screen with live data is wrapped in `<hmi-screen-frame [status]="status()">` with `status = telemetryStatus()`. The part with live values gets `[class.hmi-stale]="data.state === 'stale'"`; controls do not.
+A screen with live data is wrapped in `<hmi-screen-frame [status]="status()">` with `status = screenStatus(() => telemetryMessage(this.store.data()))`: `screenStatus` (`pattern/data-status`) takes the messages of the screen in order, shows the first that applies, and none while the header says that the link is gone (ADR-0025). A screen does not inject `ConnectionStore` for that. The messages are pure functions of the data they get: a helper that injects a store its caller already has hides the dependency. The part with live values is marked as stale by `*hmiLoaded`, or by `[class.hmi-stale]` where that does not fit; controls are not.
 
 ## Code style
 

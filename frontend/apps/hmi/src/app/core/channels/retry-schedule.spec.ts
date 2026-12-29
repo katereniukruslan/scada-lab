@@ -1,8 +1,12 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+import { NEVER, throwError, TimeoutError } from 'rxjs';
+
 import { RetrySchedule } from './retry-schedule';
 
 function setUp(mayTry = () => true) {
     const attempt = vi.fn();
-    const schedule = new RetrySchedule(attempt, { firstMs: 1_000, maxMs: 4_000 }, mayTry);
+    const schedule = new RetrySchedule(attempt, { firstMs: 1_000, maxMs: 4_000 }, mayTry, 5_000);
     onTestFinished(() => {
         schedule.stop();
     });
@@ -84,5 +88,33 @@ describe('RetrySchedule (ADR-0025)', () => {
         vi.advanceTimersByTime(60_000);
 
         expect(attempt).not.toHaveBeenCalled();
+    });
+
+    it('gives up a request the server does not answer, says why and plans the next', () => {
+        const { attempt, schedule } = setUp();
+        const onError = vi.fn();
+        schedule.request(() => NEVER, onError).subscribe();
+
+        vi.advanceTimersByTime(4_999);
+        expect(onError).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1);
+        expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(TimeoutError));
+
+        vi.advanceTimersByTime(1_000);
+        expect(attempt).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not repeat a request that meets a bug of the server, unless the caller asks for it', () => {
+        const { attempt, schedule } = setUp();
+        const broken = () => throwError(() => new HttpErrorResponse({ status: 500 }));
+
+        schedule.request(broken, vi.fn()).subscribe();
+        vi.advanceTimersByTime(60_000);
+        expect(attempt).not.toHaveBeenCalled();
+
+        schedule.request(broken, vi.fn(), () => true).subscribe();
+        vi.advanceTimersByTime(1_000);
+        expect(attempt).toHaveBeenCalledTimes(1);
     });
 });

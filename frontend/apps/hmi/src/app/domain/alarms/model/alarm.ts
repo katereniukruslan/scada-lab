@@ -37,6 +37,8 @@ export interface AlarmLogLine {
     readonly condition: AlarmCondition;
     readonly priority: AlarmPriority;
     readonly transition: AlarmTransition;
+    /** Who acknowledged; `null` when it was no person, or nobody knows any more. */
+    readonly user: string | null;
 }
 
 export interface AlarmCount {

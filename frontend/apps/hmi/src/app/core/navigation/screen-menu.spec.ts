@@ -18,6 +18,17 @@ describe('screenMenu', () => {
         expect(screenMenu(routes)).toEqual([{ category: 'Diagnostics', items: [{ title: 'Tags', link: '/tags' }] }]);
     });
 
+    it('finds the screens inside a frame', () => {
+        const tags = { path: 'tags', ...describeScreen({ title: 'Tags', description: 'd', category: 'Diagnostics' }) };
+
+        expect(
+            screenMenu([
+                { path: 'login', title: 'Log in' },
+                { path: '', children: [tags] },
+            ]),
+        ).toEqual([{ category: 'Diagnostics', items: [{ title: 'Tags', link: '/tags' }] }]);
+    });
+
     it('orders categories as ADR-0023 does, not as the routes are written, and leaves empty ones out', () => {
         const routes: Route[] = [
             { path: 'tags', ...describeScreen({ title: 'Tags', description: 'd', category: 'Diagnostics' }) },

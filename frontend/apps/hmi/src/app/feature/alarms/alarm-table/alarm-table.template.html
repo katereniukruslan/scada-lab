@@ -1,6 +1,5 @@
-@let data = alarms();
 <!-- The button goes away with the acknowledgement, so the focus moves to the table: not lost, and not on another button. -->
-<table #table class="hmi-table" tabindex="-1" [class.hmi-stale]="data.state === 'stale'">
+<table #table class="hmi-table" tabindex="-1">
     <thead>
         <tr>
             <th scope="col" class="priority">{{ texts.priority }}</th>
@@ -12,49 +11,39 @@
             <th scope="col" class="action">{{ texts.action }}</th>
         </tr>
     </thead>
-    <tbody>
-        @if (data.state === 'loading' || data.state === 'error') {
-            <tr>
-                <td colspan="7" class="empty">{{ texts.missing[data.state] }}</td>
+    <tbody *hmiLoaded="alarms(); empty: texts.empty; let list">
+        @for (alarm of list; track alarm.id) {
+            @let waiting = isWaiting(alarm);
+            <tr [class.waiting]="waiting" [attr.data-testid]="'alarm-' + alarm.id.toLowerCase()">
+                <td>
+                    <span class="mark">
+                        <hmi-priority-mark [level]="alarm.priority" [filled]="waiting" />
+                        {{ priorities[alarm.priority] }}
+                    </span>
+                </td>
+                <th scope="row">{{ alarm.subject }}</th>
+                <td>{{ conditions[alarm.condition] }}</td>
+                <td class="state">{{ states[alarm.state] }}</td>
+                <td><hmi-timestamp [time]="alarm.raisedAt" format="dateTime" /></td>
+                <td>
+                    @if (alarm.endedAt !== null) {
+                        <hmi-timestamp [time]="alarm.endedAt" format="dateTime" />
+                    }
+                </td>
+                <td>
+                    @if (waiting && canAcknowledge()) {
+                        <button
+                            type="button"
+                            class="hmi-button"
+                            [disabled]="isBusy()(alarm)"
+                            [attr.aria-label]="texts.acknowledgeAlarm(alarm.subject, conditions[alarm.condition])"
+                            (click)="table.focus(); acknowledged.emit(alarm)"
+                        >
+                            {{ texts.acknowledge }}
+                        </button>
+                    }
+                </td>
             </tr>
-        } @else {
-            @for (alarm of data.value; track alarm.id) {
-                @let waiting = isWaiting(alarm);
-                <tr [class.waiting]="waiting" [attr.data-testid]="'alarm-' + alarm.id.toLowerCase()">
-                    <td>
-                        <span class="mark">
-                            <hmi-priority-mark [level]="alarm.priority" [filled]="waiting" />
-                            {{ priorities[alarm.priority] }}
-                        </span>
-                    </td>
-                    <th scope="row">{{ alarm.subject }}</th>
-                    <td>{{ conditions[alarm.condition] }}</td>
-                    <td class="state">{{ states[alarm.state] }}</td>
-                    <td><hmi-timestamp [time]="alarm.raisedAt" format="dateTime" /></td>
-                    <td>
-                        @if (alarm.endedAt !== null) {
-                            <hmi-timestamp [time]="alarm.endedAt" format="dateTime" />
-                        }
-                    </td>
-                    <td>
-                        @if (waiting) {
-                            <button
-                                type="button"
-                                class="hmi-button"
-                                [disabled]="isBusy()(alarm)"
-                                [attr.aria-label]="texts.acknowledgeAlarm(alarm.subject, conditions[alarm.condition])"
-                                (click)="table.focus(); acknowledged.emit(alarm)"
-                            >
-                                {{ texts.acknowledge }}
-                            </button>
-                        }
-                    </td>
-                </tr>
-            } @empty {
-                <tr>
-                    <td colspan="7" class="empty">{{ texts.empty }}</td>
-                </tr>
-            }
         }
     </tbody>
 </table>

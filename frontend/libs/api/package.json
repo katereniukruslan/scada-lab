@@ -9,6 +9,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./index.ts",
+    "./access": "./generated/access/api.ts",
+    "./access/model": "./generated/access/model/models.ts",
     "./alarms": "./generated/alarms/api.ts",
     "./alarms/model": "./generated/alarms/model/models.ts",
     "./history": "./generated/history/api.ts",

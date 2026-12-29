@@ -1,0 +1,21 @@
+@let session = store.session();
+<main class="hmi-popup">
+    <h1>
+        {{ product }}
+        <span>{{ plant }}</span>
+    </h1>
+
+    @switch (session.state) {
+        @case ('loading') {}
+        @case ('error') {
+            <hmi-status-text level="warning" [text]="session.error" />
+            <p>{{ texts.tryingAgain }}</p>
+        }
+        @default {
+            @if (session.value; as user) {
+                <p>{{ texts.mayNotRead(user.name) }}</p>
+            }
+            <hmi-login-form />
+        }
+    }
+</main>

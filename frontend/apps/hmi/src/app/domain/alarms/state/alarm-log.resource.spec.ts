@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { of, type Observable } from 'rxjs';
 
+import { ConnectionStore } from '../../../core/channels';
 import { valueOr } from '../../../core/loadable';
 import { AlarmsApi } from '../api/alarms.api';
 import type { AlarmLogLine } from '../model/alarm';
@@ -17,6 +18,7 @@ function lines(newest: number): readonly AlarmLogLine[] {
         condition: 'NoData',
         priority: 'Medium',
         transition: 'Raised',
+        user: null,
     }));
 }
 
@@ -28,7 +30,12 @@ function setUp(stored: number) {
                 .slice(0, limit),
         ),
     );
-    TestBed.configureTestingModule({ providers: [{ provide: AlarmsApi, useValue: { getLog } }] });
+    TestBed.configureTestingModule({
+        providers: [
+            { provide: AlarmsApi, useValue: { getLog } },
+            { provide: ConnectionStore, useValue: { state: signal('connected') } },
+        ],
+    });
     const before = signal<number | null>(null);
     const log = TestBed.runInInjectionContext(() => alarmLogResource(before));
     TestBed.tick();

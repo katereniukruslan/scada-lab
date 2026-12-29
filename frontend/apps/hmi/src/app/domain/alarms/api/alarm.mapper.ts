@@ -20,7 +20,7 @@ export function toAlarmList({ sequence, alarms }: AlarmListResponse): AlarmList 
 }
 
 export function toAlarmLogLine(line: AlarmLogLineResponse): AlarmLogLine {
-    const { id, at, subject, condition, priority, transition } = line;
+    const { id, at, subject, condition, priority, transition, user } = line;
 
-    return { id, at: new Date(at), subject, condition, priority, transition };
+    return { id, at: new Date(at), subject, condition, priority, transition, user };
 }

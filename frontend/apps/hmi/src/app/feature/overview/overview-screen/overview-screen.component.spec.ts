@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../../core/channels';
-import { result, type Loadable } from '../../../core/loadable';
+import { outdated, result, type Loadable } from '../../../core/loadable';
 import { StationLayoutStore, type StationLayout } from '../../../domain/station-layout';
 import { TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
@@ -28,7 +28,9 @@ const LAYOUT: StationLayout = {
 };
 
 async function render(initial: readonly TagValue[], layout: Loadable<StationLayout> = result(LAYOUT)) {
-    const data = signal(result({ sequence: 1, tags: initial }));
+    const data = signal<Loadable<{ sequence: number; tags: readonly TagValue[] }>>(
+        result({ sequence: 1, tags: initial }),
+    );
     const receive = (tags: readonly TagValue[]) => {
         data.set(result({ sequence: 2, tags }));
     };
@@ -49,7 +51,7 @@ async function render(initial: readonly TagValue[], layout: Loadable<StationLayo
     const notices = () =>
         [...element.querySelectorAll('hmi-status-line hmi-status-text')].map((line) => line.textContent.trim());
 
-    return { fixture, receive, element, notices };
+    return { fixture, data, receive, element, notices };
 }
 
 describe('OverviewScreen', () => {
@@ -97,8 +99,19 @@ describe('OverviewScreen', () => {
     });
 
     it('says why there are no turbines when the layout did not come', async () => {
-        const { element } = await render([], { state: 'error', error: 'The SCADA server does not answer.' });
+        const { element, notices } = await render([], { state: 'error', error: 'The SCADA server does not answer.' });
 
-        expect(element.querySelector('hmi-empty-state')?.textContent).toBe('The SCADA server does not answer.');
+        expect(notices()).toEqual(['The SCADA server does not answer.']);
+        expect(element.querySelector('hmi-load-placeholder')?.textContent).toBe('No data');
+    });
+
+    it('marks the turbines as old by the telemetry, not by the layout', async () => {
+        const { fixture, element, data } = await render([power('WTG01', 'WTG01', 'None')], outdated(result(LAYOUT)));
+        expect(element.querySelector('.feeders.hmi-stale')).toBeNull();
+
+        data.update(outdated);
+        await fixture.whenStable();
+
+        expect(element.querySelector('.feeders.hmi-stale')).not.toBeNull();
     });
 });

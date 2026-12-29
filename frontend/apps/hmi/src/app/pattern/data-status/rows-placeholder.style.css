@@ -1,0 +1,4 @@
+td {
+    border-bottom: 0; /* the last row: the panel around the table has its own line */
+    color: var(--hmi-color-text-secondary);
+}

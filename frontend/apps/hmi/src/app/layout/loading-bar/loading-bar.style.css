@@ -1,0 +1,48 @@
+/* Over the header, so nothing moves (ADR-0037). */
+:host {
+    position: fixed;
+    z-index: 2;
+    inset: 0 0 auto;
+    height: 3px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--hmi-color-selection-text) 30%, transparent);
+    opacity: 0;
+    transition: opacity 300ms;
+    pointer-events: none;
+}
+
+/* A short wait shows nothing: Firefox Acorn asks for an indicator from 200 ms on. The track is there at once. */
+:host(.active) {
+    opacity: 1;
+    transition-duration: 100ms;
+    transition-delay: 200ms;
+}
+
+/* It runs without an end: how much is left, nobody knows. */
+div {
+    width: 30%;
+    height: 100%;
+    background: var(--hmi-color-selection-text);
+    animation: run 1.2s linear infinite paused;
+}
+
+:host(.active) div {
+    animation-play-state: running;
+}
+
+@keyframes run {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(334%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div {
+        width: 100%;
+        animation: none;
+    }
+}

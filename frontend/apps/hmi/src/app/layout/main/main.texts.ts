@@ -4,7 +4,6 @@ import type { HmiTheme } from '../../core/theme';
 import type { AlarmPriority } from '../../domain/alarms';
 
 export const MAIN_TEXTS = {
-    plant: 'Wind farm',
     screenPath: 'Screen path',
     skipToContent: 'Skip to content',
     screens: 'Screens',
@@ -26,6 +25,16 @@ export const MAIN_TEXTS = {
         connected: 'Connected',
         disconnected: 'Offline',
     } satisfies Record<ChannelState, string>,
+
+    user: {
+        missing: { loading: '…', error: '–' },
+        nobody: 'Not logged in',
+        button: (label: string): string => `User: ${label}`,
+        title: 'Log in',
+        present: (name: string): string => `${name} is logged in. The next user logs in over them.`,
+        logOut: 'Log out',
+        cancel: 'Cancel',
+    },
 
     alarms: {
         missing: { loading: '…', error: '–' },

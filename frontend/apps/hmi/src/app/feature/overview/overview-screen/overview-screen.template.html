@@ -1,32 +1,25 @@
-@let layout = feeders();
 @let telemetry = telemetryStore.data().state;
 <hmi-screen-frame [status]="status()">
-    @if (layout.state === 'loading') {
-        <hmi-empty-state [message]="texts.loadingLayout" />
-    } @else if (layout.state === 'error') {
-        <hmi-empty-state [message]="layout.error" />
-    } @else {
-        <div class="feeders" [class.hmi-stale]="telemetry === 'stale'">
-            @for (feeder of layout.value; track feeder.id) {
-                <section [attr.aria-labelledby]="'feeder-' + feeder.id" [style.--turbines]="feeder.turbines.length">
-                    <h2 [id]="'feeder-' + feeder.id">{{ texts.feeder(feeder.id) }}</h2>
-                    <ul>
-                        @for (turbine of feeder.turbines; track turbine.id) {
-                            <li>
-                                <hmi-turbine-tile
-                                    [device]="turbine.id"
-                                    [scaleTopKw]="turbine.scaleTopKw"
-                                    [power]="turbine.power"
-                                    [windSpeed]="turbine.windSpeed"
-                                    [zones]="turbine.zones"
-                                    [overPower]="turbine.overPower"
-                                    [telemetry]="telemetry"
-                                />
-                            </li>
-                        }
-                    </ul>
-                </section>
-            }
-        </div>
-    }
+    <div class="feeders" *hmiLoaded="feeders(); empty: texts.noFeeders; let list">
+        @for (feeder of list; track feeder.id) {
+            <section [attr.aria-labelledby]="'feeder-' + feeder.id" [style.--turbines]="feeder.turbines.length">
+                <h2 [id]="'feeder-' + feeder.id">{{ texts.feeder(feeder.id) }}</h2>
+                <ul>
+                    @for (turbine of feeder.turbines; track turbine.id) {
+                        <li>
+                            <hmi-turbine-tile
+                                [device]="turbine.id"
+                                [scaleTopKw]="turbine.scaleTopKw"
+                                [power]="turbine.power"
+                                [windSpeed]="turbine.windSpeed"
+                                [zones]="turbine.zones"
+                                [overPower]="turbine.overPower"
+                                [telemetry]="telemetry"
+                            />
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
 </hmi-screen-frame>

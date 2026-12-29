@@ -322,7 +322,7 @@ describe('TelemetryStore (ADR-0006)', () => {
     it('says the server does not answer when the link is lost while a snapshot is awaited (S-07, ADR-0025)', () => {
         const { error, state, connected, snapshots, liveness } = setUp();
         connected.next();
-        expect(state()).toBe('loading'); // the request itself has no time limit
+        expect(state()).toBe('loading');
 
         liveness.set('interrupted');
         expect(error()).toBe('The SCADA server does not answer.');

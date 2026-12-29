@@ -80,6 +80,19 @@
           "supportsES6": true,
           "providedIn": "none"
         }
+      },
+      "access": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../scada/openapi/ScadaLab.Scada_access.json",
+        "output": "libs/api/generated",
+        "globalProperty": { "apis": "", "models": "", "supportingFiles": "api.ts:models.ts" },
+        "additionalProperties": {
+          "apiPackage": "access",
+          "modelPackage": "access/model",
+          "fileNaming": "kebab-case",
+          "supportsES6": true,
+          "providedIn": "none"
+        }
       }
     }
   }

@@ -9,7 +9,6 @@ const FORMATS = {
     full: 'd MMMM y, zzzz',
 };
 
-/** The same on every workstation. A factory for a provider: call it in an injection context. */
 export function utcTime() {
     return {
         format: formatter('UTC'),
@@ -18,10 +17,6 @@ export function utcTime() {
     };
 }
 
-/**
- * The clock on the wall of this workstation. A factory for a provider: call it in an injection context. Angular knows
- * offsets, but no names like Europe/Warsaw, so there is no factory for another place.
- */
 export function workstationTime() {
     const locale = inject(LOCALE_ID);
 

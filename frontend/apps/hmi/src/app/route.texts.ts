@@ -1,4 +1,5 @@
 export const ROUTE_TEXTS = {
+    login: { title: 'Log in' },
     overview: {
         title: 'Overview',
         description: 'The plant at a glance: active power of every turbine against its rated power, and wind',

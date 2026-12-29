@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 
 import { LabStore } from '../../../domain/lab';
 import { TelemetryStore } from '../../../domain/telemetry';
-import { telemetryStatus } from '../../../pattern/telemetry';
+import { screenStatus } from '../../../pattern/data-status';
+import { telemetryMessage } from '../../../pattern/telemetry';
 import { ScreenFrame } from '../../../ui';
 import { FarmDiagram } from '../farm-diagram/farm-diagram.component';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
@@ -21,6 +22,6 @@ export class FaultInjectionScreen {
 
     protected readonly texts = FAULT_INJECTION_TEXTS;
 
-    protected readonly status = telemetryStatus();
+    protected readonly status = screenStatus(() => telemetryMessage(this.telemetry.data()));
     protected readonly selected = signal<string | null>(null);
 }
