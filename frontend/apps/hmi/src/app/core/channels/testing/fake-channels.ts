@@ -19,6 +19,7 @@ export class FakeChannels extends ChannelRegistry {
 
     public readonly invoked: string[] = [];
     public readonly retried: string[] = [];
+    public readonly reconnected: string[] = [];
     public answer: () => Observable<void> = () => of(undefined);
 
     public setState(path: string, state: ChannelState): void {
@@ -48,6 +49,9 @@ export class FakeChannels extends ChannelRegistry {
             lostSince: fake.lostSince.asReadonly(),
             retryNow: () => {
                 this.retried.push(path);
+            },
+            reconnect: () => {
+                this.reconnected.push(path);
             },
             connected: fake.connected.asObservable(),
             messages: (name): Observable<unknown> =>

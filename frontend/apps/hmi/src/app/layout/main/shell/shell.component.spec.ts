@@ -4,13 +4,16 @@ import { ChangeDetectionStrategy, Component, type EnvironmentProviders } from '@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { ChannelRegistry } from '../../../core/channels';
+import { filter, Subject } from 'rxjs';
+
+import { PageMessages } from '../../../core/browser';
+import { ChannelRegistry, ConnectionStore } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { describeScreen } from '../../../core/navigation';
 import { provideAppearance } from '../../../core/theme';
 import { workstationTime } from '../../../core/time';
 import { provideAccessApi } from '../../../domain/access';
-import { provideAlarmsApi } from '../../../domain/alarms';
+import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
 import { TIME_DISPLAY } from '../../../ui';
 import { Shell } from './shell.component';
 
@@ -19,9 +22,12 @@ class Blank {}
 
 async function renderShell(
     uiKit: EnvironmentProviders[] = [],
-): Promise<{ fixture: ComponentFixture<Shell>; element: HTMLElement }> {
+): Promise<{ fixture: ComponentFixture<Shell>; element: HTMLElement; messages: Subject<string> }> {
+    const messages = new Subject<string>();
     TestBed.configureTestingModule({
         providers: [
+            AlarmsStore,
+            ConnectionStore,
             provideRouter([
                 {
                     path: 'tags',
@@ -35,7 +41,12 @@ async function renderShell(
                 },
                 { path: '', pathMatch: 'full', redirectTo: 'tags' },
             ]),
-            { provide: ChannelRegistry, useClass: FakeChannels },
+            FakeChannels,
+            { provide: ChannelRegistry, useExisting: FakeChannels },
+            {
+                provide: PageMessages,
+                useValue: { received: (topic: string) => messages.pipe(filter((sent) => sent === topic)) },
+            },
             provideHttpClient(),
             provideHttpClientTesting(),
             provideAccessApi(),
@@ -53,7 +64,7 @@ async function renderShell(
         throw new Error('The shell did not render an element.');
     }
 
-    return { fixture, element };
+    return { fixture, element, messages };
 }
 
 function button(element: HTMLElement, selector: string, text: string): HTMLButtonElement {
@@ -93,6 +104,14 @@ describe('Shell', () => {
         await fixture.whenStable();
 
         expect(operations.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('opens the connections anew for the next operator', async () => {
+        const { messages } = await renderShell();
+
+        messages.next('login');
+
+        expect(TestBed.inject(FakeChannels).reconnected).toEqual(['/hubs/alarms']);
     });
 
     it('skips the menu without leaving the screen (WCAG 2.4.1)', async () => {

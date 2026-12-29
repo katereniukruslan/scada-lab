@@ -1,10 +1,12 @@
 import { AccordionContent, AccordionGroup, AccordionPanel, AccordionTrigger } from '@angular/aria/accordion';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { ConnectionStore } from '../../../core/channels';
 import { CurrentScreen, PLANT_NAME, PRODUCT_NAME, screenMenu } from '../../../core/navigation';
 import { ThemeSetting } from '../../../core/theme';
+import { SessionStore } from '../../../domain/access';
 import { AlarmsStore } from '../../../domain/alarms';
 import { AlarmCounts } from '../alarm-counts/alarm-counts.component';
 import { Clock } from '../clock/clock.component';
@@ -55,6 +57,15 @@ export class Shell {
     protected readonly texts = MAIN_TEXTS;
     protected readonly product = PRODUCT_NAME;
     protected readonly plant = PLANT_NAME;
+
+    public constructor() {
+        // The server closes the connections of the session before: a planned end is not a lost link.
+        inject(SessionStore)
+            .loggedIn.pipe(takeUntilDestroyed())
+            .subscribe(() => {
+                this.connection.reconnect();
+            });
+    }
 
     protected toggleTheme(): void {
         this.themeSetting.toggle();

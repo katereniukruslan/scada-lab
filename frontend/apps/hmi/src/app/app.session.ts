@@ -4,7 +4,6 @@ import { NavigationEnd, Router, type CanActivateFn } from '@angular/router';
 
 import { filter, map, merge, pairwise, take } from 'rxjs';
 
-import { PageLoad } from './core/browser';
 import { isLoginAddress, loginAddress, returnUrlOf } from './core/navigation';
 import { SessionStore } from './domain/access';
 
@@ -34,7 +33,6 @@ function whetherHasAccess() {
 export class SessionWatcher {
     private readonly session = inject(SessionStore);
     private readonly router = inject(Router);
-    private readonly page = inject(PageLoad);
 
     public constructor() {
         const hasAccess = toObservable(this.session.hasAccess);
@@ -67,7 +65,7 @@ export class SessionWatcher {
     }
 
     private leave(): void {
-        this.page.replace(this.router.serializeUrl(loginAddress(this.router, this.router.url)));
+        void this.router.navigateByUrl(loginAddress(this.router, this.router.url), { replaceUrl: true });
     }
 }
 

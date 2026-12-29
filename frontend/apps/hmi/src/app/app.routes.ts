@@ -1,7 +1,11 @@
 import type { Routes } from '@angular/router';
 
 import { loginGuard, plantGuard } from './app.session';
+import { provideChannels } from './core/channels';
 import { describeScreen, LOGIN_PATH, SCREEN_PATHS } from './core/navigation';
+import { AlarmsStore, provideAlarmsApi } from './domain/alarms';
+import { provideStationLayoutApi, StationLayoutStore } from './domain/station-layout';
+import { provideTelemetryApi, TelemetryStore } from './domain/telemetry';
 import { ROUTE_TEXTS } from './route.texts';
 
 export const routes: Routes = [
@@ -14,6 +18,15 @@ export const routes: Routes = [
     {
         path: '',
         canActivate: [plantGuard],
+        providers: [
+            provideChannels(),
+            provideTelemetryApi(),
+            TelemetryStore,
+            provideStationLayoutApi(),
+            StationLayoutStore,
+            provideAlarmsApi(),
+            AlarmsStore,
+        ],
         loadComponent: () => import('./layout/main').then((m) => m.Shell),
         children: [
             {

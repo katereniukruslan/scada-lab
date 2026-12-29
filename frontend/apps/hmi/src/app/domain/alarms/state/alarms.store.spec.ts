@@ -44,6 +44,7 @@ function setUp() {
     }
     TestBed.configureTestingModule({
         providers: [
+            AlarmsStore,
             { provide: ErrorHandler, useValue: { handleError: (error: unknown) => reported.push(error) } },
             {
                 provide: AlarmsApi,

@@ -48,6 +48,7 @@ function setUp() {
     const reported: unknown[] = [];
     TestBed.configureTestingModule({
         providers: [
+            TelemetryStore,
             { provide: ErrorHandler, useValue: { handleError: (error: unknown) => reported.push(error) } },
             { provide: TelemetryApi, useValue: api },
             { provide: TELEMETRY_STREAM, useValue: stream },

@@ -15,7 +15,6 @@ interface StationLayoutState {
 }
 
 export const StationLayoutStore = signalStore(
-    { providedIn: 'root' },
     withState<StationLayoutState>({ layout: LOADING }),
     withProps(() => ({ _api: inject(StationLayoutApi), _connection: inject(ConnectionStore) })),
     withMethods((store) => {

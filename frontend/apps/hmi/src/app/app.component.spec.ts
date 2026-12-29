@@ -4,8 +4,6 @@ import { provideRouter, Router } from '@angular/router';
 
 import { App } from './app.component';
 import { loginGuard, plantGuard, provideSessionWatcher } from './app.session';
-import { PageLoad } from './core/browser';
-import { ConnectionStore } from './core/channels';
 import { LOADING, result, type Loadable } from './core/loadable';
 import { SessionStore, type Session } from './domain/access';
 
@@ -19,7 +17,6 @@ const ANNA = result<Session | null>({ name: 'Anna Nowak', permissions: ['plant.r
 
 function open(url: string, first: Loadable<Session | null>) {
     const session = signal(first);
-    const replace = vi.fn();
     const isSettled = computed(() => session().state !== 'loading');
     const hasAccess = computed(() => {
         const data = session();
@@ -33,9 +30,7 @@ function open(url: string, first: Loadable<Session | null>) {
                 { path: '', canActivate: [plantGuard], children: [{ path: '**', component: Plant }] },
             ]),
             { provide: SessionStore, useValue: { isSettled, hasAccess } },
-            { provide: ConnectionStore, useValue: { state: signal(null) } },
             provideSessionWatcher(),
-            { provide: PageLoad, useValue: { replace } },
         ],
     });
     const fixture = TestBed.createComponent(App);
@@ -48,7 +43,7 @@ function open(url: string, first: Loadable<Session | null>) {
     const element: unknown = fixture.nativeElement;
     const text = () => (element instanceof HTMLElement ? element.textContent.trim() : '');
 
-    return { fixture, session, replace, router, settle, text };
+    return { fixture, session, router, settle, text };
 }
 
 describe('App', () => {
@@ -94,24 +89,24 @@ describe('App', () => {
         expect(router.url).toBe('/trends?tag=a');
     });
 
-    it('leaves with a new page when the session ends, so that no value of the plant stays in it', async () => {
-        const { fixture, session, replace, settle } = open('/alarms', ANNA);
+    it('goes to the login when the session ends, and remembers the screen', async () => {
+        const { fixture, session, router, settle, text } = open('/alarms', ANNA);
         await settle();
 
         session.set(result(null));
         await fixture.whenStable();
 
-        expect(replace).toHaveBeenCalledExactlyOnceWith('/login?returnUrl=%2Falarms');
+        expect(text()).toBe('the login');
+        expect(router.url).toBe('/login?returnUrl=%2Falarms');
     });
 
     it('keeps the screen when only the link is gone', async () => {
-        const { fixture, session, replace, settle, text } = open('/alarms', ANNA);
+        const { fixture, session, settle, text } = open('/alarms', ANNA);
         await settle();
 
         session.set({ state: 'stale', value: { name: 'Anna Nowak', permissions: ['plant.read'] }, error: 'why' });
         await fixture.whenStable();
 
         expect(text()).toBe('the plant');
-        expect(replace).not.toHaveBeenCalled();
     });
 });

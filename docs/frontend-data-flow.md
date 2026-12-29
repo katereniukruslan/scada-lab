@@ -47,13 +47,15 @@ REST answers are typed by the client generated from OpenAPI. Hub messages have n
 
 | Domain | Source | Is updated | Commands | Lives as long as |
 | --- | --- | --- | --- | --- |
-| `telemetry` | REST and hub | The server sends changes | – | The page |
-| `alarms` | REST and hub | The server sends the whole list | Acknowledge | The page |
+| `telemetry` | REST and hub | The server sends changes | – | The shell |
+| `alarms` | REST and hub | The server sends the whole list | Acknowledge | The shell |
 | `alarms`, the log | REST | Every 5 s, the newest page only | – | The screen |
-| `access` | REST | Every 30 s, and when another page logs in or out | Log in, log out | The page |
-| `station-layout` | REST | With every new connection | – | The page |
+| `access` | REST | Every 30 s, and when another page logs in or out | Log in, log out | The application |
+| `station-layout` | REST | With every new connection | – | The shell |
 | `history` | REST | Every 5 s while the period grows | – | The screen |
 | `lab` | REST | After every command, and by a button | Faults | The screen |
+
+The shell and a screen are routes, and their services go with them: after a logout no value and no open connection is left (`providers` in `app.routes.ts`). In the root is only what the login page needs too.
 
 What needs no parameters and is shared is a store; a read with parameters is a resource (ADR-0041).
 
@@ -96,6 +98,7 @@ An acknowledgement does not change the list. The row waits until the hub sends a
 flowchart LR
     rest["GET /api/v1/session"] -- "401 = nobody" --> api[AccessApi] --> store[SessionStore]
     pages["PageMessages<br/>BroadcastChannel"] -- "login, logout: ask" --> store
+    store -- loggedIn --> shell[Shell] -. "reconnect()" .-> connection[ConnectionStore]
     store -- session --> header["Header, login page"]
     store -- "may()" --> button["Acknowledge button"]
     store -- hasAccess --> routes["app.session.ts"]

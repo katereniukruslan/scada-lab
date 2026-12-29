@@ -51,7 +51,6 @@ function toSnapshot({ sequence, tags }: Synced): TagSnapshot {
 }
 
 export const TelemetryStore = signalStore(
-    { providedIn: 'root' },
     withState<{ _telemetry: TelemetryState; _rejected: readonly string[] }>({
         _telemetry: { phase: 'connecting', last: null },
         /** Why messages of this connection were refused by the schema, each reason once. */

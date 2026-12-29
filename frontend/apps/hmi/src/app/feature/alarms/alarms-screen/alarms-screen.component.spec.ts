@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { ChannelRegistry } from '../../../core/channels';
+import { ChannelRegistry, ConnectionStore } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { utcTime } from '../../../core/time';
 import { SessionStore, type Permission } from '../../../domain/access';
@@ -55,6 +55,8 @@ async function open(
 ) {
     TestBed.configureTestingModule({
         providers: [
+            AlarmsStore,
+            ConnectionStore,
             provideRouter([{ path: 'alarms', children: ALARMS_ROUTES }]),
             provideHttpClient(),
             provideHttpClientTesting(),

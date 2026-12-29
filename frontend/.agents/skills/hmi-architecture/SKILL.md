@@ -9,7 +9,7 @@ Read docs/frontend-architecture.md and ADR-0041 from the repository root. Start 
 
 ## Placement
 
-- Keep application wiring in app.config.ts and top-level route metadata in app.routes.ts.
+- Keep application wiring in app.config.ts and top-level route metadata in app.routes.ts. A store or connection of the plant goes to the providers of the shell route in app.routes.ts, not to the root: only what the login page needs is `providedIn: 'root'`.
 - Put infrastructure shared across domains in core/ and route frames in layout/<name>/.
 - Keep domain rules in domain/<name>/model/, transport in api/ and shared domain state in state/. Import the domain through its index.ts.
 - Keep a screen and its private components, signals and orchestration in feature/<name>/. Features cannot import each other.

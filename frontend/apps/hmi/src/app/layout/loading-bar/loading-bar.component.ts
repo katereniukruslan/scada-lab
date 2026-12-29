@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { ConnectionStore } from '../../core/channels';
 import { WaitingPlaces } from '../../core/loadable';
 
 @Component({
@@ -14,9 +13,6 @@ import { WaitingPlaces } from '../../core/loadable';
 export class LoadingBar {
     private readonly navigation = inject(Router).currentNavigation;
     private readonly waiting = inject(WaitingPlaces);
-    private readonly connection = inject(ConnectionStore);
 
-    protected readonly isActive = computed(
-        () => this.navigation() !== null || (this.waiting.any() && this.connection.state() !== 'disconnected'),
-    );
+    protected readonly isActive = computed(() => this.navigation() !== null || this.waiting.any());
 }

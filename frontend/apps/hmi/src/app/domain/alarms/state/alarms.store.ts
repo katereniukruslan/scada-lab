@@ -29,7 +29,6 @@ function occurrence({ id, number }: Alarm): string {
  * so there are no deltas and no gaps: the newer list wins.
  */
 export const AlarmsStore = signalStore(
-    { providedIn: 'root' },
     withState<AlarmsState>({ _data: LOADING, _sent: [], acknowledgeError: null }),
     withProps(() => ({
         _stream: inject(ALARMS_STREAM),

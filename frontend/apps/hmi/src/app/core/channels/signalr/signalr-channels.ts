@@ -24,6 +24,7 @@ export class SignalRChannels extends ChannelRegistry {
         const connected = new ReplaySubject<void>(1);
         const current = new ReplaySubject<HubConnection>(1);
 
+        let latest: HubConnection | null = null;
         let live: HubConnection | null = null;
         let liveSince = 0;
         let close = (): void => undefined;
@@ -31,6 +32,7 @@ export class SignalRChannels extends ChannelRegistry {
         const attempt = (): void => {
             const socket = socketOfAttempt();
             const connection = this.build(path, socket.WebSocket);
+            latest = connection;
             close = () => {
                 connection.stop().catch(() => undefined); // it is given up: how it ends does not matter
                 socket.giveUp(); // after stop(), or SignalR would go on with another transport
@@ -44,6 +46,7 @@ export class SignalRChannels extends ChannelRegistry {
             });
             withDeadline(connection.start(), requestTimeoutMs).then(
                 () => {
+                    if (connection !== latest) return;
                     live = connection;
                     liveSince = performance.now();
                     state.set('connected');
@@ -51,6 +54,7 @@ export class SignalRChannels extends ChannelRegistry {
                     connected.next();
                 },
                 () => {
+                    if (connection !== latest) return;
                     close();
                     disconnected();
                 },
@@ -76,6 +80,12 @@ export class SignalRChannels extends ChannelRegistry {
             lostSince: lostSince.asReadonly(),
             retryNow: () => {
                 retries.now();
+            },
+            reconnect: () => {
+                live = null; // the end of this link is not a loss
+                close();
+                retries.recovered();
+                attempt();
             },
             connected: connected.asObservable(),
             messages: (name) => current.pipe(switchMap((connection) => listen(connection, name))),

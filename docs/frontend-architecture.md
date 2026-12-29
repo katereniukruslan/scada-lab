@@ -48,7 +48,7 @@ domain  → core
 - Every slice of `core`, `domain`, `pattern` and `feature` has an `index.ts`, and others import only that. `ui/` has one for the whole layer. No `index.ts` in the folder of a component: it hides nothing and invites cycles.
 - Features do not import each other, nor do domains.
 - `ui/` knows no domain types. The table from `DataQuality` to what a component shows, `VALUE_STATES`, is in `pattern/telemetry`, and so are the operator's words for a quality reason.
-- Providers are wired in `app.config.ts` (how it looks: `app.display.ts`), or in the routes when only one feature needs them.
+- A service lives as long as the route that needs it. In the root (`app.config.ts`, `providedIn: 'root'`) is only what the application needs before anybody is logged in: the session, the browser, how it looks (`app.display.ts`). Connections and stores of the plant belong to the route of the shell (`app.routes.ts`), what one feature needs to its routes. The router destroys them when the route is left.
 - A layout is a route: `/login`, or the shell with the screens as its children. Each loads when it is opened. Where the session leads, guards included, is in `app.session.ts`; who is logged in, in `SessionStore`.
 
 `pnpm lint` checks this, and `pnpm build` runs lint first; `pnpm start` does not.
@@ -89,14 +89,14 @@ A **state** is shown where it lives, as long as it lasts. Only an **event** may 
 | What happened | Where it is shown |
 | --- | --- |
 | The browser lost the SCADA | The header, always; after 30 s with a banner in it (ADR-0025) |
-| A screen is being opened, or its first data are on their way | A thin bar at the top of the page (`layout/loading-bar`), after 0.2 s; not for a refresh and not while the link is gone. `*hmiLoaded` reports to it by itself |
+| A screen is being opened, or its first data are on their way | A thin bar at the top of the page (`layout/loading-bar`), after 0.2 s; not for a refresh. `*hmiLoaded` reports to it by itself |
 | Data not loaded, failed, not live, or a source is silent | The status line of the screen; the last values stay |
 | Bad quality of a value | At the value |
 | Result of an operator action | In its dialog and the event log |
 | A programming error | The global `ErrorHandler` |
 | A process alarm | The Alarms screen, and its count by priority in the header (ADR-0043) |
 | A refused login or logout | The dialog of the user in the header, or the login page |
-| Nobody with `plant.read` is logged in | `/login?returnUrl=…`; when a session ends while a screen is open, `SessionWatcher` (`app.session.ts`) goes there with a new page load, so no value stays in memory |
+| Nobody with `plant.read` is logged in | `/login?returnUrl=…`; when a session ends while a screen is open, `SessionWatcher` (`app.session.ts`) goes there; the services of the plant are destroyed with their route, so no value stays in memory |
 | The link is gone while a screen is open | The screen stays, its data are marked as not live: never the login page |
 | A refused acknowledgement | The status line of the Alarms screen, until the next one |
 

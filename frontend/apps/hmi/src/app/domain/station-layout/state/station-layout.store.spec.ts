@@ -19,6 +19,7 @@ function setUp(first: Observable<StationLayout>) {
     const get = vi.fn(() => first);
     TestBed.configureTestingModule({
         providers: [
+            StationLayoutStore,
             { provide: StationLayoutApi, useValue: { get } },
             { provide: ConnectionStore, useValue: { state } },
         ],

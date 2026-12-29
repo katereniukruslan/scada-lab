@@ -183,6 +183,108 @@ describe('SignalRChannels (ADR-0025)', () => {
             return result;
         }
 
+        it('closes the open link with the services of the plant, and never tries again', async () => {
+            const stop = vi.spyOn(HubConnection.prototype, 'stop').mockResolvedValue();
+            openChannel(refuse);
+            await vi.advanceTimersByTimeAsync(1_000);
+            expect(stop).not.toHaveBeenCalled();
+            const attempts = starts.length;
+
+            TestBed.resetTestingModule();
+            drop();
+            await vi.advanceTimersByTimeAsync(600_000);
+
+            expect(stop).toHaveBeenCalledTimes(1);
+            expect(starts).toHaveLength(attempts);
+        });
+
+        describe('replaced for the next user', () => {
+            beforeEach(() => {
+                // The real one reports the end of the link, after a moment.
+                vi.spyOn(HubConnection.prototype, 'stop').mockImplementation(() => {
+                    const closed = drop;
+
+                    return Promise.resolve().then(() => {
+                        closed();
+                    });
+                });
+            });
+
+            it('opens the next link at once, and never says that the link is lost', async () => {
+                const { channel } = openChannel(refuse);
+                let links = 0;
+                channel.connected.subscribe(() => links++);
+                await vi.advanceTimersByTimeAsync(1_000);
+
+                channel.reconnect();
+                expect(channel.state()).toBe('connected');
+                await vi.advanceTimersByTimeAsync(600_000);
+
+                expect(starts).toHaveLength(2);
+                expect(links).toBe(2); // the stores ask for a new snapshot
+                expect(channel.state()).toBe('connected');
+                expect(channel.lostSince()).toBeNull();
+            });
+
+            it('does not wait longer after every login', async () => {
+                const { channel } = openChannel(refuse);
+
+                for (let login = 0; login < 5; login++) {
+                    await vi.advanceTimersByTimeAsync(500);
+                    channel.reconnect();
+                }
+                await vi.advanceTimersByTimeAsync(0);
+                expect(starts).toHaveLength(6);
+                const lostAt = Date.now();
+
+                drop();
+                await vi.advanceTimersByTimeAsync(30_000);
+
+                expect((starts[6] ?? NaN) - lostAt).toBe(1_000);
+            });
+
+            it('says that the link is lost when the next one does not open', async () => {
+                const { channel } = openChannel(refuse);
+                await vi.advanceTimersByTimeAsync(1_000);
+                vi.spyOn(HubConnection.prototype, 'start').mockRejectedValueOnce(new Error('refused'));
+
+                channel.reconnect();
+                await vi.advanceTimersByTimeAsync(100);
+
+                expect(channel.state()).toBe('disconnected');
+            });
+
+            it('opens one link, not two, when the next attempt was already planned', async () => {
+                const { channel } = openChannel(refuse);
+                await vi.advanceTimersByTimeAsync(500);
+                drop();
+
+                channel.reconnect();
+                await vi.advanceTimersByTimeAsync(60_000);
+
+                expect(starts).toHaveLength(2);
+            });
+
+            it('forgets an attempt that was still under way', async () => {
+                let refuseFirst = (): void => undefined;
+                vi.spyOn(HubConnection.prototype, 'start').mockReturnValueOnce(
+                    new Promise((_, reject) => {
+                        refuseFirst = () => {
+                            reject(new Error('stopped'));
+                        };
+                    }),
+                );
+                const { channel } = openChannel(refuse);
+
+                channel.reconnect();
+                refuseFirst();
+                await vi.advanceTimersByTimeAsync(60_000);
+
+                expect(starts).toHaveLength(1);
+                expect(channel.state()).toBe('connected');
+            });
+        });
+
         it('starts with the shortest pause again when the link had held', async () => {
             expect(await pauses(10_000, 3)).toEqual([1_000, 1_000, 1_000]);
         });

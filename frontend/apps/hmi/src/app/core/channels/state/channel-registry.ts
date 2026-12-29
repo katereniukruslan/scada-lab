@@ -43,6 +43,9 @@ function withFeeds(connection: ChannelConnection): Channel {
         retryNow: () => {
             connection.retryNow();
         },
+        reconnect: () => {
+            connection.reconnect();
+        },
         feed: (name, parse) => ({
             liveness,
             connected: connection.connected,

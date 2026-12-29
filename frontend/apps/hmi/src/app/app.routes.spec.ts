@@ -5,21 +5,22 @@ import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { NEVER } from 'rxjs';
+
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
-import { PageLoad } from './core/browser';
 import { ChannelRegistry } from './core/channels';
 import { FakeChannels } from './core/channels/testing/fake-channels';
 import { result } from './core/loadable';
 import { screenMenu } from './core/navigation';
 import { SessionStore } from './domain/access';
+import { TelemetryStore } from './domain/telemetry';
 
 function provideApp(hasAccess = signal(true)): void {
     TestBed.configureTestingModule({
         providers: [
             ...appConfig.providers,
             provideHttpClientTesting(),
-            { provide: ChannelRegistry, useClass: FakeChannels },
             {
                 provide: SessionStore,
                 useValue: {
@@ -29,10 +30,19 @@ function provideApp(hasAccess = signal(true)): void {
                     may: () => true,
                     isSettled: signal(true),
                     hasAccess,
+                    loggedIn: NEVER,
                 },
             },
         ],
     });
+    // The route has the real connections: a provider of the test bed would be behind it.
+    TestBed.inject(Router).resetConfig(
+        routes.map((route) =>
+            route.providers === undefined
+                ? route
+                : { ...route, providers: [...route.providers, { provide: ChannelRegistry, useClass: FakeChannels }] },
+        ),
+    );
 }
 
 const screens = routes.flatMap((route) => route.children ?? []);
@@ -70,15 +80,28 @@ describe('app routes', () => {
         expect(destroyed).toBe(true);
     });
 
-    it('watches the session: without its provider in app.config.ts nobody would', async () => {
+    it('forgets the plant when the session ends, and starts over with the next one', async () => {
         const hasAccess = signal(true);
         provideApp(hasAccess);
-        const replace = vi.spyOn(TestBed.inject(PageLoad), 'replace').mockReturnValue();
         const harness = await RouterTestingHarness.create('/tags');
+        const plant = () => harness.routeDebugElement?.injector.get(TelemetryStore);
+        const first = plant();
+        expect(first).toBeDefined();
+        expect(TestBed.inject(TelemetryStore, null, { optional: true })).toBeNull();
+        let destroyed = false;
+        harness.routeDebugElement?.injector
+            .get(EnvironmentInjector)
+            .get(DestroyRef)
+            .onDestroy(() => (destroyed = true));
 
         hasAccess.set(false);
         await harness.fixture.whenStable();
+        expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Ftags');
+        expect(destroyed).toBe(true);
 
-        expect(replace).toHaveBeenCalledExactlyOnceWith('/login?returnUrl=%2Ftags');
+        hasAccess.set(true);
+        await harness.fixture.whenStable();
+        expect(TestBed.inject(Router).url).toBe('/tags');
+        expect(plant()).not.toBe(first);
     });
 });
