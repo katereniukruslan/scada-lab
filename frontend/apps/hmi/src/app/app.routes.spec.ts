@@ -1,4 +1,4 @@
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { DestroyRef, EnvironmentInjector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -35,6 +35,10 @@ function provideApp(hasAccess = signal(true)): void {
             },
         ],
     });
+    fakeChannels();
+}
+
+function fakeChannels(): void {
     // The route has the real connections: a provider of the test bed would be behind it.
     TestBed.inject(Router).resetConfig(
         routes.map((route) =>
@@ -103,5 +107,21 @@ describe('app routes', () => {
         await harness.fixture.whenStable();
         expect(TestBed.inject(Router).url).toBe('/tags');
         expect(plant()).not.toBe(first);
+    });
+
+    it('goes to the login as soon as a request is refused because the session has ended', async () => {
+        TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
+        fakeChannels();
+        const http = TestBed.inject(HttpTestingController);
+        const opened = RouterTestingHarness.create('/alarms');
+        http.expectOne('/api/v1/session').flush({ name: 'Anna Nowak', permissions: ['plant.read'] });
+        const harness = await opened;
+        const refused = { status: 401, statusText: 'Unauthorized' };
+
+        http.expectOne(({ url }) => url.endsWith('/alarms/log')).flush(null, refused);
+        http.expectOne('/api/v1/session').flush(null, refused);
+        await harness.fixture.whenStable();
+
+        expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Falarms');
     });
 });

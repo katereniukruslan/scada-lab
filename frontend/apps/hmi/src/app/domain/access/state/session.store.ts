@@ -8,6 +8,7 @@ import { PageActivity, PageMessages } from '../../../core/browser';
 import { CHANNEL_CONFIG, injectRetrySchedule } from '../../../core/channels';
 import { afterFailure, LOADING, result, type Loadable } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
+import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Credentials, Permission, Session } from '../model/session';
 import { describeSessionError } from './describe-session-error';
 
@@ -27,6 +28,7 @@ export const SessionStore = signalStore(
     withState<SessionState>({ session: LOADING, isChanging: false, changeError: null }),
     withProps(() => ({
         _api: inject(AccessApi),
+        _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
         _page: inject(PageActivity),
         _pageMessages: inject(PageMessages),
         _config: inject(CHANNEL_CONFIG),
@@ -133,6 +135,7 @@ export const SessionStore = signalStore(
                 merge(
                     interval(ASK_AGAIN_MS).pipe(filter(() => !store._page.isHidden())),
                     store._page.wakeUps,
+                    store._unauthorizedRequests,
                     store._pageMessages.received(LOGGED_IN),
                     store._pageMessages.received(LOGGED_OUT),
                 ),

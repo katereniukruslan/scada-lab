@@ -50,7 +50,7 @@ REST answers are typed by the client generated from OpenAPI. Hub messages have n
 | `telemetry` | REST and hub | The server sends changes | – | The shell |
 | `alarms` | REST and hub | The server sends the whole list | Acknowledge | The shell |
 | `alarms`, the log | REST | The newest page only: with `AlarmLogWritten` and a new link | – | The screen |
-| `access` | REST | Every 30 s, and when another page logs in or out | Log in, log out | The application |
+| `access` | REST | Every 30 s, after a 401 to any request, and when another page logs in or out | Log in, log out | The application |
 | `station-layout` | REST | With every new connection | – | The shell |
 | `history` | REST | Every 5 s while the period grows | – | The screen |
 | `lab` | REST | After every command, and by a button | Faults | The screen |
@@ -99,6 +99,7 @@ An acknowledgement does not change the list. The row waits until the hub sends a
 flowchart LR
     rest["GET /api/v1/session"] -- "401 = nobody" --> api[AccessApi] --> store[SessionStore]
     pages["PageMessages<br/>BroadcastChannel"] -- "login, logout: ask" --> store
+    others["any request"] -- "401: ask" --> store
     store -- loggedIn --> shell[Shell] -. "reconnect()" .-> connection[ConnectionStore]
     store -- session --> header["Header, login page"]
     store -- "may()" --> button["Acknowledge button"]

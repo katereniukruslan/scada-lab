@@ -6,6 +6,7 @@ import { filter, NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 import { PageActivity, PageMessages } from '../../../core/browser';
 import { result } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
+import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Session } from '../model/session';
 import { SessionStore } from './session.store';
 
@@ -183,6 +184,18 @@ describe('SessionStore', () => {
 
         messages.next(topic);
 
+        expect(store.session()).toEqual(result(null));
+    });
+
+    it('asks at once when any request was refused, and believes only the answer', () => {
+        const { store, api } = setUp(of(ANNA));
+
+        TestBed.inject(UNAUTHORIZED_REQUESTS).next();
+        expect(api.getSession).toHaveBeenCalledTimes(2);
+        expect(store.session()).toEqual(result(ANNA));
+
+        api.getSession.mockReturnValue(of(null));
+        TestBed.inject(UNAUTHORIZED_REQUESTS).next();
         expect(store.session()).toEqual(result(null));
     });
 
