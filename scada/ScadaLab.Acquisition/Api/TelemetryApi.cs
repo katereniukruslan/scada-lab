@@ -34,14 +34,15 @@ public static class TelemetryApi
         // The hub below is not REST: it is outside the group and outside the OpenAPI document.
         var api = endpoints.MapGroup("/api/v1")
             .WithGroupName(DocumentName)
-            .WithTags("Telemetry");
+            .WithTags("Telemetry")
+            .RequireAuthorization("plant.read"); // ADR-0044
 
         api.MapGet("/tags", GetTags)
             .WithName("GetTags")
             .WithSummary("Current values of all tags, or of one device, with quality and timestamps.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        endpoints.MapHub<TelemetryHub>(TelemetryHub.Route);
+        endpoints.MapHub<TelemetryHub>(TelemetryHub.Route).RequireAuthorization("plant.read");
 
         return endpoints;
     }

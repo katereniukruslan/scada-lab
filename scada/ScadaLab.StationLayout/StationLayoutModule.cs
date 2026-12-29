@@ -42,6 +42,7 @@ public static class StationLayoutModule
         endpoints.MapGroup("/api/v1")
             .WithGroupName(DocumentName)
             .WithTags("StationLayout")
+            .RequireAuthorization("plant.read") // ADR-0044
             .MapGet("/station-layout", (StationLayoutResponse layout) => TypedResults.Ok(layout))
             .WithName("GetStationLayout")
             .WithSummary("The turbines of the station and how they are connected. Does not change while the server runs.");

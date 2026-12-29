@@ -110,6 +110,8 @@ internal sealed class AlarmLog(
         Number = line.Number,
         RaisedAt = line.RaisedAt,
         EndedAt = line.EndedAt,
+        UserId = line.UserId,
+        UserName = line.UserName,
     };
 
     private void DropOldest()

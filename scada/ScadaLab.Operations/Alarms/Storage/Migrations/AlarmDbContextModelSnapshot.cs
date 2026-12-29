@@ -14,7 +14,7 @@ partial class AlarmDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227121756_InitialAlarms";
+    public override string LastMigrationId => "20261229104220_AcknowledgedBy";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -64,6 +64,12 @@ partial class AlarmDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Transition")
                     .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("UserId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("UserName")
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");

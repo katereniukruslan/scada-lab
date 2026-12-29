@@ -33,6 +33,7 @@ public static class HistoryApi
         endpoints.MapGroup("/api/v1/history")
             .WithGroupName(DocumentName)
             .WithTags("History")
+            .RequireAuthorization("plant.read") // ADR-0044
             .MapGet("/tags/{name}", GetTagHistory)
             .WithName("GetTagHistory")
             .WithSummary("What a tag was during a range of time, in not many more spans than a chart has places.")

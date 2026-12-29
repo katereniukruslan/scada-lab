@@ -6,6 +6,8 @@
 //   node scripts/hub-watch.mjs ws://localhost:5059/hubs/telemetry --raw   # also print the frames as they arrive
 //   node scripts/hub-watch.mjs --topic=WTG03         # only the tags of one device; the default topic is "all"
 //
+// The hub is closed without a login (ADR-0044): this uses the session of `scripts/api.sh login <login>`.
+//
 // The protocol, in short (SignalR hub protocol, JSON):
 //   1. The client opens a WebSocket and sends the handshake {"protocol":"json","version":1}.
 //   2. The server answers {} — an empty object means the handshake succeeded.
@@ -14,13 +16,17 @@
 //      type 3 = completion: the answer to our own call of Subscribe. type 6 = ping. type 7 = close, with an error if the server closed the connection.
 //   5. Both sides send pings; a client that is silent for 30 s is dropped by the server, so this script pings every 15 s.
 
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+
 const RS = '\x1e';
 const args = process.argv.slice(2);
 const raw = args.includes('--raw');
 const topic = args.find((a) => a.startsWith('--topic='))?.slice('--topic='.length) ?? 'all';
 const url = args.find((a) => !a.startsWith('--')) ?? 'ws://localhost:5059/hubs/telemetry';
 
-const socket = new WebSocket(url);
+// `headers` is an extra of Node: a browser sends the cookie by itself and lets no script set it.
+const socket = new WebSocket(url, { headers: { cookie: sessionCookie() } });
 let handshakeDone = false;
 let ping;
 
@@ -55,8 +61,22 @@ socket.addEventListener('close', (event) => {
 });
 
 socket.addEventListener('error', () => {
-    console.error(`${time()}  cannot connect to ${url}: is the SCADA running?`);
+    console.error(`${time()}  cannot connect to ${url}: is the SCADA running, and is the session alive (scripts/api.sh login <login>)?`);
 });
+
+/** The cookie that curl keeps for scripts/api.sh: tab-separated fields, the name and the value last. */
+function sessionCookie() {
+    const file = process.env.SCADA_SESSION ?? `${process.env.XDG_CACHE_HOME ?? `${homedir()}/.cache`}/scada-lab/session`;
+    try {
+        const fields = readFileSync(file, 'utf8').split('\n').map((line) => line.split('\t'));
+        const cookie = fields.find((line) => line[5] === '__Host-scada-session');
+        if (cookie) return `${cookie[5]}=${cookie[6]}`;
+    } catch {
+        // No file: the same as no session.
+    }
+    console.error('Not logged in: scripts/api.sh login <login>');
+    process.exit(1);
+}
 
 function show(message) {
     switch (message.type) {

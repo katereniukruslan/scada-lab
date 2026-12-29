@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "ScadaLab.Scada | alarms",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/v1/alarms": {
@@ -203,7 +203,8 @@
           "condition",
           "priority",
           "transition",
-          "number"
+          "number",
+          "user"
         ],
         "type": "object",
         "properties": {
@@ -233,6 +234,12 @@
           "number": {
             "type": "integer",
             "format": "int64"
+          },
+          "user": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

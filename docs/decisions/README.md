@@ -19,7 +19,7 @@ The long versions written before 2026-12-24: `git show 4b26e29:docs/decisions/<f
 | 0007 | Third-party UI libraries behind own wrappers (wrap by meaning) | Superseded by 0041 |
 | 0008 | Own SVG mimic diagrams, ISA-101 style | Accepted (stage 2; amended by 0036) |
 | 0009 | Storage: none → SQLite → TimescaleDB | Accepted |
-| 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 3) |
+| 0010 | BFF inside the SCADA server, cookie auth | Accepted (stage 2, with 0044) |
 | 0011 | Development inside a dev container | Accepted |
 | 0012 | Monorepo without Nx or Turborepo | Superseded by 0041 |
 | 0013 | Backend: modular monolith, compiler-enforced acquisition boundary | Accepted |
@@ -53,5 +53,6 @@ The long versions written before 2026-12-24: `git show 4b26e29:docs/decisions/<f
 | 0041 | Frontend architecture: layers, domains, state, libraries | Accepted |
 | 0042 | History: every change with its own time, a gap where nobody was collecting | Accepted |
 | 0043 | Alarms: a state on the server that survives a restart | Accepted |
+| 0044 | RBAC: endpoints ask for a permission, the server decides | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

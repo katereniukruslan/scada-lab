@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +17,7 @@ namespace ScadaLab.Operations.Tests;
 public sealed class AlarmListTests : IDisposable
 {
     private const string OverPower = "WTG05.OverPower";
+    private static readonly AlarmUser Anna = new(1, "Anna Nowak");
     private static readonly DateTimeOffset T0 = new(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("scada-lab-alarms-");
@@ -49,7 +51,7 @@ public sealed class AlarmListTests : IDisposable
     {
         Set("WTG05", QualityReason.None, level: 2);
         Run(1);
-        Assert.Equal(AcknowledgeResult.Accepted, _alarms.Acknowledge(OverPower, 1));
+        Assert.Equal(AcknowledgeResult.Accepted, _alarms.Acknowledge(OverPower, 1, Anna));
         Set("WTG05", QualityReason.None);
         Run(16);
 
@@ -77,7 +79,7 @@ public sealed class AlarmListTests : IDisposable
     {
         Set("WTG05", QualityReason.None, level: 2);
         Run(1);
-        _alarms.Acknowledge(OverPower, 1);
+        _alarms.Acknowledge(OverPower, 1, Anna);
         Run(1);
 
         _clock.Now += TimeSpan.FromHours(1);
@@ -98,8 +100,8 @@ public sealed class AlarmListTests : IDisposable
         Set("WTG05", QualityReason.None, level: 2);
         Run(1);
 
-        Assert.Equal(AcknowledgeResult.Outdated, _alarms.Acknowledge(OverPower, 0));
-        Assert.Equal(AcknowledgeResult.Unknown, _alarms.Acknowledge("WTG99.OverPower", 1));
+        Assert.Equal(AcknowledgeResult.Outdated, _alarms.Acknowledge(OverPower, 0, Anna));
+        Assert.Equal(AcknowledgeResult.Unknown, _alarms.Acknowledge("WTG99.OverPower", 1, Anna));
         Assert.Equal(AlarmState.Unacknowledged, Assert.Single(_alarms.Current().Alarms).Alarm.State);
     }
 
@@ -111,7 +113,7 @@ public sealed class AlarmListTests : IDisposable
         Set("WTG05", QualityReason.None, level: 2);
         Run(5);
         Assert.Single(_alarms.Current().Alarms);
-        _alarms.Acknowledge(OverPower, 1);
+        _alarms.Acknowledge(OverPower, 1, Anna);
         Run(5);
 
         _disk.IsBroken = false;
@@ -150,7 +152,7 @@ public sealed class AlarmListTests : IDisposable
     {
         Set("WTG05", QualityReason.None, level: 2);
         Run(1);
-        _alarms.Acknowledge(OverPower, 1);
+        _alarms.Acknowledge(OverPower, 1, Anna);
         Run(1);
 
         _clock.Now += TimeSpan.FromDays(91);
@@ -190,7 +192,7 @@ public sealed class AlarmListTests : IDisposable
         var raised = await next.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Single(raised.Alarms);
 
-        _alarms.Acknowledge(OverPower, 1);
+        _alarms.Acknowledge(OverPower, 1, Anna);
         var acknowledged = await _alarms.NewerThanAsync(raised.Sequence, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(AlarmState.Acknowledged, Assert.Single(acknowledged.Alarms).Alarm.State);
     }
@@ -201,9 +203,11 @@ public sealed class AlarmListTests : IDisposable
         Set("WTG05", QualityReason.None, level: 2);
         Run(1);
 
-        Assert.Equal(404, Assert.IsType<ProblemHttpResult>(AlarmsApi.AcknowledgeAlarm("WTG99.OverPower", new(1), _alarms).Result).StatusCode);
-        Assert.Equal(409, Assert.IsType<ProblemHttpResult>(AlarmsApi.AcknowledgeAlarm(OverPower, new(7), _alarms).Result).StatusCode);
-        Assert.IsType<NoContent>(AlarmsApi.AcknowledgeAlarm(OverPower, new(1), _alarms).Result);
+        var session = new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "1"), new(ClaimTypes.Name, "Anna Nowak")]));
+
+        Assert.Equal(404, Assert.IsType<ProblemHttpResult>(AlarmsApi.AcknowledgeAlarm("WTG99.OverPower", new(1), session, _alarms).Result).StatusCode);
+        Assert.Equal(409, Assert.IsType<ProblemHttpResult>(AlarmsApi.AcknowledgeAlarm(OverPower, new(7), session, _alarms).Result).StatusCode);
+        Assert.IsType<NoContent>(AlarmsApi.AcknowledgeAlarm(OverPower, new(1), session, _alarms).Result);
     }
 
     [Fact]
@@ -211,7 +215,7 @@ public sealed class AlarmListTests : IDisposable
     {
         Set("WTG05", QualityReason.None, level: 2);
         Run(1);
-        _alarms.Acknowledge(OverPower, 1);
+        _alarms.Acknowledge(OverPower, 1, Anna);
         Set("WTG05", QualityReason.None);
         Run(16);
 

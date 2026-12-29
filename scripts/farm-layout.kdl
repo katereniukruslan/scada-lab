@@ -26,8 +26,9 @@ layout {
             pane name="scada (farm): http://localhost:5059 — quality and link changes" command="bash" {
                 args "-c" "dotnet run --project scada/ScadaLab.Scada --launch-profile farm 2>&1 | grep -E --line-buffered 'quality|link|History:|Alarm|Polling|browse|listening|fail|error|Exception'"
             }
+            // Needs a session once: scripts/api.sh login <login> (ADR-0044).
             pane name="tags: GET /api/v1/tags every second" command="watch" {
-                args "-n1" "-t" "curl -s localhost:5059/api/v1/tags | jq -r '.tags[] | [.name, .quality, .reason, (.value // \"no data\" | tostring), (.sourceTimestamp // \"-\")] | @tsv' | column -t"
+                args "-n1" "-t" "scripts/api.sh /tags | jq -r '.tags[] | [.name, .quality, .reason, (.value // \"no data\" | tostring), (.sourceTimestamp // \"-\")] | @tsv' | column -t"
             }
         }
     }

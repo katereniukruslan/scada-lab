@@ -1,7 +1,7 @@
 # 0010. BFF inside the SCADA server, cookie authentication
 
-- Status: Accepted (implementation in stage 3, roles)
-- Date: 2026-12-12
+- Status: Accepted (implementation before the first command of stage 2, ADR-0044)
+- Date: 2026-12-12, last changed 2026-12-28
 
 ## Context
 

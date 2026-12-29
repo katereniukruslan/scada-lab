@@ -16,6 +16,9 @@ internal enum AcknowledgeResult
     Outdated,
 }
 
+/// <summary>The person who acknowledges, as the session names them (ADR-0044).</summary>
+internal sealed record AlarmUser(long Id, string Name);
+
 /// <summary>The alarms that ask for something, at one point of their changes.</summary>
 /// <param name="Sequence">Grows with every change of the list, starts again when the server restarts. 0: nobody has looked yet.</param>
 /// <param name="Alarms">All but <see cref="AlarmState.Normal"/>.</param>
@@ -66,10 +69,11 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
         }
     }
 
-    /// <summary>The operator has seen the alarm <paramref name="id"/> with this <see cref="Alarm.Number"/>.</summary>
-    public AcknowledgeResult Acknowledge(string id, long number)
+    /// <summary><paramref name="by"/> has seen the alarm <paramref name="id"/> with this <see cref="Alarm.Number"/>.</summary>
+    public AcknowledgeResult Acknowledge(string id, long number, AlarmUser by)
     {
         ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(by);
 
         lock (_lock)
         {
@@ -77,7 +81,7 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
             if (AlarmRules.Acknowledge(known.Alarm, number) is not { } next) return AcknowledgeResult.Outdated;
 
             var before = _sequence;
-            Change(known.Definition, known.Alarm, next, time.GetUtcNow());
+            Change(known.Definition, known.Alarm, next, time.GetUtcNow(), by);
             if (_sequence != before) Announce();
             return AcknowledgeResult.Accepted;
         }
@@ -122,7 +126,7 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
         ? Alarm.Restore(definition, last.State, last.Level, last.Number, last.RaisedAt, last.EndedAt)
         : Alarm.Never(definition);
 
-    private void Change(AlarmDefinition definition, Alarm before, Alarm after, DateTimeOffset now)
+    private void Change(AlarmDefinition definition, Alarm before, Alarm after, DateTimeOffset now, AlarmUser? by = null)
     {
         _alarms[definition.Id] = (definition, after);
         if (AlarmTransitions.Between(before, after) is not { } transition) return;
@@ -143,6 +147,8 @@ internal sealed class AlarmList(AlarmScan scan, AlarmLog log, TimeProvider time,
             Number = after.Number,
             RaisedAt = after.RaisedAt,
             EndedAt = after.EndedAt,
+            UserId = by?.Id,
+            UserName = by?.Name,
         });
         logger.LogInformation(
             "Alarm {Alarm}: {Transition}, {Condition}, {Priority}, now {State}", definition.Id, transition, level.Condition, level.Priority, after.State);

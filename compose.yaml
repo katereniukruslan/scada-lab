@@ -72,7 +72,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Farm
       Acquisition__OpcUa__Servers__0__EndpointUrl: opc.tcp://gateway:4840
-    # The history and the log of alarms survive a new container (NFR-03); `docker compose down -v` deletes them.
+    # The history, the log of alarms and the users survive a new container (NFR-03); `docker compose down -v` deletes them.
     volumes: [history:/data]
 
   web:

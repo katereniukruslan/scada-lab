@@ -22,7 +22,7 @@ dotnet test       # expected: all tests passed
 dotnet test --filter PowerCurveTests   # one test class
 ```
 
-`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json`, `scada/openapi/ScadaLab.Scada_history.json`, `scada/openapi/ScadaLab.Scada_alarms.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
+`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_access.json`, `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json`, `scada/openapi/ScadaLab.Scada_history.json`, `scada/openapi/ScadaLab.Scada_alarms.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
 
 ## History database (ADR-0042)
 
@@ -48,16 +48,39 @@ dotnet test --filter HistoryDbContextTests                            # fails if
 The SCADA writes every transition of an alarm to `data/alarms.db` beside the history; `Operations__Alarms__File` sets another file. Deleting it while the SCADA is stopped forgets the alarms and their acknowledgements.
 
 ```bash
-node scripts/alarms.mjs                                # the last 50 lines: time (UTC), alarm, condition, what happened, priority, state, number
+node scripts/alarms.mjs                                # the last 50 lines: time (UTC), alarm, condition, what happened, priority, state, number, who acknowledged
 ```
 
 ```bash
-curl -s localhost:5059/api/v1/alarms | jq                              # the list as it is now
-curl -s "localhost:5059/api/v1/alarms/log?limit=10" | jq               # what happened, the newest first
-curl -i -X POST localhost:5059/api/v1/alarms/WTG05.OverPower/acknowledge -H 'Content-Type: application/json' -d '{"number":1}'   # 204; 409 with an old number
+scripts/api.sh /alarms | jq                              # the list as it is now
+scripts/api.sh "/alarms/log?limit=10" | jq               # what happened, the newest first
+scripts/api.sh /alarms/WTG05.OverPower/acknowledge -i --json '{"number":1}'   # 204; 403 without the role Operator; 409 with an old number
 ```
 
 Migrations as for the history, with `--project scada/ScadaLab.Operations --output-dir Alarms/Storage/Migrations`.
+
+## Users (ADR-0044)
+
+Users, sessions and the audit log are in `data/access.db`; `Access__File` sets another file. There is no first user and no default password. The commands need a built SCADA and work while it runs. Everything but the login and `/health` is closed: 401 without a session, 403 and an audit line without the permission.
+
+```bash
+scripts/users.sh add anna --name "Anna Nowak" --role Operator   # asks for the password twice, 12 characters or more; nothing is shown while typing
+scripts/users.sh list
+scripts/users.sh disable anna
+scripts/users.sh audit                                          # who logged in and out, the last 50 lines
+docker compose exec scada dotnet ScadaLab.Scada.dll users list                                    # the same in Docker Compose
+```
+
+```bash
+scripts/api.sh login anna           # asks for the password; the session stays in ~/.cache/scada-lab/session, readable only by you
+scripts/api.sh /session -i          # 200: the name and permissions; 401 without a session
+scripts/api.sh /tags | jq           # any path under /api/v1; more arguments go to curl
+scripts/api.sh logout
+```
+
+`scripts/hub-watch.mjs` and the tag pane of `scripts/dev.sh farm` use the same session. `SCADA_SESSION=/tmp/piotr scripts/api.sh …` is a second user at the same time.
+
+Migrations as for the history, with `--project scada/ScadaLab.Access --output-dir Storage/Migrations`.
 
 ## Everything at once
 
@@ -326,13 +349,13 @@ dotnet run --project scada/ScadaLab.Scada --launch-profile farm
 
 Expected: one line `Polling TurbineGateway at OPC UA opc.tcp://localhost:4840, every 00:00:01`; `GET /api/v1/tags` returns sixteen tags, two per turbine, each `Good` once its turbine is up, with the `sourceTimestamp` of the gateway's poll (a few hundred ms before `receivedTimestamp`). Stopping one turbine makes only its two tags `Bad (DeviceUnreachable)` after about 3 s (the gateway reports `Bad_NoCommunication`). Stopping the gateway logs `TurbineGateway: link down (server state 4)` while it shuts down, then all tags turn `Bad (CommFailure)` with their last values; after a restart `TurbineGateway: link up` and `Good` within a few seconds. Not yet through the gateway: `scripts/sim freeze WTG03` keeps the tag `Good`, because the gateway does not pass the heartbeat on (step 1c). The OPC UA stack's own log is set to `Critical` in `appsettings.json`: during an outage it writes a stack trace per reconnect attempt; the adapter logs each link change once.
 
-Current values over REST (ADR-0015, ADR-0018), in another terminal:
+Current values over REST (ADR-0015, ADR-0018), in another terminal, after `scripts/api.sh login <login>` (see "Users"):
 
 ```bash
-curl -s localhost:5059/api/v1/tags | jq
-curl -s "localhost:5059/api/v1/history/tags/WTG01.ActivePower?from=$(date -u -d -15min +%FT%TZ)&to=$(date -u +%FT%TZ)&points=20" | jq   # the last 15 minutes in about 20 spans (ADR-0042)
+scripts/api.sh /tags | jq
+scripts/api.sh "/history/tags/WTG01.ActivePower?from=$(date -u -d -15min +%FT%TZ)&to=$(date -u +%FT%TZ)&points=20" | jq   # the last 15 minutes in about 20 spans (ADR-0042)
 # the same on screen: http://localhost:4200/trends?tag=WTG01.ActivePower&range=15m (15m, 1h, 6h, 24h, 48h)
-curl -s localhost:5059/api/v1/station-layout | jq   # substation, feeders, turbines with rated power (ADR-0039)
+scripts/api.sh /station-layout | jq   # substation, feeders, turbines with rated power (ADR-0039)
 ```
 
 Expected: `sequence` and two tags, `WTG01.ActivePower` and `WTG01.WindSpeed`, with `"quality": "Good"`, `"reason": "None"` and both timestamps. With the simulator stopped, within about 3 s: `"quality": "Bad"`, `"reason": "CommFailure"`, the last value and its timestamps unchanged.

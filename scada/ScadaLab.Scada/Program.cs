@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
+using ScadaLab.Access;
 using ScadaLab.Acquisition;
 using ScadaLab.History;
 using ScadaLab.Operations;
@@ -10,6 +11,7 @@ using ScadaLab.StationLayout;
 // its Modbus adapter and polling stay internal to the module (ADR-0013).
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddAccess(builder.Configuration);
 builder.Services.AddAcquisition(builder.Configuration);
 builder.Services.AddStationLayout(builder.Configuration);
 builder.Services.AddOperations(builder.Configuration);
@@ -18,6 +20,7 @@ builder.Services.AddHistory(builder.Configuration);
 // `dotnet build` starts this program to write the OpenAPI documents (ADR-0015); it must not write into the files.
 if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
+    builder.Services.AddAccessStorage();
     builder.Services.AddHistoryCollecting();
     builder.Services.AddAlarmWatching();
 }
@@ -57,6 +60,12 @@ builder.Services.AddOpenApi(AlarmsApi.DocumentName, options => options.AddDocume
     return Task.CompletedTask;
 }));
 
+builder.Services.AddOpenApi(AccessApi.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Version = AccessApi.Version;
+    return Task.CompletedTask;
+}));
+
 // SignalR for the live data hubs, with the same JSON convention as the REST APIs: enums travel as their names.
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -78,7 +87,11 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-app.MapHealthChecks("/health");
+// Users are managed in the terminal of the server (ADR-0044): `users add …` does its work and never starts the server.
+if (AccessTerminal.IsCommand(args)) return AccessTerminal.Run(args, app.Services);
+
+app.MapHealthChecks("/health").AllowAnonymous(); // For Docker; it says nothing about the plant (ADR-0044).
+app.MapAccess();
 app.MapTelemetry();
 app.MapStationLayout();
 app.MapHistory();
@@ -98,3 +111,4 @@ if (gaps.NotInLayout.Count > 0)
 }
 
 app.Run();
+return 0;

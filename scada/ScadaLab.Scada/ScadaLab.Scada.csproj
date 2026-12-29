@@ -4,6 +4,7 @@
   <!-- The host only wires modules together (ADR-0013); it cannot see the Modbus library (PrivateAssets in Acquisition). -->
 
   <ItemGroup>
+    <ProjectReference Include="../ScadaLab.Access/ScadaLab.Access.csproj" />
     <ProjectReference Include="../ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
     <ProjectReference Include="../ScadaLab.History/ScadaLab.History.csproj" />
     <ProjectReference Include="../ScadaLab.Operations/ScadaLab.Operations.csproj" />

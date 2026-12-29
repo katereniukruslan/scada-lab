@@ -102,3 +102,45 @@ A range is divided into `points` places.
 | M11 | An acknowledgement of an older occurrence | 409, nothing changes |
 | M12 | A restart of the SCADA with an acknowledged alarm, the cause still there | Still acknowledged, no new row |
 | M13 | A restart, the cause gone meanwhile | Ends 15 s after the first good value |
+
+## Roles, before the first control command
+
+[ADR-0044](../decisions/0044-rbac-permissions-users-sessions.md), moved from stage 3 on 2026-12-28.
+
+- [ ] Users, roles and permissions in `access.db`, the password check
+- [ ] Users from the terminal; login, logout, the session; the audit log
+- [ ] Failed logins slow down and raise an alarm; the account of a workstation under the operator's
+- [ ] Every endpoint and hub closed by default, with a test over all of them
+- [ ] The acknowledgement: permission, the user's name in the log of alarms
+- [ ] Angular: login and the user in the header
+- [ ] Angular: what a viewer sees; the login before anything else once the API is closed
+- [ ] A scenario: a viewer sends an acknowledgement with `curl`
+
+### Examples, to become the tests
+
+| # | Situation | Answer |
+| --- | --- | --- |
+| R1 | A user without a role | No permission, not even `plant.read` |
+| R2 | Viewer; Operator; Engineer | Exactly the column of the ADR-0044 table |
+| R3 | Engineer and Operator together | The permissions of both |
+| R4 | The right login and password | The user with the roles |
+| R5 | A wrong password; an unknown login; a disabled user | The same answer: nobody |
+| R6 | `Anna` and `anna` | One login |
+| R7 | A login that is taken, also by a disabled user | Refused |
+| R8 | A password of 11 characters; of 12 | Refused; accepted |
+| R9 | A restart of the SCADA | The users are still there |
+| R10 | The file | No password in it; readable only by its owner |
+| L1 | `POST /api/v1/session` with the right password | 200, the name and permissions, a cookie `HttpOnly`, `Secure`, `SameSite=Strict` |
+| L2 | A wrong password, an unknown login | The same 401, no cookie; both in the audit log, without what was typed |
+| L3 | `GET /api/v1/session` with the cookie; without; with an invented one | 200; 401; 401 |
+| L4 | A restart of the SCADA | The cookie still works |
+| L5 | Logout, then the old cookie | 401 |
+| L6 | The user is disabled while logged in | 401 with the next request |
+| L7 | Piotr logs in over Anna | A new cookie, Anna's is dead; the audit log has both |
+| L8 | The file `access.db` | No key of a session in it |
+| C1 | Any endpoint or hub without a session | 401 |
+| C2 | A viewer reads; a viewer acknowledges | 200; 403 and a line in the audit log |
+| C3 | An operator acknowledges | Allowed |
+| C4 | An endpoint that names no permission | 403 for everybody |
+| C5 | A user is disabled while a hub is open | The hub closes within seconds; those of others stay |
+| C6 | A login while there are no users | 409, which says so |

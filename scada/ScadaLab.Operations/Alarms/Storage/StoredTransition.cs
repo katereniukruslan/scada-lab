@@ -31,4 +31,13 @@ internal sealed class StoredTransition
     public DateTimeOffset? RaisedAt { get; init; }
 
     public DateTimeOffset? EndedAt { get; init; }
+
+    /// <summary>
+    /// Who did it; <c>null</c> when it was no person, or from before there were users. A copy, no link to the file of users: the
+    /// line says who it was then (ADR-0044).
+    /// </summary>
+    public long? UserId { get; init; }
+
+    /// <summary>The name of <see cref="UserId"/> as it was then.</summary>
+    public string? UserName { get; init; }
 }

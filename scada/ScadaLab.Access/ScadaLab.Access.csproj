@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFramework, Nullable and ImplicitUsings come from Directory.Build.props. -->
+  <!-- The access module (ADR-0044): who may do what. It knows no other module. -->
+
+  <ItemGroup>
+    <!-- Also brings PasswordHasher<T>: no package of its own. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same two packages as in ScadaLab.History, where the attributes are explained. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" PrivateAssets="compile" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScadaLab.Access.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -2,6 +2,10 @@
 
 Changes of the `alarms` OpenAPI document (`scada/openapi/ScadaLab.Scada_alarms.json`), the REST API of the alarms in the Operations module (ADR-0043). Versions follow ADR-0018. The version in C# is `AlarmsApi.Version`; the hub has [its own](alarms-hub-changelog.md).
 
+# [1.1.0] - 2026-12-29
+
+- `GET /api/v1/alarms/log`: every line has `user`, the name of who acknowledged. `null` when it was no person, and for acknowledgements from before the SCADA had users. The server takes it from the session (ADR-0044).
+
 # [1.0.0] - 2026-12-27
 
 - `GET /api/v1/alarms`: every alarm that asks for something, active or over and not acknowledged, with a `sequence`. 503 in the first second after a start: an empty list would say that all is well.

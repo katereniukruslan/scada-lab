@@ -92,6 +92,7 @@ The operator's work: monitoring, commands, alarms. Knows nothing about protocols
 | Event record | `EventRecord` | Something that happened at the plant, timestamped to the millisecond (SOE) |
 | Operator | `Operator` | A user who monitors and executes commands |
 | Role | `Role` | A set of permissions: viewer, operator, engineer |
+| Permission | `Permission` | The right to do one kind of thing, e.g. `alarms.acknowledge`. Endpoints ask for a permission, never for a role (ADR-0044) |
 | Area of responsibility | `AreaOfResponsibility` | The part of the plant (devices, bays) an operator may control; a command outside the area is rejected by the server (AoR) |
 | Screen | `…Screen` | One HMI display the operator navigates to: a route with a title and one line about it (ISA-101: display); never "page" |
 | SCADA link | `ConnectionStore` | The browser's (HMI's) link to the SCADA server as the worst of its channels, shown in the header; not the SCADA's link to a device, which is the data quality of its tags (`CommFailure`) |

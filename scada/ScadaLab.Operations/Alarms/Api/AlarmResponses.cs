@@ -51,6 +51,7 @@ public sealed record AlarmLogResponse(IReadOnlyList<AlarmLogLineResponse> Lines)
 /// <param name="Priority">How important it was then.</param>
 /// <param name="Transition">What happened.</param>
 /// <param name="Number">Which occurrence of the alarm.</param>
+/// <param name="User">Who did it, by name; <c>null</c> when it was no person, or from before the SCADA had users.</param>
 public sealed record AlarmLogLineResponse(
     long Id, DateTimeOffset At, string Alarm, string Subject, AlarmCondition Condition, AlarmPriority Priority,
-    AlarmTransition Transition, long Number);
+    AlarmTransition Transition, long Number, string? User);

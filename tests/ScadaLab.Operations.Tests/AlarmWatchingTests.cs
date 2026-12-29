@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Runtime.CompilerServices;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -48,6 +49,11 @@ public sealed class AlarmWatchingTests
                 log = await http.GetStringAsync("/api/v1/alarms/log", deadline.Token);
             }
 
+            var lines = JsonDocument.Parse(log).RootElement.GetProperty("lines").EnumerateArray()
+                .ToDictionary(l => l.GetProperty("transition").GetString()!, l => l.GetProperty("user").GetString());
+            Assert.Equal("Anna Nowak", lines["Acknowledged"]);
+            Assert.Null(lines["Raised"]); // Nobody did that.
+
             await app.StopAsync(deadline.Token);
         }
 
@@ -66,7 +72,15 @@ public sealed class AlarmWatchingTests
         // As in the host: enums travel as their names.
         builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        builder.Services.AddAuthorizationBuilder() // Who may what is the matter of ScadaLab.Access: here everybody may.
+            .AddPolicy("plant.read", policy => policy.RequireAssertion(_ => true))
+            .AddPolicy("alarms.acknowledge", policy => policy.RequireAssertion(_ => true));
         var app = builder.Build();
+        app.Use((context, next) =>
+        {
+            context.User = new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "1"), new(ClaimTypes.Name, "Anna Nowak")], "test"));
+            return next(context);
+        });
         app.MapAlarms();
         return app;
     }

@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Data.Common;
+using System.Globalization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,7 +23,7 @@ public static class AlarmsApi
     /// The contract version of the <c>alarms</c> document (ADR-0018). Raise it with every contract change and add an entry to
     /// <c>docs/api/alarms-changelog.md</c>.
     /// </summary>
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
 
     private const int DefaultLimit = 100;
     private const int MaxLimit = 500;
@@ -33,7 +35,8 @@ public static class AlarmsApi
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var api = endpoints.MapGroup("/api/v1/alarms").WithGroupName(DocumentName).WithTags("Alarms");
+        var api = endpoints.MapGroup("/api/v1/alarms").WithGroupName(DocumentName).WithTags("Alarms")
+            .RequireAuthorization("plant.read"); // ADR-0044
 
         api.MapGet("", GetAlarms)
             .WithName("GetAlarms")
@@ -49,10 +52,11 @@ public static class AlarmsApi
         api.MapPost("/{id}/acknowledge", AcknowledgeAlarm)
             .WithName("AcknowledgeAlarm")
             .WithSummary("The operator has seen the alarm. The new list comes through the hub.")
+            .RequireAuthorization("alarms.acknowledge") // On top of the one above.
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        endpoints.MapHub<AlarmsHub>(AlarmsHub.Route);
+        endpoints.MapHub<AlarmsHub>(AlarmsHub.Route).RequireAuthorization("plant.read");
 
         return endpoints;
     }
@@ -81,7 +85,7 @@ public static class AlarmsApi
         try
         {
             return TypedResults.Ok(new AlarmLogResponse([.. log.Read(before, limit ?? DefaultLimit).Select(t =>
-                new AlarmLogLineResponse(t.Id, t.At, t.Alarm, t.Subject, t.Condition, t.Priority, t.Transition, t.Number))]));
+                new AlarmLogLineResponse(t.Id, t.At, t.Alarm, t.Subject, t.Condition, t.Priority, t.Transition, t.Number, t.UserName))]));
         }
         catch (DbException exception)
         {
@@ -91,12 +95,20 @@ public static class AlarmsApi
     }
 
     internal static Results<NoContent, ProblemHttpResult> AcknowledgeAlarm(
-        [Description("The id of the alarm, e.g. WTG05.OverPower; case-sensitive.")] string id, AcknowledgeRequest request, Alarms.AlarmList alarms) =>
-        alarms.Acknowledge(id, request.Number) switch
+        [Description("The id of the alarm, e.g. WTG05.OverPower; case-sensitive.")] string id, AcknowledgeRequest request, ClaimsPrincipal user,
+        Alarms.AlarmList alarms) =>
+        alarms.Acknowledge(id, request.Number, UserOf(user)) switch
         {
             Alarms.AcknowledgeResult.Accepted => TypedResults.NoContent(),
             Alarms.AcknowledgeResult.Unknown => TypedResults.Problem($"There is no alarm '{id}'.", statusCode: StatusCodes.Status404NotFound),
             _ => TypedResults.Problem(
                 "The alarm has changed since: look at it again before you acknowledge it.", statusCode: StatusCodes.Status409Conflict),
         };
+
+    // From the session, never from the request: nobody acknowledges in the name of another. The standard claims, so this
+    // module does not know ScadaLab.Access.
+    private static Alarms.AlarmUser UserOf(ClaimsPrincipal user) =>
+        user.FindFirstValue(ClaimTypes.NameIdentifier) is { } id && user.FindFirstValue(ClaimTypes.Name) is { } name
+            ? new(long.Parse(id, CultureInfo.InvariantCulture), name)
+            : throw new InvalidOperationException("The endpoint asks for a permission, so there must be a user.");
 }

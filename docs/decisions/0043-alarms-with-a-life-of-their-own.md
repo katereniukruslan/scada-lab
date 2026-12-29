@@ -1,7 +1,7 @@
 # 0043. Alarms: a state on the server that survives a restart
 
 - Status: Accepted
-- Date: 2026-12-27
+- Date: 2026-12-27, last changed 2026-12-28
 
 ## Context
 
@@ -35,6 +35,6 @@ Alarms live in `ScadaLab.Operations` (ADR-0040).
 
 ## Consequences
 
-- Until roles exist (stage 3) the log says when an alarm was acknowledged, not by whom.
+- The log says who acknowledged, by name as it was then (ADR-0044). Lines from before 2026-12-29 do not.
 - If the SCADA is down, what happens meanwhile is not in the log.
 - To check with a practitioner: missing data.

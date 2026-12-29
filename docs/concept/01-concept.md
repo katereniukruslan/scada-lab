@@ -126,7 +126,7 @@ The Operations layer is what a plant operator or engineer sees. Each feature has
 | OPS-06 | Trends | Charts of any tag for any period, several tags on one chart, zoom | 1, 5 |
 | OPS-07 | Reports | Energy by half-hour intervals, per day and month; turbine downtime; export to Excel and PDF | 1, 5 |
 | OPS-08 | Dispatcher commands | Power output limitation, ramp rate, execution monitoring | 6 |
-| OPS-09 | Roles and permissions | Viewer (view only), operator (acknowledgement, switching), engineer (configuration); user action log | 3 |
+| OPS-09 | Roles and permissions | Viewer (view only), operator (acknowledgement, switching), engineer (configuration); user action log | 2 |
 | OPS-10 | Configuration | Objects, tags and bindings to protocol addresses are set in a file or the UI, without code changes | 1, 5 |
 | OPS-11 | Data reliability | Every value has a quality and a timestamp; on loss of communication values are marked unreliable, not replaced with zeros | 1 |
 
@@ -258,23 +258,23 @@ Result: the wind farm and a bay meter serve data over Modbus, the SCADA collects
 
 ### Stage 2. Substation and single-line diagram
 
-Result: the model gains a 110/35 kV substation, the operator sees it on a single-line diagram and performs switching. Features: OPS-02, 03; LAB-04 (scenario 4).
+Result: the model gains a 110/35 kV substation, the operator sees it on a single-line diagram and performs switching. Roles come before the first command (ADR-0044). Features: OPS-02, 03, 09; LAB-04 (scenario 4).
 
 - [ ] The positions of all devices on the diagram match the model and update live
 - [ ] Opening a breaker de-energises the bay: power and current drop to zero on the dashboard
 - [ ] A command to open a disconnector under load is rejected with a clear reason
 - [ ] The interlock rules are covered by unit tests
 - [ ] Every command needs confirmation and is logged
+- [ ] The "viewer" role cannot send a command, neither from the UI nor through the API
 
-### Stage 3. IEC 104 and roles
+### Stage 3. IEC 104
 
-Result: the plant becomes a controlled station and the SCADA a control centre; commands go over IEC 104. Features: OPS-03 (over IEC 104), 09; LAB-03, 04 (scenario 3), 08.
+Result: the plant becomes a controlled station and the SCADA a control centre; commands go over IEC 104. Features: OPS-03 (over IEC 104); LAB-03, 04 (scenario 3), 08.
 
 - [ ] After connecting, the SCADA performs a general interrogation and receives all status and measured points
 - [ ] A telecontrol command follows select → execute; execute without select is rejected
 - [ ] The inspector shows the ASDU type, cause of transmission and object address for every message
 - [ ] APDU parsing and building are checked by tests on reference frames
-- [ ] The "viewer" role cannot send a command, neither from the UI nor through the API
 
 ### Stage 4. Protection, events and alarms
 

@@ -68,7 +68,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Data quality, timeouts | ADR-0002, architecture rules 2 and 7 |
 | Docker, networks, ports | ADR-0005, `docs/dev-environment.md` |
 | The field in Containerlab: turbine nodes, power and cable faults, `field` CLI | ADR-0031, `plant/README.md` |
-| Security, realtime, BFF | ADR-0010, ADR-0038, ADR-0005 |
+| Security, roles, realtime, BFF | ADR-0010, ADR-0044, ADR-0038, ADR-0005 |
 | A protocol or energy fact | `docs/research/`; nothing found — say so and suggest a check |
 | A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
 | Verifying a step, logging an observation or AI finding, stage review | ADR-0017, `docs/lab/`, `docs/plan/process.md` (step 3a) |
@@ -102,6 +102,8 @@ scada/ScadaLab.Acquisition/        acquisition module: public contracts, interna
 scada/ScadaLab.StationLayout/      what the station consists of, in CIM terms: substation, feeders, turbines (ADR-0039)
 scada/ScadaLab.Operations/         what the values mean: expected power as calculated tags (ADR-0040), alarms and their log (ADR-0043)
 scada/ScadaLab.History/            what the values were: every change in a SQLite file (ADR-0042)
+scada/ScadaLab.Access/             who may do what: users, roles, permissions (ADR-0044)
+tests/ScadaLab.Access.Tests/       unit tests against a real SQLite file
 tests/ScadaLab.Simulator.Tests/    unit tests of the plant model (power curve, wind)
 tests/ScadaLab.Acquisition.Tests/  unit tests (register decoding, quality rules)
 tests/ScadaLab.StationLayout.Tests/ unit tests, and the layout against the tags in the shipped settings
@@ -128,12 +130,14 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    hub-watch.mjs prints the SignalR hub messages (Node, no packages);
                                    history.mjs prints what the history knows about one tag;
                                    alarms.mjs prints the log of alarms;
+                                   api.sh calls the REST API as a logged-in user;
+                                   users.sh adds, lists and disables users and prints the audit log;
                                    kiosk.sh opens the HMI in Chrome kiosk mode on the Mac;
                                    debug-chrome.sh opens it with a debugging port for the Chrome DevTools MCP server
 private/                           gitignored: Russian texts, journal, personal notes, archive
 ```
 
-Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `lab/ScadaLab.Lab`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition`, `scada/ScadaLab.StationLayout`, `scada/ScadaLab.Operations`, `scada/ScadaLab.History` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
+Existing projects: `simulator/ScadaLab.Simulator`, `gateway/ScadaLab.TurbineGateway`, `lab/ScadaLab.Lab`, `scada/ScadaLab.Scada`, `scada/ScadaLab.Acquisition`, `scada/ScadaLab.StationLayout`, `scada/ScadaLab.Operations`, `scada/ScadaLab.History`, `scada/ScadaLab.Access` and their test projects. `frontend/` holds the Angular application (pnpm, ADR-0012).
 
 ## Architecture rules
 
