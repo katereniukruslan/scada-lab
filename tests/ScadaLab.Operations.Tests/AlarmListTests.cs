@@ -115,11 +115,15 @@ public sealed class AlarmListTests : IDisposable
         Assert.Single(_alarms.Current().Alarms);
         _alarms.Acknowledge(OverPower, 1, Anna);
         Run(5);
+        Assert.False(_log.Written.TryRead(out _)); // Nobody is sent to read what is not there.
 
         _disk.IsBroken = false;
         Run(1);
 
         Assert.Equal([AlarmTransition.Raised, AlarmTransition.Acknowledged], Lines(OverPower).Select(l => l.Transition));
+        Assert.True(_log.Written.TryRead(out _));
+        Run(5);
+        Assert.False(_log.Written.TryRead(out _)); // Nothing new.
     }
 
     [Fact]

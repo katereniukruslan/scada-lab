@@ -63,6 +63,6 @@ public static class OperationsModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.AddHostedService<AlarmWorker>().AddHostedService<AlarmBroadcaster>();
+        return services.AddHostedService<AlarmWorker>().AddHostedService<AlarmBroadcaster>().AddHostedService<AlarmLogBroadcaster>();
     }
 }

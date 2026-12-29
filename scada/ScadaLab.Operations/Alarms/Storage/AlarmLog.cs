@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -18,9 +19,14 @@ internal sealed class AlarmLog(
     private static readonly TimeSpan CleanEvery = TimeSpan.FromHours(1);
 
     private readonly ConcurrentQueue<StoredTransition> _waiting = new();
+    // One place is enough: "there are new lines" said twice is still once.
+    private readonly Channel<bool> _written = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
     private bool _isFailing;
     private bool _isClosed;
     private DateTimeOffset _nextClean = DateTimeOffset.MinValue;
+
+    /// <summary>An item after new lines are in the file, so whoever reads the file then finds them. For one reader.</summary>
+    public ChannelReader<bool> Written => _written.Reader;
 
     /// <summary>
     /// Creates or updates the file and reads the last line of every alarm. When that fails there is no log until the next
@@ -82,6 +88,7 @@ internal sealed class AlarmLog(
                 db.Transitions.AddRange(lines.Select(Copy));
                 db.SaveChanges();
                 for (var written = 0; written < lines.Length; written++) _waiting.TryDequeue(out _);
+                _written.Writer.TryWrite(true);
             }
 
             if (_isFailing) logger.LogInformation("Alarms: writing the log again");

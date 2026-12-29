@@ -76,7 +76,7 @@ All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A va
 - REST answers are typed by the generated client. Hub messages arrive as `unknown`, and a Zod schema checks every field.
 - The connection says only that the channel is open. Whether values are live, only the store knows (`state` of its data).
 - `domain/alarms` needs no deltas: the hub sends the whole list, the greater `sequence` wins, and a new connection starts over.
-- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/channels` asks again every 5 s, less often while it fails (ADR-0025). Filters, sorting and page come from the URL.
+- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/channels` asks again every 5 s, or on `refreshOn` when the server says that there is something new, and less often while it fails (ADR-0025). Filters, sorting and page come from the URL.
 
 ## Forms
 

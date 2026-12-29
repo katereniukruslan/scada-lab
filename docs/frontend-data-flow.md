@@ -49,7 +49,7 @@ REST answers are typed by the client generated from OpenAPI. Hub messages have n
 | --- | --- | --- | --- | --- |
 | `telemetry` | REST and hub | The server sends changes | – | The shell |
 | `alarms` | REST and hub | The server sends the whole list | Acknowledge | The shell |
-| `alarms`, the log | REST | Every 5 s, the newest page only | – | The screen |
+| `alarms`, the log | REST | The newest page only: with `AlarmLogWritten` and a new link | – | The screen |
 | `access` | REST | Every 30 s, and when another page logs in or out | Log in, log out | The application |
 | `station-layout` | REST | With every new connection | – | The shell |
 | `history` | REST | Every 5 s while the period grows | – | The screen |
@@ -87,6 +87,7 @@ flowchart LR
     store -. "POST …/acknowledge" .-> api
     address["address: before"] --> log[alarmLogResource]
     logRest["GET /api/v1/alarms/log"] --> log
+    stream -- "AlarmLogWritten: read" --> log
     log --> screen
 ```
 

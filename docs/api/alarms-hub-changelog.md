@@ -28,7 +28,15 @@ The whole list after a change, to every client; there is nothing to subscribe to
 
 A new connection gets nothing until the next change: connect, then ask `GET /api/v1/alarms`, and keep the list with the greater `sequence`. After a reconnect start over: a restarted server counts from the beginning.
 
+### `AlarmLogWritten` (server → client)
+
+There are new lines in the log, to every client; no argument. It comes after they are in the file, so `GET /api/v1/alarms/log` finds them. That is up to a second after `AlarmsChanged`, and later while the disk refuses them. At most one a second. After a reconnect read the log again: a message may have been missed.
+
 ## Versions
+
+# [1.1.0] - 2026-12-29
+
+- `AlarmLogWritten`.
 
 # [1.0.0] - 2026-12-27
 

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { Subject, type Observable } from 'rxjs';
+import { NEVER, Subject, type Observable } from 'rxjs';
 
 import type { ParseResult } from '../../../core/channels';
 import { LOADING, valueOr } from '../../../core/loadable';
@@ -31,7 +31,7 @@ function setUp() {
     const connected = new Subject<void>();
     const messages = new Subject<ParseResult<AlarmList>>();
     const liveness = signal<'live' | 'interrupted'>('live');
-    const stream: AlarmsStream = { liveness, connected, messages };
+    const stream: AlarmsStream = { liveness, connected, messages, logWritten: NEVER };
     const lists: Subject<AlarmList>[] = [];
     const acknowledged: Subject<void>[] = [];
     const reported: unknown[] = [];

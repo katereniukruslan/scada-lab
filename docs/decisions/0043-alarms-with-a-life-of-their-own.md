@@ -1,7 +1,7 @@
 # 0043. Alarms: a state on the server that survives a restart
 
 - Status: Accepted
-- Date: 2026-12-27, last changed 2026-12-28
+- Date: 2026-12-27, last changed 2026-12-29
 
 ## Context
 
@@ -26,6 +26,7 @@ Alarms live in `ScadaLab.Operations` (ADR-0040).
 - **An acknowledgement names the occurrence,** not only the alarm: a late click gets 409 instead of acknowledging what nobody saw.
 - **Every transition is a row in a SQLite file of Operations,** kept for 90 days, a setting. The current state is read back from it at the start.
 - **A hub sends the whole list with every change.** It is short, so there are no deltas to put together; ADR-0006 stays for tags.
+- **The hub also says when the log has new lines,** after they are in the file. The list is sent before that, so it cannot be the sign to read the log.
 
 ## Rejected
 

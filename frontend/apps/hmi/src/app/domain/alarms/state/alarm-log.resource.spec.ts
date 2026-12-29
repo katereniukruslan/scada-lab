@@ -1,10 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { of, type Observable } from 'rxjs';
+import { of, Subject, type Observable } from 'rxjs';
 
-import { ConnectionStore } from '../../../core/channels';
+import { ConnectionStore, type Liveness } from '../../../core/channels';
 import { valueOr } from '../../../core/loadable';
+import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import type { AlarmLogLine } from '../model/alarm';
 import { alarmLogResource } from './alarm-log.resource';
@@ -30,9 +31,12 @@ function setUp(stored: number) {
                 .slice(0, limit),
         ),
     );
+    const [connected, logWritten] = [new Subject<void>(), new Subject<void>()];
+    const liveness = signal<Liveness>('live');
     TestBed.configureTestingModule({
         providers: [
             { provide: AlarmsApi, useValue: { getLog } },
+            { provide: ALARMS_STREAM, useValue: { liveness, connected, logWritten } },
             { provide: ConnectionStore, useValue: { state: signal('connected') } },
         ],
     });
@@ -40,7 +44,15 @@ function setUp(stored: number) {
     const log = TestBed.runInInjectionContext(() => alarmLogResource(before));
     TestBed.tick();
 
-    return { getLog, before, log, pass: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+    return {
+        getLog,
+        before,
+        log,
+        connected,
+        logWritten,
+        liveness,
+        pass: (ms: number) => vi.advanceTimersByTimeAsync(ms),
+    };
 }
 
 describe('alarmLogResource', () => {
@@ -61,15 +73,65 @@ describe('alarmLogResource', () => {
         expect([last?.lines[0]?.id, last?.lines.at(-1)?.id, last?.olderThan]).toEqual([25, 1, null]);
     });
 
-    it('keeps the newest page up to date and reads an older one once', async () => {
-        const { getLog, before, pass } = setUp(50);
-        await pass(5_100);
+    it('reads the newest page again when there are new lines or a new link, and an older one once', async () => {
+        const { getLog, before, connected, logWritten, pass } = setUp(50);
+        await pass(600_000);
+        expect(getLog).toHaveBeenCalledTimes(1); // nothing happened
+
+        logWritten.next();
+        await pass(0);
         expect(getLog).toHaveBeenCalledTimes(2);
+        connected.next();
+        await pass(0);
+        expect(getLog).toHaveBeenCalledTimes(3);
 
         before.set(26);
         TestBed.tick();
+        logWritten.next();
         await pass(60_000);
 
-        expect(getLog).toHaveBeenCalledTimes(3);
+        expect(getLog).toHaveBeenCalledTimes(4);
+    });
+
+    it('reads once more when lines were written during a request: its answer may be without them', async () => {
+        const answers: Subject<readonly AlarmLogLine[]>[] = [];
+        const { getLog, log, logWritten, pass } = setUp(1);
+        await pass(0);
+        getLog.mockImplementation(() => {
+            const answer = new Subject<readonly AlarmLogLine[]>();
+            answers.push(answer);
+
+            return answer;
+        });
+        const reply = async (index: number, newest: number) => {
+            answers[index]?.next(lines(newest));
+            answers[index]?.complete();
+            await pass(0);
+        };
+
+        logWritten.next();
+        await pass(0);
+        logWritten.next();
+        logWritten.next();
+        await reply(0, 2);
+        expect(answers).toHaveLength(2);
+        await reply(1, 4);
+
+        expect(valueOr(log(), null)?.lines[0]?.id).toBe(4);
+        expect(answers).toHaveLength(2);
+    });
+
+    it('does not show the newest page as up to date without a link, and an older one stays as it is', async () => {
+        const { before, log, liveness, pass } = setUp(50);
+        await pass(0);
+        expect(log().state).toBe('result');
+
+        liveness.set('interrupted');
+        expect(log().state).toBe('stale');
+
+        before.set(26);
+        TestBed.tick();
+        await pass(0);
+        expect(log().state).toBe('result');
     });
 });

@@ -42,12 +42,13 @@ public sealed class AlarmWatchingTests
             Assert.Equal(HttpStatusCode.NoContent, acknowledged.StatusCode);
             await ReceiveAsync(hub, "\"state\":\"Acknowledged\"", deadline.Token);
 
-            var log = await http.GetStringAsync("/api/v1/alarms/log", deadline.Token);
-            while (!log.Contains("\"transition\":\"Acknowledged\"", StringComparison.Ordinal))
+            string log;
+            do // The line "Raised" may have its own message.
             {
-                await Task.Delay(100, deadline.Token); // Written once a second.
+                await ReceiveAsync(hub, "\"target\":\"AlarmLogWritten\"", deadline.Token);
                 log = await http.GetStringAsync("/api/v1/alarms/log", deadline.Token);
             }
+            while (!log.Contains("\"transition\":\"Acknowledged\"", StringComparison.Ordinal));
 
             var lines = JsonDocument.Parse(log).RootElement.GetProperty("lines").EnumerateArray()
                 .ToDictionary(l => l.GetProperty("transition").GetString()!, l => l.GetProperty("user").GetString());
