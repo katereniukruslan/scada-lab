@@ -6,7 +6,7 @@ import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { PageActivity, PageMessages } from '../../../core/browser';
 import { CHANNEL_CONFIG, injectRetrySchedule } from '../../../core/channels';
-import { afterFailure, LOADING, result, type Loadable } from '../../../core/loadable';
+import { afterFailure, LOADING, result, valueOr, type Loadable } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Credentials, Permission, Session } from '../model/session';
@@ -99,18 +99,8 @@ export const SessionStore = signalStore(
                 return isDone;
             },
             logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, LOGGED_OUT),
-            may(permission: Permission): boolean {
-                const data = store.session();
-
-                switch (data.state) {
-                    case 'loading':
-                    case 'error':
-                        return false;
-                    case 'result':
-                    case 'stale':
-                        return data.value?.permissions.includes(permission) ?? false;
-                }
-            },
+            may: (permission: Permission): boolean =>
+                valueOr(store.session(), null)?.permissions.includes(permission) ?? false,
             forgetError(): void {
                 patchState(store, { changeError: null });
             },

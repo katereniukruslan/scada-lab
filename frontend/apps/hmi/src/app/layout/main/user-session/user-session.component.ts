@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
+import { valueOr } from '../../../core/loadable';
 import { SessionStore } from '../../../domain/access';
 import { LoginForm } from '../../login';
 import { MAIN_TEXTS } from '../main.texts';
@@ -21,31 +22,9 @@ export class UserSession {
     protected readonly texts = MAIN_TEXTS.user;
 
     /** `null`: nobody, or not known. */
-    protected readonly name = computed(() => {
-        const data = this.store.session();
+    protected readonly name = computed(() => valueOr(this.store.session(), null)?.name ?? null);
 
-        switch (data.state) {
-            case 'loading':
-            case 'error':
-                return null;
-            case 'result':
-            case 'stale':
-                return data.value?.name ?? null;
-        }
-    });
-
-    protected readonly label = computed(() => {
-        const data = this.store.session();
-
-        switch (data.state) {
-            case 'loading':
-            case 'error':
-                return MAIN_TEXTS.user.missing[data.state];
-            case 'result':
-            case 'stale':
-                return data.value?.name ?? MAIN_TEXTS.user.nobody;
-        }
-    });
+    protected readonly label = computed(() => this.name() ?? this.texts.missing[this.store.session().state]);
 
     protected async logOut(dialog: HTMLDialogElement): Promise<void> {
         if (await this.store.logOut()) dialog.close();
