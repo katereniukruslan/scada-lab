@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import type { ChannelState } from '../../../core/channels';
-import { MessageText, type Message, type MessageLevel } from '../../../ui';
+import { NoticeText, type Notice, type NoticeLevel } from '../../../ui';
 import { MAIN_TEXTS } from '../main.texts';
 
-const LEVELS: Record<ChannelState, MessageLevel> = {
+const LEVELS: Record<ChannelState, NoticeLevel> = {
     connecting: 'normal',
     connected: 'normal',
     disconnected: 'critical',
@@ -12,7 +12,7 @@ const LEVELS: Record<ChannelState, MessageLevel> = {
 
 @Component({
     selector: 'hmi-connection-status',
-    imports: [MessageText],
+    imports: [NoticeText],
     templateUrl: './connection-status.template.html',
     styleUrl: './connection-status.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,7 +20,7 @@ const LEVELS: Record<ChannelState, MessageLevel> = {
 export class ConnectionStatus {
     public readonly state = input.required<ChannelState | null>();
 
-    protected readonly message = computed((): Message | null => {
+    protected readonly notice = computed((): Notice | null => {
         const state = this.state();
 
         return state === null ? null : { text: MAIN_TEXTS.connection[state], level: LEVELS[state] };

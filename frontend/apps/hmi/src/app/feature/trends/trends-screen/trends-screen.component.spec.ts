@@ -79,7 +79,7 @@ describe('TrendsScreen', () => {
 
         expect(sent.url).toContain('/WTG01.ActivePower');
         expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(PRESENT - 6 * HOUR), iso(PRESENT)]);
-        expect(text('hmi-message-text')).toBe('Loading the history…');
+        expect(text('hmi-notice-text')).toBe('Loading the history…');
 
         flush(history(PRESENT - 6 * HOUR, PRESENT));
         await harness.fixture.whenStable();
@@ -90,7 +90,7 @@ describe('TrendsScreen', () => {
         expect(chart?.spans().map(({ min, state }) => ({ min, state }))).toEqual([{ min: 1000, state: 'unreliable' }]);
         // The last 1.5 s are not written yet: the range ends before them, without a gap.
         expect([chart?.from(), chart?.to()]).toEqual([new Date(PRESENT - 6 * HOUR), new Date(PRESENT - 1500)]);
-        expect(text('hmi-message-text')).toBe('');
+        expect(text('hmi-notice-text')).toBe('');
     });
 
     it('shows a period of the address, says it is not live and marks no range', async () => {
@@ -155,13 +155,13 @@ describe('TrendsScreen', () => {
 
         http.expectNone(() => true);
         expect(text('hmi-placeholder')).toBe('Choose a tag to see its history.');
-        expect(text('hmi-message-text')).toBe('');
+        expect(text('hmi-notice-text')).toBe('');
     });
 
     it('says why there is no tag to choose', async () => {
         const { text } = await open('/trends', { state: 'error', error: 'The SCADA server does not answer.' });
 
-        expect(text('hmi-message-text')).toBe('The SCADA server does not answer.');
+        expect(text('hmi-notice-text')).toBe('The SCADA server does not answer.');
     });
 
     it('keeps the range when another tag is chosen, and never shows the old one under the new name', async () => {
@@ -193,13 +193,13 @@ describe('TrendsScreen', () => {
         [404, 'The SCADA has no such tag, and no history of it.'],
         [503, 'The SCADA server cannot read its history now. Live values are not affected.'],
         [502, 'The SCADA server does not answer.'],
-    ])('says why there is no chart after HTTP %i', async (status, message) => {
+    ])('says why there is no chart after HTTP %i', async (status, notice) => {
         const { harness, element, request, text } = await open('/trends?tag=WTG99.ActivePower');
 
         asked(request()).fail(status);
         await harness.fixture.whenStable();
 
-        expect(text('hmi-message-text')).toBe(message);
+        expect(text('hmi-notice-text')).toBe(notice);
         expect(element.querySelector('select')?.value).toBe('WTG99.ActivePower');
     });
 });

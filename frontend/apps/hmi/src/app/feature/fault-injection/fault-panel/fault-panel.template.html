@@ -27,6 +27,6 @@
 />
 
 <div class="state">
-    <hmi-message-text [message]="message()" announce />
+    <hmi-notice-text [notice]="notice()" announce />
     <button class="hmi-button refresh" type="button" (click)="lab.refresh()">{{ texts.refresh }}</button>
 </div>

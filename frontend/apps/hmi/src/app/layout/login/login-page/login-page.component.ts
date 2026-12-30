@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { PLANT_NAME, PRODUCT_NAME } from '../../../core/navigation';
 import { SessionStore } from '../../../domain/access';
-import { MessageText } from '../../../ui';
+import { NoticeText } from '../../../ui';
 import { LoginForm } from '../login-form/login-form.component';
 import { LOGIN_TEXTS } from '../login.texts';
 
 @Component({
     selector: 'hmi-login-page',
-    imports: [LoginForm, MessageText],
+    imports: [LoginForm, NoticeText],
     templateUrl: './login-page.template.html',
     styleUrl: './login-page.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

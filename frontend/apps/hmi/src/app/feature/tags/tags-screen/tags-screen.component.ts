@@ -6,7 +6,7 @@ import { screenLink, TREND_PARAMS } from '../../../core/navigation';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { Loaded } from '../../../pattern/loadable';
 import { ScreenFrame } from '../../../pattern/screen-frame';
-import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryMessage } from '../../../pattern/telemetry';
+import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryNotice } from '../../../pattern/telemetry';
 import { injectZoneName, Timestamp } from '../../../ui';
 import { TAGS_TEXTS } from '../tags.texts';
 
@@ -25,7 +25,7 @@ export class TagsScreen {
     protected readonly reasons = QUALITY_REASON_TEXTS;
     protected readonly trendsLink = screenLink('trends');
 
-    protected readonly message = computed(() => telemetryMessage(this.store.data()));
+    protected readonly notice = computed(() => telemetryNotice(this.store.data()));
     protected readonly tags = computed(() => mapLoadable(this.store.data(), ({ tags }) => tags));
     protected readonly sequence = computed(() =>
         lastKnownOr(

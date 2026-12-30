@@ -8,7 +8,7 @@ async function render() {
     const longLostSince = signal<Date | null>(null);
     TestBed.configureTestingModule({ providers: [{ provide: ConnectionStore, useValue: { longLostSince } }] });
     const fixture = TestBed.createComponent(ScreenFrame);
-    fixture.componentRef.setInput('message', { level: 'critical', text: 'The server does not answer.' });
+    fixture.componentRef.setInput('notice', { level: 'critical', text: 'The server does not answer.' });
     await fixture.whenStable();
     const element: unknown = fixture.nativeElement;
 
@@ -19,12 +19,12 @@ async function render() {
 }
 
 describe('ScreenFrame', () => {
-    it('keeps one line, with a message or without: nothing below it moves (ADR-0037)', async () => {
+    it('keeps one line, with a notice or without: nothing below it moves (ADR-0037)', async () => {
         const { fixture, line, text } = await render();
         const before = line();
         expect(text()).toBe('The server does not answer.');
 
-        fixture.componentRef.setInput('message', null);
+        fixture.componentRef.setInput('notice', null);
         await fixture.whenStable();
 
         expect(line()).toBe(before);

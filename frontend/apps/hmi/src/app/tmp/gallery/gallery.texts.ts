@@ -29,7 +29,7 @@ export const GALLERY_TEXTS = {
     colours: 'Colour roles',
     controls: 'Controls',
     values: 'Measured values and data quality',
-    message: 'Message',
+    notice: 'Notice',
     table: 'Table',
     samples: {
         brand: 'Brand 17',
@@ -44,7 +44,7 @@ export const GALLERY_TEXTS = {
     disabledButton: 'Disabled',
     selectable: ['Overview', 'Tags', 'Gallery'],
     selectableGroup: 'Selectable labels',
-    messages: { normal: 'Connected', warning: 'Reconnecting…', critical: 'No connection' },
+    notices: { normal: 'Connected', warning: 'Reconnecting…', critical: 'No connection' },
     checkboxes: 'Checkboxes',
     checkboxSamples: [
         { label: 'Checked', checked: true, disabled: false },

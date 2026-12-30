@@ -1,5 +1,5 @@
 @let telemetry = telemetryStore.data().state;
-<hmi-screen-frame [message]="message()">
+<hmi-screen-frame [notice]="notice()">
     <div class="feeders" *hmiLoaded="feeders(); empty: texts.noFeeders; let list">
         @for (feeder of list; track feeder.id) {
             <section [attr.aria-labelledby]="'feeder-' + feeder.id" [style.--turbines]="feeder.turbines.length">

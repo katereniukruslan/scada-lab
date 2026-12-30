@@ -5,10 +5,10 @@
 }
 
 /* Stays in view while the content scrolls under it. */
-hmi-message-text {
+hmi-notice-text {
     position: sticky;
     bottom: 0;
-    min-height: var(--hmi-message-height);
+    min-height: var(--hmi-notice-height);
     margin-block-start: var(--hmi-space-sm);
     padding-block: var(--hmi-space-xs);
     background: var(--hmi-color-canvas);

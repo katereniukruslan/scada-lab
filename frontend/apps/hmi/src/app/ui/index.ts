@@ -1,8 +1,8 @@
 export { AnalogIndicator } from './analog-indicator/analog-indicator.component';
 export type { IndicatorZone } from './analog-indicator/analog-indicator.component';
 export { PasswordInput } from './field/password-input.directive';
-export { MessageText } from './message-text/message-text.component';
-export type { DeviationLevel, Message, MessageLevel } from './message-text/message-text.component';
+export { NoticeText } from './notice-text/notice-text.component';
+export type { DeviationLevel, Notice, NoticeLevel } from './notice-text/notice-text.component';
 export { Placeholder } from './placeholder/placeholder.component';
 export { PriorityMark } from './priority-mark/priority-mark.component';
 export type { PriorityLevel } from './priority-mark/priority-mark.component';

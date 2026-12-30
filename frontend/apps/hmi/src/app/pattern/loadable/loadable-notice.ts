@@ -1,9 +1,9 @@
 import type { Loadable } from '../../core/loadable';
-import type { Message } from '../../ui';
+import type { Notice } from '../../ui';
 
 const STALE = 'Not live. Showing the last received values.';
 
-export function loadableMessage(data: Loadable<unknown>, loading: string): Message | null {
+export function loadableNotice(data: Loadable<unknown>, loading: string): Notice | null {
     switch (data.state) {
         case 'loading':
             return { level: 'normal', text: loading };

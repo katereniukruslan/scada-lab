@@ -1,24 +1,24 @@
 import { TestBed } from '@angular/core/testing';
 
-import { MessageText, type Message } from './message-text.component';
+import { NoticeText, type Notice } from './notice-text.component';
 
-async function render(message: Message | null, announce = false) {
-    const fixture = TestBed.createComponent(MessageText);
-    const show = async (next: Message | null) => {
-        fixture.componentRef.setInput('message', next);
+async function render(notice: Notice | null, announce = false) {
+    const fixture = TestBed.createComponent(NoticeText);
+    const show = async (next: Notice | null) => {
+        fixture.componentRef.setInput('notice', next);
         await fixture.whenStable();
     };
     fixture.componentRef.setInput('announce', announce);
-    await show(message);
+    await show(notice);
     const element: unknown = fixture.nativeElement;
 
-    if (!(element instanceof HTMLElement)) throw new Error('MessageText did not render an element.');
+    if (!(element instanceof HTMLElement)) throw new Error('NoticeText did not render an element.');
 
     return { element, show, text: () => element.textContent.trim() };
 }
 
-describe('MessageText', () => {
-    it.each(['normal', 'warning', 'critical'] as const)('says a %s message in words', async (level) => {
+describe('NoticeText', () => {
+    it.each(['normal', 'warning', 'critical'] as const)('says a %s notice in words', async (level) => {
         expect((await render({ level, text: 'Reconnecting…' })).text()).toBe('Reconnecting…');
     });
 
@@ -28,7 +28,7 @@ describe('MessageText', () => {
         expect(element.getAttribute('role')).toBeNull();
     });
 
-    it('is a live region before its first message: a new region is not always read', async () => {
+    it('is a live region before its first notice: a new region is not always read', async () => {
         const { element, show, text } = await render(null, true);
         expect([element.getAttribute('role'), text()]).toEqual(['status', '']);
 

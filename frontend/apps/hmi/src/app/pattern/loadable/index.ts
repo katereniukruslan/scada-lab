@@ -1,2 +1,2 @@
-export { loadableMessage } from './loadable-message';
+export { loadableNotice } from './loadable-notice';
 export { Loaded } from './loaded.directive';

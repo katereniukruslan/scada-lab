@@ -26,7 +26,7 @@
     --hmi-shell-status-width: 88px; /* the dot and the longest state, "Connecting" */
     --hmi-shell-clock-width: 72px;
     --hmi-shell-user-width: 132px; /* a name of about 16 letters; a longer one ends in … */
-    --hmi-message-height: calc(1.4 * var(--hmi-font-size-body));
+    --hmi-notice-height: calc(1.4 * var(--hmi-font-size-body));
     --hmi-status-badge-radius: 4px;
     --hmi-status-badge-padding: 8px 12px;
     --hmi-status-badge-fill-alpha: 18%;

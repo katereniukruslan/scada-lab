@@ -51,7 +51,7 @@ async function render(initial: readonly TagValue[], structure: Loadable<PlantStr
         throw new Error('OverviewScreen did not render an element.');
     }
     const notices = () =>
-        [...element.querySelectorAll('hmi-screen-frame > hmi-message-text > span')].map((line) =>
+        [...element.querySelectorAll('hmi-screen-frame > hmi-notice-text > span')].map((line) =>
             line.textContent.trim(),
         );
 

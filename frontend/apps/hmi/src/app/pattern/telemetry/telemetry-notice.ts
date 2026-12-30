@@ -1,16 +1,16 @@
 import type { Loadable } from '../../core/loadable';
 import { silentSources, unreliableDevices, type TagSnapshot } from '../../domain/telemetry';
-import type { Message } from '../../ui';
-import { loadableMessage } from '../loadable';
+import type { Notice } from '../../ui';
+import { loadableNotice } from '../loadable';
 import { TELEMETRY_TEXTS } from './telemetry.texts';
 
 /**
- * What a screen with live data says about them. One message, the one that explains the others: values that are not live
+ * What a screen with live data says about them. One notice, the one that explains the others: values that are not live
  * say nothing new about their sources, and a silent source nothing new about its devices. A screen reader hears of a lost
  * quality only here (ADR-0016, rule 4), so the text names devices, never values.
  */
-export function telemetryMessage(data: Loadable<TagSnapshot>): Message | null {
-    if (data.state !== 'result') return loadableMessage(data, TELEMETRY_TEXTS.connecting);
+export function telemetryNotice(data: Loadable<TagSnapshot>): Notice | null {
+    if (data.state !== 'result') return loadableNotice(data, TELEMETRY_TEXTS.connecting);
     const { tags } = data.value;
 
     // A source with one device is not named: the device itself is, below (ADR-0002, D9 and H6).

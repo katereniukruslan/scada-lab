@@ -6,7 +6,7 @@
     color: var(--hmi-color-text-primary);
 }
 
-/* The button is always there and sets the height of the row, so a message moves nothing. */
+/* The button is always there and sets the height of the row, so a notice moves nothing. */
 .state {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

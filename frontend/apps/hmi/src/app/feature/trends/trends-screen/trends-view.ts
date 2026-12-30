@@ -7,7 +7,7 @@ import { TREND_PARAMS } from '../../../core/navigation';
 import { NOW } from '../../../core/time';
 import { tagHistoryResource } from '../../../domain/history';
 import { lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
-import { loadableMessage } from '../../../pattern/loadable';
+import { loadableNotice } from '../../../pattern/loadable';
 import { VALUE_STATES } from '../../../pattern/telemetry';
 import { TIME_FORMAT, type TimeRange, type TrendSpan } from '../../../ui';
 import { fitPeriod, isLongest, isShortest, stepPeriod, trendPeriodOf, type TrendStep } from '../trend-period';
@@ -117,10 +117,10 @@ export class TrendsView {
     }).asReadonly();
 
     /** Without a tag in the address no history is loading; what matters then is whether there are tags to choose from. */
-    public readonly message = computed(() => {
-        if (this.tag() !== null) return loadableMessage(this.history(), TRENDS_TEXTS.loading);
+    public readonly notice = computed(() => {
+        if (this.tag() !== null) return loadableNotice(this.history(), TRENDS_TEXTS.loading);
 
-        return this.tags().length > 0 ? null : loadableMessage(this.telemetry.data(), TRENDS_TEXTS.loadingTags);
+        return this.tags().length > 0 ? null : loadableNotice(this.telemetry.data(), TRENDS_TEXTS.loadingTags);
     });
 
     public show(period: TimeRange): void {

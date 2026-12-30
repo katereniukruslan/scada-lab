@@ -28,8 +28,8 @@ export class AlarmsScreenHarness {
         );
     }
 
-    public message(): string {
-        return this.element.querySelector('hmi-message-text')?.textContent.trim() ?? '';
+    public notice(): string {
+        return this.element.querySelector('hmi-notice-text')?.textContent.trim() ?? '';
     }
 
     /** By its accessible name. */

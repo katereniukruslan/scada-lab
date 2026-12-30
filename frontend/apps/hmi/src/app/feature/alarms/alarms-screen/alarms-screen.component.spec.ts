@@ -136,7 +136,7 @@ describe('AlarmsScreen', () => {
         });
         await screen.stable();
 
-        expect(screen.message()).toBe('WTG05: the alarm has changed since. Look at it again.');
+        expect(screen.notice()).toBe('WTG05: the alarm has changed since. Look at it again.');
         expect(screen.button(ACKNOWLEDGE)?.disabled).toBe(false);
     });
 

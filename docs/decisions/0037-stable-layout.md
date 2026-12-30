@@ -14,7 +14,7 @@ Content moved when data came: a button jumped when `Connecting…` became `Conne
 - **Who gives the places:** the shell → the frame (`<hmi-screen-frame>`) → the screen → the component; on a diagram the scheme → the cell → the symbol.
 - **A component sets no outer margin** (stylelint rejects `margin` on `:host`) and does not know its outer size. Nested rows come through `subgrid`.
 - **The structure is there before the data.** A value on its way is "…", which is not "No data" and never 0. Tiles and rows appear when the SCADA has named them.
-- **One status line per screen,** always present, at the bottom and in view while the content scrolls. It shows one message: error, loading, not live or a silent source.
+- **One status line per screen,** always present, at the bottom and in view while the content scrolls. It shows one notice: error, loading, not live or a silent source.
 - **Old values lose their main colour** (class `hmi-stale`) and keep the contrast of secondary text; the colours of quality do not fade.
 - **Text must not push its neighbours:** words of one length for states in one place, a line of its own for a mark beside a number.
 

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, model } from '@an
 
 import { lastKnownOr } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
-import { loadableMessage } from '../../../pattern/loadable';
-import { MessageText, type Message } from '../../../ui';
+import { loadableNotice } from '../../../pattern/loadable';
+import { NoticeText, type Notice } from '../../../ui';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
 import { TurbineFaults } from '../turbine-faults/turbine-faults.component';
 
@@ -13,7 +13,7 @@ import { TurbineFaults } from '../turbine-faults/turbine-faults.component';
  */
 @Component({
     selector: 'hmi-fault-panel',
-    imports: [MessageText, TurbineFaults],
+    imports: [NoticeText, TurbineFaults],
     templateUrl: './fault-panel.template.html',
     styleUrl: './fault-panel.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,11 +41,11 @@ export class FaultPanel {
         return this.lab.turbines().state !== 'result' || (id !== null && this.lab.busy().includes(id));
     });
 
-    protected readonly message = computed((): Message | null => {
+    protected readonly notice = computed((): Notice | null => {
         const data = this.lab.turbines();
         const failed = this.lab.failed();
 
-        if (data.state !== 'result') return loadableMessage(data, FAULT_INJECTION_TEXTS.loading);
+        if (data.state !== 'result') return loadableNotice(data, FAULT_INJECTION_TEXTS.loading);
         if (failed !== null) return { level: 'warning', text: FAULT_INJECTION_TEXTS.failed(failed) };
 
         return data.value.length === 0 ? { level: 'warning', text: FAULT_INJECTION_TEXTS.noTurbines } : null;

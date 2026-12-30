@@ -86,7 +86,7 @@ The operator's work: monitoring, commands, alarms. Knows nothing about protocols
 | Over power | `OverPower` | Power above the rated power of the turbine (warning) or above the maximum of its type (critical) |
 | Select before operate | `SelectBeforeOperate` | Two-step command execution: first select the device, then execute |
 | Interlock | `Interlock` | A rule that forbids a dangerous command, e.g. opening a disconnector under load |
-| Alarm | `Alarm` | A message to the operator about an abnormal state that needs attention |
+| Alarm | `Alarm` | An abnormal state that needs the attention of the operator |
 | Acknowledgement | `Acknowledgement` | The operator's confirmation that the alarm has been seen |
 | Alarm priority | `AlarmPriority` | The importance of an alarm: sets the order and the way it is displayed |
 | Event record | `EventRecord` | Something that happened at the plant, timestamped to the millisecond (SOE) |
@@ -142,10 +142,11 @@ These words mean different things in the industry and in programming. In the pro
 | Failure, emergency | In the power industry, a disturbance with serious consequences; in everyday speech, any breakdown | Turbine mode — "fault" (`Fault`); a training event — "incident"; "emergency" is not a model term |
 | Object | Power facility, IEC 104 information object, or an object in code | "Power facility" and "information object (IOA)"; never a bare "object" |
 | Point and tag | Often synonyms in the industry, sometimes also "signal" or "parameter" | A point is an address in a protocol, a tag is a product quantity; one tag can be bound to points in several protocols |
-| State, status | Switch position, turbine mode, data quality, alarm state | "Position" for switching devices, "mode" for turbines, "quality" for data, "state" only for alarms. Outside the plant domain: "state" for a technical connection (`ChannelState` for one channel or the aggregate connection), "status" only for display (`ConnectionStatus`, `NodeStatus` of a diagram); a text for the operator is a "message" (`Message`) |
+| State, status | Switch position, turbine mode, data quality, alarm state | "Position" for switching devices, "mode" for turbines, "quality" for data, "state" only for alarms. Outside the plant domain: "state" for a technical connection (`ChannelState` for one channel or the aggregate connection), "status" only for display (`ConnectionStatus`, `NodeStatus` of a diagram); a text for the operator is a "notice" |
 | Event | SOE record, DDD domain event or `event` in C# | Log record — `EventRecord`; domain events end in `…Occurred` (`BreakerTripOccurred`) |
 | Command | Telecontrol of a device or a command in CQRS | `Command` only for controlling equipment; application use cases are `…Request` and `…Handler` |
-| Alarm and incident | In IT an "incident" is a service outage | An alarm is a message to the operator in Operations; an incident is only a training scenario in the Lab |
+| Message and notice | Data between programs, a line of text on the screen, an alarm | "Message" is read by a program: a protocol, the SignalR hub, `BroadcastMessage`. "Notice" is read by a person: a level and a text (`Notice`). An alarm is neither, it has its own word |
+| Alarm and incident | In IT an "incident" is a service outage | An alarm tells the operator about an abnormal state, in Operations; an incident is only a training scenario in the Lab |
 | Task | A training task, a work order, `Task` in .NET | "Assignment" in the interface, `Assignment` in code |
 | Page and screen | A web page or a display of the HMI | "Screen" for an HMI display (`TagsScreen`); "page" only for the browser document |
 | Power | Active, reactive, apparent, rated | Without a qualifier — active, in kW or MW; in code always the full name with the unit (`ActivePowerKw`, `RatedPowerKw`) |
