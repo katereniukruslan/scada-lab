@@ -1,33 +1,3 @@
 <hmi-screen-frame [notice]="notice()">
-    <div class="panel">
-        <table class="hmi-table">
-            <caption>
-                {{
-                    texts.sequence(sequence())
-                }}
-            </caption>
-            <thead>
-                <tr>
-                    <th scope="col" class="tag">{{ texts.tag }}</th>
-                    <th scope="col" class="value number">{{ texts.value }}</th>
-                    <th scope="col" class="reason">{{ texts.reason }}</th>
-                    <th scope="col" class="time">{{ texts.sourceTime(zone()) }}</th>
-                </tr>
-            </thead>
-            <tbody *hmiLoaded="tags(); empty: texts.empty; let list">
-                @for (tag of list; track tag.name) {
-                    <tr>
-                        <th scope="row">
-                            <a class="hmi-link" [routerLink]="trendsLink" [queryParams]="trendParams(tag.name)">{{
-                                tag.name
-                            }}</a>
-                        </th>
-                        <td class="number"><hmi-tag-value-display [tag]="tag" /></td>
-                        <td class="reason">{{ reasons[tag.reason] }}</td>
-                        <td><hmi-timestamp [time]="tag.sourceTimestamp" /></td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <hmi-tag-table [snapshot]="store.data()" />
 </hmi-screen-frame>

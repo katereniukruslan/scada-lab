@@ -1,35 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
-import { Loadable } from '../../../core/loadable';
-import { screenLink, TREND_PARAMS } from '../../../core/navigation';
 import { TelemetryStore } from '../../../domain/telemetry';
-import { Loaded } from '../../../pattern/loadable';
 import { ScreenFrame } from '../../../pattern/screen-frame';
-import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryNotice } from '../../../pattern/telemetry';
-import { injectZoneName } from '../../../pattern/zone-name';
-import { Timestamp } from '../../../ui';
-import { TAGS_TEXTS } from '../tags.texts';
+import { telemetryNotice } from '../../../pattern/telemetry';
+import { TagTable } from '../tag-table/tag-table.component';
 
 @Component({
     selector: 'hmi-tags-screen',
-    imports: [Loaded, RouterLink, TagValueDisplay, ScreenFrame, Timestamp],
+    imports: [ScreenFrame, TagTable],
     templateUrl: './tags-screen.template.html',
-    styleUrl: './tags-screen.style.css',
 })
 export class TagsScreen {
     protected readonly store = inject(TelemetryStore);
 
-    protected readonly zone = injectZoneName();
-    protected readonly texts = TAGS_TEXTS;
-    protected readonly reasons = QUALITY_REASON_TEXTS;
-    protected readonly trendsLink = screenLink('trends');
-
     protected readonly notice = computed(() => telemetryNotice(this.store.data()));
-    protected readonly tags = computed(() => Loadable.map(this.store.data(), ({ tags }) => tags));
-    protected readonly sequence = computed(() => Loadable.lastKnownOr(this.store.data(), null)?.sequence ?? null);
-
-    protected trendParams(tag: string): Record<string, string> {
-        return { [TREND_PARAMS.tag]: tag };
-    }
 }

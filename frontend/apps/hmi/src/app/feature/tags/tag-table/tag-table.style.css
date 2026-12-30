@@ -1,4 +1,5 @@
-.panel {
+:host {
+    display: block;
     background: var(--hmi-color-card);
     border: 1px solid var(--hmi-color-border);
     border-radius: var(--hmi-radius);
