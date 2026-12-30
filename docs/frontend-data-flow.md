@@ -26,7 +26,7 @@ flowchart LR
 | Layer | Gets | Gives | Does not know |
 | --- | --- | --- | --- |
 | `libs/api` (generated) | HTTP | Response types of the contract | The HMI |
-| `core/channels` | SignalR | `LiveFeed<T>`: `liveness`, `connected`, `messages` | What the messages mean |
+| `core/channels` | SignalR | `LiveFeed<T>`: `state`, `connected`, `messages` | What the messages mean |
 | `domain/*/api` | Response types, `unknown` from a hub | The model: dates as `Date`, only the fields the HMI needs | Who shows it |
 | `domain/*/state` | The model, failures, the state of the link | `Loadable<T>` in a signal, and methods for actions | Screens and addresses |
 | Component | Signals of one or more stores, the address | `computed` for this screen | Where the data came from |
@@ -98,7 +98,7 @@ An acknowledgement does not change the list. The row waits until the hub sends a
 ```mermaid
 flowchart LR
     rest["GET /api/v1/session"] -- "401 = nobody" --> api[AccessApi] --> store[SessionStore]
-    pages["PageMessages<br/>BroadcastChannel"] -- "login, logout: ask" --> store
+    pages["PageBroadcast<br/>BroadcastChannel"] -- "login, logout: ask" --> store
     others["any request"] -- "401: ask" --> store
     store -- "loggedIn: reconnectOn" --> channels[ChannelRegistry]
     store -- session --> header["Header, login page"]

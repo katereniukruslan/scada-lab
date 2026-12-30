@@ -2,15 +2,16 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { TREND_PARAMS } from '../../../core/navigation';
-import { Loaded } from '../../../pattern/data-status';
-import { EmptyState, ScreenFrame, TrendChart } from '../../../ui';
+import { Loaded } from '../../../pattern/loadable';
+import { ScreenFrame } from '../../../pattern/screen-frame';
+import { Placeholder, TrendChart } from '../../../ui';
 import { TREND_RANGES } from '../trend-range';
 import { TRENDS_TEXTS } from '../trends.texts';
 import { TrendsView } from './trends-view';
 
 @Component({
     selector: 'hmi-trends-screen',
-    imports: [EmptyState, Loaded, RouterLink, ScreenFrame, TrendChart],
+    imports: [Loaded, Placeholder, RouterLink, ScreenFrame, TrendChart],
     providers: [TrendsView],
     templateUrl: './trends-screen.template.html',
     styleUrl: './trends-screen.style.css',

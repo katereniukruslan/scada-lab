@@ -15,7 +15,7 @@
 
     <div class="error" role="alert">
         @if (error(); as text) {
-            <hmi-status-text level="warning" [text]="text" />
+            <hmi-message-text [message]="{ level: 'warning', text }" />
         }
     </div>
 

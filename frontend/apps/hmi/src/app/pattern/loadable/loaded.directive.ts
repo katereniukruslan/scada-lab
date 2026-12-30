@@ -15,9 +15,10 @@ import {
 } from '@angular/core';
 
 import { WaitingPlaces, type Loadable } from '../../core/loadable';
-import { EmptyState } from '../../ui';
-import { LoadPlaceholder, type MissingState } from './load-placeholder.component';
+import { Placeholder } from '../../ui';
 import { RowsPlaceholder } from './rows-placeholder.component';
+
+const TEXTS = { loading: '…', error: 'No data' };
 
 interface LoadedContext<TData> {
     $implicit: TData;
@@ -25,7 +26,7 @@ interface LoadedContext<TData> {
 
 /**
  * Draws the element only with a value in it: `*hmiLoaded="alarms(); empty: texts.none; let list"`. A stale value is
- * marked here, so that no screen can forget it (ADR-0002). Why there is no value is said by `dataMessage`.
+ * marked here, so that no screen can forget it (ADR-0002). Why there is no value is said by `loadableMessage`.
  *
  * On a `<tbody>` the head of the table stays, and what is said in place of the rows is a row (ADR-0037).
  */
@@ -44,11 +45,13 @@ export class Loaded<TData> {
     private readonly isWaiting = computed(() => this.hmiLoaded().state === 'loading');
 
     private view: EmbeddedViewRef<LoadedContext<TData>> | null = null;
-    private placeholder: { readonly state: MissingState | 'empty'; readonly message: string } | null = null;
+    private placeholder: string | null = null;
 
     public constructor() {
         effect((onCleanup) => {
-            if (this.isWaiting()) onCleanup(this.places.begin());
+            if (this.isWaiting()) {
+                onCleanup(this.places.begin());
+            }
         });
 
         effect(() => {
@@ -66,6 +69,7 @@ export class Loaded<TData> {
         directive: Loaded<TData>,
         context: unknown,
     ): context is LoadedContext<TData>;
+
     public static ngTemplateContextGuard(): boolean {
         return true;
     }
@@ -74,24 +78,27 @@ export class Loaded<TData> {
         switch (data.state) {
             case 'loading':
             case 'error':
-                this.replace(data.state);
+                this.replace(TEXTS[data.state]);
                 break;
             case 'result':
-                if (empty !== undefined && isEmptyList(data.value)) this.replace('empty', empty);
+                if (empty !== undefined && isEmptyList(data.value)) this.replace(empty);
                 else this.draw(data.value, data.state);
                 break;
             case 'stale':
                 // An old empty list is not "there are none": only a live one says that.
-                if (empty !== undefined && isEmptyList(data.last)) this.replace('error');
+                if (empty !== undefined && isEmptyList(data.last)) this.replace(TEXTS.error);
                 else this.draw(data.last, data.state);
         }
     }
 
     /** The same one is not made again with every update: a screen reader would read it again. */
-    private replace(state: MissingState | 'empty', message = ''): void {
-        if (this.placeholder?.state === state && this.placeholder.message === message) return;
+    private replace(text: string): void {
+        if (this.placeholder === text) {
+            return;
+        }
+
         this.clear();
-        this.placeholder = { state, message };
+        this.placeholder = text;
         const anchor: unknown = this.container.element.nativeElement;
         const table = anchor instanceof Node ? anchor.parentElement : null;
 
@@ -100,17 +107,11 @@ export class Loaded<TData> {
             const rows = createComponent(RowsPlaceholder, {
                 environmentInjector: this.environment,
                 hostElement: table.ownerDocument.createElement('tbody'),
-                bindings: [
-                    inputBinding('state', () => state),
-                    inputBinding('message', () => message),
-                    inputBinding('columns', () => columns),
-                ],
+                bindings: [inputBinding('text', () => text), inputBinding('columns', () => columns)],
             });
             this.container.insert(rows.hostView);
-        } else if (state === 'empty') {
-            this.container.createComponent(EmptyState, { bindings: [inputBinding('message', () => message)] });
         } else {
-            this.container.createComponent(LoadPlaceholder, { bindings: [inputBinding('state', () => state)] });
+            this.container.createComponent(Placeholder, { bindings: [inputBinding('text', () => text)] });
         }
     }
 

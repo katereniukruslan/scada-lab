@@ -1,3 +1,3 @@
 export { BrowserStorage } from './browser-storage';
-export { PageMessages } from './page-messages';
+export { PageBroadcast, type PageTopic } from './page-broadcast';
 export { PageActivity } from './page-activity';

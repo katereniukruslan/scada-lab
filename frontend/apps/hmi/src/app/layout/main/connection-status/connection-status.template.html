@@ -1,5 +1,6 @@
-@let current = shown();
+@let current = state();
 @if (current !== null) {
-    <span class="dot" [class]="current.state"></span>
-    <hmi-status-text [text]="current.text" [level]="current.level" announce />
+    <span class="dot" [class]="current"></span>
 }
+
+<hmi-message-text [message]="message()" announce />

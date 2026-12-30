@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { filter, NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
-import { PageActivity, PageMessages } from '../../../core/browser';
+import { PageActivity, PageBroadcast, type PageTopic } from '../../../core/browser';
 import { result } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
@@ -17,7 +17,7 @@ const CREDENTIALS = { login: 'piotr', password: 'correct horse battery' };
 const refusal = (status: number) => throwError(() => new HttpErrorResponse({ status }));
 
 function setUp(first: Observable<Session | null>) {
-    const [wakeUps, messages, send] = [new Subject<void>(), new Subject<string>(), vi.fn()];
+    const [wakeUps, messages, send] = [new Subject<void>(), new Subject<PageTopic>(), vi.fn()];
     let isHidden = false;
     const api = {
         getSession: vi.fn(() => first),
@@ -29,8 +29,8 @@ function setUp(first: Observable<Session | null>) {
             { provide: AccessApi, useValue: api },
             { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
             {
-                provide: PageMessages,
-                useValue: { received: (topic: string) => messages.pipe(filter((sent) => sent === topic)), send },
+                provide: PageBroadcast,
+                useValue: { received: (topic: PageTopic) => messages.pipe(filter((sent) => sent === topic)), send },
             },
         ],
     });
@@ -178,7 +178,7 @@ describe('SessionStore', () => {
         });
     });
 
-    it.each(['login', 'logout'])('asks at once after a %s in another page', (topic) => {
+    it.each<PageTopic>(['login', 'logout'])('asks at once after a %s in another page', (topic) => {
         const { store, api, messages } = setUp(of(ANNA));
         api.getSession.mockReturnValue(of(null));
 

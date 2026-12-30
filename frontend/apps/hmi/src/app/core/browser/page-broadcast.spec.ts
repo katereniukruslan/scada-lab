@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { firstValueFrom, timeout } from 'rxjs';
 
-import { PageMessages } from './page-messages';
+import { PageBroadcast } from './page-broadcast';
 
 function openPage(): BroadcastChannel {
     const page = new BroadcastChannel('scada-hmi');
@@ -13,15 +13,15 @@ function openPage(): BroadcastChannel {
     return page;
 }
 
-describe('PageMessages', () => {
+describe('PageBroadcast', () => {
     it('hears another page, and only what it listens for', async () => {
-        const received = firstValueFrom(TestBed.inject(PageMessages).received('session').pipe(timeout(1_000)));
+        const received = firstValueFrom(TestBed.inject(PageBroadcast).received('login').pipe(timeout(1_000)));
         const other = openPage();
 
         other.postMessage('something else');
-        other.postMessage('session');
+        other.postMessage('login');
 
-        expect(await received).toMatchObject({ data: 'session' });
+        expect(await received).toMatchObject({ data: 'login' });
     });
 
     it('tells the others', async () => {
@@ -32,8 +32,8 @@ describe('PageMessages', () => {
             };
         });
 
-        TestBed.inject(PageMessages).send('session');
+        TestBed.inject(PageBroadcast).send('login');
 
-        expect(await told).toBe('session');
+        expect(await told).toBe('login');
     });
 });

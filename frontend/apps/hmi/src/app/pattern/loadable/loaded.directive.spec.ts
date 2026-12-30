@@ -73,9 +73,9 @@ describe('*hmiLoaded', () => {
         await show(result([]));
         expect(text()).toBe('There are none.');
 
-        const said = element.querySelector('hmi-empty-state');
+        const said = element.querySelector('hmi-placeholder');
         await show(result([])); // the next update says the same
-        expect(element.querySelector('hmi-empty-state')).toBe(said);
+        expect(element.querySelector('hmi-placeholder')).toBe(said);
 
         await show(toStale(result([])));
         expect(text()).toBe('No data');

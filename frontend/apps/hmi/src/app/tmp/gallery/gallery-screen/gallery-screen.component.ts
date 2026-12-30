@@ -2,7 +2,7 @@ import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
 import { HMI_DENSITIES, HMI_THEMES, type HmiDensity, type HmiFont } from '../../../core/theme';
-import { StatusText, ValueDisplay, type StatusLevel, type ValueState } from '../../../ui';
+import { MessageText, ValueDisplay, type MessageLevel, type ValueState } from '../../../ui';
 import { GalleryContainers } from '../gallery-containers/gallery-containers.component';
 import { GalleryFonts } from '../gallery-fonts/gallery-fonts.component';
 import { GalleryIndicators } from '../gallery-indicators/gallery-indicators.component';
@@ -36,7 +36,7 @@ const VALUES: readonly { value: number | null; state: ValueState }[] = [
     { value: null, state: 'unreliable' },
 ];
 
-const LEVELS: readonly StatusLevel[] = ['normal', 'warning', 'critical'];
+const LEVELS: readonly MessageLevel[] = ['normal', 'warning', 'critical'];
 
 /** The texts are `as const`: a signal takes the union of the samples, not the literal of the first one. */
 type SelectableLabel = (typeof GALLERY_TEXTS.selectable)[number];
@@ -61,7 +61,7 @@ type WordOrder = (typeof GALLERY_TEXTS.radioSamples)[number];
         GalleryMimic,
         GalleryTable,
         GalleryTrends,
-        StatusText,
+        MessageText,
         Toolbar,
         ToolbarWidget,
         ValueDisplay,

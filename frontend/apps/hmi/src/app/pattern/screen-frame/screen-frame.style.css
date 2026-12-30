@@ -5,10 +5,10 @@
 }
 
 /* Stays in view while the content scrolls under it. */
-hmi-status-line {
+hmi-message-text {
     position: sticky;
     bottom: 0;
-    min-height: var(--hmi-status-line-height);
+    min-height: var(--hmi-message-height);
     margin-block-start: var(--hmi-space-sm);
     padding-block: var(--hmi-space-xs);
     background: var(--hmi-color-canvas);

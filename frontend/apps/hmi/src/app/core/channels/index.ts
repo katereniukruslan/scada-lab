@@ -1,6 +1,6 @@
 export { provideChannels } from './channels.provider';
 export { CHANNEL_STATES, type ChannelState } from './model/channel-state';
-export type { LiveFeed, Liveness, Channel } from './model/channel';
+export type { LiveFeed, Channel } from './model/channel';
 export { describeIssues, type ParseResult } from './model/parse-result';
 export { ChannelRegistry } from './state/channel-registry';
 export { injectRetrySchedule } from './inject-retry-schedule';

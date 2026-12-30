@@ -5,8 +5,9 @@ import { ActivatedRoute } from '@angular/router';
 import { ALARM_PARAMS } from '../../../core/navigation';
 import { SessionStore } from '../../../domain/access';
 import { alarmLogResource, AlarmsStore } from '../../../domain/alarms';
-import { dataMessage, screenStatus } from '../../../pattern/data-status';
-import { ScreenFrame, type StatusMessage } from '../../../ui';
+import { loadableMessage } from '../../../pattern/loadable';
+import { ScreenFrame } from '../../../pattern/screen-frame';
+import type { Message } from '../../../ui';
 import { AlarmLog } from '../alarm-log/alarm-log.component';
 import { AlarmTable } from '../alarm-table/alarm-table.component';
 import { ALARMS_TEXTS } from '../alarms.texts';
@@ -35,16 +36,17 @@ export class AlarmsScreen {
     });
     protected readonly log = alarmLogResource(this.before);
 
-    protected readonly status = screenStatus(
-        () => dataMessage(this.store.alarms(), ALARMS_TEXTS.connecting),
-        () => refusal(this.store.acknowledgeError()),
-        () => dataMessage(this.log(), ALARMS_TEXTS.loadingLog),
+    protected readonly message = computed(
+        () =>
+            loadableMessage(this.store.alarms(), ALARMS_TEXTS.connecting) ??
+            refusal(this.store.acknowledgeError()) ??
+            loadableMessage(this.log(), ALARMS_TEXTS.loadingLog),
     );
 
     protected readonly canAcknowledge = computed(() => this.session.may('alarms.acknowledge'));
     protected readonly isBusy = this.store.isBeingAcknowledged;
 }
 
-function refusal(text: string | null): StatusMessage | null {
+function refusal(text: string | null): Message | null {
     return text === null ? null : { level: 'warning', text };
 }

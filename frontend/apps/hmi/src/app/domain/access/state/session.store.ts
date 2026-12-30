@@ -4,7 +4,7 @@ import { filter, firstValueFrom, interval, merge, pipe, Subject, switchMap, tap,
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { PageActivity, PageMessages } from '../../../core/browser';
+import { PageActivity, PageBroadcast, type PageTopic } from '../../../core/browser';
 import { CHANNEL_CONFIG, injectRetrySchedule } from '../../../core/channels';
 import { afterFailure, lastKnownOr, LOADING, result, type Loadable } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
@@ -14,8 +14,6 @@ import { describeSessionError } from './describe-session-error';
 
 /** The server does not say when a session ends or a user is disabled. */
 const ASK_AGAIN_MS = 30_000;
-const LOGGED_IN = 'login';
-const LOGGED_OUT = 'logout';
 
 interface SessionState {
     readonly session: Loadable<Session | null>;
@@ -30,12 +28,12 @@ export const SessionStore = signalStore(
         _api: inject(AccessApi),
         _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
         _page: inject(PageActivity),
-        _pageMessages: inject(PageMessages),
+        _pageBroadcast: inject(PageBroadcast),
         _config: inject(CHANNEL_CONFIG),
         _loggedInHere: new Subject<void>(),
     })),
-    withProps(({ _loggedInHere, _pageMessages }) => ({
-        loggedIn: merge(_loggedInHere, _pageMessages.received(LOGGED_IN)),
+    withProps(({ _loggedInHere, _pageBroadcast }) => ({
+        loggedIn: merge(_loggedInHere, _pageBroadcast.received('login')),
     })),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
@@ -68,7 +66,7 @@ export const SessionStore = signalStore(
         async function change<TAnswer>(
             request: Observable<TAnswer>,
             sessionOf: (answer: TAnswer) => Session | null,
-            message: string,
+            topic: PageTopic,
         ): Promise<boolean> {
             patchState(store, { isChanging: true, changeError: null });
 
@@ -76,7 +74,7 @@ export const SessionStore = signalStore(
                 const answer = await firstValueFrom(request.pipe(timeout(store._config.requestTimeoutMs)));
                 patchState(store, { session: result(sessionOf(answer)) });
                 load(); // Drops an answer still on its way from before the change.
-                store._pageMessages.send(message);
+                store._pageBroadcast.send(topic);
 
                 return true;
             } catch (error: unknown) {
@@ -91,13 +89,13 @@ export const SessionStore = signalStore(
         return {
             _load: load,
             async logIn(credentials: Credentials): Promise<boolean> {
-                const isDone = await change(store._api.logIn(credentials), (session) => session, LOGGED_IN);
+                const isDone = await change(store._api.logIn(credentials), (session) => session, 'login');
 
                 if (isDone) store._loggedInHere.next();
 
                 return isDone;
             },
-            logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, LOGGED_OUT),
+            logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, 'logout'),
             may: (permission: Permission): boolean =>
                 lastKnownOr(store.session(), null)?.permissions.includes(permission) ?? false,
             forgetError(): void {
@@ -125,8 +123,8 @@ export const SessionStore = signalStore(
                     interval(ASK_AGAIN_MS).pipe(filter(() => !store._page.isHidden())),
                     store._page.wakeUps,
                     store._unauthorizedRequests,
-                    store._pageMessages.received(LOGGED_IN),
-                    store._pageMessages.received(LOGGED_OUT),
+                    store._pageBroadcast.received('login'),
+                    store._pageBroadcast.received('logout'),
                 ),
             );
         },

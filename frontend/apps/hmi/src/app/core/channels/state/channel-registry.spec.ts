@@ -25,19 +25,6 @@ describe('ChannelRegistry', () => {
         expect(channels.opened()).toHaveLength(1);
     });
 
-    it.each([
-        ['connecting', 'waiting'],
-        ['connected', 'live'],
-        ['disconnected', 'interrupted'],
-    ] as const)('a %s channel gives a %s feed', (state, liveness) => {
-        const channels = setUp();
-        const feed = channels.open('/hubs/telemetry').feed('TagsChanged', String);
-
-        channels.setState('/hubs/telemetry', state);
-
-        expect(feed.liveness()).toBe(liveness);
-    });
-
     it('feeds only the messages of its name, parsed', () => {
         const channels = setUp();
         const received: number[] = [];

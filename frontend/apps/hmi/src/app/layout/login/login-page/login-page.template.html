@@ -8,7 +8,7 @@
     @switch (session.state) {
         @case ('loading') {}
         @case ('error') {
-            <hmi-status-text level="warning" [text]="session.error" />
+            <hmi-message-text [message]="{ level: 'warning', text: session.error }" />
             <p>{{ texts.tryingAgain }}</p>
         }
         @default {

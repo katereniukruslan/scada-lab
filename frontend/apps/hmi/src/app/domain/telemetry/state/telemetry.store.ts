@@ -67,13 +67,13 @@ export const TelemetryStore = signalStore(
 
             return _rejected().length > 0
                 ? afterFailure(known, CONTRACT_MISMATCH)
-                : staleWithoutLink(known, _stream.liveness());
+                : staleWithoutLink(known, _stream.state());
         }),
     })),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
             // Without a link the next connection starts over anyway.
-            if (store._stream.liveness() === 'live') startOver(errorOf(store._telemetry()));
+            if (store._stream.state() === 'connected') startOver(errorOf(store._telemetry()));
         });
 
         const requestSnapshot: RxMethod<void> = rxMethod(

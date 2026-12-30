@@ -79,7 +79,7 @@ describe('TrendsScreen', () => {
 
         expect(sent.url).toContain('/WTG01.ActivePower');
         expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(PRESENT - 6 * HOUR), iso(PRESENT)]);
-        expect(text('hmi-status-line')).toBe('Loading the history…');
+        expect(text('hmi-message-text')).toBe('Loading the history…');
 
         flush(history(PRESENT - 6 * HOUR, PRESENT));
         await harness.fixture.whenStable();
@@ -90,7 +90,7 @@ describe('TrendsScreen', () => {
         expect(chart?.spans().map(({ min, state }) => ({ min, state }))).toEqual([{ min: 1000, state: 'unreliable' }]);
         // The last 1.5 s are not written yet: the range ends before them, without a gap.
         expect([chart?.from(), chart?.to()]).toEqual([new Date(PRESENT - 6 * HOUR), new Date(PRESENT - 1500)]);
-        expect(text('hmi-status-line')).toBe('');
+        expect(text('hmi-message-text')).toBe('');
     });
 
     it('shows a period of the address, says it is not live and marks no range', async () => {
@@ -154,14 +154,14 @@ describe('TrendsScreen', () => {
         const { http, text } = await open('/trends');
 
         http.expectNone(() => true);
-        expect(text('hmi-empty-state')).toBe('Choose a tag to see its history.');
-        expect(text('hmi-status-line')).toBe('');
+        expect(text('hmi-placeholder')).toBe('Choose a tag to see its history.');
+        expect(text('hmi-message-text')).toBe('');
     });
 
     it('says why there is no tag to choose', async () => {
         const { text } = await open('/trends', { state: 'error', error: 'The SCADA server does not answer.' });
 
-        expect(text('hmi-status-line')).toBe('The SCADA server does not answer.');
+        expect(text('hmi-message-text')).toBe('The SCADA server does not answer.');
     });
 
     it('keeps the range when another tag is chosen, and never shows the old one under the new name', async () => {
@@ -199,7 +199,7 @@ describe('TrendsScreen', () => {
         asked(request()).fail(status);
         await harness.fixture.whenStable();
 
-        expect(text('hmi-status-line')).toBe(message);
+        expect(text('hmi-message-text')).toBe(message);
         expect(element.querySelector('select')?.value).toBe('WTG99.ActivePower');
     });
 });

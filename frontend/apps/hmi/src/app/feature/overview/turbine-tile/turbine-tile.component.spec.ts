@@ -47,14 +47,14 @@ describe('TurbineTile', () => {
 
         expect(tile.querySelector('h3')?.textContent.trim()).toBe('WTG01');
         expect(tile.textContent).toContain('kW');
-        expect(tile.querySelector('hmi-status-text')).toBeNull();
+        expect(tile.querySelector('hmi-message-text')).toBeNull();
         expect(tile.classList.contains('critical')).toBe(false);
     });
 
     it('says why in words when the value is Bad, and marks the tile (S-02 A)', async () => {
         const tile = await render(power('Bad', 'CommFailure', 2701.25));
 
-        expect(tile.querySelector('hmi-status-text')?.textContent.trim()).toBe('No answer');
+        expect(tile.querySelector('hmi-message-text')?.textContent.trim()).toBe('No answer');
         expect(tile.querySelector('[title]')?.getAttribute('title')).toBe('No answer from the data source');
         expect(tile.classList.contains('critical')).toBe(true);
     });
@@ -62,19 +62,19 @@ describe('TurbineTile', () => {
     it('marks a questionable value as a warning, not as unreliable', async () => {
         const tile = await render(power('Uncertain', 'DeviceStale', 2701.25));
 
-        expect(tile.querySelector('hmi-status-text')?.textContent.trim()).toBe('Frozen');
+        expect(tile.querySelector('hmi-message-text')?.textContent.trim()).toBe('Frozen');
         expect(tile.classList.contains('warning')).toBe(true);
     });
 
     it('says that the power is above the maximum, but not when the power itself is unreliable', async () => {
         const over = await render(power('Good', 'None', 5000), { overPower: 'critical' });
 
-        expect(over.querySelector('hmi-status-text')?.textContent.trim()).toBe('Above maximum');
+        expect(over.querySelector('hmi-message-text')?.textContent.trim()).toBe('Above maximum');
         expect(over.classList.contains('critical')).toBe(true);
 
         const lost = await render(power('Bad', 'CommFailure', 5000), { overPower: 'critical' });
 
-        expect(lost.querySelector('hmi-status-text')?.textContent.trim()).toBe('No answer');
+        expect(lost.querySelector('hmi-message-text')?.textContent.trim()).toBe('No answer');
     });
 
     it('says so when the turbine has no power tag, instead of showing 0', async () => {

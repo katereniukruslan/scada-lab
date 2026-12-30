@@ -9,12 +9,12 @@ import {
     VALUE_STATES,
 } from '../../../pattern/telemetry';
 import { OVER_POWER_TEXTS } from '../../../pattern/turbine-power';
-import { AnalogIndicator, StatusText, type DeviationLevel, type IndicatorZone } from '../../../ui';
+import { AnalogIndicator, MessageText, type DeviationLevel, type IndicatorZone } from '../../../ui';
 import { OVERVIEW_TEXTS } from '../overview.texts';
 
 @Component({
     selector: 'hmi-turbine-tile',
-    imports: [AnalogIndicator, TagValueDisplay, StatusText],
+    imports: [AnalogIndicator, MessageText, TagValueDisplay],
     templateUrl: './turbine-tile.template.html',
     styleUrl: './turbine-tile.style.css',
     host: { '[class]': 'deviation()?.level' },

@@ -71,7 +71,7 @@ A segment exists when it has a file. In `pattern/`, `feature/`, `layout/` and `u
 
 All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A value on screen: server → `domain/telemetry/api` → `TelemetryStore` → screen → `TagValueDisplay` → `ValueDisplay`.
 
-- `core/channels` gives every domain the same shape, whatever the transport: `LiveFeed<T>` with `liveness`, `connected` (each connection: start over) and `messages`. The domain hides its feed behind a token (`TELEMETRY_STREAM`), so a test or a replay replaces it.
+- `core/channels` gives every domain the same shape, whatever the transport: `LiveFeed<T>` with `state` (`ChannelState`), `connected` (each connection: start over) and `messages`. The domain hides its feed behind a token (`TELEMETRY_STREAM`), so a test or a replay replaces it.
 - `state/telemetry-sync.ts` is snapshot + sequence + deltas as pure functions (ADR-0006).
 - REST answers are typed by the generated client. Hub messages arrive as `unknown`, and a Zod schema checks every field.
 - **A bad value cannot be read as a good one.** `TagValue` is a union by `quality`: only `Good` has `value`, the others have `last`, so `tag.value` without a look at the quality does not compile. For a decision take `value` of a `Good` tag; to show the number with its quality, `lastKnownValue(tag)`. Make one with `tagValue()`, in tests too: it refuses what breaks ADR-0002, as the constructor of the server does.
@@ -122,16 +122,27 @@ How to read it, from the usual way to the rare one:
 
 An old value has another name, `last`, so code that forgets about `stale` does not compile, in templates too. That it is also shown as old, only a review sees.
 
-Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/data-status`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`mapLoadable`). `dataMessage` beside it makes the message for the status line; `staleWithoutLink` in `core/channels` turns a result into `stale` when the link is gone.
+Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/loadable`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`mapLoadable`). `loadableMessage` beside it makes the message for the line of the screen; `staleWithoutLink` in `core/channels` turns a result into `stale` when the link is gone.
 
-A screen with live data is wrapped in `<hmi-screen-frame [status]="status()">` with `status = screenStatus(() => telemetryMessage(this.store.data()))`: `screenStatus` (`pattern/data-status`) takes the messages of the screen in order, shows the first that applies, and none while the header says that the link is gone (ADR-0025). A screen does not inject `ConnectionStore` for that. The messages are pure functions of the data they get: a helper that injects a store its caller already has hides the dependency. The part with live values is marked as stale by `*hmiLoaded`, or by `[class.hmi-stale]` where that does not fit; controls are not.
+### What the operator is told, and where
+
+| Question | Where | What says it |
+| --- | --- | --- |
+| Is there a link? | The header | `ConnectionStatus`; after 30 s `ConnectionBanner` too (ADR-0025) |
+| Why are data missing or old? | The line at the bottom of the screen | `[message]` of `<hmi-screen-frame>` (`pattern/screen-frame`) |
+| What stands in place of missing data? | Their own place | `*hmiLoaded`, with `Placeholder` inside |
+| Can this number be trusted? | Beside the number | `<hmi-tag-value-display>` |
+
+A new text goes to one of these places, or beside the control it answers, as in the login form. A `Message` is a level and a text, drawn by `<hmi-message-text>` everywhere; with `announce` a screen reader hears it.
+
+The message of a screen is `computed(() => telemetryMessage(this.store.data()))`. Several are joined with `??`, the most important first: the first that applies is shown. The frame shows none while the header says that the link is gone, so a screen does not inject `ConnectionStore` for that. The messages are pure functions of the data they get. The part with live values is marked as stale by `*hmiLoaded`, or by `[class.hmi-stale]` where that does not fit; controls are not.
 
 ## Code style
 
 Lint and Prettier check most of the style. What they do not say:
 
 - **File names:** `<name>.<role>.ts` when the role helps (`.component`, `.store`, `.api`, `.schema`, `.mapper`, `.provider`, `.token`, `.config`, `.texts`, `.routes`); never `.service`, `.model`, `.utils`, `.helpers`. A component has `.component.ts`, `.template.html`, `.style.css` and its tests in one folder.
-- **One thing, one word; one word, one thing.** `Display` is a component that shows a value, `Message` a text for the status line, `Format` turns a value into text. Old data are `stale`, their value is `last` or `lastKnown…`. The name of a function says what comes out (`toStale`), not when it is called.
+- **One thing, one word; one word, one thing.** `Display` is a component that shows a value, `Message` a level and a text for the operator, `Format` turns a value into text. Old data are `stale`, their value is `last` or `lastKnown…`. The name of a function says what comes out (`toStale`), not when it is called.
 - **UI text** is in a `*.texts.ts` beside its consumer; a message with parameters is a function that gives the whole sentence. Route titles are in `route.texts.ts`.
 - **A type parameter says what it stands for:** `TData`, `TParams`, not `T` and `P`; lint checks it.
 - **No `as`,** parsers included: a parser narrows, it does not trust. `as const` is fine.

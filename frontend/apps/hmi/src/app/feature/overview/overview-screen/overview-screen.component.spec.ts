@@ -51,7 +51,9 @@ async function render(initial: readonly TagValue[], structure: Loadable<PlantStr
         throw new Error('OverviewScreen did not render an element.');
     }
     const notices = () =>
-        [...element.querySelectorAll('hmi-status-line hmi-status-text')].map((line) => line.textContent.trim());
+        [...element.querySelectorAll('hmi-screen-frame > hmi-message-text > span')].map((line) =>
+            line.textContent.trim(),
+        );
 
     return { fixture, data, receive, element, notices };
 }
@@ -104,7 +106,7 @@ describe('OverviewScreen', () => {
         const { element, notices } = await render([], { state: 'error', error: 'The SCADA server does not answer.' });
 
         expect(notices()).toEqual(['The SCADA server does not answer.']);
-        expect(element.querySelector('hmi-load-placeholder')?.textContent).toBe('No data');
+        expect(element.querySelector('hmi-placeholder')?.textContent).toBe('No data');
     });
 
     it('marks the turbines as old by the telemetry, not by the structure', async () => {

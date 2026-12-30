@@ -1,4 +1,6 @@
-.status {
+:host {
+    display: block;
+    font: var(--hmi-font-body);
     color: var(--hmi-color-text-secondary);
 }
 

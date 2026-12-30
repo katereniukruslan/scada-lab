@@ -104,10 +104,10 @@
             </div>
 
             <div class="hmi-card">
-                <h3>{{ texts.statuses }}</h3>
+                <h3>{{ texts.message }}</h3>
                 <ul class="stack">
                     @for (level of levels; track level) {
-                        <li><hmi-status-text [level]="level" [text]="texts.status[level]" /></li>
+                        <li><hmi-message-text [message]="{ level, text: texts.messages[level] }" /></li>
                     }
                 </ul>
             </div>

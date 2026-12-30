@@ -33,46 +33,46 @@ function setUp() {
         data.set(result({ sequence: 1, tags }));
     };
 
-    return { data, received, status: () => telemetryMessage(data()) };
+    return { data, received, message: () => telemetryMessage(data()) };
 }
 
 describe('telemetryMessage', () => {
     it('speaks while loading and about a lost source, and is silent when all is well', () => {
-        const { received, status } = setUp();
-        expect(status()).toEqual({ level: 'normal', text: 'Connecting to the SCADA server…' });
+        const { received, message } = setUp();
+        expect(message()).toEqual({ level: 'normal', text: 'Connecting to the SCADA server…' });
 
         received([]);
-        expect(status()).toBeNull();
+        expect(message()).toBeNull();
 
         received(SILENT);
-        expect(status()).toEqual({ level: 'critical', text: 'TurbineGateway: no answer. 2 turbines affected.' });
+        expect(message()).toEqual({ level: 'critical', text: 'TurbineGateway: no answer. 2 turbines affected.' });
     });
 
     it('says first what explains the rest: an error, then values that are not live', () => {
-        const { data, status } = setUp();
+        const { data, message } = setUp();
         data.set({ state: 'stale', last: { sequence: 1, tags: SILENT }, error: null });
-        expect(status()).toEqual({ level: 'warning', text: 'Not live. Showing the last received values.' });
+        expect(message()).toEqual({ level: 'warning', text: 'Not live. Showing the last received values.' });
 
         data.set({ state: 'error', error: 'The server does not answer.' });
-        expect(status()).toEqual({ level: 'critical', text: 'The server does not answer.' });
+        expect(message()).toEqual({ level: 'critical', text: 'The server does not answer.' });
     });
 
     it('names the devices that lost their quality: the only place a screen reader hears it (ADR-0016, rule 4)', () => {
-        const { received, status } = setUp();
+        const { received, message } = setUp();
         received([power('WTG01', 'Good', 'None'), power('WTG02', 'Uncertain', 'DeviceStale')]);
-        expect(status()).toEqual({ level: 'warning', text: 'No reliable data: WTG02.' });
+        expect(message()).toEqual({ level: 'warning', text: 'No reliable data: WTG02.' });
 
         received([power('WTG01', 'Bad', 'DeviceUnreachable'), power('WTG02', 'Uncertain', 'DeviceStale')]);
-        expect(status()).toEqual({ level: 'critical', text: 'No reliable data: WTG01, WTG02.' });
+        expect(message()).toEqual({ level: 'critical', text: 'No reliable data: WTG01, WTG02.' });
 
         // Right after a start of the SCADA nothing is polled yet: not a fault to announce.
         received([power('WTG01', 'Good', 'None'), power('WTG02', 'Bad', 'NoDataYet')]);
-        expect(status()).toBeNull();
+        expect(message()).toBeNull();
     });
 
     it('keeps the line short when many devices are affected', () => {
-        const { received, status } = setUp();
+        const { received, message } = setUp();
         received([1, 2, 3, 4, 5, 6].map((n) => power(`WTG0${String(n)}`, 'Bad', 'DeviceUnreachable')));
-        expect(status()?.text).toBe('No reliable data: WTG01, WTG02, WTG03, WTG04 and 2 more.');
+        expect(message()?.text).toBe('No reliable data: WTG01, WTG02, WTG03, WTG04 and 2 more.');
     });
 });

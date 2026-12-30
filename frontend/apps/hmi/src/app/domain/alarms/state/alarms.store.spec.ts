@@ -30,8 +30,8 @@ function list(sequence: number, state: AlarmState | null = 'Unacknowledged', num
 function setUp() {
     const connected = new Subject<void>();
     const messages = new Subject<ParseResult<AlarmList>>();
-    const liveness = signal<'live' | 'interrupted'>('live');
-    const stream: AlarmsStream = { liveness, connected, messages, logWritten: NEVER };
+    const link = signal<'connected' | 'disconnected'>('connected');
+    const stream: AlarmsStream = { state: link, connected, messages, logWritten: NEVER };
     const lists: Subject<AlarmList>[] = [];
     const acknowledged: Subject<void>[] = [];
     const reported: unknown[] = [];
@@ -58,7 +58,7 @@ function setUp() {
     return {
         store,
         connected,
-        liveness,
+        link,
         lists,
         acknowledged,
         reported,
@@ -99,14 +99,14 @@ describe('AlarmsStore (ADR-0043)', () => {
     });
 
     it('after a lost link shows the old list as old and takes the new one, though a restarted server counts from 1', () => {
-        const { connected, liveness, lists, states, state } = setUp();
+        const { connected, link, lists, states, state } = setUp();
         connected.next();
         lists[0]?.next(list(40));
-        liveness.set('interrupted');
+        link.set('disconnected');
         expect(state()).toBe('stale');
         expect(states()).toEqual(['Unacknowledged 1']);
 
-        liveness.set('live');
+        link.set('connected');
         connected.next();
         expect(state()).toBe('stale'); // the link is back, the list is not
         lists[1]?.next(list(1, 'Acknowledged'));

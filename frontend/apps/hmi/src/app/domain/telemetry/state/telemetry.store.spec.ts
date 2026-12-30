@@ -36,8 +36,8 @@ function setUp() {
     const connected = new Subject<void>();
     const changes = new Subject<ParseResult<TagChanges>>();
     const snapshots: Subject<TagSnapshot>[] = [];
-    const liveness = signal<'live' | 'interrupted'>('live');
-    const stream: TelemetryStream = { liveness, connected, messages: changes };
+    const link = signal<'connected' | 'disconnected'>('connected');
+    const stream: TelemetryStream = { state: link, connected, messages: changes };
     const api = {
         getSnapshot: (): Observable<TagSnapshot> => {
             const answer = new Subject<TagSnapshot>();
@@ -70,7 +70,7 @@ function setUp() {
             null,
         );
 
-    return { state, error, sequence, connected, changes, snapshots, values, liveness, reported };
+    return { state, error, sequence, connected, changes, snapshots, values, link, reported };
 }
 
 describe('TelemetryStore (ADR-0006)', () => {
@@ -106,18 +106,18 @@ describe('TelemetryStore (ADR-0006)', () => {
     });
 
     it('distinguishes an empty snapshot from loading and a lost connection', () => {
-        const { error, state, connected, snapshots, liveness, values } = setUp();
+        const { error, state, connected, snapshots, link, values } = setUp();
         expect(state()).not.toBe('result');
-        liveness.set('interrupted');
+        link.set('disconnected');
         expect(error()).toBe('The SCADA server does not answer.');
         expect(state()).not.toBe('loading');
-        liveness.set('live');
+        link.set('connected');
         connected.next();
         snapshots[0]?.next({ sequence: 0, tags: [] });
         expect(state()).not.toBe('loading');
         expect(state()).toBe('result');
         expect(values()).toEqual([]);
-        liveness.set('interrupted');
+        link.set('disconnected');
         expect(state()).not.toBe('result');
     });
 
@@ -274,14 +274,14 @@ describe('TelemetryStore (ADR-0006)', () => {
         });
 
         it('asks for nothing while the link is lost: the next connection starts over', () => {
-            const { connected, snapshots, liveness } = setUp();
+            const { connected, snapshots, link } = setUp();
             connected.next();
-            liveness.set('interrupted');
+            link.set('disconnected');
             snapshots[0]?.error(unavailable);
             vi.advanceTimersByTime(600_000);
             expect(snapshots).toHaveLength(1);
 
-            liveness.set('live');
+            link.set('connected');
             connected.next();
             expect(snapshots).toHaveLength(2);
         });
@@ -322,14 +322,14 @@ describe('TelemetryStore (ADR-0006)', () => {
     });
 
     it('says the server does not answer when the link is lost while a snapshot is awaited (S-07, ADR-0025)', () => {
-        const { error, state, connected, snapshots, liveness } = setUp();
+        const { error, state, connected, snapshots, link } = setUp();
         connected.next();
         expect(state()).toBe('loading');
 
-        liveness.set('interrupted');
+        link.set('disconnected');
         expect(error()).toBe('The SCADA server does not answer.');
 
-        liveness.set('live');
+        link.set('connected');
         connected.next();
         snapshots[1]?.next({ sequence: 1, tags: [] });
         expect(error()).toBeNull();

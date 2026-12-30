@@ -3,15 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { map } from 'rxjs';
 
-import type { Channel, ChannelConnection, Liveness } from '../model/channel';
-import type { ChannelState } from '../model/channel-state';
+import type { Channel, ChannelConnection } from '../model/channel';
 import { RECONNECT_ON } from '../reconnect-on';
-
-const LIVENESS: Record<ChannelState, Liveness> = {
-    connecting: 'waiting',
-    connected: 'live',
-    disconnected: 'interrupted',
-};
 
 export abstract class ChannelRegistry {
     private readonly channels = signal<ReadonlyMap<string, Channel>>(new Map());
@@ -45,8 +38,6 @@ export abstract class ChannelRegistry {
 }
 
 function withFeeds(connection: ChannelConnection): Channel {
-    const liveness = computed(() => LIVENESS[connection.state()]);
-
     return {
         state: connection.state,
         lostSince: connection.lostSince,
@@ -57,7 +48,7 @@ function withFeeds(connection: ChannelConnection): Channel {
             connection.retryNow();
         },
         feed: (name, parse) => ({
-            liveness,
+            state: connection.state,
             connected: connection.connected,
             messages: connection.messages(name).pipe(map(parse)),
         }),

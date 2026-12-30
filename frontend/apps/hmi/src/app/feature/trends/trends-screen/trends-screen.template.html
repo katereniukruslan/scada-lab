@@ -1,5 +1,5 @@
 @let selected = view.tag();
-<hmi-screen-frame [status]="view.status()">
+<hmi-screen-frame [message]="view.message()">
     <div class="controls">
         <label class="tag">
             {{ texts.tag }}
@@ -40,7 +40,7 @@
     </div>
 
     @if (selected === null) {
-        <hmi-empty-state [message]="texts.noTag" />
+        <hmi-placeholder class="hmi-card" [text]="texts.noTag" />
     } @else {
         <div class="hmi-card panel">
             <hmi-trend-chart

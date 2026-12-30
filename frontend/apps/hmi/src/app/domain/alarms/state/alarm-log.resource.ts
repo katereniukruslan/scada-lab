@@ -33,9 +33,9 @@ export function alarmLogResource(before: Signal<number | null>): Signal<Loadable
         refreshOn: merge(stream.connected, stream.logWritten),
     });
     // Nothing asks while nothing new is announced, so only the link tells whether the newest page still is the newest.
-    const isLost = computed(() => before() === null && stream.liveness() === 'interrupted');
+    const isLost = computed(() => before() === null && stream.state() === 'disconnected');
 
-    return computed(() => mapLoadable(staleWithoutLink(answer(), isLost() ? 'interrupted' : 'live'), toPage));
+    return computed(() => mapLoadable(staleWithoutLink(answer(), isLost() ? 'disconnected' : 'connected'), toPage));
 }
 
 function toPage(answer: readonly AlarmLogLine[]): AlarmLogPage {

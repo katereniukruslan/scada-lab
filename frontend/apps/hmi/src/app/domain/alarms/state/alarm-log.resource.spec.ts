@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { of, Subject, type Observable } from 'rxjs';
 
-import { ConnectionStore, type Liveness } from '../../../core/channels';
+import { ConnectionStore, type ChannelState } from '../../../core/channels';
 import { lastKnownOr } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
@@ -32,11 +32,11 @@ function setUp(stored: number) {
         ),
     );
     const [connected, logWritten] = [new Subject<void>(), new Subject<void>()];
-    const liveness = signal<Liveness>('live');
+    const link = signal<ChannelState>('connected');
     TestBed.configureTestingModule({
         providers: [
             { provide: AlarmsApi, useValue: { getLog } },
-            { provide: ALARMS_STREAM, useValue: { liveness, connected, logWritten } },
+            { provide: ALARMS_STREAM, useValue: { state: link, connected, logWritten } },
             { provide: ConnectionStore, useValue: { state: signal('connected') } },
         ],
     });
@@ -50,7 +50,7 @@ function setUp(stored: number) {
         log,
         connected,
         logWritten,
-        liveness,
+        link,
         pass: (ms: number) => vi.advanceTimersByTimeAsync(ms),
     };
 }
@@ -122,11 +122,11 @@ describe('alarmLogResource', () => {
     });
 
     it('does not show the newest page as up to date without a link, and an older one stays as it is', async () => {
-        const { before, log, liveness, pass } = setUp(50);
+        const { before, log, link, pass } = setUp(50);
         await pass(0);
         expect(log().state).toBe('result');
 
-        liveness.set('interrupted');
+        link.set('disconnected');
         expect(log().state).toBe('stale');
 
         before.set(26);

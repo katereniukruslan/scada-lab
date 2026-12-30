@@ -18,7 +18,7 @@ export function liveTelemetryStream(): TelemetryStream {
     const subscribed = signal(false);
 
     return {
-        liveness: computed(() => (feed.liveness() === 'live' && !subscribed() ? 'waiting' : feed.liveness())),
+        state: computed(() => (feed.state() === 'connected' && !subscribed() ? 'connecting' : feed.state())),
         connected: feed.connected.pipe(
             tap(() => {
                 subscribed.set(false);
@@ -29,7 +29,7 @@ export function liveTelemetryStream(): TelemetryStream {
                         subscribed.set(true);
                     }),
                     catchError((error: unknown) => {
-                        // A link lost meanwhile is not a refusal: `liveness` tells it, the next connection subscribes again.
+                        // A link lost meanwhile is not a refusal: `state` tells it, the next connection subscribes again.
                         if (channel.state() === 'connected') {
                             refused.next({ ok: false, error: `Subscribe ${ALL_TAGS}: ${String(error)}` });
                         }

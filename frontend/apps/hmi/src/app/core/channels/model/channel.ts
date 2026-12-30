@@ -4,10 +4,8 @@ import type { Observable } from 'rxjs';
 
 import type { ChannelState } from './channel-state';
 
-export type Liveness = 'waiting' | 'live' | 'interrupted';
-
 export interface LiveFeed<TMessage> {
-    readonly liveness: Signal<Liveness>;
+    readonly state: Signal<ChannelState>;
     readonly connected: Observable<void>;
     readonly messages: Observable<TMessage>;
 }

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import { form, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 
 import { SessionStore, type Credentials } from '../../../domain/access';
-import { PasswordInput, StatusText, TextInput } from '../../../ui';
+import { MessageText, PasswordInput, TextInput } from '../../../ui';
 import { LOGIN_TEXTS } from '../login.texts';
 import { loginFormSchema } from './login-form.schema';
 
@@ -10,7 +10,7 @@ const NO_CREDENTIALS: Credentials = { login: '', password: '' };
 
 @Component({
     selector: 'hmi-login-form',
-    imports: [FormRoot, PasswordInput, StatusText, TextInput],
+    imports: [FormRoot, MessageText, PasswordInput, TextInput],
     templateUrl: './login-form.template.html',
     styleUrl: './login-form.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

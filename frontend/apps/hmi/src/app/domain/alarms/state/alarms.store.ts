@@ -39,7 +39,7 @@ export const AlarmsStore = signalStore(
     withComputed(({ _data, _stream }) => {
         /** From the most important one. */
         const alarms = computed(() =>
-            mapLoadable(staleWithoutLink(_data(), _stream.liveness()), (list) => inOrderOfImportance(list.alarms)),
+            mapLoadable(staleWithoutLink(_data(), _stream.state()), (list) => inOrderOfImportance(list.alarms)),
         );
 
         return { alarms, counts: computed(() => mapLoadable(alarms(), countByPriority)) };
@@ -47,7 +47,7 @@ export const AlarmsStore = signalStore(
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
             // Without a link the next connection asks anyway.
-            if (store._stream.liveness() === 'live') load();
+            if (store._stream.state() === 'connected') load();
         });
 
         function receive(list: AlarmList): void {
