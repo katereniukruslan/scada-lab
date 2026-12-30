@@ -31,7 +31,7 @@ describe('ScreenFrame', () => {
         expect(text()).toBe('');
     });
 
-    it('says nothing while the banner in the header says that the link is gone (ADR-0025)', async () => {
+    it('says nothing while the banner in the header says that the connection is gone (ADR-0025)', async () => {
         const { fixture, longLostSince, text } = await render();
 
         longLostSince.set(new Date(0));

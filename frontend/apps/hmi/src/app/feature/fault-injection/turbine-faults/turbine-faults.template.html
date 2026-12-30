@@ -6,10 +6,10 @@
         type="button"
         [disabled]="disabled()"
         [attr.aria-disabled]="busy()"
-        [attr.aria-label]="actionLabel(linkAction())"
-        (click)="toggleLink()"
+        [attr.aria-label]="actionLabel(connectionAction())"
+        (click)="toggleConnection()"
     >
-        {{ linkAction() }}
+        {{ connectionAction() }}
     </button>
     <button
         class="hmi-button"

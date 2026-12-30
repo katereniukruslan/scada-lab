@@ -58,7 +58,7 @@ describe('PlantStructureStore', () => {
         expect(store.structure()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
     });
 
-    it('asks again when the link comes up: the HMI may start before the SCADA', () => {
+    it('asks again when the connection comes up: the HMI may start before the SCADA', () => {
         const { store, state, get } = setUp(noAnswer());
         get.mockReturnValue(of(STRUCTURE));
 
@@ -82,7 +82,7 @@ describe('PlantStructureStore', () => {
         });
     });
 
-    describe('without a change of the link', () => {
+    describe('without a change of the connection', () => {
         beforeEach(() => vi.useFakeTimers());
         afterEach(() => vi.useRealTimers());
 

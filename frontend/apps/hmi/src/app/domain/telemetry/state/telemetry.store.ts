@@ -4,7 +4,7 @@ import { pipe, switchMap, tap } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { injectRetrySchedule, staleWithoutLink, type ParseResult } from '../../../core/channels';
+import { injectRetrySchedule, staleUnlessConnected, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
 import { afterFailure, LOADING, result, toStale, type Loadable } from '../../../core/loadable';
 import { TELEMETRY_STREAM } from '../api/telemetry-stream';
@@ -59,7 +59,7 @@ export const TelemetryStore = signalStore(
 
             return _rejected().length > 0
                 ? afterFailure(known, CONTRACT_MISMATCH)
-                : staleWithoutLink(known, _stream.state());
+                : staleUnlessConnected(known, _stream.state());
         }),
     })),
     withMethods((store) => {

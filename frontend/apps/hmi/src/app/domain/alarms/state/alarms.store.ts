@@ -4,7 +4,7 @@ import { catchError, defer, EMPTY, mergeMap, pipe, switchMap, tap, timeout } fro
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { CHANNEL_CONFIG, injectRetrySchedule, staleWithoutLink, type ParseResult } from '../../../core/channels';
+import { CHANNEL_CONFIG, injectRetrySchedule, staleUnlessConnected, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
 import { afterFailure, LOADING, mapLoadable, result, toStale, type Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
@@ -32,7 +32,7 @@ export const AlarmsStore = signalStore(
     })),
     withComputed(({ _data, _stream }) => {
         const alarms = computed(() =>
-            mapLoadable(staleWithoutLink(_data(), _stream.state()), (list) => inOrderOfImportance(list.alarms)),
+            mapLoadable(staleUnlessConnected(_data(), _stream.state()), (list) => inOrderOfImportance(list.alarms)),
         );
 
         return { alarms, counts: computed(() => mapLoadable(alarms(), countByPriority)) };

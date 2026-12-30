@@ -29,8 +29,8 @@ function list(sequence: number, state: AlarmState | null = 'Unacknowledged', num
 function setUp() {
     const connected = new Subject<void>();
     const messages = new Subject<ParseResult<AlarmList>>();
-    const link = signal<'connected' | 'disconnected'>('connected');
-    const stream: AlarmsStream = { state: link, connected, messages, logWritten: NEVER };
+    const connection = signal<'connected' | 'disconnected'>('connected');
+    const stream: AlarmsStream = { state: connection, connected, messages, logWritten: NEVER };
     const lists: Subject<AlarmList>[] = [];
     const acknowledged: Subject<void>[] = [];
     const reported: unknown[] = [];
@@ -57,7 +57,7 @@ function setUp() {
     return {
         store,
         connected,
-        link,
+        connection,
         lists,
         acknowledged,
         reported,
@@ -97,15 +97,15 @@ describe('AlarmsStore (ADR-0043)', () => {
         expect(states()).toEqual(['Acknowledged 1']);
     });
 
-    it('after a lost link shows the old list as old and takes the new one, though a restarted server counts from 1', () => {
-        const { connected, link, lists, states, state } = setUp();
+    it('after a lost connection shows the old list as old and takes the new one, though a restarted server counts from 1', () => {
+        const { connected, connection, lists, states, state } = setUp();
         connected.next();
         lists[0]?.next(list(40));
-        link.set('disconnected');
+        connection.set('disconnected');
         expect(state()).toBe('stale');
         expect(states()).toEqual(['Unacknowledged 1']);
 
-        link.set('connected');
+        connection.set('connected');
         connected.next();
         expect(state()).toBe('stale');
         lists[1]?.next(list(1, 'Acknowledged'));

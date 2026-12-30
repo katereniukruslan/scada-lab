@@ -31,11 +31,11 @@ function setUp(stored: number) {
         ),
     );
     const [connected, logWritten] = [new Subject<void>(), new Subject<void>()];
-    const link = signal<ChannelState>('connected');
+    const connection = signal<ChannelState>('connected');
     TestBed.configureTestingModule({
         providers: [
             { provide: AlarmsApi, useValue: { getLog } },
-            { provide: ALARMS_STREAM, useValue: { state: link, connected, logWritten } },
+            { provide: ALARMS_STREAM, useValue: { state: connection, connected, logWritten } },
             { provide: ConnectionStore, useValue: { state: signal('connected') } },
         ],
     });
@@ -49,7 +49,7 @@ function setUp(stored: number) {
         log,
         connected,
         logWritten,
-        link,
+        connection,
         pass: (ms: number) => vi.advanceTimersByTimeAsync(ms),
     };
 }
@@ -72,7 +72,7 @@ describe('alarmLogResource', () => {
         expect([last?.lines[0]?.id, last?.lines.at(-1)?.id, last?.olderThan]).toEqual([25, 1, null]);
     });
 
-    it('reads the newest page again when there are new lines or a new link, and an older one once', async () => {
+    it('reads the newest page again when there are new lines or a new connection, and an older one once', async () => {
         const { getLog, before, connected, logWritten, pass } = setUp(50);
         await pass(600_000);
         expect(getLog).toHaveBeenCalledTimes(1);
@@ -120,12 +120,12 @@ describe('alarmLogResource', () => {
         expect(answers).toHaveLength(2);
     });
 
-    it('does not show the newest page as up to date without a link, and an older one stays as it is', async () => {
-        const { before, log, link, pass } = setUp(50);
+    it('does not show the newest page as up to date without a connection, and an older one stays as it is', async () => {
+        const { before, log, connection, pass } = setUp(50);
         await pass(0);
         expect(log().state).toBe('result');
 
-        link.set('disconnected');
+        connection.set('disconnected');
         expect(log().state).toBe('stale');
 
         before.set(26);

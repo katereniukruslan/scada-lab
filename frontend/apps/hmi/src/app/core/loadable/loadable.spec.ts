@@ -8,7 +8,7 @@ describe('Loadable', () => {
         expect(afterFailure(EMPTY_LIST, 'No answer.')).toEqual({ state: 'stale', last: [], error: 'No answer.' });
     });
 
-    it('starts over with a new link: a value is stale until it is confirmed, an error is forgotten', () => {
+    it('starts over with a new connection: a value is stale until it is confirmed, an error is forgotten', () => {
         expect(toStale(EMPTY_LIST)).toEqual({ state: 'stale', last: [], error: null });
         expect(toStale(afterFailure(LOADING, 'No answer.'))).toEqual(LOADING);
     });

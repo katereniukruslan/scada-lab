@@ -41,7 +41,7 @@ describe('ConnectionStore', () => {
         expect(store.state()).toBe('connecting');
     });
 
-    it('calls a loss long only after 30 s, and takes it back with the link', () => {
+    it('calls a loss long only after 30 s, and takes it back with the connection', () => {
         vi.useFakeTimers();
         const { channels, store } = setUp();
         channels.open('/hubs/telemetry');

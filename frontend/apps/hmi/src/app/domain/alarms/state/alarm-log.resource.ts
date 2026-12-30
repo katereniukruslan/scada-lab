@@ -2,7 +2,7 @@ import { computed, inject, type Signal } from '@angular/core';
 
 import { merge } from 'rxjs';
 
-import { refreshedResource, staleWithoutLink } from '../../../core/channels';
+import { refreshedResource, staleUnlessConnected } from '../../../core/channels';
 import { mapLoadable, type Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
@@ -27,10 +27,10 @@ export function alarmLogResource(before: Signal<number | null>): Signal<Loadable
         mayChange: (params) => params.before === null,
         refreshOn: merge(stream.connected, stream.logWritten),
     });
-    // Nothing asks while nothing new is announced, so only the link tells whether the newest page still is the newest.
+    // Nothing asks while nothing new is announced, so only the connection tells whether the newest page still is the newest.
     const isLost = computed(() => before() === null && stream.state() === 'disconnected');
 
-    return computed(() => mapLoadable(staleWithoutLink(answer(), isLost() ? 'disconnected' : 'connected'), toPage));
+    return computed(() => mapLoadable(staleUnlessConnected(answer(), isLost() ? 'disconnected' : 'connected'), toPage));
 }
 
 function toPage(answer: readonly AlarmLogLine[]): AlarmLogPage {

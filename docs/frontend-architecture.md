@@ -98,7 +98,7 @@ A **state** is shown where it lives, as long as it lasts. Only an **event** may 
 | A process alarm | The Alarms screen, and its count by priority in the header (ADR-0043) |
 | A refused login or logout | The dialog of the user in the header, or the login page |
 | Nobody with `plant.read` is logged in | `/login?returnUrl=…`; when a session ends while a screen is open, `SessionWatcher` (`app.session.ts`) goes there; the services of the plant are destroyed with their route, so no value stays in memory |
-| The link is gone while a screen is open | The screen stays, its data are marked as not live: never the login page |
+| The connection is gone while a screen is open | The screen stays, its data are marked as not live: never the login page |
 | A refused acknowledgement | The status line of the Alarms screen, until the next one |
 
 Every store and resource gives `Loadable<T>` (`core/loadable`), and that is the only form in which a component gets them:
@@ -122,27 +122,27 @@ How to read it, from the usual way to the rare one:
 
 An old value has another name, `last`, so code that forgets about `stale` does not compile, in templates too. That it is also shown as old, only a review sees.
 
-Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/loadable`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`mapLoadable`). `loadableNotice` beside it makes the notice for the line of the screen; `staleWithoutLink` in `core/channels` turns a result into `stale` when the link is gone.
+Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/loadable`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`mapLoadable`). `loadableNotice` beside it makes the notice for the line of the screen; `staleUnlessConnected` in `core/channels` turns a result into `stale` when the connection is gone.
 
 ### What the operator is told, and where
 
 | Question | Where | What says it |
 | --- | --- | --- |
-| Is there a link? | The header | `ConnectionStatus`; after 30 s `ConnectionBanner` too (ADR-0025) |
+| Is there a connection? | The header | `ConnectionStatus`; after 30 s `ConnectionBanner` too (ADR-0025) |
 | Why are data missing or old? | The line at the bottom of the screen | `[notice]` of `<hmi-screen-frame>` (`pattern/screen-frame`) |
 | What stands in place of missing data? | Their own place | `*hmiLoaded`, with `Placeholder` inside |
 | Can this number be trusted? | Beside the number | `<hmi-tag-value-display>` |
 
 A new text goes to one of these places, or beside the control it answers, as in the login form. A `Notice` is a level and a text, drawn by `<hmi-notice-text>` everywhere; with `announce` a screen reader hears it.
 
-The notice of a screen is `computed(() => telemetryNotice(this.store.data()))`. Several are joined with `??`, the most important first: the first that applies is shown. The frame shows none while the header says that the link is gone, so a screen does not inject `ConnectionStore` for that. The notices are pure functions of the data they get. The part with live values is marked as stale by `*hmiLoaded`, or by `[class.hmi-stale]` where that does not fit; controls are not.
+The notice of a screen is `computed(() => telemetryNotice(this.store.data()))`. Several are joined with `??`, the most important first: the first that applies is shown. The frame shows none while the header says that the connection is gone, so a screen does not inject `ConnectionStore` for that. The notices are pure functions of the data they get. The part with live values is marked as stale by `*hmiLoaded`, or by `[class.hmi-stale]` where that does not fit; controls are not.
 
 ## Code style
 
 Lint and Prettier check most of the style. What they do not say:
 
 - **File names:** `<name>.<role>.ts` when the role helps (`.component`, `.store`, `.api`, `.schema`, `.mapper`, `.provider`, `.token`, `.config`, `.texts`, `.routes`); never `.service`, `.model`, `.utils`, `.helpers`. A component has `.component.ts`, `.template.html`, `.style.css` and its tests in one folder.
-- **One thing, one word; one word, one thing.** `Display` is a component that shows a value, `Notice` a level and a text for the operator, `Message` data for a program, `Format` turns a value into text. Old data are `stale`, their value is `last` or `lastKnown…`. The name of a function says what comes out (`toStale`), not when it is called.
+- **One thing, one word; one word, one thing.** `Display` is a component that shows a value, `Notice` a level and a text for the operator, `Message` data for a program, `link` leads to another screen, `connection` is with the server, `Format` turns a value into text. Old data are `stale`, their value is `last` or `lastKnown…`. The name of a function says what comes out (`toStale`), not when it is called.
 - **UI text** is in a `*.texts.ts` beside its consumer; a text with parameters is a function that gives the whole sentence. Route titles are in `route.texts.ts`.
 - **A type parameter says what it stands for:** `TData`, `TParams`, not `T` and `P`; lint checks it.
 - **No `as`,** parsers included: a parser narrows, it does not trust. `as const` is fine.

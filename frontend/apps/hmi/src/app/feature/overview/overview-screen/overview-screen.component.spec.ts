@@ -79,7 +79,7 @@ describe('OverviewScreen', () => {
         expect(notices()).toEqual([]);
     });
 
-    it('H6: turbines with a link of their own are named, not their sources', async () => {
+    it('H6: turbines with a connection of their own are named, not their sources', async () => {
         const { notices } = await render([
             power('WTG01', 'WTG01', 'CommFailure'),
             power('WTG02', 'WTG02', 'CommFailure'),

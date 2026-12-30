@@ -34,7 +34,7 @@ describe('ConnectionStatus', () => {
         expect(new Set(texts).size).toBe(CHANNEL_STATES.length);
     });
 
-    it('claims nothing while no screen needs a live link', async () => {
+    it('claims nothing while no screen needs a live connection', async () => {
         expect((await render(null)).textContent.trim()).toBe('');
     });
 });

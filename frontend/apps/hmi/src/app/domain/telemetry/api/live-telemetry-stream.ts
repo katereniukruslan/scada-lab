@@ -29,7 +29,7 @@ export function liveTelemetryStream(): TelemetryStream {
                         subscribed.set(true);
                     }),
                     catchError((error: unknown) => {
-                        // A link lost meanwhile is not a refusal: `state` tells it, the next connection subscribes again.
+                        // A connection lost meanwhile is not a refusal: `state` tells it, the next connection subscribes again.
                         if (channel.state() === 'connected') {
                             refused.next({ ok: false, error: `Subscribe ${ALL_TAGS}: ${String(error)}` });
                         }

@@ -28,7 +28,7 @@ flowchart LR
 | `libs/api` (generated) | HTTP | Response types of the contract | The HMI |
 | `core/channels` | SignalR | `LiveFeed<T>`: `state`, `connected`, `messages` | What the messages mean |
 | `domain/*/api` | Response types, `unknown` from a hub | The model: dates as `Date`, only the fields the HMI needs | Who shows it |
-| `domain/*/state` | The model, failures, the state of the link | `Loadable<T>` in a signal, and methods for actions | Screens and addresses |
+| `domain/*/state` | The model, failures, the state of the connection | `Loadable<T>` in a signal, and methods for actions | Screens and addresses |
 | Component | Signals of one or more stores, the address | `computed` for this screen | Where the data came from |
 | `pattern`, `ui` | Values through inputs | Pixels, and events through outputs | `ui`: any domain |
 
@@ -51,7 +51,7 @@ A screen derives with `computed`, or `linkedSignal` when the value before matter
 | --- | --- | --- | --- | --- |
 | `telemetry` | REST and hub | The server sends changes | – | The shell |
 | `alarms` | REST and hub | The server sends the whole list | Acknowledge | The shell |
-| `alarms`, the log | REST | The newest page only: with `AlarmLogWritten` and a new link | – | The screen |
+| `alarms`, the log | REST | The newest page only: with `AlarmLogWritten` and a new connection | – | The screen |
 | `access` | REST | Every 30 s, after a 401 to any request, and when another page logs in or out | Log in, log out | The application |
 | `plant-structure` | REST | With every new connection | – | The shell |
 | `history` | REST | Every 5 s while the period grows | – | The screen |
@@ -154,8 +154,8 @@ The store does not throw; it changes the state of its data (`core/loadable`).
 | --- | --- |
 | A read failed, nothing was known | `error` with the reason |
 | A read failed, data were known | `stale`: the last value and the reason (`afterFailure`) |
-| The link is gone | Live data only (`staleWithoutLink`): `stale`, or `error` when nothing was known |
-| The link is back, the new answer is on its way | `stale` without a reason (`toStale`) |
+| The connection is gone | Live data only (`staleUnlessConnected`): `stale`, or `error` when nothing was known |
+| The connection is back, the new answer is on its way | `stale` without a reason (`toStale`) |
 | A command failed | Nothing: the reason is beside it (`acknowledgeError`, `changeError`, `failed` of the Lab) |
 
 A failed read is repeated with growing pauses when that can help (ADR-0025); only the Lab waits for its button. A command is never repeated by itself: after a timeout nobody knows whether it was carried out.

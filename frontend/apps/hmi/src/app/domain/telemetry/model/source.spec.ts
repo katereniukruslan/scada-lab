@@ -17,7 +17,7 @@ function tag(name: string, source: string, reason: QualityReason): TagValue {
 }
 
 describe('silentSources', () => {
-    it('H1: every tag of the source lost its link: one source, all its devices', () => {
+    it('H1: every tag of the source lost its connection: one source, all its devices', () => {
         expect(
             silentSources([
                 tag('WTG02.ActivePower', 'TurbineGateway', 'CommFailure'),

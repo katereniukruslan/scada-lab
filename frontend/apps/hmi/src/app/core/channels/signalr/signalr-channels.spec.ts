@@ -151,7 +151,7 @@ describe('SignalRChannels (ADR-0025)', () => {
         expect(request).toHaveBeenCalledTimes(1);
     });
 
-    describe('after a link that was open', () => {
+    describe('after a connection that was open', () => {
         const starts: number[] = [];
         let drop = (): void => undefined;
 
@@ -184,7 +184,7 @@ describe('SignalRChannels (ADR-0025)', () => {
             return result;
         }
 
-        it('closes the open link with the services of the plant, and never tries again', async () => {
+        it('closes the open connection with the services of the plant, and never tries again', async () => {
             const stop = vi.spyOn(HubConnection.prototype, 'stop').mockResolvedValue();
             openChannel(refuse);
             await vi.advanceTimersByTimeAsync(1_000);
@@ -210,10 +210,10 @@ describe('SignalRChannels (ADR-0025)', () => {
                 });
             });
 
-            it('opens the next link at once, and never says that the link is lost', async () => {
+            it('opens the next connection at once, and never says that the connection is lost', async () => {
                 const { channel, reconnectOn } = openChannel(refuse);
-                let links = 0;
-                channel.connected.subscribe(() => links++);
+                let connections = 0;
+                channel.connected.subscribe(() => connections++);
                 await vi.advanceTimersByTimeAsync(1_000);
 
                 reconnectOn.next();
@@ -221,7 +221,7 @@ describe('SignalRChannels (ADR-0025)', () => {
                 await vi.advanceTimersByTimeAsync(600_000);
 
                 expect(starts).toHaveLength(2);
-                expect(links).toBe(2);
+                expect(connections).toBe(2);
                 expect(channel.state()).toBe('connected');
                 expect(channel.lostSince()).toBeNull();
             });
@@ -243,7 +243,7 @@ describe('SignalRChannels (ADR-0025)', () => {
                 expect((starts[6] ?? NaN) - lostAt).toBe(1_000);
             });
 
-            it('says that the link is lost when the next one does not open', async () => {
+            it('says that the connection is lost when the next one does not open', async () => {
                 const { channel, reconnectOn } = openChannel(refuse);
                 await vi.advanceTimersByTimeAsync(1_000);
                 vi.spyOn(HubConnection.prototype, 'start').mockRejectedValueOnce(new Error('refused'));
@@ -254,7 +254,7 @@ describe('SignalRChannels (ADR-0025)', () => {
                 expect(channel.state()).toBe('disconnected');
             });
 
-            it('opens one link, not two, when the next attempt was already planned', async () => {
+            it('opens one connection, not two, when the next attempt was already planned', async () => {
                 const { reconnectOn } = openChannel(refuse);
                 await vi.advanceTimersByTimeAsync(500);
                 drop();
@@ -285,11 +285,11 @@ describe('SignalRChannels (ADR-0025)', () => {
             });
         });
 
-        it('starts with the shortest pause again when the link had held', async () => {
+        it('starts with the shortest pause again when the connection had held', async () => {
             expect(await pauses(10_000, 3)).toEqual([1_000, 1_000, 1_000]);
         });
 
-        it('keeps growing the pause when the server drops every link at once', async () => {
+        it('keeps growing the pause when the server drops every connection at once', async () => {
             expect(await pauses(500, 3)).toEqual([1_000, 2_000, 4_000]);
         });
     });

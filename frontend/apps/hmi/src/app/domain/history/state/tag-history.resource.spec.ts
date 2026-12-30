@@ -20,13 +20,13 @@ function failure(status: number): Observable<TagHistory> {
 
 function setUp(first: Observable<TagHistory>) {
     const get = vi.fn<(query: TagHistoryQuery) => Observable<TagHistory>>(() => first);
-    const link = signal<ChannelState | null>('connected');
+    const connection = signal<ChannelState | null>('connected');
     const wakeUps = new Subject<void>();
     let isHidden = false;
     TestBed.configureTestingModule({
         providers: [
             { provide: HistoryApi, useValue: { get } },
-            { provide: ConnectionStore, useValue: { state: link } },
+            { provide: ConnectionStore, useValue: { state: connection } },
             { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
         ],
     });
@@ -43,7 +43,7 @@ function setUp(first: Observable<TagHistory>) {
         resource,
         reconnect: async () => {
             for (const state of ['disconnected', 'connected'] as const) {
-                link.set(state);
+                connection.set(state);
                 TestBed.tick();
                 await vi.advanceTimersByTimeAsync(0);
             }
@@ -128,7 +128,7 @@ describe('tagHistoryResource', () => {
         expect(await askedWithin(20_000)).toBe(4);
     });
 
-    it.each([500, 503])('asks at once when the link is back after HTTP %i', async (status) => {
+    it.each([500, 503])('asks at once when the connection is back after HTTP %i', async (status) => {
         const { get, resource, reconnect, pass } = setUp(failure(status));
         await pass(100);
         get.mockReturnValue(of(FIRST));

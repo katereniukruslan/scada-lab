@@ -8,7 +8,7 @@ export interface SilentSource {
 
 /**
  * The sources that are silent: every tag of the source is Bad with `CommFailure` (ADR-0002, D9). One tag with any other
- * reason means that the source answered, so the fault is not in its link.
+ * reason means that the source answered, so the fault is not in its connection.
  */
 export function silentSources(tags: readonly TagValue[]): readonly SilentSource[] {
     const answering = new Set<string>();

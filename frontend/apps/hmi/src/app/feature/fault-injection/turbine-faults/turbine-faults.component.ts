@@ -34,7 +34,7 @@ export class TurbineFaults {
 
     private readonly isWindHeld = computed(() => (this.turbine()?.windHeldMs ?? null) !== null);
 
-    protected readonly linkAction = computed(() =>
+    protected readonly connectionAction = computed(() =>
         this.turbine()?.offline === true ? FAULT_INJECTION_TEXTS.connect : FAULT_INJECTION_TEXTS.disconnect,
     );
 
@@ -64,7 +64,7 @@ export class TurbineFaults {
         return turbine === null ? action : FAULT_INJECTION_TEXTS.action(action, turbine.id);
     }
 
-    protected toggleLink(): void {
+    protected toggleConnection(): void {
         if (this.busy()) return;
         this.offlineChange.emit(this.turbine()?.offline !== true);
     }

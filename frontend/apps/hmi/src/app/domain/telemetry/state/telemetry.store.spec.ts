@@ -35,8 +35,8 @@ function setUp() {
     const connected = new Subject<void>();
     const changes = new Subject<ParseResult<TagChanges>>();
     const snapshots: Subject<TagSnapshot>[] = [];
-    const link = signal<'connected' | 'disconnected'>('connected');
-    const stream: TelemetryStream = { state: link, connected, messages: changes };
+    const connection = signal<'connected' | 'disconnected'>('connected');
+    const stream: TelemetryStream = { state: connection, connected, messages: changes };
     const api = {
         getSnapshot: (): Observable<TagSnapshot> => {
             const answer = new Subject<TagSnapshot>();
@@ -68,7 +68,7 @@ function setUp() {
             null,
         );
 
-    return { state, error, sequence, connected, changes, snapshots, values, link, reported };
+    return { state, error, sequence, connected, changes, snapshots, values, connection, reported };
 }
 
 describe('TelemetryStore (ADR-0006)', () => {
@@ -104,18 +104,18 @@ describe('TelemetryStore (ADR-0006)', () => {
     });
 
     it('distinguishes an empty snapshot from loading and a lost connection', () => {
-        const { error, state, connected, snapshots, link, values } = setUp();
+        const { error, state, connected, snapshots, connection, values } = setUp();
         expect(state()).not.toBe('result');
-        link.set('disconnected');
+        connection.set('disconnected');
         expect(error()).toBe('The SCADA server does not answer.');
         expect(state()).not.toBe('loading');
-        link.set('connected');
+        connection.set('connected');
         connected.next();
         snapshots[0]?.next({ sequence: 0, tags: [] });
         expect(state()).not.toBe('loading');
         expect(state()).toBe('result');
         expect(values()).toEqual([]);
-        link.set('disconnected');
+        connection.set('disconnected');
         expect(state()).not.toBe('result');
     });
 
@@ -226,7 +226,7 @@ describe('TelemetryStore (ADR-0006)', () => {
 
         const unavailable = new HttpErrorResponse({ status: 503 });
 
-        it('asks again after a growing pause while the link is live, and says what is wrong all the time', () => {
+        it('asks again after a growing pause while the connection is live, and says what is wrong all the time', () => {
             const { error, state, connected, snapshots, values } = setUp();
             connected.next();
 
@@ -271,15 +271,15 @@ describe('TelemetryStore (ADR-0006)', () => {
             expect(error()).toBe('The SCADA server answered with HTTP 404.');
         });
 
-        it('asks for nothing while the link is lost: the next connection starts over', () => {
-            const { connected, snapshots, link } = setUp();
+        it('asks for nothing while the connection is lost: the next connection starts over', () => {
+            const { connected, snapshots, connection } = setUp();
             connected.next();
-            link.set('disconnected');
+            connection.set('disconnected');
             snapshots[0]?.error(unavailable);
             vi.advanceTimersByTime(600_000);
             expect(snapshots).toHaveLength(1);
 
-            link.set('connected');
+            connection.set('connected');
             connected.next();
             expect(snapshots).toHaveLength(2);
         });
@@ -319,15 +319,15 @@ describe('TelemetryStore (ADR-0006)', () => {
         });
     });
 
-    it('says the server does not answer when the link is lost while a snapshot is awaited (S-07, ADR-0025)', () => {
-        const { error, state, connected, snapshots, link } = setUp();
+    it('says the server does not answer when the connection is lost while a snapshot is awaited (S-07, ADR-0025)', () => {
+        const { error, state, connected, snapshots, connection } = setUp();
         connected.next();
         expect(state()).toBe('loading');
 
-        link.set('disconnected');
+        connection.set('disconnected');
         expect(error()).toBe('The SCADA server does not answer.');
 
-        link.set('connected');
+        connection.set('connected');
         connected.next();
         snapshots[1]?.next({ sequence: 1, tags: [] });
         expect(error()).toBeNull();

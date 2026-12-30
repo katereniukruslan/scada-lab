@@ -18,7 +18,7 @@ function setUp() {
     stream.connected.subscribe(() => seen.push('connected'));
     stream.messages.subscribe((message) => seen.push(message.ok ? 'message' : message.error));
 
-    return { channels, seen, link: stream.state };
+    return { channels, seen, connection: stream.state };
 }
 
 describe('liveTelemetryStream (ADR-0038)', () => {
@@ -58,22 +58,22 @@ describe('liveTelemetryStream (ADR-0038)', () => {
     });
 
     it('is not live again before the new subscription is confirmed: changes were lost meanwhile', () => {
-        const { channels, link } = setUp();
+        const { channels, connection } = setUp();
         channels.setState(PATH, 'connected');
-        expect(link()).toBe('connected');
+        expect(connection()).toBe('connected');
 
         const answer = new Subject<void>();
         channels.answer = () => answer;
         channels.setState(PATH, 'disconnected');
-        expect(link()).toBe('disconnected');
+        expect(connection()).toBe('disconnected');
         channels.setState(PATH, 'connected');
-        expect(link()).toBe('connecting');
+        expect(connection()).toBe('connecting');
 
         answer.next();
-        expect(link()).toBe('connected');
+        expect(connection()).toBe('connected');
     });
 
-    it('does not call a link lost during the subscription a refusal', () => {
+    it('does not call a connection lost during the subscription a refusal', () => {
         const { channels, seen } = setUp();
         const answer = new Subject<void>();
         channels.answer = () => answer;

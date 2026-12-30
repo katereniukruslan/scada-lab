@@ -42,7 +42,7 @@ export class SignalRChannels extends ChannelRegistry {
             current.next(connection); // handlers first, so that no message is missed
             connection.onclose(() => {
                 if (connection !== live) return; // one that was given up may still open late and close
-                // Only a link that held counts as a recovery: a server that drops every link must not be tried each second.
+                // Only a connection that held counts as a recovery: a server that drops every connection must not be tried each second.
                 if (performance.now() - liveSince >= serverTimeoutMs) retries.recovered();
                 disconnected();
             });

@@ -39,7 +39,7 @@ describe('ChannelRegistry', () => {
         expect(received).toEqual([7]);
     });
 
-    it('replaces the link of every open channel when the application says so', () => {
+    it('replaces the connection of every open channel when the application says so', () => {
         const reconnectOn = new Subject<void>();
         TestBed.configureTestingModule({ providers: [{ provide: RECONNECT_ON, useValue: reconnectOn }] });
         const channels = setUp();

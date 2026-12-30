@@ -96,7 +96,7 @@ describe('The session and the address', () => {
         expect(router.url).toBe('/login?returnUrl=%2Falarms');
     });
 
-    it('keeps the screen when only the link is gone', async () => {
+    it('keeps the screen when only the connection is gone', async () => {
         const { fixture, session, settle, text } = open('/alarms', ANNA);
         await settle();
 

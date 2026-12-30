@@ -4,7 +4,7 @@ export type { LiveFeed, Channel } from './model/channel';
 export { describeIssues, type ParseResult } from './model/parse-result';
 export { ChannelRegistry } from './state/channel-registry';
 export { injectRetrySchedule } from './inject-retry-schedule';
-export { staleWithoutLink } from './stale-without-link';
+export { staleUnlessConnected } from './stale-unless-connected';
 export { refreshedResource } from './refreshed-resource';
 export { ConnectionStore } from './state/connection.store';
 export { DEFAULT_CHANNEL_CONFIG, CHANNEL_CONFIG } from './channel.config';
