@@ -1,17 +1,19 @@
 import { deviceOf, groupByDevice } from './device';
-import type { TagValue } from './tag';
+import { tagValue, type TagValue } from './tag';
+
+const AT = new Date('2026-12-30T10:00:00Z');
 
 function tag(name: string): TagValue {
-    return {
+    return tagValue({
         name,
         value: 1,
         unit: 'kW',
         source: 'WTG01',
         quality: 'Good',
         reason: 'None',
-        sourceTimestamp: null,
-        receivedTimestamp: null,
-    };
+        sourceTimestamp: AT,
+        receivedTimestamp: AT,
+    });
 }
 
 describe('deviceOf', () => {

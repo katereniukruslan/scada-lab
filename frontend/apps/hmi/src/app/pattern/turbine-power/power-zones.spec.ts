@@ -1,5 +1,7 @@
-import type { DataQuality, TagValue } from '../../domain/telemetry';
+import { tagValue, type DataQuality, type TagValue } from '../../domain/telemetry';
 import { overPowerLevel, powerZones } from './power-zones';
+
+const AT = new Date('2026-12-30T10:00:00Z');
 
 function tags(values: Record<string, number>, quality: DataQuality = 'Good'): ReadonlyMap<string, TagValue> {
     return new Map(
@@ -8,16 +10,16 @@ function tags(values: Record<string, number>, quality: DataQuality = 'Good'): Re
 
             return [
                 name,
-                {
+                tagValue({
                     name,
                     value,
                     unit: 'kW',
                     source: 'TurbineGateway',
                     quality,
                     reason: quality === 'Good' ? 'None' : 'CommFailure',
-                    sourceTimestamp: null,
-                    receivedTimestamp: null,
-                },
+                    sourceTimestamp: AT,
+                    receivedTimestamp: AT,
+                }),
             ];
         }),
     );

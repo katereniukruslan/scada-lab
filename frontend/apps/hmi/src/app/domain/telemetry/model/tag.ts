@@ -16,15 +16,79 @@ export const QUALITY_REASONS = [
 
 export type QualityReason = (typeof QUALITY_REASONS)[number];
 
-export interface TagValue {
+export interface TagInfo {
     readonly name: string;
-    readonly value: number | null;
     readonly unit: string;
     readonly source: string;
+}
+
+interface Measured {
+    readonly sourceTimestamp: Date;
+    readonly receivedTimestamp: Date;
+}
+
+interface NeverMeasured {
+    readonly sourceTimestamp: null;
+    readonly receivedTimestamp: null;
+}
+
+type UnreliableReason = Exclude<QualityReason, 'None'>;
+
+/** Only a Good tag has a `value`. Whoever reads another one has to write `last`, or it does not compile (ADR-0002). */
+export type TagValue = TagInfo &
+    (
+        | ({ readonly quality: 'Good'; readonly reason: 'None'; readonly value: number } & Measured)
+        | ({
+              readonly quality: 'Uncertain' | 'Bad';
+              readonly reason: UnreliableReason;
+              readonly last: number;
+          } & Measured)
+        | ({ readonly quality: 'Bad'; readonly reason: UnreliableReason; readonly last: null } & NeverMeasured)
+    );
+
+/** What was read, not checked yet. */
+export interface TagReading extends TagInfo {
+    readonly value: number | null;
     readonly quality: DataQuality;
     readonly reason: QualityReason;
     readonly sourceTimestamp: Date | null;
     readonly receivedTimestamp: Date | null;
+}
+
+/** Refuses what breaks I1, I4 or I7 of ADR-0002, as the constructor of the server does. */
+export function tagValue(reading: TagReading): TagValue {
+    const { name, unit, source, value, quality, reason, sourceTimestamp, receivedTimestamp } = reading;
+    const info = { name, unit, source };
+
+    if (value === null) {
+        if (quality !== 'Bad' || reason === 'None' || sourceTimestamp !== null || receivedTimestamp !== null) {
+            throw contradiction(reading);
+        }
+
+        return { ...info, quality, reason, last: null, sourceTimestamp, receivedTimestamp };
+    }
+    if (sourceTimestamp === null || receivedTimestamp === null) throw contradiction(reading);
+    const measured = { sourceTimestamp, receivedTimestamp };
+
+    if (quality === 'Good') {
+        if (reason !== 'None') throw contradiction(reading);
+
+        return { ...info, quality, reason, value, ...measured };
+    }
+    if (reason === 'None') throw contradiction(reading);
+
+    return { ...info, quality, reason, last: value, ...measured };
+}
+
+/** To show, together with the quality. For a decision ask for `Good` and take `value`. */
+export function lastKnownValue(tag: TagValue): number | null {
+    return tag.quality === 'Good' ? tag.value : tag.last;
+}
+
+function contradiction({ name, value, quality, reason }: TagReading): Error {
+    return new Error(
+        `${name}: ${quality} with reason ${reason} and value ${String(value)} is not possible (ADR-0002).`,
+    );
 }
 
 /** The changes that lead from the state at `previous` to the state at `sequence`; each tag once. */

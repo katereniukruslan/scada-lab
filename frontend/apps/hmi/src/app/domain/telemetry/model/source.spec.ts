@@ -1,18 +1,20 @@
 // Table of examples H of ADR-0002 (D9): when a source, not a device, is silent.
 import { silentSources } from './source';
-import type { QualityReason, TagValue } from './tag';
+import { tagValue, type QualityReason, type TagValue } from './tag';
+
+const AT = new Date('2026-12-30T10:00:00Z');
 
 function tag(name: string, source: string, reason: QualityReason): TagValue {
-    return {
+    return tagValue({
         name,
         value: 1,
         unit: 'kW',
         source,
         quality: reason === 'None' ? 'Good' : 'Bad',
         reason,
-        sourceTimestamp: null,
-        receivedTimestamp: null,
-    };
+        sourceTimestamp: AT,
+        receivedTimestamp: AT,
+    });
 }
 
 describe('silentSources', () => {

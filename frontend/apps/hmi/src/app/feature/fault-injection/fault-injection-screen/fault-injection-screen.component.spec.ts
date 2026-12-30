@@ -4,19 +4,21 @@ import { TestBed } from '@angular/core/testing';
 import { ConnectionStore } from '../../../core/channels';
 import { result } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
-import { TelemetryStore, type TagValue } from '../../../domain/telemetry';
+import { tagValue, TelemetryStore } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
 
-const POWER: TagValue = {
+const AT = new Date('2026-12-30T10:00:00Z');
+
+const POWER = tagValue({
     name: 'WTG05.ActivePower',
     value: 1800,
     unit: 'kW',
     source: 'TurbineGateway',
     quality: 'Good',
     reason: 'None',
-    sourceTimestamp: null,
-    receivedTimestamp: null,
-};
+    sourceTimestamp: AT,
+    receivedTimestamp: AT,
+});
 
 function turbine(id: string, changes: Partial<LabTurbine> = {}): LabTurbine {
     return { id, reachable: true, offline: false, windSpeedMs: 9, windHeldMs: null, powerPercent: null, ...changes };

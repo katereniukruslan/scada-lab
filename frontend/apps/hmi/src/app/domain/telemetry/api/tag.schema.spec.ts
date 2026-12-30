@@ -68,7 +68,7 @@ describe('parseTagsChanged', () => {
         );
 
         expect(result.ok && result.value.changes[0]).toMatchObject({
-            value: null,
+            last: null,
             sourceTimestamp: null,
             receivedTimestamp: null,
         });
@@ -78,7 +78,7 @@ describe('parseTagsChanged', () => {
         const result = parseTagsChanged(message({ value: 470.9, quality: 'Bad', reason: 'CommFailure' }));
 
         expect(result.ok && result.value.changes[0]).toMatchObject({
-            value: 470.9,
+            last: 470.9,
             quality: 'Bad',
             reason: 'CommFailure',
         });
@@ -107,6 +107,11 @@ describe('parseTagsChanged', () => {
 
     it('8: a timestamp that is not a date is an error', () => {
         expectError(message({ sourceTimestamp: 'abc' }), 'changes.0.sourceTimestamp');
+    });
+
+    it('11: fields that are right alone and contradict each other are an error (ADR-0002)', () => {
+        expectError(message({ reason: 'CommFailure' }), 'WTG01.ActivePower');
+        expectError(message({ value: null }), 'WTG01.ActivePower');
     });
 
     it('9: an unknown field is ignored, so a minor version does not break the client', () => {

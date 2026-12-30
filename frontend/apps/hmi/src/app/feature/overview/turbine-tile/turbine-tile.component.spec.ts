@@ -1,21 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 
 import type { LoadState } from '../../../core/loadable';
-import type { DataQuality, QualityReason, TagValue } from '../../../domain/telemetry';
+import { tagValue, type DataQuality, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import type { DeviationLevel } from '../../../ui';
 import { TurbineTile } from './turbine-tile.component';
 
-function power(quality: DataQuality, reason: QualityReason, value: number | null): TagValue {
-    return {
+const AT = new Date('2026-12-30T10:00:00Z');
+
+function power(quality: DataQuality, reason: QualityReason, value: number): TagValue {
+    return tagValue({
         name: 'WTG01.ActivePower',
         value,
         unit: 'kW',
         source: 'WTG01',
         quality,
         reason,
-        sourceTimestamp: null,
-        receivedTimestamp: null,
-    };
+        sourceTimestamp: AT,
+        receivedTimestamp: AT,
+    });
 }
 
 async function render(

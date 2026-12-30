@@ -31,7 +31,12 @@ export type TagsChangedWire = z.output<typeof tagsChanged>;
 export function parseTagsChanged(input: unknown): ParseResult<TagChanges> {
     const result = tagsChanged.safeParse(input);
 
-    return result.success
-        ? { ok: true, value: toTagChanges(result.data) }
-        : { ok: false, error: describeIssues(result.error.issues) };
+    if (!result.success) return { ok: false, error: describeIssues(result.error.issues) };
+
+    try {
+        return { ok: true, value: toTagChanges(result.data) };
+    } catch (error) {
+        // Every field is right, but together they contradict each other.
+        return { ok: false, error: String(error) };
+    }
 }

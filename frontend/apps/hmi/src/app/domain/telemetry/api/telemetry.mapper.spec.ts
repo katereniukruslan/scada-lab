@@ -45,7 +45,7 @@ describe('toTagSnapshot', () => {
 
         const tag = toTagSnapshot(dto).tags[0];
 
-        expect(tag?.value).toBeNull();
+        expect(tag).toMatchObject({ quality: 'Bad', last: null });
         expect(tag?.sourceTimestamp).toBeNull();
     });
 });

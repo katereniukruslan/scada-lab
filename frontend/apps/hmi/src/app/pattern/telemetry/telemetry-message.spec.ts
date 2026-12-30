@@ -1,20 +1,28 @@
 import { signal } from '@angular/core';
 
 import { LOADING, result, type Loadable } from '../../core/loadable';
-import { type DataQuality, type QualityReason, type TagSnapshot, type TagValue } from '../../domain/telemetry';
+import {
+    tagValue,
+    type DataQuality,
+    type QualityReason,
+    type TagSnapshot,
+    type TagValue,
+} from '../../domain/telemetry';
 import { telemetryMessage } from './telemetry-message';
 
+const AT = new Date('2026-12-30T10:00:00Z');
+
 function power(device: string, quality: DataQuality, reason: QualityReason): TagValue {
-    return {
+    return tagValue({
         name: `${device}.ActivePower`,
         value: 1800,
         unit: 'kW',
         source: 'TurbineGateway',
         quality,
         reason,
-        sourceTimestamp: null,
-        receivedTimestamp: null,
-    };
+        sourceTimestamp: AT,
+        receivedTimestamp: AT,
+    });
 }
 
 const SILENT = ['WTG01', 'WTG02'].map((device) => power(device, 'Bad', 'CommFailure'));

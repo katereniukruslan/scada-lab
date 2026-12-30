@@ -9,21 +9,23 @@ import { lastKnownOr, mapLoadable } from '../../../core/loadable';
 import type { TelemetryStream } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
 import { TELEMETRY_STREAM } from '../api/telemetry.token';
-import type { TagChanges, TagSnapshot, TagValue } from '../model/tag';
+import { lastKnownValue, tagValue, type TagChanges, type TagSnapshot, type TagValue } from '../model/tag';
 import { knownTags } from './known-tags';
 import { TelemetryStore } from './telemetry.store';
 
+const AT = new Date('2026-12-30T10:00:00Z');
+
 function tag(name: string, value: number): TagValue {
-    return {
+    return tagValue({
         name,
         value,
         unit: 'kW',
         source: 'WTG01',
         quality: 'Good',
         reason: 'None',
-        sourceTimestamp: null,
-        receivedTimestamp: null,
-    };
+        sourceTimestamp: AT,
+        receivedTimestamp: AT,
+    });
 }
 
 function change(sequence: number, name: string, value: number): ParseResult<TagChanges> {
@@ -55,7 +57,7 @@ function setUp() {
         ],
     });
     const store = TestBed.inject(TelemetryStore);
-    const values = () => knownTags(store.data()).map((t) => `${t.name}=${String(t.value)}`);
+    const values = () => knownTags(store.data()).map((t) => `${t.name}=${String(lastKnownValue(t))}`);
     const state = () => store.data().state;
     /** Why there is no value, or why it is old. */
     const error = () => {

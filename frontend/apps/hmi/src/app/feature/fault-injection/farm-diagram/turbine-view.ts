@@ -1,4 +1,4 @@
-import type { QualityReason, TagValue } from '../../../domain/telemetry';
+import { lastKnownValue, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { overPowerLevel, powerZones, scaleTopKw } from '../../../pattern/turbine-power';
 import type { DeviationLevel, IndicatorZone } from '../../../ui';
 import type { FarmTurbine } from './farm.scheme';
@@ -25,12 +25,13 @@ export function turbineView(turbine: FarmTurbine, power: TagValue | undefined): 
     if (power === undefined) {
         return { turbine, state: 'no-tag', powerKw: null, load: null, reason: 'None', zones: [], overPower: null };
     }
-    const current = power.quality === 'Bad' ? null : power.value;
+    const powerKw = lastKnownValue(power);
+    const current = power.quality === 'Bad' ? null : powerKw;
 
     return {
         turbine,
         state: STATES[power.quality],
-        powerKw: power.value,
+        powerKw,
         load: current === null ? null : Math.min(1, Math.max(0, current / scaleTopKw(turbine))),
         reason: power.reason,
         zones: [],

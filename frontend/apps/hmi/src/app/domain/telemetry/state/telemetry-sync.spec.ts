@@ -1,18 +1,20 @@
-import type { TagChanges, TagSnapshot, TagValue } from '../model/tag';
+import { lastKnownValue, tagValue, type TagChanges, type TagSnapshot, type TagValue } from '../model/tag';
 import { receiveChanges, receiveSnapshot, startSync, type TelemetrySync } from './telemetry-sync';
 
 // Two devices, as in stage 1: a change of one tag must not touch the others.
-function tag(name: string, value: number | null): TagValue {
-    return {
+const AT = new Date('2026-12-30T10:00:00Z');
+
+function tag(name: string, value: number): TagValue {
+    return tagValue({
         name,
         value,
         unit: 'kW',
         source: 'WTG01',
         quality: 'Good',
         reason: 'None',
-        sourceTimestamp: null,
-        receivedTimestamp: null,
-    };
+        sourceTimestamp: AT,
+        receivedTimestamp: AT,
+    });
 }
 
 function delta(sequence: number, name: string, value: number): TagChanges {
@@ -29,7 +31,9 @@ function valueOf(state: TelemetrySync, name: string): number | null | undefined 
         throw new Error(`Expected synced, got ${state.phase}.`);
     }
 
-    return state.tags.get(name)?.value;
+    const known = state.tags.get(name);
+
+    return known === undefined ? undefined : lastKnownValue(known);
 }
 
 function synced(): TelemetrySync {

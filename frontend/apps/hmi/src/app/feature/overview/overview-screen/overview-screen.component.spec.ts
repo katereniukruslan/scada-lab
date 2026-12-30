@@ -4,20 +4,22 @@ import { TestBed } from '@angular/core/testing';
 import { ConnectionStore } from '../../../core/channels';
 import { outdated, result, type Loadable } from '../../../core/loadable';
 import { StationLayoutStore, type StationLayout } from '../../../domain/station-layout';
-import { TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
+import { tagValue, TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
 
+const AT = new Date('2026-12-30T10:00:00Z');
+
 function power(device: string, source: string, reason: QualityReason): TagValue {
-    return {
+    return tagValue({
         name: `${device}.ActivePower`,
         value: 2701.25,
         unit: 'kW',
         source,
         quality: reason === 'None' ? 'Good' : 'Bad',
         reason,
-        sourceTimestamp: null,
-        receivedTimestamp: null,
-    };
+        sourceTimestamp: AT,
+        receivedTimestamp: AT,
+    });
 }
 
 const LAYOUT: StationLayout = {

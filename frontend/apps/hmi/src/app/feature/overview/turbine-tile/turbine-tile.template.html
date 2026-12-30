@@ -11,7 +11,7 @@
 </p>
 
 <hmi-analog-indicator
-    [value]="tag?.value ?? null"
+    [value]="pointer()"
     [max]="scaleTopKw()"
     [state]="valueStates[tag?.quality ?? 'Bad']"
     [zones]="zones()"

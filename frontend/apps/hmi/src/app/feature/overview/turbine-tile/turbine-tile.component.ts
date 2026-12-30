@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import type { LoadState } from '../../../core/loadable';
-import type { TagValue } from '../../../domain/telemetry';
+import { lastKnownValue, type TagValue } from '../../../domain/telemetry';
 import {
     QUALITY_REASON_SHORT_TEXTS,
     QUALITY_REASON_TEXTS,
@@ -33,6 +33,12 @@ export class TurbineTile {
     public readonly telemetry = input.required<LoadState>();
 
     protected readonly valueStates = VALUE_STATES;
+
+    protected readonly pointer = computed(() => {
+        const power = this.power();
+
+        return power === null ? null : lastKnownValue(power);
+    });
 
     private readonly qualityLevel = computed<DeviationLevel | null>(() => {
         switch (this.power()?.quality) {
