@@ -1,0 +1,7 @@
+:host {
+    display: grid;
+}
+
+button {
+    min-inline-size: 4.5rem;
+}

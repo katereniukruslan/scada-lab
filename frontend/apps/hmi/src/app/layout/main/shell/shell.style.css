@@ -78,7 +78,6 @@
 
 .theme {
     grid-area: theme;
-    min-inline-size: 4.5rem;
 }
 
 .side-panel {
@@ -87,23 +86,6 @@
     padding: var(--hmi-panel-padding);
     background: var(--hmi-color-panel);
     border-inline-end: var(--hmi-border-width) solid var(--hmi-color-border);
-}
-
-.category {
-    margin: 0;
-    font: var(--hmi-font-body);
-}
-
-ul {
-    display: flex;
-    flex-direction: column;
-    gap: var(--hmi-space-xxs);
-    margin-block: 0 var(--hmi-space-sm);
-    list-style: none;
-}
-
-ul a {
-    display: flex;
 }
 
 .central-panel {

@@ -1,0 +1,6 @@
+@if (canSwitch) {
+    @let other = texts[current()];
+    <button type="button" class="hmi-button" [attr.aria-label]="other.label" (click)="toggle()">
+        {{ other.text }}
+    </button>
+}

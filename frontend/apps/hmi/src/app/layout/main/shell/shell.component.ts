@@ -1,10 +1,8 @@
-import { AccordionContent, AccordionGroup, AccordionPanel, AccordionTrigger } from '@angular/aria/accordion';
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 
 import { ConnectionStore } from '../../../core/channels';
-import { CurrentScreen, PLANT_NAME, PRODUCT_NAME, screenMenu } from '../../../core/navigation';
-import { ThemeSetting } from '../../../core/theme';
+import { CurrentScreen, PLANT_NAME, PRODUCT_NAME } from '../../../core/navigation';
 import { AlarmsStore } from '../../../domain/alarms';
 import { AlarmCounts } from '../alarm-counts/alarm-counts.component';
 import { Clock } from '../clock/clock.component';
@@ -12,44 +10,32 @@ import { ConnectionBanner } from '../connection-banner/connection-banner.compone
 import { ConnectionStatus } from '../connection-status/connection-status.component';
 import { LoginStatus } from '../login-status/login-status.component';
 import { MAIN_TEXTS } from '../main.texts';
+import { ScreenMenu } from '../screen-menu/screen-menu.component';
 import { ScreenTitle } from '../screen-title/screen-title.component';
+import { ThemeSwitch } from '../theme-switch/theme-switch.component';
 
 @Component({
     selector: 'hmi-shell',
     imports: [
-        RouterLink,
-        RouterLinkActive,
         RouterOutlet,
-        AccordionContent,
-        AccordionGroup,
-        AccordionPanel,
-        AccordionTrigger,
         AlarmCounts,
         Clock,
         ConnectionBanner,
         ConnectionStatus,
-        ScreenTitle,
         LoginStatus,
+        ScreenMenu,
+        ScreenTitle,
+        ThemeSwitch,
     ],
     templateUrl: './shell.template.html',
     styleUrl: './shell.style.css',
 })
 export class Shell {
-    private readonly themeSetting = inject(ThemeSetting);
-
     protected readonly screen = inject(CurrentScreen).info;
     protected readonly connection = inject(ConnectionStore);
     protected readonly alarms = inject(AlarmsStore);
-    protected readonly theme = this.themeSetting.current;
-    protected readonly canSwitchTheme = this.themeSetting.userCanSwitch;
-
-    protected readonly menu = screenMenu(inject(Router).config);
 
     protected readonly texts = MAIN_TEXTS;
     protected readonly product = PRODUCT_NAME;
     protected readonly plant = PLANT_NAME;
-
-    protected toggleTheme(): void {
-        this.themeSetting.toggle();
-    }
 }

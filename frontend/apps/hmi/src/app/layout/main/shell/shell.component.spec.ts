@@ -111,12 +111,12 @@ describe('Shell', () => {
     it('switches the theme with one button that offers the other one', async () => {
         const { fixture, element } = await renderShell();
 
-        button(element, 'button.theme', 'Dark').click();
+        button(element, '.theme button', 'Dark').click();
         await fixture.whenStable();
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
 
-        button(element, 'button.theme', 'Light').click();
+        button(element, '.theme button', 'Light').click();
         await fixture.whenStable();
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('light');
@@ -136,7 +136,7 @@ describe('Shell', () => {
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
         expect(document.documentElement.dataset['hmiDensity']).toBe('comfortable');
         expect(document.documentElement.dataset['hmiFont']).toBe('plex-mono');
-        expect(element.querySelector('button.theme')).toBeNull();
+        expect(element.querySelector('.theme button')).toBeNull();
     });
 
     it('restores the choice stored in this browser when the user may switch', async () => {

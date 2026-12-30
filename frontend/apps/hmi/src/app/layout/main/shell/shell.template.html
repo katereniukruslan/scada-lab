@@ -11,44 +11,11 @@
     <hmi-connection-status class="connection" [state]="connection.state()" />
     <hmi-clock class="clock" />
     <hmi-login-status class="user" />
-
-    @if (canSwitchTheme) {
-        @let other = texts.otherTheme[theme()];
-        <button type="button" class="hmi-button theme" [attr.aria-label]="other.label" (click)="toggleTheme()">
-            {{ other.text }}
-        </button>
-    }
+    <hmi-theme-switch class="theme" />
 </header>
 
 <nav class="side-panel" [attr.aria-label]="texts.screens">
-    <div ngAccordionGroup multiExpandable>
-        @for (section of menu; track section.category) {
-            <h2 class="category">
-                <button type="button" class="hmi-collapsing" ngAccordionTrigger [panel]="panel" [expanded]="true">
-                    {{ texts.categories[section.category] }}
-                </button>
-            </h2>
-
-            <div ngAccordionPanel #panel="ngAccordionPanel">
-                <ng-template ngAccordionContent>
-                    <ul class="hmi-indent">
-                        @for (item of section.items; track item.link) {
-                            <li>
-                                <a
-                                    class="hmi-selectable"
-                                    [routerLink]="item.link"
-                                    ariaCurrentWhenActive="page"
-                                    routerLinkActive
-                                >
-                                    {{ item.title }}
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                </ng-template>
-            </div>
-        }
-    </div>
+    <hmi-screen-menu />
 </nav>
 
 <main #content id="content" class="central-panel" tabindex="-1">

@@ -1,0 +1,28 @@
+<div ngAccordionGroup multiExpandable>
+    @for (section of menu; track section.category) {
+        <h2 class="category">
+            <button type="button" class="hmi-collapsing" ngAccordionTrigger [panel]="panel" [expanded]="true">
+                {{ texts.categories[section.category] }}
+            </button>
+        </h2>
+
+        <div ngAccordionPanel #panel="ngAccordionPanel">
+            <ng-template ngAccordionContent>
+                <ul class="hmi-indent">
+                    @for (item of section.items; track item.link) {
+                        <li>
+                            <a
+                                class="hmi-selectable"
+                                [routerLink]="item.link"
+                                ariaCurrentWhenActive="page"
+                                routerLinkActive
+                            >
+                                {{ item.title }}
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </ng-template>
+        </div>
+    }
+</div>
