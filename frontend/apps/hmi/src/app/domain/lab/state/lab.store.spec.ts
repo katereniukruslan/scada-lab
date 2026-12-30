@@ -98,6 +98,19 @@ describe('LabStore', () => {
         expect(lists).toHaveLength(1);
     });
 
+    it('does not wait forever for a Lab service that hangs', () => {
+        const { store, commands } = setUp();
+        vi.advanceTimersByTime(5_000);
+        expect(store.turbines().state).toBe('error');
+
+        store.setOffline('WTG01', true);
+        vi.advanceTimersByTime(5_000);
+
+        expect(commands).toHaveLength(1);
+        expect(store.failed()).toBe('WTG01');
+        expect(store.busy()).toEqual([]);
+    });
+
     it('a failed command names its turbine and frees the button', () => {
         const { store, api } = setUp();
         api.setWind = () => throwError(() => new Error('502'));

@@ -85,6 +85,7 @@ export class SignalRChannels extends ChannelRegistry {
             },
             reconnect: () => {
                 live = null; // the end of this link is not a loss
+                state.update((now) => (now === 'connected' ? 'connecting' : now)); // but nothing is live until the next one
                 close();
                 retries.recovered();
                 attempt();

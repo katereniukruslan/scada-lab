@@ -219,7 +219,7 @@ describe('SignalRChannels (ADR-0025)', () => {
                 await vi.advanceTimersByTimeAsync(1_000);
 
                 reconnectOn.next();
-                expect(channel.state()).toBe('connected');
+                expect(channel.state()).toBe('connecting'); // LIVE-1: nothing comes over it yet
                 await vi.advanceTimersByTimeAsync(600_000);
 
                 expect(starts).toHaveLength(2);

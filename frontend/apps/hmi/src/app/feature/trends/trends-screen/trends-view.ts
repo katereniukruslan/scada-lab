@@ -116,10 +116,12 @@ export class TrendsView {
             data.state === 'loading' && previous?.source.tag === tag ? toStale(previous.value) : data,
     }).asReadonly();
 
-    /** Without a tag nothing is loading: the screen itself says what to do. */
-    public readonly status = screenStatus(() =>
-        this.tag() === null ? null : dataMessage(this.history(), TRENDS_TEXTS.loading),
-    );
+    /** Without a tag in the address no history is loading; what matters then is whether there are tags to choose from. */
+    public readonly status = screenStatus(() => {
+        if (this.tag() !== null) return dataMessage(this.history(), TRENDS_TEXTS.loading);
+
+        return this.tags().length > 0 ? null : dataMessage(this.telemetry.data(), TRENDS_TEXTS.loadingTags);
+    });
 
     public show(period: TimeRange): void {
         const { from, to } = fitPeriod(period, this.now());

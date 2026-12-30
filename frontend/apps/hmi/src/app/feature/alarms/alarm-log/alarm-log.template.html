@@ -27,13 +27,17 @@
     </tbody>
 </table>
 
-<nav [attr.aria-label]="texts.pages">
-    @if (!isNewest()) {
-        <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(null)">{{ texts.newest }}</a>
-    }
-
+<div class="pages">
     @let older = olderThan();
-    @if (older !== null) {
-        <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(older)">{{ texts.older }}</a>
+    @if (!isNewest() || older !== null) {
+        <nav [attr.aria-label]="texts.pages">
+            @if (!isNewest()) {
+                <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(null)">{{ texts.newest }}</a>
+            }
+
+            @if (older !== null) {
+                <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(older)">{{ texts.older }}</a>
+            }
+        </nav>
     }
-</nav>
+</div>

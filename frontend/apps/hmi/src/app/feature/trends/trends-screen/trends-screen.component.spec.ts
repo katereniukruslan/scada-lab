@@ -7,7 +7,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ConnectionStore } from '../../../core/channels';
-import { result } from '../../../core/loadable';
+import { result, type Loadable } from '../../../core/loadable';
 import { NOW, utcTime } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { TIME_FORMAT, TrendChart } from '../../../ui';
@@ -17,7 +17,9 @@ const PRESENT = Date.UTC(2026, 11, 26, 12);
 const HOUR = 3_600_000;
 const iso = (time: number): string => new Date(time).toISOString();
 
-async function open(url: string) {
+const TAGS = result({ sequence: 1, tags: [{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }] });
+
+async function open(url: string, telemetry: Loadable<unknown> = TAGS) {
     TestBed.configureTestingModule({
         providers: [
             provideRouter([{ path: 'trends', children: TRENDS_ROUTES }]),
@@ -28,14 +30,7 @@ async function open(url: string) {
             { provide: ConnectionStore, useValue: { longLostSince: signal(null), state: signal('connected') } },
             {
                 provide: TelemetryStore,
-                useValue: {
-                    data: signal(
-                        result({
-                            sequence: 1,
-                            tags: [{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }],
-                        }),
-                    ),
-                },
+                useValue: { data: signal(telemetry) },
             },
         ],
     });
@@ -160,6 +155,13 @@ describe('TrendsScreen', () => {
 
         http.expectNone(() => true);
         expect(text('hmi-empty-state')).toBe('Choose a tag to see its history.');
+        expect(text('hmi-status-line')).toBe('');
+    });
+
+    it('says why there is no tag to choose', async () => {
+        const { text } = await open('/trends', { state: 'error', error: 'The SCADA server does not answer.' });
+
+        expect(text('hmi-status-line')).toBe('The SCADA server does not answer.');
     });
 
     it('keeps the range when another tag is chosen, and never shows the old one under the new name', async () => {

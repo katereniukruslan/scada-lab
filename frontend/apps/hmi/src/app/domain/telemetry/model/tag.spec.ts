@@ -36,6 +36,8 @@ describe('tagValue (ADR-0002)', () => {
     it.each<[string, Partial<TagReading>]>([
         ['TAG-1, TAG-2: no value, but Good', NEVER],
         ['TAG-1: no value, but Uncertain', { ...NEVER, quality: 'Uncertain', reason: 'DeviceStale' }],
+        ['TAG-3: not a number', { value: NaN }],
+        ['TAG-3: infinite, and not Good', { value: Infinity, quality: 'Bad', reason: 'CommFailure' }],
         ['TAG-4: a value without its time', { sourceTimestamp: null }],
         ['TAG-4: a time without a value', { value: null, quality: 'Bad', reason: 'CommFailure' }],
         ['TAG-7: Good with a reason', { reason: 'CommFailure' }],

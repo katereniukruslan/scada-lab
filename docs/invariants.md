@@ -13,7 +13,7 @@ What is always true in this system, whatever fails. Only rules whose breach woul
 | --- | --- | --- | --- |
 | `TAG-1` | No value ⇒ `Bad` | ADR-0002 | Constructor; type in the HMI |
 | `TAG-2` | `Good` ⇒ a finite value | ADR-0002 | Follows from `TAG-1` and `TAG-3`; type in the HMI |
-| `TAG-3` | A value is never NaN or infinity | ADR-0002 | Constructor |
+| `TAG-3` | A value is never NaN or infinity | ADR-0002 | Constructor, in the HMI too |
 | `TAG-4` | No value ⇔ no timestamps | ADR-0002 | Constructor; type in the HMI |
 | `TAG-5` | Going `Bad` because of the link changes neither value nor timestamps | ADR-0002 | Test with random sequences |
 | `TAG-6` | Timestamps are UTC | ADR-0002 | Constructor |

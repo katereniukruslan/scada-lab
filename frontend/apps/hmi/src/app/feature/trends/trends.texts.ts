@@ -23,4 +23,5 @@ export const TRENDS_TEXTS = {
     noTag: 'Choose a tag to see its history.',
     gap: 'No data collected',
     loading: 'Loading the history…',
+    loadingTags: 'Loading the tags…',
 };

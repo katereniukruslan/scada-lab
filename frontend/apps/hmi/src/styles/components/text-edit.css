@@ -36,7 +36,6 @@
 .hmi-text-edit:focus,
 .hmi-drag-value:focus {
     border-color: var(--hmi-color-selection-text);
-    outline: none;
 }
 
 .hmi-text-edit[readonly] {

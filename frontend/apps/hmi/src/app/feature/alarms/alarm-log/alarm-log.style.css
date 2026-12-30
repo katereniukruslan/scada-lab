@@ -1,10 +1,15 @@
-nav {
+/* Always there, also without links: they move nothing when they come (ADR-0037). */
+.pages {
     display: flex;
     align-items: center;
-    gap: var(--hmi-space-lg);
     min-height: var(--hmi-control-min-height);
     padding-inline: var(--hmi-space-sm);
     border-block-start: var(--hmi-border-width) solid var(--hmi-color-border);
+}
+
+nav {
+    display: flex;
+    gap: var(--hmi-space-lg);
 }
 
 /* As wide as "Over" and "Action" of the table above, so that the columns before it stand under each other (ADR-0037). */

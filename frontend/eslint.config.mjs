@@ -99,7 +99,15 @@ const restrict = (files, patterns, ignores = []) => ({
   rules: {
     '@typescript-eslint/no-restricted-imports': [
       'error',
-      { patterns: [publicDomainOnly, ...(files[0].includes('/api/') ? [] : [noHttpClient]), ...patterns] },
+      {
+        patterns: [
+          publicDomainOnly,
+          signalFormsOnly,
+          ...(files[0].includes('/ui/') ? [] : [notBareFormField]),
+          ...(files[0].includes('/api/') ? [] : [noHttpClient]),
+          ...patterns,
+        ],
+      },
     ],
   },
 });
@@ -112,6 +120,15 @@ const noHttpClient = {
   group: ['@angular/common/http'],
   importNames: ['HttpClient', 'httpResource'],
   message: 'Use a domain store or resource. Only domain API adapters make HTTP requests.',
+};
+const signalFormsOnly = {
+  regex: '^@angular/forms$',
+  message: 'Use Signal Forms, @angular/forms/signals: one way for every form (docs/frontend-architecture.md, Forms).',
+};
+const notBareFormField = {
+  group: ['@angular/forms/signals'],
+  importNames: ['FormField'],
+  message: 'Use a directive from ui/field, which brings FormField and its accessibility (docs/frontend-architecture.md, Forms).',
 };
 const noModelState = {
   group: ['@angular/core'],

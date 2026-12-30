@@ -1,4 +1,9 @@
-<div class="turbines" role="group" [attr.aria-label]="texts.choose">
+<div
+    class="turbines"
+    [class.hmi-stale]="lab.turbines().state === 'stale'"
+    role="group"
+    [attr.aria-label]="texts.choose"
+>
     @for (item of turbines(); track item.id) {
         <button
             class="hmi-button"

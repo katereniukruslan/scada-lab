@@ -32,7 +32,7 @@ libs/mimic/            the diagram engine
 | Drawn element | Place |
 | --- | --- |
 | Indicator: shows a number, its own `<svg>` in HTML | `ui/<name>-indicator/` |
-| Symbol: equipment on a diagram, a `<g>` placed by `libs/mimic` | `ui/symbols/<name>.symbol.ts`, with its ports; one file with template and styles |
+| Symbol: equipment on a diagram, a `<g>` placed by `libs/mimic` | `ui/symbols/<name>.symbol.ts`, with its ports; one file with template and its own styles, the shared ones are in `symbol.style.css` |
 
 A breaker on a diagram is a symbol, not a control: a click only selects it. `ui/symbols/` has its own `index.ts`, which keeps the symbols out of the startup bundle.
 
@@ -81,7 +81,7 @@ All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A va
 
 ## Forms
 
-Signal Forms (`@angular/forms/signals`), also for a small form, so that there is one way: the model is a signal, `[formRoot]` submits. The rules and their texts are a Zod schema (`zod/mini`) in `<name>-form.schema.ts` beside the form, joined with `validateStandardSchema`. It only checks: a `z.trim()` does not change the value of the form. It also does not tell the field that it is required, so the input gets `aria-required="true"`. A field is a `<label class="hmi-field">` around a native input with a directive from `ui/field/`: `hmiTextInput`, `hmiPasswordInput`. The directive brings `FormField` and the shared behaviour (`FieldValidity`: `aria-invalid`) through `hostDirectives`, so do not import `FormField` itself: then a bare `<input [formField]>` does not compile. A new kind of input is composed the same way. Not `FormsModule` or `ReactiveFormsModule`. What the server refuses stays in the domain store. A single control that applies at once, such as a filter, needs no form.
+Signal Forms (`@angular/forms/signals`), also for a small form, so that there is one way: the model is a signal, `[formRoot]` submits. The rules and their texts are a Zod schema (`zod/mini`) in `<name>-form.schema.ts` beside the form, joined with `validateStandardSchema`. It only checks: a `z.trim()` does not change the value of the form. It also does not tell the field that it is required, so the input gets `aria-required="true"`. A field is a `<label class="hmi-field">` around a native input with a directive from `ui/field/`: `hmiTextInput`, `hmiPasswordInput`. The directive brings `FormField` and the shared behaviour (`FieldValidity`: `aria-invalid`) through `hostDirectives`, so do not import `FormField` itself: then a bare `<input [formField]>` does not compile. A new kind of input is composed the same way. Not `FormsModule` or `ReactiveFormsModule`; lint holds both. What the server refuses stays in the domain store. A single control that applies at once, such as a filter, needs no form.
 
 ## Errors and loading
 

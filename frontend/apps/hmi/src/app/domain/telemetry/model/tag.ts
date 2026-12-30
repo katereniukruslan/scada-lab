@@ -55,7 +55,7 @@ export interface TagReading extends TagInfo {
     readonly receivedTimestamp: Date | null;
 }
 
-/** Refuses what breaks TAG-1, TAG-4 or TAG-7, as the constructor of the server does. */
+/** Refuses what breaks TAG-1, TAG-3, TAG-4 or TAG-7, as the constructor of the server does. */
 export function tagValue(reading: TagReading): TagValue {
     const { name, unit, source, value, quality, reason, sourceTimestamp, receivedTimestamp } = reading;
     const info = { name, unit, source };
@@ -67,7 +67,7 @@ export function tagValue(reading: TagReading): TagValue {
 
         return { ...info, quality, reason, last: null, sourceTimestamp, receivedTimestamp };
     }
-    if (sourceTimestamp === null || receivedTimestamp === null) throw contradiction(reading);
+    if (!Number.isFinite(value) || sourceTimestamp === null || receivedTimestamp === null) throw contradiction(reading);
     const measured = { sourceTimestamp, receivedTimestamp };
 
     if (quality === 'Good') {

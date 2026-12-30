@@ -95,6 +95,7 @@ describe('FaultInjectionScreen', () => {
         lab.turbines.set({ state: 'stale', last: [turbine('WTG01')], error: 'No answer.' });
         await fixture.whenStable();
 
+        expect(element.querySelector('.turbines')?.classList).toContain('hmi-stale');
         await click('hmi-turbine-faults button');
         expect(element.querySelector('hmi-turbine-faults button')?.getAttribute('aria-disabled')).toBe('true');
         expect(commands).toEqual([]);
