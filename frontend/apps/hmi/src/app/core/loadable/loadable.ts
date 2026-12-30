@@ -1,12 +1,11 @@
+/** `last` and not `value`: whoever reads an old value has to write so, or it does not compile (ADR-0002). */
 export type Loadable<TData> =
     | { readonly state: 'loading' }
     | { readonly state: 'error'; readonly error: string }
     | { readonly state: 'result'; readonly value: TData }
-    | { readonly state: 'stale'; readonly value: TData; readonly error: string | null };
+    | { readonly state: 'stale'; readonly last: TData; readonly error: string | null };
 
 export type LoadState = Loadable<unknown>['state'];
-
-export type Available<TData> = Extract<Loadable<TData>, { readonly value: TData }>;
 
 export const LOADING = { state: 'loading' } as const satisfies Loadable<never>;
 
@@ -20,8 +19,9 @@ export function afterFailure<TData>(data: Loadable<TData>, error: string): Loada
         case 'error':
             return { state: 'error', error };
         case 'result':
+            return { state: 'stale', last: data.value, error };
         case 'stale':
-            return { state: 'stale', value: data.value, error };
+            return { ...data, error };
     }
 }
 
@@ -31,8 +31,9 @@ export function outdated<TData>(data: Loadable<TData>): Loadable<TData> {
         case 'error':
             return LOADING;
         case 'result':
+            return { state: 'stale', last: data.value, error: null };
         case 'stale':
-            return { state: 'stale', value: data.value, error: null };
+            return { ...data, error: null };
     }
 }
 
@@ -45,18 +46,20 @@ export function mapLoadable<TData, TResult>(
         case 'error':
             return data;
         case 'result':
+            return result(change(data.value));
         case 'stale':
-            return { ...data, value: change(data.value) };
+            return { ...data, last: change(data.last) };
     }
 }
 
-export function valueOr<TData, TFallback>(data: Loadable<TData>, fallback: TFallback): TData | TFallback {
+export function lastKnownOr<TData, TFallback>(data: Loadable<TData>, fallback: TFallback): TData | TFallback {
     switch (data.state) {
         case 'loading':
         case 'error':
             return fallback;
         case 'result':
-        case 'stale':
             return data.value;
+        case 'stale':
+            return data.last;
     }
 }

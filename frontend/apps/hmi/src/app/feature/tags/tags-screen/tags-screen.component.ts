@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { mapLoadable, valueOr } from '../../../core/loadable';
+import { lastKnownOr, mapLoadable } from '../../../core/loadable';
 import { screenLink, TREND_PARAMS } from '../../../core/navigation';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { Loaded, screenStatus } from '../../../pattern/data-status';
@@ -27,7 +27,7 @@ export class TagsScreen {
     protected readonly status = screenStatus(() => telemetryMessage(this.store.data()));
     protected readonly tags = computed(() => mapLoadable(this.store.data(), ({ tags }) => tags));
     protected readonly sequence = computed(() =>
-        valueOr(
+        lastKnownOr(
             mapLoadable(this.store.data(), ({ sequence }) => sequence),
             null,
         ),

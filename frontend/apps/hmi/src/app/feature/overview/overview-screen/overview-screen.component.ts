@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
-import { mapLoadable, result, valueOr } from '../../../core/loadable';
+import { lastKnownOr, mapLoadable, result } from '../../../core/loadable';
 import { StationLayoutStore } from '../../../domain/station-layout';
 import { knownTags, TelemetryStore } from '../../../domain/telemetry';
 import { dataStatus, Loaded, screenStatus } from '../../../pattern/data-status';
@@ -29,17 +29,18 @@ export class OverviewScreen {
             overviewFeeders(feeders, knownTags(telemetry)),
         );
 
-        const feeders = valueOr(layout, null);
+        const feeders = lastKnownOr(layout, null);
 
         if (feeders === null) {
             return layout;
         }
 
-        return telemetry.state === 'stale' ? { ...telemetry, value: feeders } : result(feeders);
+        return telemetry.state === 'stale' ? { ...telemetry, last: feeders } : result(feeders);
     });
 
     protected readonly status = screenStatus(
         () => dataStatus(this.feeders(), OVERVIEW_TEXTS.loadingLayout),
         () => telemetryMessage(this.telemetryStore.data()),
+        () => dataStatus(this.layoutStore.layout(), OVERVIEW_TEXTS.loadingLayout), // old, while the values are live
     );
 }

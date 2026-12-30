@@ -6,8 +6,9 @@
                 <hmi-priority-mark [level]="priority" />
                 {{ texts.missing[data.state] }}
             } @else {
-                <hmi-priority-mark [level]="priority" [filled]="data.value[priority].unacknowledged > 0" />
-                {{ data.value[priority].all }}
+                @let known = data.state === 'stale' ? data.last : data.value;
+                <hmi-priority-mark [level]="priority" [filled]="known[priority].unacknowledged > 0" />
+                {{ known[priority].all }}
             }
         </span>
     }

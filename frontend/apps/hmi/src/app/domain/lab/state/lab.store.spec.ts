@@ -75,7 +75,7 @@ describe('LabStore', () => {
         commands[0]?.complete();
         lists[1]?.error(new Error('no answer'));
 
-        expect(store.turbines()).toMatchObject({ state: 'stale', value: [WTG01] });
+        expect(store.turbines()).toMatchObject({ state: 'stale', last: [WTG01] });
     });
 
     it('comes back after a failed request when the person asks for the list again', () => {

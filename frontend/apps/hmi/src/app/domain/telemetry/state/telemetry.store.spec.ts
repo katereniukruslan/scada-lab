@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Subject, type Observable } from 'rxjs';
 
 import type { ParseResult } from '../../../core/channels';
-import { mapLoadable, valueOr } from '../../../core/loadable';
+import { lastKnownOr, mapLoadable } from '../../../core/loadable';
 import type { TelemetryStream } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
 import { TELEMETRY_STREAM } from '../api/telemetry.token';
@@ -64,7 +64,7 @@ function setUp() {
         return data.state === 'error' || data.state === 'stale' ? data.error : null;
     };
     const sequence = () =>
-        valueOr(
+        lastKnownOr(
             mapLoadable(store.data(), (known) => known.sequence),
             null,
         );

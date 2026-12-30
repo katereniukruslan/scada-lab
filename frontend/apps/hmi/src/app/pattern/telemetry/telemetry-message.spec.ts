@@ -42,7 +42,7 @@ describe('telemetryMessage', () => {
 
     it('says first what explains the rest: an error, then values that are not live', () => {
         const { data, status } = setUp();
-        data.set({ state: 'stale', value: { sequence: 1, tags: SILENT }, error: null });
+        data.set({ state: 'stale', last: { sequence: 1, tags: SILENT }, error: null });
         expect(status()).toEqual({ level: 'warning', text: 'Not live. Showing the last received values.' });
 
         data.set({ state: 'error', error: 'The server does not answer.' });

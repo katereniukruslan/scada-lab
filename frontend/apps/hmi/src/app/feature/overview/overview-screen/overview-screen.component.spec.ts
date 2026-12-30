@@ -114,4 +114,15 @@ describe('OverviewScreen', () => {
 
         expect(element.querySelector('.feeders.hmi-stale')).not.toBeNull();
     });
+
+    it('says that the layout is old, and does not dim values that are live', async () => {
+        const { element, notices } = await render([power('WTG01', 'WTG01', 'None'), power('WTG02', 'WTG02', 'None')], {
+            state: 'stale',
+            last: LAYOUT,
+            error: 'The layout cannot be read.',
+        });
+
+        expect(notices()).toEqual(['The layout cannot be read.']);
+        expect(element.querySelector('.feeders')?.classList).not.toContain('hmi-stale');
+    });
 });

@@ -6,7 +6,7 @@ import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { PageActivity, PageMessages } from '../../../core/browser';
 import { CHANNEL_CONFIG, injectRetrySchedule } from '../../../core/channels';
-import { afterFailure, LOADING, result, valueOr, type Loadable } from '../../../core/loadable';
+import { afterFailure, lastKnownOr, LOADING, result, type Loadable } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Credentials, Permission, Session } from '../model/session';
@@ -35,7 +35,6 @@ export const SessionStore = signalStore(
         _loggedInHere: new Subject<void>(),
     })),
     withProps(({ _loggedInHere, _pageMessages }) => ({
-        /** Here or in another page: they share the cookie, so the session before it has ended for all of them. */
         loggedIn: merge(_loggedInHere, _pageMessages.received(LOGGED_IN)),
     })),
     withMethods((store) => {
@@ -100,7 +99,7 @@ export const SessionStore = signalStore(
             },
             logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, LOGGED_OUT),
             may: (permission: Permission): boolean =>
-                valueOr(store.session(), null)?.permissions.includes(permission) ?? false,
+                lastKnownOr(store.session(), null)?.permissions.includes(permission) ?? false,
             forgetError(): void {
                 patchState(store, { changeError: null });
             },

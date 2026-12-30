@@ -92,7 +92,7 @@ describe('tagHistoryResource', () => {
         const { get, resource, pass } = setUp(of(FIRST));
         get.mockReturnValue(failure(502));
         await pass(5_100);
-        expect(resource()).toEqual({ state: 'stale', value: FIRST, error: 'The SCADA server does not answer.' });
+        expect(resource()).toEqual({ state: 'stale', last: FIRST, error: 'The SCADA server does not answer.' });
 
         get.mockReturnValue(of(SECOND));
         await pass(5_000);

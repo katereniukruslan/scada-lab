@@ -100,14 +100,26 @@ A **state** is shown where it lives, as long as it lasts. Only an **event** may 
 | The link is gone while a screen is open | The screen stays, its data are marked as not live: never the login page |
 | A refused acknowledgement | The status line of the Alarms screen, until the next one |
 
-Every store and resource gives `Loadable<T>` (`core/loadable`), and a consumer switches over its `state`:
+Every store and resource gives `Loadable<T>` (`core/loadable`), and that is the only form in which a component gets them:
 
 | `state` | Meaning | On screen |
 | --- | --- | --- |
 | `loading` | Nothing came yet | The structure with "…" in place of values |
 | `error` | Nothing came, and why | The reason in the status line, "No data" in place of values |
 | `result` | The server said this, also when it is an empty list | The values, or "there are none" |
-| `stale` | The last value, not the present one; `error` says why when it is known | The last values, dimmed |
+| `stale` | The last value, in `last`, not the present one; `error` says why when it is known | The last values, dimmed |
+
+How to read it, from the usual way to the rare one:
+
+| Need | Use |
+| --- | --- |
+| Draw a block | `*hmiLoaded` with the whole `Loadable`: it marks old data by itself |
+| Change the value, keep the state | `mapLoadable` |
+| A value outside a block, or a decision | `lastKnownOr(data, fallback)`; show beside it that it may be old |
+| Another text for every state | A table by `state` |
+| Another behaviour for every state | `switch` |
+
+An old value has another name, `last`, so code that forgets about `stale` does not compile, in templates too. That it is also shown as old, only a review sees.
 
 Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/data-status`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`mapLoadable`). `dataStatus` beside it makes the message for the status line; `overLink` in `core/channels` turns a result into `stale` when the link is gone.
 

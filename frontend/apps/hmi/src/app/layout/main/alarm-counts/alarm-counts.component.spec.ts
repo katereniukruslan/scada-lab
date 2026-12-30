@@ -45,6 +45,6 @@ describe('AlarmCounts', () => {
 
         expect((await render(result(none))).spoken).toBe('No alarms.');
         TestBed.resetTestingModule();
-        expect((await render({ state: 'stale', value: none, error: null })).spoken).toBe('No alarms. Not live.');
+        expect((await render({ state: 'stale', last: none, error: null })).spoken).toBe('No alarms. Not live.');
     });
 });

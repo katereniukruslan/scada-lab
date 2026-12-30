@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 
-import { valueOr } from '../../../core/loadable';
+import { lastKnownOr } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
 import { dataStatus } from '../../../pattern/data-status';
 import { StatusLine, type StatusMessage } from '../../../ui';
@@ -26,20 +26,14 @@ export class FaultPanel {
 
     public readonly selected = model.required<string | null>();
 
-    protected readonly turbines = computed(() => valueOr(this.lab.turbines(), []));
+    protected readonly turbines = computed(() => lastKnownOr(this.lab.turbines(), []));
     protected readonly turbine = computed(() => this.turbines().find(({ id }) => id === this.selected()) ?? null);
     protected readonly placeholder = computed(() => {
         const id = this.selected();
 
-        if (id === null) return FAULT_INJECTION_TEXTS.hint;
-        switch (this.lab.turbines().state) {
-            case 'loading':
-            case 'error':
-                return FAULT_INJECTION_TEXTS.hint;
-            case 'result':
-            case 'stale':
-                return FAULT_INJECTION_TEXTS.notRunning(id);
-        }
+        if (id === null || lastKnownOr(this.lab.turbines(), null) === null) return FAULT_INJECTION_TEXTS.hint;
+
+        return FAULT_INJECTION_TEXTS.notRunning(id);
     });
     protected readonly busy = computed(() => {
         const id = this.selected();

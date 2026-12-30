@@ -75,7 +75,7 @@ describe('StationLayoutStore', () => {
         state.set('connected');
         TestBed.tick();
 
-        expect(store.layout()).toEqual({ state: 'stale', value: LAYOUT, error: 'The SCADA server does not answer.' });
+        expect(store.layout()).toEqual({ state: 'stale', last: LAYOUT, error: 'The SCADA server does not answer.' });
     });
 
     describe('without a change of the link', () => {

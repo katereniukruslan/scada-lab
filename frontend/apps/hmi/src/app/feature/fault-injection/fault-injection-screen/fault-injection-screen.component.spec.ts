@@ -90,7 +90,7 @@ describe('FaultInjectionScreen', () => {
     it('offers the list again while the Lab service does not answer and every command is locked', async () => {
         const { element, lab, commands, click, fixture } = await render([turbine('WTG01')]);
         await click('.turbines button');
-        lab.turbines.set({ state: 'stale', value: [turbine('WTG01')], error: 'No answer.' });
+        lab.turbines.set({ state: 'stale', last: [turbine('WTG01')], error: 'No answer.' });
         await fixture.whenStable();
 
         await click('hmi-turbine-faults button');

@@ -48,7 +48,7 @@ describe('LoginStatus', () => {
         ['–', { state: 'error', error: 'why' }],
         ['Not logged in', result(null)],
         ['Anna Nowak', result(ANNA)],
-        ['Anna Nowak', { state: 'stale', value: ANNA, error: null }],
+        ['Anna Nowak', { state: 'stale', last: ANNA, error: null }],
     ] as const)('shows %s in the header', async (text, session) => {
         expect((await render(session)).user.header()).toBe(text);
     });

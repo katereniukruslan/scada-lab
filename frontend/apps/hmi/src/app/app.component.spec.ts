@@ -4,7 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { App } from './app.component';
 import { loginGuard, plantGuard, provideSessionWatcher } from './app.session';
-import { LOADING, result, type Loadable } from './core/loadable';
+import { lastKnownOr, LOADING, result, type Loadable } from './core/loadable';
 import { SessionStore, type Session } from './domain/access';
 
 @Component({ selector: 'hmi-plant', template: 'the plant', changeDetection: ChangeDetectionStrategy.OnPush })
@@ -18,11 +18,7 @@ const ANNA = result<Session | null>({ name: 'Anna Nowak', permissions: ['plant.r
 function open(url: string, first: Loadable<Session | null>) {
     const session = signal(first);
     const isSettled = computed(() => session().state !== 'loading');
-    const hasAccess = computed(() => {
-        const data = session();
-
-        return (data.state === 'result' || data.state === 'stale') && data.value !== null;
-    });
+    const hasAccess = computed(() => lastKnownOr(session(), null) !== null);
     TestBed.configureTestingModule({
         providers: [
             provideRouter([
@@ -104,7 +100,7 @@ describe('App', () => {
         const { fixture, session, settle, text } = open('/alarms', ANNA);
         await settle();
 
-        session.set({ state: 'stale', value: { name: 'Anna Nowak', permissions: ['plant.read'] }, error: 'why' });
+        session.set({ state: 'stale', last: { name: 'Anna Nowak', permissions: ['plant.read'] }, error: 'why' });
         await fixture.whenStable();
 
         expect(text()).toBe('the plant');

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import type { Loadable } from '../../../core/loadable';
+import { lastKnownOr, mapLoadable, type Loadable } from '../../../core/loadable';
 import { screenLink } from '../../../core/navigation';
 import { ALARM_PRIORITIES, type AlarmCount, type AlarmPriority } from '../../../domain/alarms';
 import { PriorityMark } from '../../../ui';
@@ -24,17 +24,9 @@ export class AlarmCounts {
 
     /** The name of the link and what a screen reader hears when it changes: a new alarm on any screen (ADR-0016, rule 4). */
     protected readonly summary = computed(() => {
-        const data = this.counts();
+        const text = lastKnownOr(mapLoadable(this.counts(), summaryOf), this.texts.unknown);
 
-        switch (data.state) {
-            case 'loading':
-            case 'error':
-                return MAIN_TEXTS.alarms.unknown;
-            case 'result':
-                return summaryOf(data.value);
-            case 'stale':
-                return `${summaryOf(data.value)} ${MAIN_TEXTS.alarms.stale}`;
-        }
+        return this.counts().state === 'stale' ? `${text} ${this.texts.stale}` : text;
     });
 }
 

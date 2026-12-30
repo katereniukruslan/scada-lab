@@ -14,7 +14,7 @@ import {
     type EmbeddedViewRef,
 } from '@angular/core';
 
-import { WaitingPlaces, type Available, type Loadable } from '../../core/loadable';
+import { WaitingPlaces, type Loadable } from '../../core/loadable';
 import { EmptyState } from '../../ui';
 import { LoadPlaceholder, type MissingState } from './load-placeholder.component';
 import { RowsPlaceholder } from './rows-placeholder.component';
@@ -77,11 +77,13 @@ export class Loaded<TData> {
                 this.replace(data.state);
                 break;
             case 'result':
+                if (empty !== undefined && isEmptyList(data.value)) this.replace('empty', empty);
+                else this.draw(data.value, data.state);
+                break;
             case 'stale':
-                if (empty === undefined || !Array.isArray(data.value) || data.value.length > 0) this.draw(data);
                 // An old empty list is not "there are none": only a live one says that.
-                else if (data.state === 'stale') this.replace('error');
-                else this.replace('empty', empty);
+                if (empty !== undefined && isEmptyList(data.last)) this.replace('error');
+                else this.draw(data.last, data.state);
         }
     }
 
@@ -113,7 +115,7 @@ export class Loaded<TData> {
     }
 
     /** The view stays from one value to the next: the keyboard focus may be in it. */
-    private draw({ state, value }: Available<TData>): void {
+    private draw(value: TData, state: 'result' | 'stale'): void {
         if (this.view === null) {
             this.clear();
             this.view = this.container.createEmbeddedView(this.template, { $implicit: value });
@@ -135,4 +137,8 @@ export class Loaded<TData> {
         this.view = null;
         this.placeholder = null;
     }
+}
+
+function isEmptyList(value: unknown): boolean {
+    return Array.isArray(value) && value.length === 0;
 }

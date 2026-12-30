@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { mapLoadable, valueOr, type Loadable } from '../../../core/loadable';
+import { lastKnownOr, mapLoadable, type Loadable } from '../../../core/loadable';
 import { ALARM_PARAMS } from '../../../core/navigation';
 import type { AlarmLogPage } from '../../../domain/alarms';
 import { Loaded } from '../../../pattern/data-status';
@@ -27,7 +27,7 @@ export class AlarmLog {
     protected readonly transitions = TRANSITION_TEXTS;
 
     protected readonly lines = computed(() => mapLoadable(this.page(), ({ lines }) => lines));
-    protected readonly olderThan = computed(() => valueOr(this.page(), null)?.olderThan ?? null);
+    protected readonly olderThan = computed(() => lastKnownOr(this.page(), null)?.olderThan ?? null);
 
     /** `null` removes the parameter: the newest page has none. */
     protected paramsOf(before: number | null): Record<string, number | null> {

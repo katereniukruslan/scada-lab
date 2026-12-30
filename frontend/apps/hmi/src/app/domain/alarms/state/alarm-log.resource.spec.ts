@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, type Observable } from 'rxjs';
 
 import { ConnectionStore, type Liveness } from '../../../core/channels';
-import { valueOr } from '../../../core/loadable';
+import { lastKnownOr } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import type { AlarmLogLine } from '../model/alarm';
@@ -62,14 +62,14 @@ describe('alarmLogResource', () => {
     it('goes page by page to the end, without a line lost or shown twice', async () => {
         const { before, log, pass } = setUp(50);
         await pass(0);
-        const first = valueOr(log(), null);
+        const first = lastKnownOr(log(), null);
         expect([first?.lines[0]?.id, first?.lines.at(-1)?.id, first?.olderThan]).toEqual([50, 26, 26]);
 
         before.set(26);
         TestBed.tick();
         await pass(0);
 
-        const last = valueOr(log(), null);
+        const last = lastKnownOr(log(), null);
         expect([last?.lines[0]?.id, last?.lines.at(-1)?.id, last?.olderThan]).toEqual([25, 1, null]);
     });
 
@@ -117,7 +117,7 @@ describe('alarmLogResource', () => {
         expect(answers).toHaveLength(2);
         await reply(1, 4);
 
-        expect(valueOr(log(), null)?.lines[0]?.id).toBe(4);
+        expect(lastKnownOr(log(), null)?.lines[0]?.id).toBe(4);
         expect(answers).toHaveLength(2);
     });
 

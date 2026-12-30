@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, type Observable } from 'rxjs';
 
 import type { ParseResult } from '../../../core/channels';
-import { LOADING, valueOr } from '../../../core/loadable';
+import { lastKnownOr, LOADING } from '../../../core/loadable';
 import { ALARMS_STREAM, type AlarmsStream } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import type { Alarm, AlarmList, AlarmState } from '../model/alarm';
@@ -68,7 +68,7 @@ function setUp() {
         sendWrong: () => {
             messages.next({ ok: false, error: 'alarms.0.state' });
         },
-        states: () => valueOr(store.alarms(), []).map(({ state, number }) => `${state} ${String(number)}`),
+        states: () => lastKnownOr(store.alarms(), []).map(({ state, number }) => `${state} ${String(number)}`),
         state: () => store.alarms().state,
     };
 }

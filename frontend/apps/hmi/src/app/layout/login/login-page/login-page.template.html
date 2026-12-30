@@ -12,7 +12,9 @@
             <p>{{ texts.tryingAgain }}</p>
         }
         @default {
-            @if (session.value; as user) {
+            @let user = session.state === 'stale' ? session.last : session.value;
+
+            @if (user !== null) {
                 <p>{{ texts.mayNotRead(user.name) }}</p>
             }
             <hmi-login-form />
