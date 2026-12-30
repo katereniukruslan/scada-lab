@@ -12,9 +12,9 @@ import { AlarmCounts } from '../alarm-counts/alarm-counts.component';
 import { Clock } from '../clock/clock.component';
 import { ConnectionBanner } from '../connection-banner/connection-banner.component';
 import { ConnectionStatus } from '../connection-status/connection-status.component';
+import { LoginStatus } from '../login-status/login-status.component';
 import { MAIN_TEXTS } from '../main.texts';
 import { ScreenTitle } from '../screen-title/screen-title.component';
-import { UserSession } from '../user-session/user-session.component';
 
 /**
  * The application frame in egui's panel layout: top panel, side panel, central panel.
@@ -37,7 +37,7 @@ import { UserSession } from '../user-session/user-session.component';
         ConnectionBanner,
         ConnectionStatus,
         ScreenTitle,
-        UserSession,
+        LoginStatus,
     ],
     templateUrl: './shell.template.html',
     styleUrl: './shell.style.css',

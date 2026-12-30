@@ -26,7 +26,7 @@ export const MAIN_TEXTS = {
         disconnected: 'Offline',
     } satisfies Record<ChannelState, string>,
 
-    user: {
+    login: {
         missing: { loading: '…', error: '–', result: 'Not logged in', stale: 'Not logged in' },
         button: (label: string): string => `User: ${label}`,
         title: 'Log in',

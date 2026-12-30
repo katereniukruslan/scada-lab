@@ -10,8 +10,8 @@
     {{ label() }}
 </button>
 
-<dialog #dialog class="hmi-popup" aria-labelledby="user-session-title" (close)="form.clear()">
-    <h2 id="user-session-title">{{ texts.title }}</h2>
+<dialog #dialog class="hmi-popup" aria-labelledby="login-status-title" (close)="form.clear()">
+    <h2 id="login-status-title">{{ texts.title }}</h2>
 
     @if (name(); as present) {
         <p>{{ texts.present(present) }}</p>

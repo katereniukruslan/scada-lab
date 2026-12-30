@@ -105,7 +105,7 @@ flowchart LR
     store -- "may()" --> button["Acknowledge button"]
     store -- hasAccess --> routes["app.session.ts"]
     routes --> address["/login or the screen"]
-    form["LoginForm, UserSession"] -. "logIn(), logOut()" .-> store
+    form["LoginForm, LoginStatus"] -. "logIn(), logOut()" .-> store
     store -. "POST, DELETE" .-> api
 ```
 

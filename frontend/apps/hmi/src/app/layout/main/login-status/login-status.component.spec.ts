@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 
 import { LOADING, result, type Loadable } from '../../../core/loadable';
 import { SessionStore, type Credentials, type Session } from '../../../domain/access';
-import { UserSession } from './user-session.component';
-import { UserSessionHarness } from './user-session.component.harness';
+import { LoginStatus } from './login-status.component';
+import { LoginStatusHarness } from './login-status.component.harness';
 
 const ANNA: Session = { name: 'Anna Nowak', permissions: [] };
 
@@ -18,13 +18,13 @@ async function render(session: Loadable<Session | null>) {
         forgetError: vi.fn(),
     };
     TestBed.configureTestingModule({ providers: [{ provide: SessionStore, useValue: store }] });
-    const fixture = TestBed.createComponent(UserSession);
+    const fixture = TestBed.createComponent(LoginStatus);
     await fixture.whenStable();
 
-    return { store, user: new UserSessionHarness(fixture) };
+    return { store, user: new LoginStatusHarness(fixture) };
 }
 
-describe('UserSession', () => {
+describe('LoginStatus', () => {
     // jsdom has the element without its methods. Escape, focus and the top layer are the browser's own.
     beforeAll(() => {
         Object.assign(HTMLDialogElement.prototype, {

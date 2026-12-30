@@ -10,18 +10,17 @@ import { MAIN_TEXTS } from '../main.texts';
  * logs in over the present one while the plant stays in view (ADR-0044).
  */
 @Component({
-    selector: 'hmi-user-session',
+    selector: 'hmi-login-status',
     imports: [LoginForm],
-    templateUrl: './user-session.template.html',
-    styleUrl: './user-session.style.css',
+    templateUrl: './login-status.template.html',
+    styleUrl: './login-status.style.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UserSession {
+export class LoginStatus {
     protected readonly store = inject(SessionStore);
 
-    protected readonly texts = MAIN_TEXTS.user;
+    protected readonly texts = MAIN_TEXTS.login;
 
-    /** `null`: nobody, or not known. */
     protected readonly name = computed(() => valueOr(this.store.session(), null)?.name ?? null);
 
     protected readonly label = computed(() => this.name() ?? this.texts.missing[this.store.session().state]);

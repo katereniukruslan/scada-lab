@@ -1,16 +1,16 @@
 import type { ComponentFixture } from '@angular/core/testing';
 
-import type { UserSession } from './user-session.component';
+import type { LoginStatus } from './login-status.component';
 
 /** The user in the header in the words of its reader. */
-export class UserSessionHarness {
-    private readonly fixture: ComponentFixture<UserSession>;
+export class LoginStatusHarness {
+    private readonly fixture: ComponentFixture<LoginStatus>;
     private readonly element: HTMLElement;
 
-    public constructor(fixture: ComponentFixture<UserSession>) {
+    public constructor(fixture: ComponentFixture<LoginStatus>) {
         const element: unknown = fixture.nativeElement;
 
-        if (!(element instanceof HTMLElement)) throw new Error('UserSession did not render an element.');
+        if (!(element instanceof HTMLElement)) throw new Error('LoginStatus did not render an element.');
         this.fixture = fixture;
         this.element = element;
     }
@@ -57,7 +57,7 @@ export class UserSessionHarness {
     private dialog(): HTMLDialogElement {
         const dialog = this.element.querySelector('dialog');
 
-        if (dialog === null) throw new Error('UserSession has no dialog.');
+        if (dialog === null) throw new Error('LoginStatus has no dialog.');
 
         return dialog;
     }
