@@ -43,6 +43,8 @@ REST answers are typed by the client generated from OpenAPI. Hub messages have n
 | Would a colleague opening the link need it: tag, period, page? | The address |
 | Is it typed, but not sent yet? | The form: the only place bound both ways |
 
+A screen derives with `computed`, or `linkedSignal` when the value before matters, and acts in a method. Lint refuses `effect` in `feature/` and `layout/`: a signal set in an effect is a copy that is late and may lose its `stale`. An effect is for a directive that leads out of Angular, such as a canvas. Lint also refuses `Subject` and `toObservable` there and in `pattern/`: a stream belongs in `domain/<name>/state`.
+
 ## Domains
 
 | Domain | Source | Is updated | Commands | Lives as long as |

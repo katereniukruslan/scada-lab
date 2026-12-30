@@ -151,6 +151,23 @@ const notOwnClock = {
   selector: 'NewExpression[callee.name="Date"][arguments.length=0]',
   message: 'Inject NOW from core/time, or take the moment as a parameter in model/: a test gives its own time.',
 };
+const lazyOnlyInRoutes = {
+  selector: 'ImportExpression',
+  message: 'import() only in app.routes.ts: the rules about layers do not see it (ADR-0014).',
+};
+const noEffect = {
+  selector: 'ImportDeclaration[source.value="@angular/core"] ImportSpecifier[imported.name=/^(effect|afterRenderEffect)$/]',
+  message: 'A screen derives with computed or linkedSignal and acts in a method; an effect is for a directive that leads out of Angular (docs/frontend-data-flow.md).',
+};
+const noOwnStreams = ['ImportDeclaration[source.value="rxjs"] ImportSpecifier[imported.name=/Subject$/]', 'ImportSpecifier[imported.name="toObservable"]'].map(
+  (selector) => ({ selector, message: 'Presentation reads signals; a stream belongs in domain/<name>/state (docs/frontend-data-flow.md).' }),
+);
+const presentationSyntax = (folder, ...rules) => ({
+  basePath: import.meta.dirname,
+  files: [`${APP}/${folder}/**/*.ts`],
+  ignores: ['**/*.spec.ts'],
+  rules: { 'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes, ...rules] },
+});
 
 const appBoundaries = [
   {
@@ -158,11 +175,11 @@ const appBoundaries = [
     files: [`${APP}/**/*.ts`],
     ignores: [`${APP}/**/*.spec.ts`, `${APP}/core/time/now.ts`],
     rules: {
-      'no-restricted-syntax': ['error', notOwnClock],
+      'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes],
       'no-restricted-properties': ['error', { object: 'Date', property: 'now', message: notOwnClock.message }],
     },
   },
-  // The app root: wires everything; features only lazily (a dynamic import() is not checked by this rule).
+  // The app root: wires everything; features only lazily.
   restrict(
     [`${APP}/*.ts`],
     [
@@ -440,6 +457,14 @@ export default defineConfig([
       };
     }),
   {
+    basePath: import.meta.dirname,
+    files: [`${APP}/app.routes.ts`],
+    rules: { 'no-restricted-syntax': ['error', notOwnClock] },
+  },
+  presentationSyntax('feature', noEffect, ...noOwnStreams),
+  presentationSyntax('layout', noEffect, ...noOwnStreams),
+  presentationSyntax('pattern', ...noOwnStreams),
+  {
     // A type parameter says what it stands for: TData, TParams, not T and P.
     basePath: import.meta.dirname,
     files: [`${APP}/**/*.ts`, 'libs/mimic/src/**/*.ts'],
@@ -470,6 +495,7 @@ export default defineConfig([
       'no-restricted-syntax': [
         'error',
         notOwnClock,
+        lazyOnlyInRoutes,
         {
           selector: 'Property[key.name="protectedState"][value.value=false]',
           message: 'Only the store may update its state (ADR-0028).',
