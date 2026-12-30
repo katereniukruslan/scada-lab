@@ -18,7 +18,7 @@ Moved here from later stages by the developer's decision, and working:
 
 ## Left for the acceptance
 
-- [ ] The HMI connects again by itself after a restart of the SCADA: the hub, the snapshot and the station layout retry (ADR-0025); left: S-02 B
+- [ ] The HMI connects again by itself after a restart of the SCADA: the hub, the snapshot and the plant structure retry (ADR-0025); left: S-02 B
 - [ ] Scenarios S-01 and S-02 end to end, up to the screen; S-03, S-04 and S-06 against the SCADA log
 - [ ] Known defects: `docs/lab/ai-review-findings.md`
 - [ ] Accessibility pass (ADR-0016): live regions, keyboard, VoiceOver, contrast of the tokens

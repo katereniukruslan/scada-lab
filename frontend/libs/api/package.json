@@ -17,8 +17,8 @@
     "./history/model": "./generated/history/model/models.ts",
     "./lab": "./generated/lab/api.ts",
     "./lab/model": "./generated/lab/model/models.ts",
-    "./station-layout": "./generated/station-layout/api.ts",
-    "./station-layout/model": "./generated/station-layout/model/models.ts",
+    "./plant-structure": "./generated/plant-structure/api.ts",
+    "./plant-structure/model": "./generated/plant-structure/model/models.ts",
     "./telemetry": "./generated/telemetry/api.ts",
     "./telemetry/model": "./generated/telemetry/model/models.ts"
   }

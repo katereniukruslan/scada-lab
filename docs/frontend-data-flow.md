@@ -51,7 +51,7 @@ REST answers are typed by the client generated from OpenAPI. Hub messages have n
 | `alarms` | REST and hub | The server sends the whole list | Acknowledge | The shell |
 | `alarms`, the log | REST | The newest page only: with `AlarmLogWritten` and a new link | – | The screen |
 | `access` | REST | Every 30 s, after a 401 to any request, and when another page logs in or out | Log in, log out | The application |
-| `station-layout` | REST | With every new connection | – | The shell |
+| `plant-structure` | REST | With every new connection | – | The shell |
 | `history` | REST | Every 5 s while the period grows | – | The screen |
 | `lab` | REST | After every command, and by a button | Faults | The screen |
 
@@ -111,16 +111,16 @@ flowchart LR
 
 `SessionStore` knows who is logged in, `app.session.ts` where that leads. The hub is not asked about sessions: it carries data. Hiding a button is a courtesy: the server checks every request (ADR-0044).
 
-### station-layout
+### plant-structure
 
 ```mermaid
 flowchart LR
-    rest["GET /api/v1/station-layout"] --> api[StationLayoutApi] --> store[StationLayoutStore]
-    store -- layout --> overview[Overview]
+    rest["GET /api/v1/plant-structure"] --> api[PlantStructureApi] --> store[PlantStructureStore]
+    store -- structure --> overview[Overview]
     telemetry[TelemetryStore] -- data --> overview
 ```
 
-Overview joins two domains in a `computed`: the layout says which turbines there are, telemetry what they do.
+Overview joins two domains in a `computed`: the structure says which turbines there are, telemetry what they do.
 
 ### history
 

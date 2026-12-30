@@ -1,5 +1,5 @@
 using ScadaLab.Acquisition;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.Operations.OverPower;
 

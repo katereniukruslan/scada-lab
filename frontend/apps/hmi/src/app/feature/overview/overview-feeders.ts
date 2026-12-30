@@ -1,8 +1,8 @@
-import type { Feeder } from '../../domain/station-layout';
+import type { Feeder } from '../../domain/plant-structure';
 import type { TagValue } from '../../domain/telemetry';
 import { overPowerLevel, powerZones, scaleTopKw } from '../../pattern/turbine-power';
 
-/** The turbines come from the layout, not from the tags: one without data is shown as such, not hidden (ADR-0039). */
+/** The turbines come from the structure, not from the tags: one without data is shown as such, not hidden (ADR-0039). */
 export function overviewFeeders(feeders: readonly Feeder[], tags: readonly TagValue[]) {
     const byName = new Map(tags.map((tag) => [tag.name, tag]));
 

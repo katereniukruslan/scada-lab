@@ -2,7 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ScadaLab.Acquisition;
 using ScadaLab.Operations.OverPower;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.Operations.Tests;
 
@@ -14,7 +14,7 @@ public class OverPowerTests
         var configuration = new ConfigurationBuilder()
             .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings", "appsettings.Farm.json"))
             .Build();
-        using var services = new ServiceCollection().AddStationLayout(configuration).BuildServiceProvider();
+        using var services = new ServiceCollection().AddPlantStructure(configuration).BuildServiceProvider();
         var turbine = services.GetRequiredService<TurbinePowerCurves>().Turbines.Single(t => t.Id == "WTG05");
         DateTimeOffset? time = kw is null ? null : new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero);
         return OverPowerRules.Assess(turbine, new("WTG05.ActivePower", kw, "kW", "TurbineGateway", quality, reason, time, time));

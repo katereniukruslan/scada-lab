@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Options;
 using ScadaLab.Acquisition;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.Operations.Alarms;
 
-/// <summary>Which alarms the station can have, and what the tags say about the cause of each.</summary>
+/// <summary>Which alarms the plant can have, and what the tags say about the cause of each.</summary>
 internal sealed class AlarmScan(TurbinePowerCurves curves, IOptions<AlarmOptions> options)
 {
     /// <param name="tags">All current values.</param>

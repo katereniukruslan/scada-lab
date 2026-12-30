@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using ScadaLab.Acquisition;
 using ScadaLab.Operations.ExpectedPower;
 using ScadaLab.Operations.OverPower;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.Operations;
 

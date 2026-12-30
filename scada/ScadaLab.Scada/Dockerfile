@@ -13,7 +13,7 @@ COPY scada/ScadaLab.Access/ScadaLab.Access.csproj scada/ScadaLab.Access/
 COPY scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj scada/ScadaLab.Acquisition/
 COPY scada/ScadaLab.History/ScadaLab.History.csproj scada/ScadaLab.History/
 COPY scada/ScadaLab.Operations/ScadaLab.Operations.csproj scada/ScadaLab.Operations/
-COPY scada/ScadaLab.StationLayout/ScadaLab.StationLayout.csproj scada/ScadaLab.StationLayout/
+COPY scada/ScadaLab.PlantStructure/ScadaLab.PlantStructure.csproj scada/ScadaLab.PlantStructure/
 COPY scada/ScadaLab.Scada/ScadaLab.Scada.csproj scada/ScadaLab.Scada/
 RUN dotnet restore scada/ScadaLab.Scada/ScadaLab.Scada.csproj
 

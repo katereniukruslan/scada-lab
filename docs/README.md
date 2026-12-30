@@ -19,7 +19,7 @@ These describe the system as it is. If one disagrees with the code, it is a bug:
 | How do data reach a screen, by layer and domain | [frontend-data-flow.md](frontend-data-flow.md) |
 | What is always true, and what holds it | [invariants.md](invariants.md) |
 | What is in the registers | [modbus-map.md](modbus-map.md) |
-| What changed in an API | [REST telemetry](api/telemetry-changelog.md), [telemetry hub](api/telemetry-hub-changelog.md), [station layout](api/station-layout-changelog.md), [history](api/history-changelog.md), [alarms](api/alarms-changelog.md), [alarms hub](api/alarms-hub-changelog.md), [Lab](api/lab-changelog.md) |
+| What changed in an API | [REST telemetry](api/telemetry-changelog.md), [telemetry hub](api/telemetry-hub-changelog.md), [plant structure](api/plant-structure-changelog.md), [history](api/history-changelog.md), [alarms](api/alarms-changelog.md), [alarms hub](api/alarms-hub-changelog.md), [Lab](api/lab-changelog.md) |
 | What is done, what is next | [plan/stage-0.md](plan/stage-0.md), [plan/stage-1.md](plan/stage-1.md), [plan/process.md](plan/process.md) |
 | How is stage 0 accepted | [lab/acceptance-stage-0.md](lab/acceptance-stage-0.md) |
 | What is not decided | [open-questions.md](open-questions.md), [questions-for-expert.md](questions-for-expert.md) |

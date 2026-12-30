@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../../core/channels';
 import { result, toStale, type Loadable } from '../../../core/loadable';
-import { StationLayoutStore, type StationLayout } from '../../../domain/station-layout';
+import { PlantStructureStore, type PlantStructure } from '../../../domain/plant-structure';
 import { tagValue, TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
 
@@ -22,14 +22,14 @@ function power(device: string, source: string, reason: QualityReason): TagValue 
     });
 }
 
-const LAYOUT: StationLayout = {
+const STRUCTURE: PlantStructure = {
     feeders: [
         { id: 'A', turbines: [{ id: 'WTG01', ratedPowerKw: 3600, maxPowerKw: 3960 }] },
         { id: 'B', turbines: [{ id: 'WTG02', ratedPowerKw: 4200, maxPowerKw: 4620 }] },
     ],
 };
 
-async function render(initial: readonly TagValue[], layout: Loadable<StationLayout> = result(LAYOUT)) {
+async function render(initial: readonly TagValue[], structure: Loadable<PlantStructure> = result(STRUCTURE)) {
     const data = signal<Loadable<{ sequence: number; tags: readonly TagValue[] }>>(
         result({ sequence: 1, tags: initial }),
     );
@@ -40,7 +40,7 @@ async function render(initial: readonly TagValue[], layout: Loadable<StationLayo
         providers: [
             { provide: ConnectionStore, useValue: { longLostSince: signal(null) } },
             { provide: TelemetryStore, useValue: { data } },
-            { provide: StationLayoutStore, useValue: { layout: signal(layout) } },
+            { provide: PlantStructureStore, useValue: { structure: signal(structure) } },
         ],
     });
     const fixture = TestBed.createComponent(OverviewScreen);
@@ -86,7 +86,7 @@ describe('OverviewScreen', () => {
         expect(notices()).toEqual(['No reliable data: WTG01, WTG02.']);
     });
 
-    it('shows every turbine of the layout on its feeder, also one without tags', async () => {
+    it('shows every turbine of the structure on its feeder, also one without tags', async () => {
         const { element } = await render([power('WTG01', 'WTG01', 'None')]);
         const feeders = [...element.querySelectorAll('section')].map((section) => [
             section.querySelector('h2')?.textContent,
@@ -100,15 +100,15 @@ describe('OverviewScreen', () => {
         expect(element.querySelectorAll('hmi-turbine-tile')[1]?.textContent).toContain('No active power tag');
     });
 
-    it('says why there are no turbines when the layout did not come', async () => {
+    it('says why there are no turbines when the structure did not come', async () => {
         const { element, notices } = await render([], { state: 'error', error: 'The SCADA server does not answer.' });
 
         expect(notices()).toEqual(['The SCADA server does not answer.']);
         expect(element.querySelector('hmi-load-placeholder')?.textContent).toBe('No data');
     });
 
-    it('marks the turbines as old by the telemetry, not by the layout', async () => {
-        const { fixture, element, data } = await render([power('WTG01', 'WTG01', 'None')], toStale(result(LAYOUT)));
+    it('marks the turbines as old by the telemetry, not by the structure', async () => {
+        const { fixture, element, data } = await render([power('WTG01', 'WTG01', 'None')], toStale(result(STRUCTURE)));
         expect(element.querySelector('.feeders.hmi-stale')).toBeNull();
 
         data.update(toStale);
@@ -117,14 +117,14 @@ describe('OverviewScreen', () => {
         expect(element.querySelector('.feeders.hmi-stale')).not.toBeNull();
     });
 
-    it('says that the layout is old, and does not dim values that are live', async () => {
+    it('says that the structure is old, and does not dim values that are live', async () => {
         const { element, notices } = await render([power('WTG01', 'WTG01', 'None'), power('WTG02', 'WTG02', 'None')], {
             state: 'stale',
-            last: LAYOUT,
-            error: 'The layout cannot be read.',
+            last: STRUCTURE,
+            error: 'The structure cannot be read.',
         });
 
-        expect(notices()).toEqual(['The layout cannot be read.']);
+        expect(notices()).toEqual(['The structure cannot be read.']);
         expect(element.querySelector('.feeders')?.classList).not.toContain('hmi-stale');
     });
 });

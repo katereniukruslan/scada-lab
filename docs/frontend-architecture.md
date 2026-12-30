@@ -7,7 +7,7 @@ Where code goes and how it is written. The reasons are in ADR-0041 (structure, s
 ```
 apps/hmi/src/app/
   core/       infrastructure: browser, channels, errors, loadable, navigation, theme, time
-  domain/     headless domains: access, telemetry, alarms, history, station-layout, lab
+  domain/     headless domains: access, telemetry, alarms, history, plant-structure, lab
   layout/     frames around the screens: the shell and its parts
   ui/         components with inputs and outputs only; ui/symbols/ for diagrams
   pattern/    shared presentation of application data

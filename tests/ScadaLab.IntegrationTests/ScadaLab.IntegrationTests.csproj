@@ -19,7 +19,7 @@
     <ProjectReference Include="../../scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
     <ProjectReference Include="../../scada/ScadaLab.History/ScadaLab.History.csproj" />
     <ProjectReference Include="../../scada/ScadaLab.Operations/ScadaLab.Operations.csproj" />
-    <ProjectReference Include="../../scada/ScadaLab.StationLayout/ScadaLab.StationLayout.csproj" />
+    <ProjectReference Include="../../scada/ScadaLab.PlantStructure/ScadaLab.PlantStructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

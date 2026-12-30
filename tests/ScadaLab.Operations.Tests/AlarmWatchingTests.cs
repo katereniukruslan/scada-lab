@@ -11,7 +11,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ScadaLab.Acquisition;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.Operations.Tests;
 
@@ -69,7 +69,7 @@ public sealed class AlarmWatchingTests
             .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings", "appsettings.Farm.json"))
             .AddInMemoryCollection([new("Operations:Alarms:File", file), new("urls", "http://127.0.0.1:0")]);
         builder.Services.AddSingleton<ITagValues, OneTurbineAboveMaximum>().AddSingleton<ICalculatedTags, Nowhere>()
-            .AddStationLayout(builder.Configuration).AddOperations(builder.Configuration).AddAlarmWatching();
+            .AddPlantStructure(builder.Configuration).AddOperations(builder.Configuration).AddAlarmWatching();
         // As in the host: enums travel as their names.
         builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

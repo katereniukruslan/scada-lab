@@ -5,7 +5,7 @@ using ScadaLab.Access;
 using ScadaLab.Acquisition;
 using ScadaLab.History;
 using ScadaLab.Operations;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 // Design: composition root. The host knows the modules, not their insides: Acquisition is wired by one call,
 // its Modbus adapter and polling stay internal to the module (ADR-0013).
@@ -13,7 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddAccess(builder.Configuration);
 builder.Services.AddAcquisition(builder.Configuration);
-builder.Services.AddStationLayout(builder.Configuration);
+builder.Services.AddPlantStructure(builder.Configuration);
 builder.Services.AddOperations(builder.Configuration);
 builder.Services.AddHistory(builder.Configuration);
 
@@ -42,9 +42,9 @@ builder.Services.AddOpenApi(TelemetryApi.DocumentName, options => options.AddDoc
     document.Info.Version = TelemetryApi.Version;
     return Task.CompletedTask;
 }));
-builder.Services.AddOpenApi(StationLayoutModule.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
+builder.Services.AddOpenApi(PlantStructureModule.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
 {
-    document.Info.Version = StationLayoutModule.Version;
+    document.Info.Version = PlantStructureModule.Version;
     return Task.CompletedTask;
 }));
 
@@ -93,21 +93,21 @@ if (AccessTerminal.IsCommand(args)) return AccessTerminal.Run(args, app.Services
 app.MapHealthChecks("/health").AllowAnonymous(); // For Docker; it says nothing about the plant (ADR-0044).
 app.MapAccess();
 app.MapTelemetry();
-app.MapStationLayout();
+app.MapPlantStructure();
 app.MapHistory();
 app.MapAlarms();
 
 // The host is the only one that knows both modules, so it compares their lists (ADR-0039).
-var gaps = LayoutGaps.Between(
-    app.Services.GetRequiredService<StationLayoutResponse>(), app.Services.GetRequiredService<AcquiredDevices>().Names);
+var gaps = StructureGaps.Between(
+    app.Services.GetRequiredService<PlantStructureResponse>(), app.Services.GetRequiredService<AcquiredDevices>().Names);
 if (gaps.WithoutTags.Count > 0)
 {
-    app.Logger.LogWarning("Station layout: no tags for {Turbines}", string.Join(", ", gaps.WithoutTags));
+    app.Logger.LogWarning("Plant structure: no tags for {Turbines}", string.Join(", ", gaps.WithoutTags));
 }
 
-if (gaps.NotInLayout.Count > 0)
+if (gaps.NotInStructure.Count > 0)
 {
-    app.Logger.LogWarning("Station layout: tags of unknown devices {Devices}", string.Join(", ", gaps.NotInLayout));
+    app.Logger.LogWarning("Plant structure: tags of unknown devices {Devices}", string.Join(", ", gaps.NotInStructure));
 }
 
 app.Run();

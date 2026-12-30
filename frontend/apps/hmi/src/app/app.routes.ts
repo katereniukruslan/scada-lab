@@ -6,7 +6,7 @@ import { provideChannels } from './core/channels';
 import { describeScreen, LOGIN_PATH, SCREEN_PATHS } from './core/navigation';
 import { SessionStore } from './domain/access';
 import { AlarmsStore, provideAlarmsApi } from './domain/alarms';
-import { provideStationLayoutApi, StationLayoutStore } from './domain/station-layout';
+import { PlantStructureStore, providePlantStructureApi } from './domain/plant-structure';
 import { provideTelemetryApi, TelemetryStore } from './domain/telemetry';
 import { ROUTE_TEXTS } from './route.texts';
 
@@ -24,8 +24,8 @@ export const routes: Routes = [
             provideChannels({ reconnectOn: () => inject(SessionStore).loggedIn }),
             provideTelemetryApi(),
             TelemetryStore,
-            provideStationLayoutApi(),
-            StationLayoutStore,
+            providePlantStructureApi(),
+            PlantStructureStore,
             provideAlarmsApi(),
             AlarmsStore,
         ],

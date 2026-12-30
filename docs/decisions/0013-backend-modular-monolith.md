@@ -9,7 +9,7 @@ Protocol knowledge must stay behind an anti-corruption layer, so that a new prot
 
 ## Decision
 
-**One process, modules = bounded contexts, each with a small public API:** Acquisition (connections, current values), StationLayout (ADR-0039), Operations (ADR-0040), later History. Each chooses its own inner structure. They talk in process: a snapshot, and a stream of changes in which every message is self-contained.
+**One process, modules = bounded contexts, each with a small public API:** Acquisition (connections, current values), PlantStructure (ADR-0039), Operations (ADR-0040), later History. Each chooses its own inner structure. They talk in process: a snapshot, and a stream of changes in which every message is self-contained.
 
 **A module is a project, and the compiler guards it:** types are `internal` by default, only contracts and the entry point (`AddAcquisition()`) are public, tests use `InternalsVisibleTo`. A protocol package is referenced with **`PrivateAssets="compile"`**: without it the host can use the library directly; with `"all"` the DLL is not copied and the host crashes at run time (checked with FluentModbus 5.3.2).
 

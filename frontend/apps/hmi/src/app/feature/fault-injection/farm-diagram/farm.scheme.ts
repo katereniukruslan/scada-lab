@@ -52,7 +52,7 @@ function cable(ids: readonly string[]): Scheme['links'] {
 }
 
 /**
- * The demo farm. Hard-coded until the server has a station layout (ADR-0008). No breakers: the SCADA has no switch
+ * The demo farm. Hard-coded until the server has a plant structure (ADR-0008). No breakers: the SCADA has no switch
  * positions yet, and the diagram must not show a position nobody measured.
  */
 export const FARM_SCHEME: Scheme = {

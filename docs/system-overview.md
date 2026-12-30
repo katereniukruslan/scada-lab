@@ -88,7 +88,7 @@ The processes share nothing but the network: no database, no common code.
 | A protocol in the gateway | The port `ITurbineReader` | A folder in the gateway |
 | The HMI | The OpenAPI documents and the hub changelog | Everything on the client |
 
-Coupled anyway: **the turbine id is repeated** in the farm list, the gateway settings, the SCADA tags and the station layout, and only the last two are compared at start. **The HMI reads the device from the tag name**, the part before the dot. **Time is trusted, not synchronised.**
+Coupled anyway: **the turbine id is repeated** in the farm list, the gateway settings, the SCADA tags and the plant structure, and only the last two are compared at start. **The HMI reads the device from the tag name**, the part before the dot. **Time is trusted, not synchronised.**
 
 ## 6. What is our assumption
 

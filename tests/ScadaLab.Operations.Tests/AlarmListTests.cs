@@ -9,7 +9,7 @@ using ScadaLab.Acquisition;
 using ScadaLab.Operations.Alarms;
 using ScadaLab.Operations.Alarms.Api;
 using ScadaLab.Operations.Alarms.Storage;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.Operations.Tests;
 
@@ -33,7 +33,7 @@ public sealed class AlarmListTests : IDisposable
         var configuration = new ConfigurationBuilder()
             .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings", "appsettings.Farm.json"))
             .Build();
-        _station = new ServiceCollection().AddStationLayout(configuration).BuildServiceProvider();
+        _station = new ServiceCollection().AddPlantStructure(configuration).BuildServiceProvider();
         // A folder that does not exist yet, as on the first start of a server.
         _disk = new Disk(Path.Combine(_folder.FullName, "data", "alarms.db"));
         for (var turbine = 1; turbine <= 8; turbine++) Set($"WTG0{turbine}", QualityReason.None);

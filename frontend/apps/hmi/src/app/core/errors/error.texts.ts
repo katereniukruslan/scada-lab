@@ -5,7 +5,7 @@ export const ERROR_TEXTS = {
     notLoaded: {
         session: 'The user could not be loaded.',
         tags: 'The tags could not be loaded.',
-        stationLayout: 'The station layout could not be loaded.',
+        plantStructure: 'The plant structure could not be loaded.',
         history: 'The history could not be loaded.',
         events: 'The events could not be loaded.',
         alarms: 'The alarms could not be loaded.',

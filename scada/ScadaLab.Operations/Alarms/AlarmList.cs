@@ -24,7 +24,7 @@ internal sealed record AlarmUser(long Id, string Name);
 /// <param name="Alarms">All but <see cref="AlarmState.Normal"/>.</param>
 internal sealed record AlarmSnapshot(long Sequence, IReadOnlyList<(AlarmDefinition Definition, Alarm Alarm)> Alarms);
 
-/// <summary>All alarms of the station as they are now, the one place that changes them.</summary>
+/// <summary>All alarms of the plant as they are now, the one place that changes them.</summary>
 /// <remarks>
 /// Design: a small imperative shell around <see cref="AlarmRules"/>. A look comes from the worker and an acknowledgement
 /// from a request, so both take the lock; writing to the disk is not under it.

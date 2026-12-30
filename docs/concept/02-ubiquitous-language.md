@@ -47,7 +47,7 @@ The physical model of the power facility and the field devices. Answers the ques
 | Protection function | `ProtectionFunction` | A protection relay function that trips the breaker when a quantity exceeds its setting |
 | Field device | `FieldDevice` | A data source at the plant: turbine controller, meter, protection relay |
 | Feeder | `Feeder` | The cable from the busbar of the substation to a group of turbines. Not "string", which in code reads as text; the turbines are connected one after another |
-| Station layout | `StationLayout` | What the SCADA has been told about the plant: substation, voltage levels, transformers, feeders, turbines. Names after the CIM (IEC 61970). Configuration, not a measurement (ADR-0039) |
+| Plant structure | `PlantStructure` | What the SCADA has been told about the plant: substation, voltage levels, transformers, feeders, turbines. Names after the CIM (IEC 61970). Configuration, not a measurement. Not "layout": it has no coordinates (ADR-0039) |
 | Injected fault | `InjectedFault` | A fault added by the Lab: short circuit, lost communication, stuck sensor |
 
 ### Acquisition

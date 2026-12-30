@@ -22,7 +22,7 @@ A module `ScadaLab.Operations`, where alarms will live, calculates three tags pe
 - **Quality comes from the input:** a calculated tag is as good and as old as the wind or power behind it. Without a wind there is no value, not 0.
 - **15 %** is one of the two constants usual in ice loss studies ([IEA Wind TCP Task 19](https://iea-wind.org/task19/t19icelossmethod/)). Using it for any shortfall is our simplification; it is a setting.
 - **The maximum, 110 % of rated, is our assumption:** the turbines are fictional. For a real one it comes from the manufacturer.
-- **The power curve belongs to the turbine type** in the station layout: ten points from the table of ADR-0030, at most 0.7 % of rated power away from it.
+- **The power curve belongs to the turbine type** in the plant structure: ten points from the table of ADR-0030, at most 0.7 % of rated power away from it.
 
 ## Rejected
 

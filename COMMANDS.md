@@ -23,7 +23,7 @@ dotnet test --filter PowerCurveTests   # one test class
 node scripts/check-invariants.mjs      # every rule of docs/invariants.md has a test; expected: "24 invariants, each with a test…"
 ```
 
-`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_access.json`, `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json`, `scada/openapi/ScadaLab.Scada_history.json`, `scada/openapi/ScadaLab.Scada_alarms.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
+`dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_access.json`, `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_plant-structure.json`, `scada/openapi/ScadaLab.Scada_history.json`, `scada/openapi/ScadaLab.Scada_alarms.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.
 
 ## History database (ADR-0042)
 
@@ -356,7 +356,7 @@ Current values over REST (ADR-0015, ADR-0018), in another terminal, after `scrip
 scripts/api.sh /tags | jq
 scripts/api.sh "/history/tags/WTG01.ActivePower?from=$(date -u -d -15min +%FT%TZ)&to=$(date -u +%FT%TZ)&points=20" | jq   # the last 15 minutes in about 20 spans (ADR-0042)
 # the same on screen: http://localhost:4200/trends?tag=WTG01.ActivePower&range=15m (15m, 1h, 6h, 24h, 48h)
-scripts/api.sh /station-layout | jq   # substation, feeders, turbines with rated power (ADR-0039)
+scripts/api.sh /plant-structure | jq   # substation, feeders, turbines with rated power (ADR-0039)
 ```
 
 Expected: `sequence` and two tags, `WTG01.ActivePower` and `WTG01.WindSpeed`, with `"quality": "Good"`, `"reason": "None"` and both timestamps. With the simulator stopped, within about 3 s: `"quality": "Bad"`, `"reason": "CommFailure"`, the last value and its timestamps unchanged.

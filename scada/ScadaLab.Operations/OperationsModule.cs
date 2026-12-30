@@ -18,7 +18,7 @@ public static class OperationsModule
 {
     /// <summary>
     /// Registers the calculated tags of the turbines and the alarms, configured in the <c>Operations</c> section. The host must have added
-    /// the acquisition and the station layout modules.
+    /// the acquisition and the plant structure modules.
     /// </summary>
     public static IServiceCollection AddOperations(this IServiceCollection services, IConfiguration configuration)
     {

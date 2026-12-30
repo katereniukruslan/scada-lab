@@ -69,7 +69,7 @@ All findings of the last review: [docs/lab/ai-review-findings.md](docs/lab/ai-re
 | --- | --- |
 | [`simulator/`](simulator/README.md) | Turbine model with its own Modbus TCP server |
 | `gateway/` | Turbine operator gateway: Modbus in, OPC UA out |
-| `scada/` | The server and its modules: Acquisition, StationLayout, Operations |
+| `scada/` | The server and its modules: Acquisition, PlantStructure, Operations |
 | `lab/` | Lab service: faults in the simulator, development only |
 | `frontend/` | The HMI, the diagram engine, the generated API clients |
 | [`plant/`](plant/README.md) | The turbine network in Containerlab: rings, cable and power faults |

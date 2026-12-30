@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ScadaLab.Acquisition;
 using ScadaLab.Operations.ExpectedPower;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.Operations.Tests;
 
@@ -21,7 +21,7 @@ public class ExpectedPowerTests
             .Build();
         var services = new ServiceCollection().AddLogging();
         services.AddSignalR(); // the host's part: the acquisition module needs it
-        return services.AddAcquisition(configuration).AddStationLayout(configuration).AddOperations(configuration).BuildServiceProvider();
+        return services.AddAcquisition(configuration).AddPlantStructure(configuration).AddOperations(configuration).BuildServiceProvider();
     }
 
     private static TagValue Tag(string name, double? value, DataQuality quality = DataQuality.Good, QualityReason reason = QualityReason.None) =>

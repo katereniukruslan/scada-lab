@@ -6,7 +6,7 @@ using ScadaLab.Access;
 using ScadaLab.Acquisition;
 using ScadaLab.History;
 using ScadaLab.Operations;
-using ScadaLab.StationLayout;
+using ScadaLab.PlantStructure;
 
 namespace ScadaLab.IntegrationTests;
 
@@ -21,12 +21,12 @@ public sealed class EndpointPermissionTests
     public async Task Every_endpoint_asks_for_a_known_permission_except_the_session()
     {
         var builder = WebApplication.CreateSlimBuilder();
-        builder.Services.AddAccess(builder.Configuration).AddAcquisition(builder.Configuration).AddStationLayout(builder.Configuration)
+        builder.Services.AddAccess(builder.Configuration).AddAcquisition(builder.Configuration).AddPlantStructure(builder.Configuration)
             .AddOperations(builder.Configuration).AddHistory(builder.Configuration).AddSignalR();
         await using var app = builder.Build();
         app.MapAccess();
         app.MapTelemetry();
-        app.MapStationLayout();
+        app.MapPlantStructure();
         app.MapHistory();
         app.MapAlarms();
         var policies = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();

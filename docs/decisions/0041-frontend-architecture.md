@@ -21,7 +21,7 @@ Nine decisions of one week corrected each other. This one states what holds. Two
 | Value | Owner |
 | --- | --- |
 | Live data and recovery | An NgRx SignalStore in `domain/*/state/` |
-| Shared data read once, without parameters: the station layout | A SignalStore too: one copy, retried, read again after a reconnect |
+| Shared data read once, without parameters: the plant structure | A SignalStore too: one copy, retried, read again after a reconnect |
 | A read with parameters | A resource per consumer, from a function of the domain |
 | Filters, sorting, page | The URL |
 | Input and selection | The component, or a service scoped to it |

@@ -42,14 +42,14 @@
           "providedIn": "none"
         }
       },
-      "station-layout": {
+      "plant-structure": {
         "generatorName": "typescript-angular",
-        "inputSpec": "../scada/openapi/ScadaLab.Scada_station-layout.json",
+        "inputSpec": "../scada/openapi/ScadaLab.Scada_plant-structure.json",
         "output": "libs/api/generated",
         "globalProperty": { "apis": "", "models": "", "supportingFiles": "api.ts:models.ts" },
         "additionalProperties": {
-          "apiPackage": "station-layout",
-          "modelPackage": "station-layout/model",
+          "apiPackage": "plant-structure",
+          "modelPackage": "plant-structure/model",
           "fileNaming": "kebab-case",
           "supportsES6": true,
           "providedIn": "none"

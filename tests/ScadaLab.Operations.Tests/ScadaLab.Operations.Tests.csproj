@@ -16,7 +16,7 @@
     <!-- For the settings the SCADA ships with. -->
     <None Include="../../scada/ScadaLab.Scada/appsettings.*.json" LinkBase="settings" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../scada/ScadaLab.Operations/ScadaLab.Operations.csproj" />
-    <ProjectReference Include="../../scada/ScadaLab.StationLayout/ScadaLab.StationLayout.csproj" />
+    <ProjectReference Include="../../scada/ScadaLab.PlantStructure/ScadaLab.PlantStructure.csproj" />
     <ProjectReference Include="../../scada/ScadaLab.Acquisition/ScadaLab.Acquisition.csproj" />
   </ItemGroup>
 
