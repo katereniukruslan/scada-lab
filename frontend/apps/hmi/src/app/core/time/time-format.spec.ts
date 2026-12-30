@@ -1,23 +1,18 @@
-import { TestBed } from '@angular/core/testing';
+import { workstationTimeFormat } from './time-format';
 
-import { NOW } from './now';
-import { utcTime, workstationTime } from './time-format';
+describe('workstationTimeFormat', () => {
+    it.each([
+        { season: 'winter', noon: '2026-01-15T12:00:00Z', shown: '13:00', zone: 'GMT+1', offsetMs: 3_600_000 },
+        { season: 'summer', noon: '2026-07-15T12:00:00Z', shown: '14:00', zone: 'GMT+2', offsetMs: 7_200_000 },
+    ])('shows the clock of the workstation in $season', ({ noon, shown, zone, offsetMs }) => {
+        vi.stubEnv('TZ', 'Europe/Warsaw');
+        onTestFinished(() => {
+            vi.stubEnv('TZ', 'UTC');
+        });
+        const time = new Date(noon);
 
-describe('workstationTime', () => {
-    it.each([0, 6])('has an offset that agrees with the clock it shows (month %i)', (month) => {
-        const noon = new Date(2026, month, 15, 12);
-        const { utc, local } = TestBed.runInInjectionContext(() => ({ utc: utcTime(), local: workstationTime() }));
-
-        expect(local.format(noon, 'short')).toBe('12:00');
-        expect(utc.format(new Date(noon.getTime() + local.offsetMs(noon)), 'short')).toBe('12:00');
-        expect(local.zoneName(noon)).toMatch(/^GMT/);
-    });
-
-    it('names the zone of the present moment when it gets none', () => {
-        const now = vi.fn(() => new Date(2026, 6, 1));
-        TestBed.configureTestingModule({ providers: [{ provide: NOW, useValue: now }] });
-
-        expect(TestBed.runInInjectionContext(workstationTime).zoneName()).toMatch(/^GMT/);
-        expect(now).toHaveBeenCalledOnce();
+        expect(workstationTimeFormat.format(time, 'short')).toBe(shown);
+        expect(workstationTimeFormat.zoneName(time)).toBe(zone);
+        expect(workstationTimeFormat.offsetMs(time)).toBe(offsetMs);
     });
 });

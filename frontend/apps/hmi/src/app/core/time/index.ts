@@ -1,2 +1,2 @@
 export { NOW } from './now';
-export { utcTime, workstationTime } from './time-format';
+export { workstationTimeFormat } from './time-format';

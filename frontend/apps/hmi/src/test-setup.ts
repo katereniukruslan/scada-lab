@@ -3,6 +3,8 @@
 // output is not a terminal (CI, an agent), so such a report would pass unseen. Here it fails the test instead.
 import { afterEach, vi } from 'vitest';
 
+vi.stubEnv('TZ', 'UTC');
+
 // jsdom has no layout, so no element has a size and nobody is told of one.
 vi.stubGlobal(
     'ResizeObserver',

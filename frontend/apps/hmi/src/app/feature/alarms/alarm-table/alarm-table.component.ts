@@ -3,7 +3,8 @@ import { Component, input, output } from '@angular/core';
 import type { Loadable } from '../../../core/loadable';
 import { needsAcknowledgement, type Alarm } from '../../../domain/alarms';
 import { Loaded } from '../../../pattern/loadable';
-import { injectZoneName, PriorityMark, Timestamp } from '../../../ui';
+import { injectZoneName } from '../../../pattern/zone-name';
+import { PriorityMark, Timestamp } from '../../../ui';
 import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, STATE_TEXTS } from '../alarms.texts';
 
 @Component({

@@ -4,7 +4,7 @@ export type TimeStyle = 'time' | 'short' | 'dateTime' | 'day' | 'full';
 
 export interface TimeFormat {
     readonly format: (time: Date, style: TimeStyle) => string;
-    readonly zoneName: (time?: Date) => string;
+    readonly zoneName: (time: Date) => string;
     readonly offsetMs: (time: Date) => number;
 }
 

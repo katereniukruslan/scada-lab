@@ -8,7 +8,7 @@ import { ChannelRegistry, ConnectionStore } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { describeScreen } from '../../../core/navigation';
 import { provideAppearance } from '../../../core/theme';
-import { workstationTime } from '../../../core/time';
+import { workstationTimeFormat } from '../../../core/time';
 import { provideAccessApi } from '../../../domain/access';
 import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
 import { TIME_FORMAT } from '../../../ui';
@@ -42,7 +42,7 @@ async function renderShell(
             provideHttpClientTesting(),
             provideAccessApi(),
             provideAlarmsApi(),
-            { provide: TIME_FORMAT, useFactory: workstationTime },
+            { provide: TIME_FORMAT, useValue: workstationTimeFormat },
             ...uiKit,
         ],
     });

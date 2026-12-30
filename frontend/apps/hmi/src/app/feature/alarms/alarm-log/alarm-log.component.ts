@@ -5,7 +5,8 @@ import { lastKnownOr, mapLoadable, type Loadable } from '../../../core/loadable'
 import { ALARM_PARAMS } from '../../../core/navigation';
 import type { AlarmLogPage } from '../../../domain/alarms';
 import { Loaded } from '../../../pattern/loadable';
-import { injectZoneName, PriorityMark, Timestamp } from '../../../ui';
+import { injectZoneName } from '../../../pattern/zone-name';
+import { PriorityMark, Timestamp } from '../../../ui';
 import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, TRANSITION_TEXTS } from '../alarms.texts';
 
 @Component({

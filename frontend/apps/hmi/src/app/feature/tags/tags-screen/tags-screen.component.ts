@@ -7,7 +7,8 @@ import { TelemetryStore } from '../../../domain/telemetry';
 import { Loaded } from '../../../pattern/loadable';
 import { ScreenFrame } from '../../../pattern/screen-frame';
 import { QUALITY_REASON_TEXTS, TagValueDisplay, telemetryNotice } from '../../../pattern/telemetry';
-import { injectZoneName, Timestamp } from '../../../ui';
+import { injectZoneName } from '../../../pattern/zone-name';
+import { Timestamp } from '../../../ui';
 import { TAGS_TEXTS } from '../tags.texts';
 
 @Component({

@@ -7,7 +7,6 @@ export { Placeholder } from './placeholder/placeholder.component';
 export { PriorityMark } from './priority-mark/priority-mark.component';
 export type { PriorityLevel } from './priority-mark/priority-mark.component';
 export { TextInput } from './field/text-input.directive';
-export { injectZoneName } from './time-format/inject-zone-name';
 export { TIME_FORMAT } from './time-format/time-format';
 export type { TimeFormat, TimeStyle } from './time-format/time-format';
 export { Timestamp } from './timestamp/timestamp.component';

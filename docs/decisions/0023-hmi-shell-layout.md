@@ -13,7 +13,7 @@ Every screen needs one frame. The concept has two layers, Operations and Lab, an
 - **Menu by category:** Operations (ISA-101 levels 1–3), Diagnostics (level 4), Lab, System. It is built from the route config (`describeScreen`), so **an item appears together with its screen**: a dead entry is a false promise.
 - **The shell renders the screen title** as the only `<h1>`, with the path above it (`Diagnostics › Tags`). A screen has no header of its own.
 - **The tag table is Diagnostics,** part of the product: engineers use it with or without the Lab.
-- **Every time on screen is the local time of the workstation** and says its zone, so a value agrees with the clock in the header; contracts and storage stay UTC. PSE converts its UTC data for display the same way (`docs/research/hmi-alarms/`). Set once, `time` in `provideDisplay`; components format times through `TIME_DISPLAY` and know neither zone nor format.
+- **Every time on screen is the local time of the workstation** and says its zone, so a value agrees with the clock in the header; contracts and storage stay UTC. PSE converts its UTC data for display the same way (`docs/research/hmi-alarms/`). Set once, in `provideDisplay`; components format times through `TIME_FORMAT` and know neither zone nor format.
 - **Link status:** a dot, green and filled only when live, always with a word. Green says "connected" here and never "a normal value".
 - **"Screen", not "page",** in names: ISA-101 speaks of displays.
 - **Control-room monitor first;** a phone gets the overview and alarms.

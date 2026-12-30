@@ -23,7 +23,6 @@ export const appConfig: ApplicationConfig = {
             density: 'standard',
             font: 'plex',
             theme: { initial: 'light', userCanSwitch: true },
-            time: 'local',
         }),
     ],
 };

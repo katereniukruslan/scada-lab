@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ChannelRegistry, ConnectionStore } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
-import { utcTime } from '../../../core/time';
+import { workstationTimeFormat } from '../../../core/time';
 import { SessionStore, type Permission } from '../../../domain/access';
 import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
 import { TIME_FORMAT } from '../../../ui';
@@ -63,7 +63,7 @@ async function open(
             { provide: SessionStore, useValue: { may: (asked: Permission) => permissions.includes(asked) } },
             FakeChannels,
             { provide: ChannelRegistry, useExisting: FakeChannels },
-            { provide: TIME_FORMAT, useFactory: utcTime },
+            { provide: TIME_FORMAT, useValue: workstationTimeFormat },
         ],
     });
     TestBed.inject(AlarmsStore);

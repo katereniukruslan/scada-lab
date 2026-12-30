@@ -8,7 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ConnectionStore } from '../../../core/channels';
 import { result, type Loadable } from '../../../core/loadable';
-import { NOW, utcTime } from '../../../core/time';
+import { NOW, workstationTimeFormat } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { TIME_FORMAT, TrendChart } from '../../../ui';
 import { TRENDS_ROUTES } from '../trends.routes';
@@ -25,7 +25,7 @@ async function open(url: string, telemetry: Loadable<unknown> = TAGS) {
             provideRouter([{ path: 'trends', children: TRENDS_ROUTES }]),
             provideHttpClient(),
             provideHttpClientTesting(),
-            { provide: TIME_FORMAT, useFactory: utcTime },
+            { provide: TIME_FORMAT, useValue: workstationTimeFormat },
             { provide: NOW, useValue: () => new Date(PRESENT) },
             { provide: ConnectionStore, useValue: { longLostSince: signal(null), state: signal('connected') } },
             {
@@ -96,7 +96,7 @@ describe('TrendsScreen', () => {
         const { request: sent } = asked(request());
 
         expect([param(sent, 'from'), param(sent, 'to')]).toEqual([from, to]);
-        expect(text('.period')).toBe('26 Dec, 09:00:00 to 26 Dec, 10:00:00 UTC, not live');
+        expect(text('.period')).toBe('26 Dec, 09:00:00 to 26 Dec, 10:00:00 GMT+0, not live');
         expect(text('[aria-current=page]')).toBeNull();
     });
 
