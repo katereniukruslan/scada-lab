@@ -1,8 +1,8 @@
 import { convertToParamMap } from '@angular/router';
 
-import { loginAddress } from './login-address';
+import { loginUrl } from './login-url';
 
-describe('loginAddress.returnUrl', () => {
+describe('loginUrl.returnUrl', () => {
     it.each([
         ['/trends?tag=WTG01.ActivePower', '/trends?tag=WTG01.ActivePower'],
         [undefined, '/'],
@@ -11,6 +11,6 @@ describe('loginAddress.returnUrl', () => {
         ['/\\example.com', '/'],
         ['/login?returnUrl=%2Flogin', '/'],
     ])('takes %s as %s', (returnUrl, expected) => {
-        expect(loginAddress.returnUrl(convertToParamMap({ returnUrl }))).toBe(expected);
+        expect(loginUrl.returnUrl(convertToParamMap({ returnUrl }))).toBe(expected);
     });
 });

@@ -3,7 +3,7 @@ import type { ParamMap, Router, UrlTree } from '@angular/router';
 export const LOGIN_PATH = 'login';
 const RETURN_URL = 'returnUrl';
 
-function to(router: Router, returnTo: string): UrlTree {
+function create(router: Router, returnTo: string): UrlTree {
     return router.createUrlTree([`/${LOGIN_PATH}`], { queryParams: { [RETURN_URL]: returnTo } });
 }
 
@@ -17,4 +17,4 @@ function returnUrl(params: ParamMap): string {
     return /^\/(?![/\\])/.test(url) && !matches(url) ? url : '/';
 }
 
-export const loginAddress = { to, matches, returnUrl };
+export const loginUrl = { create, matches, returnUrl };

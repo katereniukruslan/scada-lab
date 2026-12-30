@@ -4,20 +4,20 @@ import { NavigationEnd, Router, type CanActivateFn } from '@angular/router';
 
 import { filter, map, merge, pairwise, take } from 'rxjs';
 
-import { loginAddress } from './core/navigation';
+import { loginUrl } from './core/navigation';
 import { SessionStore } from './domain/access';
 
 export const plantGuard: CanActivateFn = (_route, { url }) => {
     const router = inject(Router);
 
-    return whetherHasAccess().pipe(map((hasAccess) => hasAccess || loginAddress.to(router, url)));
+    return whetherHasAccess().pipe(map((hasAccess) => hasAccess || loginUrl.create(router, url)));
 };
 
 export const loginGuard: CanActivateFn = ({ queryParamMap }) => {
     const router = inject(Router);
 
     return whetherHasAccess().pipe(
-        map((hasAccess) => !hasAccess || router.parseUrl(loginAddress.returnUrl(queryParamMap))),
+        map((hasAccess) => !hasAccess || router.parseUrl(loginUrl.returnUrl(queryParamMap))),
     );
 };
 
@@ -42,7 +42,7 @@ export class SessionWatcher {
 
         merge(hasAccess, arrived)
             .pipe(
-                filter(() => this.session.hasAccess() && loginAddress.matches(this.router.url)),
+                filter(() => this.session.hasAccess() && loginUrl.matches(this.router.url)),
                 takeUntilDestroyed(),
             )
             .subscribe(() => {
@@ -63,11 +63,11 @@ export class SessionWatcher {
     private enter(): void {
         const { queryParamMap } = this.router.parseUrl(this.router.url);
 
-        void this.router.navigateByUrl(loginAddress.returnUrl(queryParamMap), { replaceUrl: true });
+        void this.router.navigateByUrl(loginUrl.returnUrl(queryParamMap), { replaceUrl: true });
     }
 
     private leave(): void {
-        void this.router.navigateByUrl(loginAddress.to(this.router, this.router.url), { replaceUrl: true });
+        void this.router.navigateByUrl(loginUrl.create(this.router, this.router.url), { replaceUrl: true });
     }
 }
 
