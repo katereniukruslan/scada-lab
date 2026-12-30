@@ -1,5 +1,5 @@
 import { formatNumber } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 
 import type { LabTurbine } from '../../../domain/lab';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
@@ -11,7 +11,6 @@ const FULL_POWER = 100;
     selector: 'hmi-turbine-faults',
     templateUrl: './turbine-faults.template.html',
     styleUrl: './turbine-faults.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TurbineFaults {
     protected readonly texts = FAULT_INJECTION_TEXTS;

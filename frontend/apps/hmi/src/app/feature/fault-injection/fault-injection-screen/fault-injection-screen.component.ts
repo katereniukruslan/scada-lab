@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 
 import { LabStore } from '../../../domain/lab';
 import { TelemetryStore } from '../../../domain/telemetry';
@@ -14,7 +14,6 @@ import { FaultPanel } from '../fault-panel/fault-panel.component';
     templateUrl: './fault-injection-screen.template.html',
     styleUrl: './fault-injection-screen.style.css',
     providers: [LabStore],
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FaultInjectionScreen {
     protected readonly telemetry = inject(TelemetryStore);

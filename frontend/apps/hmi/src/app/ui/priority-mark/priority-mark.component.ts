@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { booleanAttribute, Component, input } from '@angular/core';
 
 export type PriorityLevel = 'High' | 'Medium' | 'Low';
 
@@ -16,7 +16,6 @@ const SHAPES: Record<PriorityLevel, string> = {
         </svg>
     `,
     styleUrl: './priority-mark.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PriorityMark {
     public readonly level = input.required<PriorityLevel>();

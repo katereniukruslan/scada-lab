@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { afterFailure, LOADING, result, toStale, WaitingPlaces, type Loadable } from '../../core/loadable';
@@ -14,7 +14,6 @@ import { Loaded } from './loaded.directive';
             }
         </ul>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class List {
     public readonly data = signal<Loadable<readonly string[]>>(LOADING);
@@ -41,7 +40,6 @@ class List {
             </tbody>
         </table>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Rows {
     public readonly data = signal<Loadable<readonly string[]>>(LOADING);

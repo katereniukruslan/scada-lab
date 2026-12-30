@@ -1,5 +1,5 @@
 import { AccordionContent, AccordionGroup, AccordionPanel, AccordionTrigger } from '@angular/aria/accordion';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { ConnectionStore } from '../../../core/channels';
@@ -33,7 +33,6 @@ import { ScreenTitle } from '../screen-title/screen-title.component';
     ],
     templateUrl: './shell.template.html',
     styleUrl: './shell.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
     private readonly themeSetting = inject(ThemeSetting);

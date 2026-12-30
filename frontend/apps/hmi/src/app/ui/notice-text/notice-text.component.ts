@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { booleanAttribute, Component, input } from '@angular/core';
 
 export type DeviationLevel = 'warning' | 'critical';
 export type NoticeLevel = 'normal' | DeviationLevel;
@@ -17,7 +17,6 @@ export interface Notice {
     `,
     styleUrl: './notice-text.style.css',
     host: { '[attr.role]': "announce() ? 'status' : null" },
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NoticeText {
     public readonly notice = input.required<Notice | null>();

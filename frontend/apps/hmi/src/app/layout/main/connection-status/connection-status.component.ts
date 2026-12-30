@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import type { ChannelState } from '../../../core/channels';
 import { NoticeText, type Notice, type NoticeLevel } from '../../../ui';
@@ -15,7 +15,6 @@ const LEVELS: Record<ChannelState, NoticeLevel> = {
     imports: [NoticeText],
     templateUrl: './connection-status.template.html',
     styleUrl: './connection-status.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectionStatus {
     public readonly state = input.required<ChannelState | null>();

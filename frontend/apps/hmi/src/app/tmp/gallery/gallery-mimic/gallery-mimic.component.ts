@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 
 import { Mimic, type MimicSymbols } from '@scadalab/mimic';
 
@@ -20,7 +20,6 @@ const SYMBOLS: MimicSymbols = {
     imports: [Mimic],
     templateUrl: './gallery-mimic.template.html',
     styleUrl: '../gallery-card.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryMimic {
     protected readonly scheme = RING_SCHEME;

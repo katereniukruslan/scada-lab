@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
     selector: 'hmi-rows-placeholder',
@@ -8,7 +8,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         </tr>
     `,
     styleUrl: './rows-placeholder.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RowsPlaceholder {
     public readonly text = input.required<string>();

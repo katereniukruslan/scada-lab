@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { LoadingBar } from './layout/loading-bar';
@@ -8,6 +8,5 @@ import { LoadingBar } from './layout/loading-bar';
     imports: [LoadingBar, RouterOutlet],
     template: '<hmi-loading-bar /><router-outlet />',
     styleUrl: './app.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {}

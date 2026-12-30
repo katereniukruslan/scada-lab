@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
 import { Timestamp } from '../../../ui';
 import { MAIN_TEXTS } from '../main.texts';
@@ -8,7 +8,6 @@ import { MAIN_TEXTS } from '../main.texts';
     imports: [Timestamp],
     templateUrl: './connection-banner.template.html',
     styleUrl: './connection-banner.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectionBanner {
     public readonly since = input.required<Date | null>();

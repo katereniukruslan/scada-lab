@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 
 import { NOW } from '../../../core/time';
 import { Timestamp } from '../../../ui';
@@ -8,7 +8,6 @@ import { Timestamp } from '../../../ui';
     imports: [Timestamp],
     template: `<hmi-timestamp [time]="now()" />`,
     styleUrl: './clock.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Clock {
     private readonly present = inject(NOW);

@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ChangeDetectionStrategy, Component, type EnvironmentProviders } from '@angular/core';
+import { Component, type EnvironmentProviders } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -14,7 +14,7 @@ import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
 import { TIME_FORMAT } from '../../../ui';
 import { Shell } from './shell.component';
 
-@Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ template: '' })
 class Blank {}
 
 async function renderShell(

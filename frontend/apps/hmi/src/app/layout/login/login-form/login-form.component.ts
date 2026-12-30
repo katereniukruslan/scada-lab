@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, output, signal } from '@angular/core';
 import { form, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 
 import { SessionStore, type Credentials } from '../../../domain/access';
@@ -13,7 +13,6 @@ const NO_CREDENTIALS: Credentials = { login: '', password: '' };
     imports: [FormRoot, NoticeText, PasswordInput, TextInput],
     templateUrl: './login-form.template.html',
     styleUrl: './login-form.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginForm {
     protected readonly store = inject(SessionStore);

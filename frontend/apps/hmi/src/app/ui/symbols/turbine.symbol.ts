@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeCell, SchemeNode } from '@scadalab/mimic';
 
@@ -149,7 +149,6 @@ function part(from: number, to: number): string {
         '[attr.data-condition]': 'status().condition',
         '[attr.transform]': 'fromTop()',
     },
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TurbineSymbol implements MimicSymbol {
     protected readonly left = BAR_LEFT;

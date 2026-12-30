@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 
 import { ConnectionStore } from '../../core/channels';
 import { NoticeText, type Notice } from '../../ui';
@@ -11,7 +11,6 @@ import { NoticeText, type Notice } from '../../ui';
         <hmi-notice-text [notice]="shown()" announce />
     `,
     styleUrl: './screen-frame.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScreenFrame {
     private readonly connection = inject(ConnectionStore);

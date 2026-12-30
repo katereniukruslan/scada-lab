@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@scadalab/mimic';
 
@@ -6,7 +6,6 @@ import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@sca
     selector: 'g[hmi-caption-symbol]',
     template: ` <svg:text>{{ status().lines[0] }}</svg:text> `,
     styleUrl: './symbol.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class CaptionSymbol implements MimicSymbol {
     public readonly node = input.required<SchemeNode>();

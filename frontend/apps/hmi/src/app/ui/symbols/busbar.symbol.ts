@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@scadalab/mimic';
 
@@ -14,7 +14,6 @@ import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@sca
             stroke-width: 6;
         }
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class BusbarSymbol implements MimicSymbol {
     public readonly node = input.required<SchemeNode>();

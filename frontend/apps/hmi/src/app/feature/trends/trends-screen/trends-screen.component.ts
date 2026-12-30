@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { TREND_PARAMS } from '../../../core/navigation';
@@ -15,7 +15,6 @@ import { TrendsView } from './trends-view';
     providers: [TrendsView],
     templateUrl: './trends-screen.template.html',
     styleUrl: './trends-screen.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrendsScreen {
     protected readonly view = inject(TrendsView);

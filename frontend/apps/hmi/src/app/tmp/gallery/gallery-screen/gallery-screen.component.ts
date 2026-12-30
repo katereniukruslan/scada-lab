@@ -1,5 +1,5 @@
 import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 
 import { HMI_DENSITIES, HMI_THEMES, type HmiDensity, type HmiFont } from '../../../core/theme';
 import { NoticeText, ValueDisplay, type NoticeLevel, type ValueState } from '../../../ui';
@@ -58,7 +58,6 @@ type WordOrder = (typeof GALLERY_TEXTS.radioSamples)[number];
     ],
     templateUrl: './gallery-screen.template.html',
     styleUrl: './gallery-screen.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryScreen {
     protected readonly selected = signal<SelectableLabel>(GALLERY_TEXTS.selectable[0]);

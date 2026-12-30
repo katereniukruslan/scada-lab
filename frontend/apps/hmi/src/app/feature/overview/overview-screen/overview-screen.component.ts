@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 
 import { lastKnownOr, mapLoadable, result } from '../../../core/loadable';
 import { PlantStructureStore } from '../../../domain/plant-structure';
@@ -15,7 +15,6 @@ import { TurbineTile } from '../turbine-tile/turbine-tile.component';
     imports: [Loaded, ScreenFrame, TurbineTile],
     templateUrl: './overview-screen.template.html',
     styleUrl: './overview-screen.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewScreen {
     protected readonly telemetryStore = inject(TelemetryStore);

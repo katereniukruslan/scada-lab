@@ -1,5 +1,5 @@
 import { formatNumber } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID, output, signal } from '@angular/core';
+import { Component, computed, inject, input, LOCALE_ID, output, signal } from '@angular/core';
 
 import { TIME_FORMAT } from '../time-format/time-format';
 import { TrendCanvas } from './trend-canvas/trend-canvas.component';
@@ -36,7 +36,6 @@ type Anchor =
     imports: [TrendCanvas],
     templateUrl: './trend-chart.template.html',
     styleUrl: './trend-chart.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrendChart {
     private readonly locale = inject(LOCALE_ID);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { lastKnownOr, mapLoadable, type Loadable } from '../../../core/loadable';
@@ -12,7 +12,6 @@ import { MAIN_TEXTS } from '../main.texts';
     imports: [PriorityMark, RouterLink],
     templateUrl: './alarm-counts.template.html',
     styleUrl: './alarm-counts.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlarmCounts {
     public readonly counts = input.required<Loadable<Readonly<Record<AlarmPriority, AlarmCount>>>>();

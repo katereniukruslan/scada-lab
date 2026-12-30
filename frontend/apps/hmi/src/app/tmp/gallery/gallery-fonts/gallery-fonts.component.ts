@@ -1,5 +1,5 @@
 import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
-import { ChangeDetectionStrategy, Component, model } from '@angular/core';
+import { Component, model } from '@angular/core';
 
 import { HMI_FONTS, type HmiFont } from '../../../core/theme';
 import { GALLERY_TEXTS } from '../gallery.texts';
@@ -9,7 +9,6 @@ import { GALLERY_TEXTS } from '../gallery.texts';
     imports: [Toolbar, ToolbarWidget],
     templateUrl: './gallery-fonts.template.html',
     styleUrl: './gallery-fonts.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryFonts {
     public readonly font = model.required<HmiFont>();

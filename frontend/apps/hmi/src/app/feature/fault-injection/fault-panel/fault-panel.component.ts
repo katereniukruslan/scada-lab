@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
+import { Component, computed, inject, model } from '@angular/core';
 
 import { lastKnownOr } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
@@ -12,7 +12,6 @@ import { TurbineFaults } from '../turbine-faults/turbine-faults.component';
     imports: [NoticeText, TurbineFaults],
     templateUrl: './fault-panel.template.html',
     styleUrl: './fault-panel.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FaultPanel {
     protected readonly lab = inject(LabStore);

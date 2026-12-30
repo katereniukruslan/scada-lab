@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input } from '@angular/core';
+import { Component, DestroyRef, effect, ElementRef, inject, input } from '@angular/core';
 
 import { TrendDrawing, type TrendPicture } from './trend-drawing';
 
@@ -10,7 +10,6 @@ import { TrendDrawing, type TrendPicture } from './trend-drawing';
     selector: 'hmi-trend-canvas',
     template: '',
     styleUrl: './trend-canvas.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'aria-hidden': 'true' },
 })
 export class TrendCanvas {

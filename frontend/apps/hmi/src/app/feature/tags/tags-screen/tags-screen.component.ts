@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { lastKnownOr, mapLoadable } from '../../../core/loadable';
@@ -15,7 +15,6 @@ import { TAGS_TEXTS } from '../tags.texts';
     imports: [Loaded, RouterLink, TagValueDisplay, ScreenFrame, Timestamp],
     templateUrl: './tags-screen.template.html',
     styleUrl: './tags-screen.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TagsScreen {
     protected readonly store = inject(TelemetryStore);

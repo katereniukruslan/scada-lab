@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@scadalab/mimic';
 
@@ -10,7 +10,6 @@ import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@sca
         <svg:text y="50">{{ status().lines[0] }}</svg:text>
     `,
     styleUrl: './symbol.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class GridSymbol implements MimicSymbol {
     public readonly node = input.required<SchemeNode>();

@@ -1,6 +1,6 @@
 import { TestKey, type ComponentHarness } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import type { Scheme, SchemeCell, SchemeNode } from '../../scheme/scheme';
@@ -12,7 +12,6 @@ import { MimicHarness } from './mimic.harness';
 @Component({
     selector: 'hmi-test-box',
     template: '<svg:text>{{ node().id }}: {{ status().lines.join() }}</svg:text>',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class TestBox {
     public readonly node = input.required<SchemeNode>();

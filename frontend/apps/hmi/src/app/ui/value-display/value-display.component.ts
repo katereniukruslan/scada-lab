@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import { VALUE_DISPLAY_TEXTS } from './value-display.texts';
 
@@ -16,7 +16,6 @@ const MARKS: Record<ValueState, string | null> = {
     imports: [DecimalPipe],
     templateUrl: './value-display.template.html',
     styleUrl: './value-display.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ValueDisplay {
     protected readonly texts = VALUE_DISPLAY_TEXTS;

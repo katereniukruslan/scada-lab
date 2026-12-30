@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { lastKnownOr, mapLoadable, type Loadable } from '../../../core/loadable';
@@ -13,7 +13,6 @@ import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, TRANSITION_TEXTS } from 
     imports: [Loaded, PriorityMark, RouterLink, Timestamp],
     templateUrl: './alarm-log.template.html',
     styleUrls: ['../alarms-table.style.css', './alarm-log.style.css'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlarmLog {
     public readonly page = input.required<Loadable<AlarmLogPage>>();

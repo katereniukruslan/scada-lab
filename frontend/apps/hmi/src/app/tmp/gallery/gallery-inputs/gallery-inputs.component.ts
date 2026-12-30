@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 
 import type { HmiTheme } from '../../../core/theme';
 import { GALLERY_TEXTS } from '../gallery.texts';
@@ -7,7 +7,6 @@ import { GALLERY_TEXTS } from '../gallery.texts';
     selector: 'hmi-gallery-inputs',
     templateUrl: './gallery-inputs.template.html',
     styleUrl: '../gallery-card.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryInputs {
     public readonly theme = input.required<HmiTheme>();

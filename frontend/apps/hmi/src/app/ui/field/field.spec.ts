@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form, required } from '@angular/forms/signals';
 
@@ -14,7 +14,6 @@ function userForm() {
 @Component({
     imports: [TextInput],
     template: '<input hmiTextInput [formField]="user.text" />',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class WithText {
     public readonly user = userForm();
@@ -23,7 +22,6 @@ class WithText {
 @Component({
     imports: [PasswordInput],
     template: '<input hmiPasswordInput type="text" autocomplete="new-password" [formField]="user.text" />',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class WithPassword {
     public readonly user = userForm();

@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 
 import { Mimic } from '@scadalab/mimic';
 
@@ -19,7 +19,6 @@ const NOTHING: ReadonlySet<string> = new Set();
     imports: [DecimalPipe, Mimic],
     templateUrl: './farm-diagram.template.html',
     styleUrl: './farm-diagram.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FarmDiagram {
     protected readonly texts = FARM_DIAGRAM_TEXTS;

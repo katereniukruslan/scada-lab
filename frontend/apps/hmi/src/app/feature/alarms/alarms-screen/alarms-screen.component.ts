@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 
@@ -17,7 +17,6 @@ import { ALARMS_TEXTS } from '../alarms.texts';
     imports: [AlarmLog, AlarmTable, ScreenFrame],
     templateUrl: './alarms-screen.template.html',
     styleUrl: './alarms-screen.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlarmsScreen {
     protected readonly store = inject(AlarmsStore);

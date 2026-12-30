@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, TitleStrategy } from '@angular/router';
@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { CurrentScreen } from './current-screen';
 import { describeScreen } from './describe-screen';
 
-@Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ template: '' })
 class Blank {}
 
 async function navigate(url: string): Promise<CurrentScreen> {

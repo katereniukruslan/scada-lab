@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import type { ValueState } from '../value-display/value-display.component';
 
@@ -17,7 +17,6 @@ const LENGTH = 160;
     templateUrl: './analog-indicator.template.html',
     styleUrl: './analog-indicator.style.css',
     host: { 'aria-hidden': 'true', '[attr.data-state]': 'state()' },
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnalogIndicator {
     protected readonly top = TOP;

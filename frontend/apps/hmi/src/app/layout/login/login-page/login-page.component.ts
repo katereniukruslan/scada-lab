@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
 import { PLANT_NAME, PRODUCT_NAME } from '../../../core/navigation';
 import { SessionStore } from '../../../domain/access';
@@ -11,7 +11,6 @@ import { LOGIN_TEXTS } from '../login.texts';
     imports: [LoginForm, NoticeText],
     templateUrl: './login-page.template.html',
     styleUrl: './login-page.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginPage {
     protected readonly store = inject(SessionStore);

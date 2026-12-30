@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 import { MAIN_TEXTS } from '../main.texts';
 
@@ -6,7 +6,6 @@ import { MAIN_TEXTS } from '../main.texts';
     selector: 'hmi-screen-title',
     templateUrl: './screen-title.template.html',
     styleUrl: './screen-title.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScreenTitle {
     protected readonly texts = MAIN_TEXTS;

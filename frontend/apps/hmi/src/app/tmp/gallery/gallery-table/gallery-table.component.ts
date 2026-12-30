@@ -1,5 +1,5 @@
 import { Grid, GridCell, GridRow } from '@angular/aria/grid';
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 
 import { ValueDisplay, type ValueState } from '../../../ui';
 import { GALLERY_TEXTS } from '../gallery.texts';
@@ -20,7 +20,6 @@ const TURBINES: readonly { tag: string; value: number | null; state: ValueState;
     imports: [Grid, GridCell, GridRow, ValueDisplay],
     templateUrl: './gallery-table.template.html',
     styleUrl: './gallery-table.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryTable {
     protected readonly striped = signal(true);

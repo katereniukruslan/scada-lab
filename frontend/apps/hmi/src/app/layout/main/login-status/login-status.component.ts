@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 
 import { lastKnownOr } from '../../../core/loadable';
 import { SessionStore } from '../../../domain/access';
@@ -10,7 +10,6 @@ import { MAIN_TEXTS } from '../main.texts';
     imports: [LoginForm],
     templateUrl: './login-status.template.html',
     styleUrl: './login-status.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginStatus {
     protected readonly store = inject(SessionStore);

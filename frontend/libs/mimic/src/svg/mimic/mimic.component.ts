@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 
 import { linkLines } from '../../scheme/link-lines';
 import { midpoint } from '../../scheme/midpoint';
@@ -18,7 +18,6 @@ const SMALLEST_SCALE = 0.8;
     imports: [NgComponentOutlet, MimicNode, MimicSelection],
     templateUrl: './mimic.template.html',
     styleUrl: './mimic.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Mimic {
     public readonly scheme = input.required<Scheme>();

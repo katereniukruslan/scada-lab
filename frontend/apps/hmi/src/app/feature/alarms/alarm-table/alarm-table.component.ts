@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
 import type { Loadable } from '../../../core/loadable';
 import { needsAcknowledgement, type Alarm } from '../../../domain/alarms';
@@ -11,7 +11,6 @@ import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, STATE_TEXTS } from '../a
     imports: [Loaded, PriorityMark, Timestamp],
     templateUrl: './alarm-table.template.html',
     styleUrls: ['../alarms-table.style.css', './alarm-table.style.css'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlarmTable {
     public readonly alarms = input.required<Loadable<readonly Alarm[]>>();

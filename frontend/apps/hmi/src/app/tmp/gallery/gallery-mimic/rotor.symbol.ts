@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeNode } from '@scadalab/mimic';
 
@@ -12,7 +12,6 @@ import type { MimicSymbol, NodeStatus, SchemeNode } from '@scadalab/mimic';
     `,
     styleUrl: './gallery-symbol.style.css',
     host: { '[attr.data-condition]': 'status().condition' },
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RotorSymbol implements MimicSymbol {
     public readonly node = input.required<SchemeNode>();

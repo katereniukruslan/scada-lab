@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
@@ -7,10 +7,10 @@ import { loginGuard, plantGuard, provideSessionWatcher } from './app.session';
 import { lastKnownOr, LOADING, result, type Loadable } from './core/loadable';
 import { SessionStore, type Session } from './domain/access';
 
-@Component({ selector: 'hmi-plant', template: 'the plant', changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'hmi-plant', template: 'the plant' })
 class Plant {}
 
-@Component({ selector: 'hmi-login', template: 'the login', changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'hmi-login', template: 'the login' })
 class Login {}
 
 const ANNA = result<Session | null>({ name: 'Anna Nowak', permissions: ['plant.read'] });

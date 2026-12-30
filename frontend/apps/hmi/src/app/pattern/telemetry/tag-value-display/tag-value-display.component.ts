@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import { lastKnownValue, type TagValue } from '../../../domain/telemetry';
 import { ValueDisplay } from '../../../ui';
@@ -8,7 +8,6 @@ import { VALUE_STATES } from '../value-state';
     selector: 'hmi-tag-value-display',
     imports: [ValueDisplay],
     template: `<hmi-value-display [value]="value()" [unit]="tag().unit" [state]="state()" [digits]="digits()" />`,
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TagValueDisplay {
     public readonly tag = input.required<TagValue>();

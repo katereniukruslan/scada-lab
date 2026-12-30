@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import type { LoadState } from '../../../core/loadable';
 import { lastKnownValue, type TagValue } from '../../../domain/telemetry';
@@ -18,7 +18,6 @@ import { OVERVIEW_TEXTS } from '../overview.texts';
     templateUrl: './turbine-tile.template.html',
     styleUrl: './turbine-tile.style.css',
     host: { '[class]': 'deviation()?.level' },
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TurbineTile {
     protected readonly texts = OVERVIEW_TEXTS;

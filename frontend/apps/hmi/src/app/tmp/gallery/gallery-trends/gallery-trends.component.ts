@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Component } from '@angular/core';
 
 import { TrendChart } from '../../../ui';
 import { GALLERY_TEXTS } from '../gallery.texts';
@@ -9,7 +9,6 @@ import { TREND_SAMPLES } from './trend-samples';
     imports: [TrendChart],
     templateUrl: './gallery-trends.template.html',
     styleUrl: '../gallery-card.style.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryTrends {
     protected readonly samples = TREND_SAMPLES;
