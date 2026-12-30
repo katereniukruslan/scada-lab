@@ -4,12 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
-import { tagValue, TelemetryStore } from '../../../domain/telemetry';
+import { TagValue, TelemetryStore } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
-const POWER = tagValue({
+const POWER = TagValue.of({
     name: 'WTG05.ActivePower',
     value: 1800,
     unit: 'kW',

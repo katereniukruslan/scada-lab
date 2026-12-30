@@ -1,4 +1,4 @@
-import { lastKnownValue, tagValue, type TagReading } from './tag';
+import { TagValue, type TagReading } from './tag';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
@@ -18,19 +18,19 @@ function reading(changes: Partial<TagReading> = {}): TagReading {
 
 const NEVER = { value: null, sourceTimestamp: null, receivedTimestamp: null };
 
-describe('tagValue (ADR-0002)', () => {
+describe('TagValue (ADR-0002)', () => {
     it('TAG-9: has a value only when it is Good: otherwise it is the last one', () => {
-        expect(tagValue(reading())).toMatchObject({ quality: 'Good', value: 1800 });
+        expect(TagValue.of(reading())).toMatchObject({ quality: 'Good', value: 1800 });
 
-        const lost = tagValue(reading({ quality: 'Bad', reason: 'CommFailure' }));
+        const lost = TagValue.of(reading({ quality: 'Bad', reason: 'CommFailure' }));
 
         expect(lost).toMatchObject({ quality: 'Bad', last: 1800, sourceTimestamp: AT });
         expect(lost).not.toHaveProperty('value');
-        expect(lastKnownValue(lost)).toBe(1800);
+        expect(TagValue.lastKnown(lost)).toBe(1800);
     });
 
     it('has no last value before the first one, and it is not 0', () => {
-        expect(lastKnownValue(tagValue(reading({ ...NEVER, quality: 'Bad', reason: 'NoDataYet' })))).toBeNull();
+        expect(TagValue.lastKnown(TagValue.of(reading({ ...NEVER, quality: 'Bad', reason: 'NoDataYet' })))).toBeNull();
     });
 
     it.each<[string, Partial<TagReading>]>([
@@ -44,6 +44,6 @@ describe('tagValue (ADR-0002)', () => {
         ['TAG-7: Bad without a reason', { quality: 'Bad' }],
         ['TAG-7: Bad without a value and a reason', { ...NEVER, quality: 'Bad' }],
     ])('refuses what contradicts itself: %s', (_case, changes) => {
-        expect(() => tagValue(reading(changes))).toThrow('WTG01.ActivePower');
+        expect(() => TagValue.of(reading(changes))).toThrow('WTG01.ActivePower');
     });
 });

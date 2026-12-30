@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 import type { LoadState } from '../../../core/loadable';
-import { lastKnownValue, type TagValue } from '../../../domain/telemetry';
+import { TagValue } from '../../../domain/telemetry';
 import {
     QUALITY_REASON_SHORT_TEXTS,
     QUALITY_REASON_TEXTS,
@@ -35,7 +35,7 @@ export class TurbineTile {
     protected readonly pointer = computed(() => {
         const power = this.power();
 
-        return power === null ? null : lastKnownValue(power);
+        return power === null ? null : TagValue.lastKnown(power);
     });
 
     private readonly qualityLevel = computed<DeviationLevel | null>(() => {

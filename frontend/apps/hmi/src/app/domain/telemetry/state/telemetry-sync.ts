@@ -9,11 +9,11 @@ export interface SyncStep {
     readonly requestSnapshot: boolean;
 }
 
-export function startSync(): Extract<TelemetrySync, { phase: 'buffering' }> {
+function start(): Extract<TelemetrySync, { phase: 'buffering' }> {
     return { phase: 'buffering', buffer: [] };
 }
 
-export function receiveChanges(state: TelemetrySync, message: TagChanges): SyncStep {
+function receiveChanges(state: TelemetrySync, message: TagChanges): SyncStep {
     if (state.phase === 'buffering') {
         return { state: { phase: 'buffering', buffer: [...state.buffer, message] }, requestSnapshot: false };
     }
@@ -24,13 +24,13 @@ export function receiveChanges(state: TelemetrySync, message: TagChanges): SyncS
     const applied = applyInOrder(state.sequence, state.tags, [message]);
 
     if (applied === 'gap') {
-        return { state: startSync(), requestSnapshot: true };
+        return { state: start(), requestSnapshot: true };
     }
 
     return { state: { phase: 'synced', ...applied }, requestSnapshot: false };
 }
 
-export function receiveSnapshot(state: TelemetrySync, snapshot: TagSnapshot): SyncStep {
+function receiveSnapshot(state: TelemetrySync, snapshot: TagSnapshot): SyncStep {
     const tags = new Map(snapshot.tags.map((tag): [string, TagValue] => [tag.name, tag]));
 
     if (state.phase === 'synced') {
@@ -42,7 +42,7 @@ export function receiveSnapshot(state: TelemetrySync, snapshot: TagSnapshot): Sy
     const applied = applyInOrder(snapshot.sequence, tags, state.buffer);
 
     if (applied === 'gap') {
-        return { state: startSync(), requestSnapshot: true };
+        return { state: start(), requestSnapshot: true };
     }
 
     return { state: { phase: 'synced', ...applied }, requestSnapshot: false };
@@ -76,3 +76,5 @@ function applyInOrder(
 
     return { sequence: current, tags: next };
 }
+
+export const TelemetrySync = { start, receiveChanges, receiveSnapshot };

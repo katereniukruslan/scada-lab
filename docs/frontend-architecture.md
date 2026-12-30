@@ -81,7 +81,7 @@ All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A va
 - `core/channels` gives every domain the same shape, whatever the transport: `LiveFeed<T>` with `state` (`ChannelState`), `connected` (each connection: start over) and `messages`. The domain hides its feed behind a token (`TELEMETRY_STREAM`), so a test or a replay replaces it.
 - `state/telemetry-sync.ts` is snapshot + sequence + deltas as pure functions (ADR-0006).
 - REST answers are typed by the generated client. Hub messages arrive as `unknown`, and a Zod schema checks every field.
-- **A bad value cannot be read as a good one.** `TagValue` is a union by `quality`: only `Good` has `value`, the others have `last`, so `tag.value` without a look at the quality does not compile. For a decision take `value` of a `Good` tag; to show the number with its quality, `lastKnownValue(tag)`. Make one with `tagValue()`, in tests too: it refuses what breaks ADR-0002, as the constructor of the server does.
+- **A bad value cannot be read as a good one.** `TagValue` is a union by `quality`: only `Good` has `value`, the others have `last`, so `tag.value` without a look at the quality does not compile. For a decision take `value` of a `Good` tag; to show the number with its quality, `TagValue.lastKnown(tag)`. Make one with `TagValue.of()`, in tests too: it refuses what breaks ADR-0002, as the constructor of the server does.
 - The connection says only that the channel is open. Whether values are live, only the store knows (`state` of its data).
 - `domain/alarms` needs no deltas: the hub sends the whole list, the greater `sequence` wins, and a new connection starts over.
 - A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/channels` asks again every 5 s, or on `refreshOn` when the server says that there is something new, and less often while it fails (ADR-0025). Filters, sorting and page come from the URL.
@@ -150,6 +150,7 @@ Lint and Prettier check most of the style. What they do not say:
 
 - **File names:** `<name>.<role>.ts` when the role helps (`.component`, `.store`, `.api`, `.schema`, `.mapper`, `.provider`, `.token`, `.config`, `.texts`, `.routes`); never `.service`, `.model`, `.utils`, `.helpers`. A component has `.component.ts`, `.template.html`, `.style.css` and its tests in one folder.
 - **One thing, one word; one word, one thing.** `Display` is a component that shows a value, `Notice` a level and a text for the operator, `Message` data for a program, `link` leads to another screen, `connection` is with the server, `Format` turns a value into text. Old data are `stale`, their value is `last` or `lastKnown…`. The name of a function says what comes out (`Loadable.toStale`), not when it is called.
+- **Functions about one type are in an object with its name:** `Loadable.map`, `TagValue.of`. Functions about one thing whose names are unclear alone are in an object too: `trendPeriod.fit`. A name clear by itself stays a function: `screenLink`.
 - **UI text** is in a `*.texts.ts` beside its consumer; a text with parameters is a function that gives the whole sentence. Route titles are in `route.texts.ts`.
 - **A type parameter says what it stands for:** `TData`, `TParams`, not `T` and `P`; lint checks it.
 - **No `as`,** parsers included: a parser narrows, it does not trust. `as const` is fine.

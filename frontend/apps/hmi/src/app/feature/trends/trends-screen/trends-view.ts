@@ -8,7 +8,7 @@ import { lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
 import { loadableNotice } from '../../../pattern/loadable';
 import { VALUE_STATES } from '../../../pattern/telemetry';
 import type { TimeRange, TrendSpan } from '../../../ui';
-import { fitPeriod, stepPeriod, trendPeriodOf, type TrendStep } from '../trend-period';
+import { trendPeriod, type TrendStep } from '../trend-period';
 import { trendRangeOf } from '../trend-range';
 import { TRENDS_TEXTS } from '../trends.texts';
 
@@ -33,7 +33,7 @@ export class TrendsView {
     });
 
     public readonly period = computed(() =>
-        trendPeriodOf(
+        trendPeriod.of(
             trendRangeOf(this.url.queryParam(TREND_PARAMS.range)),
             this.url.queryParam(TREND_PARAMS.from),
             this.url.queryParam(TREND_PARAMS.to),
@@ -89,13 +89,13 @@ export class TrendsView {
     });
 
     public show(period: TimeRange): void {
-        const { from, to } = fitPeriod(period, this.now());
+        const { from, to } = trendPeriod.fit(period, this.now());
 
         this.url.changeQuery({ [TREND_PARAMS.from]: from.toISOString(), [TREND_PARAMS.to]: to.toISOString() });
     }
 
     public step(name: TrendStep): void {
-        this.show(stepPeriod(name, this.period(), this.now()));
+        this.show(trendPeriod.step(name, this.period(), this.now()));
     }
 
     public choose(tag: string): void {

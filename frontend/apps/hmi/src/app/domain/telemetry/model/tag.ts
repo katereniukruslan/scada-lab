@@ -55,7 +55,7 @@ export interface TagReading extends TagInfo {
 }
 
 /** Refuses what breaks TAG-1, TAG-3, TAG-4 or TAG-7, as the constructor of the server does. */
-export function tagValue(reading: TagReading): TagValue {
+function of(reading: TagReading): TagValue {
     const { name, unit, source, value, quality, reason, sourceTimestamp, receivedTimestamp } = reading;
     const info = { name, unit, source };
 
@@ -79,7 +79,7 @@ export function tagValue(reading: TagReading): TagValue {
     return { ...info, quality, reason, last: value, ...measured };
 }
 
-export function lastKnownValue(tag: TagValue): number | null {
+function lastKnown(tag: TagValue): number | null {
     return tag.quality === 'Good' ? tag.value : tag.last;
 }
 
@@ -99,3 +99,5 @@ export interface TagSnapshot {
     readonly sequence: number;
     readonly tags: readonly TagValue[];
 }
+
+export const TagValue = { of, lastKnown };

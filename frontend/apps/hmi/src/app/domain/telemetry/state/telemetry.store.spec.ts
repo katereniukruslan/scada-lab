@@ -8,14 +8,14 @@ import type { ParseResult } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { TELEMETRY_STREAM, type TelemetryStream } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
-import { lastKnownValue, tagValue, type TagChanges, type TagSnapshot, type TagValue } from '../model/tag';
+import { TagValue, type TagChanges, type TagSnapshot } from '../model/tag';
 import { lastKnownTags } from './last-known-tags';
 import { TelemetryStore } from './telemetry.store';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function tag(name: string, value: number): TagValue {
-    return tagValue({
+    return TagValue.of({
         name,
         value,
         unit: 'kW',
@@ -55,7 +55,7 @@ function setUp() {
         ],
     });
     const store = TestBed.inject(TelemetryStore);
-    const values = () => lastKnownTags(store.data()).map((t) => `${t.name}=${String(lastKnownValue(t))}`);
+    const values = () => lastKnownTags(store.data()).map((t) => `${t.name}=${String(TagValue.lastKnown(t))}`);
     const state = () => store.data().state;
     const error = () => {
         const data = store.data();

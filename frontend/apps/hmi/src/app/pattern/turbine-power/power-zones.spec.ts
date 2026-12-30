@@ -1,4 +1,4 @@
-import { tagValue, type DataQuality, type TagValue } from '../../domain/telemetry';
+import { TagValue, type DataQuality } from '../../domain/telemetry';
 import { overPowerLevel, powerZones } from './power-zones';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -10,7 +10,7 @@ function tags(values: Record<string, number>, quality: DataQuality = 'Good'): Re
 
             return [
                 name,
-                tagValue({
+                TagValue.of({
                     name,
                     value,
                     unit: 'kW',

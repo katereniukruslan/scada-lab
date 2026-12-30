@@ -1,10 +1,10 @@
 import { silentSources } from './source';
-import { tagValue, type QualityReason, type TagValue } from './tag';
+import { TagValue, type QualityReason } from './tag';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function tag(name: string, source: string, reason: QualityReason): TagValue {
-    return tagValue({
+    return TagValue.of({
         name,
         value: 1,
         unit: 'kW',

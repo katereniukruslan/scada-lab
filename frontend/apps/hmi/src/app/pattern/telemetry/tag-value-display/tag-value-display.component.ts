@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-import { lastKnownValue, type TagValue } from '../../../domain/telemetry';
+import { TagValue } from '../../../domain/telemetry';
 import { ValueDisplay } from '../../../ui';
 import { VALUE_STATES } from '../value-state';
 
@@ -13,6 +13,6 @@ export class TagValueDisplay {
     public readonly tag = input.required<TagValue>();
     public readonly digits = input('1.0-2');
 
-    protected readonly value = computed(() => lastKnownValue(this.tag()));
+    protected readonly value = computed(() => TagValue.lastKnown(this.tag()));
     protected readonly state = computed(() => VALUE_STATES[this.tag().quality]);
 }

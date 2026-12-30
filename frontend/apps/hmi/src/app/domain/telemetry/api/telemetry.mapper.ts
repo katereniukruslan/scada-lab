@@ -1,10 +1,10 @@
 import type { TagSnapshotResponse } from '@scadalab/api/telemetry/model';
 
-import { tagValue, type TagChanges, type TagSnapshot, type TagValue } from '../model/tag';
+import { TagValue, type TagChanges, type TagSnapshot } from '../model/tag';
 import type { TagsChangedWire, TagValueWire } from './tag.schema';
 
 export function toTagValue(wire: TagValueWire): TagValue {
-    return tagValue({
+    return TagValue.of({
         name: wire.name,
         value: wire.value,
         unit: wire.unit,

@@ -1,19 +1,13 @@
 import { signal } from '@angular/core';
 
 import { Loadable } from '../../core/loadable';
-import {
-    tagValue,
-    type DataQuality,
-    type QualityReason,
-    type TagSnapshot,
-    type TagValue,
-} from '../../domain/telemetry';
+import { TagValue, type DataQuality, type QualityReason, type TagSnapshot } from '../../domain/telemetry';
 import { telemetryNotice } from './telemetry-notice';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function power(device: string, quality: DataQuality, reason: QualityReason): TagValue {
-    return tagValue({
+    return TagValue.of({
         name: `${device}.ActivePower`,
         value: 1800,
         unit: 'kW',

@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TREND_PARAMS } from '../../../core/navigation';
 import type { HistoryPeriod } from '../../../domain/history';
 import { TIME_FORMAT } from '../../../ui';
-import { isLongest, isShortest, type TrendStep } from '../trend-period';
+import { trendPeriod, type TrendStep } from '../trend-period';
 import { TREND_RANGES, type TrendRange } from '../trend-range';
 import { TRENDS_TEXTS } from '../trends.texts';
 
@@ -48,8 +48,8 @@ export class TrendFilter {
         const endsNow = period.kind === 'last';
 
         return [
-            { name: 'zoomIn', disabled: !endsNow && isShortest(period) },
-            { name: 'zoomOut', disabled: endsNow || isLongest(period) },
+            { name: 'zoomIn', disabled: !endsNow && trendPeriod.isShortest(period) },
+            { name: 'zoomOut', disabled: endsNow || trendPeriod.isLongest(period) },
             { name: 'earlier', disabled: false },
             { name: 'later', disabled: endsNow },
         ] as const;

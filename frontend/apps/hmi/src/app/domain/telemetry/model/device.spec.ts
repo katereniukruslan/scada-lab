@@ -1,10 +1,10 @@
 import { deviceOf, groupByDevice } from './device';
-import { tagValue, type TagValue } from './tag';
+import { TagValue } from './tag';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function tag(name: string): TagValue {
-    return tagValue({
+    return TagValue.of({
         name,
         value: 1,
         unit: 'kW',

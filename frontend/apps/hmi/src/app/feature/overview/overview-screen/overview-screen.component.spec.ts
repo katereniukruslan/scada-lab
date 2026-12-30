@@ -4,13 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { PlantStructureStore, type PlantStructure } from '../../../domain/plant-structure';
-import { tagValue, TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
+import { TagValue, TelemetryStore, type QualityReason } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function power(device: string, source: string, reason: QualityReason): TagValue {
-    return tagValue({
+    return TagValue.of({
         name: `${device}.ActivePower`,
         value: 2701.25,
         unit: 'kW',

@@ -1,6 +1,6 @@
 export { CurrentScreen } from './current-screen';
 export { describeScreen } from './describe-screen';
-export { isLoginAddress, LOGIN_PATH, loginAddress, returnUrlOf } from './login-address';
+export { LOGIN_PATH, loginAddress } from './login-address';
 export { PLANT_NAME, PRODUCT_NAME, SCREEN_CATEGORIES } from './screen';
 export type { ScreenCategory, ScreenInfo } from './screen';
 export { PAGE_URL } from './page-url';

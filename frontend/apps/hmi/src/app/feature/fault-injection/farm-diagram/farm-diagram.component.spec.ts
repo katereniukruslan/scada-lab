@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
 import { Loadable } from '../../../core/loadable';
-import { tagValue, type QualityReason, type TagSnapshot, type TagValue } from '../../../domain/telemetry';
+import { TagValue, type QualityReason, type TagSnapshot } from '../../../domain/telemetry';
 import { FarmDiagram } from './farm-diagram.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function power(device: string, reason: QualityReason, value = 1800): TagValue {
-    return tagValue({
+    return TagValue.of({
         name: `${device}.ActivePower`,
         value,
         unit: 'kW',

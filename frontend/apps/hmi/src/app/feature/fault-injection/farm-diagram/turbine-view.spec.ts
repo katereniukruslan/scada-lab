@@ -1,4 +1,4 @@
-import { tagValue, type DataQuality, type QualityReason, type TagValue } from '../../../domain/telemetry';
+import { TagValue, type DataQuality, type QualityReason } from '../../../domain/telemetry';
 import { FARM_TURBINES } from './farm.scheme';
 import { farmOutput, turbineView, turbineViews } from './turbine-view';
 
@@ -7,7 +7,7 @@ const WTG01 = { id: 'WTG01', ratedKw: 3600, maxKw: 3760 };
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function power(value: number | null, quality: DataQuality = 'Good', reason: QualityReason = 'None'): TagValue {
-    return tagValue({
+    return TagValue.of({
         name: 'WTG01.ActivePower',
         value,
         unit: 'kW',

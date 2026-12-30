@@ -10,7 +10,7 @@ import { Loadable } from '../../../core/loadable';
 import { TELEMETRY_STREAM } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
 import type { TagChanges, TagSnapshot } from '../model/tag';
-import { receiveChanges, receiveSnapshot, startSync, type SyncStep, type TelemetrySync } from './telemetry-sync';
+import { TelemetrySync, type SyncStep } from './telemetry-sync';
 
 type Synced = Extract<TelemetrySync, { phase: 'synced' }>;
 type Buffering = Extract<TelemetrySync, { phase: 'buffering' }>;
@@ -81,7 +81,7 @@ export const TelemetryStore = signalStore(
                             tap((snapshot) => {
                                 // While messages keep failing the contract, a snapshot that worked is not a recovery.
                                 if (store._rejected().length === 0) retries.recovered();
-                                follow((state) => receiveSnapshot(state, snapshot));
+                                follow((state) => TelemetrySync.receiveSnapshot(state, snapshot));
                             }),
                         ),
                 ),
@@ -89,7 +89,9 @@ export const TelemetryStore = signalStore(
         );
 
         function startOver(error: string | null): void {
-            patchState(store, { _telemetry: { ...startSync(), last: lastSynced(store._telemetry()), error } });
+            patchState(store, {
+                _telemetry: { ...TelemetrySync.start(), last: lastSynced(store._telemetry()), error },
+            });
             requestSnapshot();
         }
 
@@ -137,7 +139,7 @@ export const TelemetryStore = signalStore(
             ),
             _received: rxMethod<ParseResult<TagChanges>>(
                 tap((message) => {
-                    if (message.ok) follow((state) => receiveChanges(state, message.value));
+                    if (message.ok) follow((state) => TelemetrySync.receiveChanges(state, message.value));
                     else reject(message.error);
                 }),
             ),
