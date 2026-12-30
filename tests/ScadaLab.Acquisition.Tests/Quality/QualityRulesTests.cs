@@ -224,10 +224,10 @@ public class QualityRulesTests
         Assert.Equal(1026.46, value.Value);
     }
 
-    // I5 over many random sequences: going Bad because of the link never changes the value or its timestamps.
+    // TAG-5 over many random sequences: going Bad because of the link never changes the value or its timestamps.
     // Other invariants are enforced by the TagValue constructor, so any violation would throw here.
     [Fact]
-    public void I5_holds_for_random_sequences()
+    public void TAG_5_holds_for_random_sequences()
     {
         var random = new Random(2026);
         var value = Start();

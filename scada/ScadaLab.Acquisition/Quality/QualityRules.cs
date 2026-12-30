@@ -6,7 +6,7 @@ namespace ScadaLab.Acquisition.Quality;
 /// <remarks>
 /// Design: a pure function over (previous value, read outcome, device state, time). Time is an argument,
 /// so every example of ADR-0002 is a plain unit test without timers. The time of the last successful read
-/// is the previous value's received timestamp: on a link failure the value and its timestamps stay (I5),
+/// is the previous value's received timestamp: on a link failure the value and its timestamps stay (TAG-5),
 /// so no extra state is needed.
 /// </remarks>
 internal static class QualityRules
@@ -88,7 +88,7 @@ internal static class QualityRules
             : previous;
     }
 
-    // I5: Bad keeps the last value and its timestamps — never a substituted zero.
+    // TAG-5: Bad keeps the last value and its timestamps — never a substituted zero.
     private static TagValue Bad(TagValue previous, QualityReason reason) =>
         new(previous.Name, previous.Value, previous.Unit, previous.Source, DataQuality.Bad, reason, previous.SourceTimestamp, previous.ReceivedTimestamp);
 }

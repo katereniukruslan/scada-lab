@@ -7,7 +7,7 @@
 
 Trends, alarms and the energy report need the past, and today a restart of the SCADA loses it. ADR-0009 chose SQLite through EF Core. Left to decide: what a row means, and how the past stays as honest as the live screen (ADR-0002).
 
-Two traps. Acquisition reports by exception (ADR-0006), so silence means "unchanged". And a tag that goes `Bad` keeps the timestamps of its last value (ADR-0002, I5), so they do not say when the link was lost.
+Two traps. Acquisition reports by exception (ADR-0006), so silence means "unchanged". And a tag that goes `Bad` keeps the timestamps of its last value (TAG-5), so they do not say when the link was lost.
 
 ## Decision
 

@@ -84,7 +84,7 @@ describe('app routes', () => {
         expect(destroyed).toBe(true);
     });
 
-    it('forgets the plant when the session ends, and starts over with the next one', async () => {
+    it('ACCESS-4: forgets the plant when the session ends, and starts over with the next one', async () => {
         const hasAccess = signal(true);
         provideApp(hasAccess);
         const harness = await RouterTestingHarness.create('/tags');

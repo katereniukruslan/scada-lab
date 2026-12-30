@@ -1,4 +1,4 @@
-/** `last` and not `value`: whoever reads an old value has to write so, or it does not compile (ADR-0002). */
+/** `last` and not `value`: whoever reads an old value has to write so, or it does not compile (LIVE-1). */
 export type Loadable<TData> =
     | { readonly state: 'loading' }
     | { readonly state: 'error'; readonly error: string }

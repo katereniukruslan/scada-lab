@@ -54,6 +54,7 @@ public class ExpectedPowerTests
     public void Fifteen_percent_below_the_expected_power_is_still_normal() =>
         Assert.Equal(3060, At(Tag("WindSpeed", 12))["ExpectedPowerMin"].Value!.Value, 1e-6);
 
+    // [TAG-8]
     [Fact]
     public void An_unreliable_wind_makes_everything_calculated_from_it_unreliable()
     {

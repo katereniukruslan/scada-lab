@@ -75,6 +75,7 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync("__Host-scada-session=" + new string('A', 64)));
     }
 
+    // [ACCESS-3]
     [Fact]
     public async Task L4_a_restart_throws_nobody_out()
     {
@@ -99,6 +100,7 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal([("LoggedIn", "Anna Nowak"), ("LoggedOut", "Anna Nowak")], AuditSinceUsersAdded());
     }
 
+    // [ACCESS-4]
     [Fact]
     public async Task L6_a_disabled_user_is_out_with_the_next_request()
     {
@@ -160,6 +162,7 @@ public sealed class SessionTests : IAsyncLifetime
         await Assert.ThrowsAsync<WebSocketException>(() => OpenHubAsync("x=y"));
     }
 
+    // [ACCESS-2]
     [Fact]
     public async Task C2_a_viewer_reads_and_a_refused_action_is_written_down()
     {
@@ -176,10 +179,12 @@ public sealed class SessionTests : IAsyncLifetime
     public async Task C3_an_operator_acts() =>
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(await LogInAsync("anna"), HttpMethod.Post, "/act"));
 
+    // [ACCESS-1]
     [Fact]
     public async Task C4_an_endpoint_that_names_no_permission_is_closed_to_everybody() =>
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(await LogInAsync("anna"), HttpMethod.Get, "/forgotten"));
 
+    // [ACCESS-4]
     [Fact]
     public async Task C5_the_open_hub_of_a_disabled_user_is_closed()
     {
@@ -213,6 +218,7 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
+    // [ACCESS-3]
     [Fact]
     public async Task C7_sessions_that_cannot_be_read_are_not_nobody()
     {

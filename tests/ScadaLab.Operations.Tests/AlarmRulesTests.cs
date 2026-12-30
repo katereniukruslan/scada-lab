@@ -68,6 +68,7 @@ public class AlarmRulesTests
         Assert.Equal((Start.AddSeconds(15), Start.AddSeconds(30)), (_alarm.RaisedAt, _alarm.EndedAt));
     }
 
+    // [ALARM-3]
     [Fact]
     public void M4_over_but_not_seen_stays_until_acknowledged()
     {
@@ -141,6 +142,7 @@ public class AlarmRulesTests
         Assert.Equal((raised.State, raised.Number, raised.RaisedAt, raised.EndedAt), (_alarm.State, _alarm.Number, _alarm.RaisedAt, _alarm.EndedAt));
     }
 
+    // [ALARM-2]
     [Fact]
     public void M8_missing_data_does_not_end_an_alarm()
     {
@@ -151,6 +153,7 @@ public class AlarmRulesTests
         AssertAlarm(AlarmState.Unacknowledged, AboveRated, 1);
     }
 
+    // [ALARM-2]
     [Fact]
     public void M9_missing_data_starts_the_wait_again()
     {
@@ -164,6 +167,7 @@ public class AlarmRulesTests
         AssertAlarm(AlarmState.Unacknowledged, AboveRated, 1);
     }
 
+    // [ALARM-1]
     [Fact]
     public void M11_an_acknowledgement_of_an_older_occurrence_is_refused()
     {

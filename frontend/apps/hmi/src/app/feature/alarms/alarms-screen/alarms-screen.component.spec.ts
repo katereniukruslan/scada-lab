@@ -92,7 +92,7 @@ describe('AlarmsScreen', () => {
         expect(screen.rows('now')).toEqual(['No alarms.']);
     });
 
-    it('acknowledges the occurrence on screen, once, and shows what the server then says', async () => {
+    it('ALARM-1, CMD-2: acknowledges the occurrence on screen, once, and shows what the server then says', async () => {
         const { screen, channels, request } = await open();
         request('/api/v1/alarms').flush(list(1));
         await screen.stable();

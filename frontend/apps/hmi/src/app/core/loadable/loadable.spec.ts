@@ -3,7 +3,7 @@ import { afterFailure, lastKnownOr, LOADING, mapLoadable, outdated, result, type
 const EMPTY_LIST: Loadable<readonly number[]> = result([]);
 
 describe('Loadable', () => {
-    it('keeps the last value after a failure and says why it is old', () => {
+    it('LIVE-1: keeps the last value after a failure and says why it is old', () => {
         expect(afterFailure(LOADING, 'No answer.')).toEqual({ state: 'error', error: 'No answer.' });
         expect(afterFailure(EMPTY_LIST, 'No answer.')).toEqual({ state: 'stale', last: [], error: 'No answer.' });
     });

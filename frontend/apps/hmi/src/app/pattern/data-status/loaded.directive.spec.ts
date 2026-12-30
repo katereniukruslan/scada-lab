@@ -63,7 +63,7 @@ async function render() {
 }
 
 describe('*hmiLoaded', () => {
-    it('never takes missing data for an empty list', async () => {
+    it('LIVE-3: never takes missing data for an empty list', async () => {
         const { show, element, text } = await render();
         expect(text()).toBe('…');
 
@@ -81,7 +81,7 @@ describe('*hmiLoaded', () => {
         expect(text()).toBe('No data');
     });
 
-    it('marks old values, and only them, in the same element', async () => {
+    it('LIVE-2: marks old values, and only them, in the same element', async () => {
         const { show, text, list } = await render();
         await show(result(['a']));
         const drawn = list();

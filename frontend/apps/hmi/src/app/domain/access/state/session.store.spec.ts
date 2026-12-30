@@ -144,7 +144,7 @@ describe('SessionStore', () => {
             expect(store.session()).toEqual(result(null));
         });
 
-        it('keeps the operator inside when the sessions cannot be read', () => {
+        it('ACCESS-3: keeps the operator inside when the sessions cannot be read', () => {
             const { store, api } = setUp(of(ANNA));
             api.getSession.mockReturnValue(refusal(503));
 

@@ -16,6 +16,7 @@ namespace ScadaLab.IntegrationTests;
 /// </summary>
 public sealed class EndpointPermissionTests
 {
+    // [ACCESS-1]
     [Fact]
     public async Task Every_endpoint_asks_for_a_known_permission_except_the_session()
     {

@@ -119,7 +119,7 @@ describe('telemetry sync (ADR-0006)', () => {
             expect(step.requestSnapshot).toBe(false);
         });
 
-        it('starts over when a change was lost', () => {
+        it('LIVE-4: starts over when a change was lost', () => {
             const step = receiveChanges(synced(), delta(12, 'WTG01.ActivePower', 120));
 
             expect(step.state).toEqual(startSync());

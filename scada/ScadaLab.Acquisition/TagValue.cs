@@ -4,7 +4,7 @@ namespace ScadaLab.Acquisition;
 /// A tag value with its quality and timestamps: the published language of the acquisition module (ADR-0002, ADR-0013).
 /// </summary>
 /// <remarks>
-/// Design: invariants checked in the constructor. An instance that breaks ADR-0002 (I1–I4, I6, I7) cannot be created,
+/// Design: invariants checked in the constructor. An instance that breaks TAG-1 to TAG-4, TAG-6 or TAG-7 cannot be created,
 /// so every consumer can rely on them without checking. The properties have no setters, so a <c>with</c> expression
 /// cannot bypass the checks either.
 /// </remarks>
@@ -26,36 +26,36 @@ public sealed record TagValue
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
 
-        // I3: a value is never NaN or infinity.
+        // TAG-3: a value is never NaN or infinity.
         if (value is double v && !double.IsFinite(v))
         {
-            throw new ArgumentException("A value must be a finite number (ADR-0002, I3).", nameof(value));
+            throw new ArgumentException("A value must be a finite number (TAG-3).", nameof(value));
         }
 
-        // I1: no value ⇒ Bad.
+        // TAG-1: no value ⇒ Bad.
         if (value is null && quality != DataQuality.Bad)
         {
-            throw new ArgumentException("A tag without a value must be Bad (ADR-0002, I1).", nameof(quality));
+            throw new ArgumentException("A tag without a value must be Bad (TAG-1).", nameof(quality));
         }
 
-        // I4: no value ⇔ no timestamps.
+        // TAG-4: no value ⇔ no timestamps.
         bool hasTimestamps = sourceTimestamp is not null && receivedTimestamp is not null;
         bool hasNoTimestamps = sourceTimestamp is null && receivedTimestamp is null;
         if (value is null ? !hasNoTimestamps : !hasTimestamps)
         {
-            throw new ArgumentException("A value comes with both timestamps, no value with none (ADR-0002, I4).", nameof(value));
+            throw new ArgumentException("A value comes with both timestamps, no value with none (TAG-4).", nameof(value));
         }
 
-        // I6: timestamps are UTC.
+        // TAG-6: timestamps are UTC.
         if (!IsUtcOrNone(sourceTimestamp) || !IsUtcOrNone(receivedTimestamp))
         {
-            throw new ArgumentException("Timestamps must be UTC (ADR-0002, I6).", nameof(sourceTimestamp));
+            throw new ArgumentException("Timestamps must be UTC (TAG-6).", nameof(sourceTimestamp));
         }
 
-        // I7: Good ⇔ no reason. (I2 follows from I1 and I3.)
+        // TAG-7: Good ⇔ no reason. (TAG-2 follows from TAG-1 and TAG-3.)
         if ((quality == DataQuality.Good) != (reason == QualityReason.None))
         {
-            throw new ArgumentException("Good goes with reason None and only with it (ADR-0002, I7).", nameof(reason));
+            throw new ArgumentException("Good goes with reason None and only with it (TAG-7).", nameof(reason));
         }
 
         Name = name;

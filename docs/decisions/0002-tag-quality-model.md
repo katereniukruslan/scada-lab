@@ -59,14 +59,6 @@ Poll 1 s, `CommLossAfter` 3 s, heartbeat threshold 3.
 
 ## Invariants
 
-| # | Always true |
-| --- | --- |
-| I1 | No value ⇒ `Bad` |
-| I2 | `Good` ⇒ a finite value |
-| I3 | A value is never NaN or infinity |
-| I4 | No value ⇔ no timestamps |
-| I5 | Going `Bad` because of the link changes neither value nor timestamps |
-| I6 | Timestamps are UTC |
-| I7 | `Good` ⇔ reason `None` |
+`TAG-1` to `TAG-7` in [invariants.md](../invariants.md).
 
 Not an invariant: `SourceTimestamp` ≤ `ReceivedTimestamp`. Device clocks drift.

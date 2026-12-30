@@ -26,6 +26,8 @@ for dir in apps/hmi/src/app/core/*/ apps/hmi/src/app/domain/*/ apps/hmi/src/app/
     fi
 done
 
+node ../scripts/check-invariants.mjs
+
 inputs=$(node scripts/agents/hook.mjs fingerprint)
 pnpm check:cycles
 pnpm lint

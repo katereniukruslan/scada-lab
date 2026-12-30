@@ -20,7 +20,7 @@ public class TagValueTests
     [Theory]
     [InlineData(DataQuality.Good, QualityReason.None)]
     [InlineData(DataQuality.Uncertain, QualityReason.DeviceStale)]
-    public void I1_no_value_must_be_Bad(DataQuality quality, QualityReason reason)
+    public void TAG_1_no_value_must_be_Bad(DataQuality quality, QualityReason reason)
     {
         Assert.Throws<ArgumentException>(() => new TagValue("T", null, "kW", "WTG01", quality, reason, null, null));
     }
@@ -29,26 +29,26 @@ public class TagValueTests
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     [InlineData(double.NegativeInfinity)]
-    public void I3_value_is_never_NaN_or_infinity(double value)
+    public void TAG_3_value_is_never_NaN_or_infinity(double value)
     {
         Assert.Throws<ArgumentException>(() => new TagValue("T", value, "kW", "WTG01", DataQuality.Bad, QualityReason.CommFailure, T0, T0));
     }
 
     [Fact]
-    public void I4_a_value_needs_both_timestamps()
+    public void TAG_4_a_value_needs_both_timestamps()
     {
         Assert.Throws<ArgumentException>(() => new TagValue("T", 1.0, "kW", "WTG01", DataQuality.Good, QualityReason.None, null, T0));
         Assert.Throws<ArgumentException>(() => new TagValue("T", 1.0, "kW", "WTG01", DataQuality.Good, QualityReason.None, T0, null));
     }
 
     [Fact]
-    public void I4_no_value_has_no_timestamps()
+    public void TAG_4_no_value_has_no_timestamps()
     {
         Assert.Throws<ArgumentException>(() => new TagValue("T", null, "kW", "WTG01", DataQuality.Bad, QualityReason.CommFailure, T0, T0));
     }
 
     [Fact]
-    public void I6_timestamps_are_UTC()
+    public void TAG_6_timestamps_are_UTC()
     {
         var warsawWinter = new DateTimeOffset(2026, 12, 13, 13, 0, 0, TimeSpan.FromHours(1));
 
@@ -60,7 +60,7 @@ public class TagValueTests
     [InlineData(DataQuality.Good, QualityReason.CommFailure)]
     [InlineData(DataQuality.Uncertain, QualityReason.None)]
     [InlineData(DataQuality.Bad, QualityReason.None)]
-    public void I7_Good_goes_with_reason_None_and_only_with_it(DataQuality quality, QualityReason reason)
+    public void TAG_7_Good_goes_with_reason_None_and_only_with_it(DataQuality quality, QualityReason reason)
     {
         Assert.Throws<ArgumentException>(() => new TagValue("T", 1.0, "kW", "WTG01", quality, reason, T0, T0));
     }

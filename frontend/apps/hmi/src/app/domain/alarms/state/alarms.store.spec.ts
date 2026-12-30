@@ -159,6 +159,21 @@ describe('AlarmsStore (ADR-0043)', () => {
         expect(store.isBeingAcknowledged(ALARM)).toBe(false);
     });
 
+    it('CMD-1: never sends an acknowledgement again by itself: nobody knows whether it arrived', async () => {
+        const { store, connected, lists, acknowledged, send } = setUp();
+        connected.next();
+        lists[0]?.next(list(1));
+
+        store.acknowledge(ALARM);
+        await vi.advanceTimersByTimeAsync(60_000); // no answer
+        expect(store.acknowledgeError()).not.toBeNull();
+        connected.next(); // a new link
+        send(list(2));
+        await vi.advanceTimersByTimeAsync(60_000);
+
+        expect(acknowledged).toHaveLength(1);
+    });
+
     it('says why an acknowledgement was refused, until the next one', () => {
         const { store, connected, lists, acknowledged, send } = setUp();
         connected.next();

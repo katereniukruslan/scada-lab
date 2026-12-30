@@ -34,7 +34,7 @@ interface NeverMeasured {
 
 type UnreliableReason = Exclude<QualityReason, 'None'>;
 
-/** Only a Good tag has a `value`. Whoever reads another one has to write `last`, or it does not compile (ADR-0002). */
+/** Only a Good tag has a `value`. Whoever reads another one has to write `last`, or it does not compile (TAG-9). */
 export type TagValue = TagInfo &
     (
         | ({ readonly quality: 'Good'; readonly reason: 'None'; readonly value: number } & Measured)
@@ -55,7 +55,7 @@ export interface TagReading extends TagInfo {
     readonly receivedTimestamp: Date | null;
 }
 
-/** Refuses what breaks I1, I4 or I7 of ADR-0002, as the constructor of the server does. */
+/** Refuses what breaks TAG-1, TAG-4 or TAG-7, as the constructor of the server does. */
 export function tagValue(reading: TagReading): TagValue {
     const { name, unit, source, value, quality, reason, sourceTimestamp, receivedTimestamp } = reading;
     const info = { name, unit, source };

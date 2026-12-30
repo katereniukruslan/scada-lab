@@ -69,6 +69,7 @@ Modelled plant: a wind farm of 8 turbines (4 × 3.6 MW + 4 × 4.2 MW = 31.2 MW) 
 | Docker, networks, ports | ADR-0005, `docs/dev-environment.md` |
 | The field in Containerlab: turbine nodes, power and cable faults, `field` CLI | ADR-0031, `plant/README.md` |
 | Security, roles, realtime, BFF | ADR-0010, ADR-0044, ADR-0038, ADR-0005 |
+| A rule that must always hold: quality, live data, alarms, access, commands | `docs/invariants.md`; name its number in the code and the test |
 | A protocol or energy fact | `docs/research/`; nothing found — say so and suggest a check |
 | A new decision or question | `docs/decisions/` (command `/adr`), `docs/open-questions.md` |
 | Verifying a step, logging an observation or AI finding, stage review | ADR-0017, `docs/lab/`, `docs/plan/process.md` (step 3a) |
@@ -132,6 +133,7 @@ scripts/                           helper scripts: dev.sh opens one Zellij windo
                                    alarms.mjs prints the log of alarms;
                                    api.sh calls the REST API as a logged-in user;
                                    users.sh adds, lists and disables users and prints the audit log;
+                                   check-invariants.mjs checks that every rule of docs/invariants.md has a test;
                                    kiosk.sh opens the HMI in Chrome kiosk mode on the Mac;
                                    debug-chrome.sh opens it with a debugging port for the Chrome DevTools MCP server
 private/                           gitignored: Russian texts, journal, personal notes, archive

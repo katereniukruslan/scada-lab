@@ -80,6 +80,7 @@ public sealed class HistoryCollectorTests : IAsyncDisposable
         Assert.Equal([(1.0, 1000.0, DataQuality.Good)], Rows());
     }
 
+    // [HIST-1]
     [Fact]
     public async Task K5_K7_after_a_restart_a_new_period_begins_and_the_time_between_is_a_gap()
     {
@@ -154,6 +155,7 @@ public sealed class HistoryCollectorTests : IAsyncDisposable
         Assert.Equal([(6.0, 1000.0, DataQuality.Good)], Rows());
     }
 
+    // [HIST-1]
     [Theory]
     [InlineData(10, 1)]
     [InlineData(10.1, 2)]

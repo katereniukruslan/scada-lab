@@ -19,7 +19,7 @@ function reading(changes: Partial<TagReading> = {}): TagReading {
 const NEVER = { value: null, sourceTimestamp: null, receivedTimestamp: null };
 
 describe('tagValue (ADR-0002)', () => {
-    it('has a value only when it is Good: otherwise it is the last one', () => {
+    it('TAG-9: has a value only when it is Good: otherwise it is the last one', () => {
         expect(tagValue(reading())).toMatchObject({ quality: 'Good', value: 1800 });
 
         const lost = tagValue(reading({ quality: 'Bad', reason: 'CommFailure' }));
@@ -34,13 +34,13 @@ describe('tagValue (ADR-0002)', () => {
     });
 
     it.each<[string, Partial<TagReading>]>([
-        ['I1: no value, but Good', NEVER],
-        ['I1: no value, but Uncertain', { ...NEVER, quality: 'Uncertain', reason: 'DeviceStale' }],
-        ['I4: a value without its time', { sourceTimestamp: null }],
-        ['I4: a time without a value', { value: null, quality: 'Bad', reason: 'CommFailure' }],
-        ['I7: Good with a reason', { reason: 'CommFailure' }],
-        ['I7: Bad without a reason', { quality: 'Bad' }],
-        ['I7: Bad without a value and a reason', { ...NEVER, quality: 'Bad' }],
+        ['TAG-1, TAG-2: no value, but Good', NEVER],
+        ['TAG-1: no value, but Uncertain', { ...NEVER, quality: 'Uncertain', reason: 'DeviceStale' }],
+        ['TAG-4: a value without its time', { sourceTimestamp: null }],
+        ['TAG-4: a time without a value', { value: null, quality: 'Bad', reason: 'CommFailure' }],
+        ['TAG-7: Good with a reason', { reason: 'CommFailure' }],
+        ['TAG-7: Bad without a reason', { quality: 'Bad' }],
+        ['TAG-7: Bad without a value and a reason', { ...NEVER, quality: 'Bad' }],
     ])('refuses what contradicts itself: %s', (_case, changes) => {
         expect(() => tagValue(reading(changes))).toThrow('WTG01.ActivePower');
     });

@@ -26,6 +26,6 @@ internal sealed class StoredChange
 
     public required QualityReason Reason { get; init; }
 
-    /// <summary>When the device measured the value; older than <see cref="ChangedAt"/> after a lost link (ADR-0002, I5).</summary>
+    /// <summary>When the device measured the value; older than <see cref="ChangedAt"/> after a lost link (TAG-5).</summary>
     public DateTimeOffset? SourceTimestamp { get; init; }
 }

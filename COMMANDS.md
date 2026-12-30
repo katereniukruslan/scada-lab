@@ -20,6 +20,7 @@ cd /workspaces/scada-lab
 dotnet build      # expected: 0 Warning(s), 0 Error(s)
 dotnet test       # expected: all tests passed
 dotnet test --filter PowerCurveTests   # one test class
+node scripts/check-invariants.mjs      # every rule of docs/invariants.md has a test; expected: "24 invariants, each with a test…"
 ```
 
 `dotnet build` also writes the OpenAPI documents `scada/openapi/ScadaLab.Scada_access.json`, `scada/openapi/ScadaLab.Scada_telemetry.json`, `scada/openapi/ScadaLab.Scada_station-layout.json`, `scada/openapi/ScadaLab.Scada_history.json`, `scada/openapi/ScadaLab.Scada_alarms.json` and `lab/openapi/ScadaLab.Lab_lab.json` (ADR-0015). They are generated: never edit them by hand. Check that `git diff scada/openapi/` shows only the contract change you expected.

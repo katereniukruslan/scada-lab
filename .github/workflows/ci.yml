@@ -66,6 +66,9 @@ jobs:
       # Installs exactly what the lock file says, like `npm ci`.
       - run: pnpm ci
 
+      # Every invariant has a test that names it (docs/invariants.md).
+      - run: node ../scripts/check-invariants.mjs
+
       # The production build only, without the lint that `pnpm build` runs first, as in frontend/Dockerfile.
       # Lint and unit tests are run by the developer: `pnpm check:agents`.
       - run: pnpm exec nx build api
