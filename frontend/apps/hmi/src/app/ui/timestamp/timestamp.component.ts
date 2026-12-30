@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 
-import { TIME_DISPLAY, type TimeStyle } from '../time-display/time-display';
+import { TIME_FORMAT, type TimeStyle } from '../time-format/time-format';
 import { TIMESTAMP_TEXTS } from './timestamp.texts';
 
 @Component({
@@ -10,7 +10,7 @@ import { TIMESTAMP_TEXTS } from './timestamp.texts';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Timestamp {
-    protected readonly display = inject(TIME_DISPLAY);
+    protected readonly timeFormat = inject(TIME_FORMAT);
 
     public readonly time = input.required<Date | null>();
     public readonly format = input<Extract<TimeStyle, 'time' | 'dateTime'>>('time');

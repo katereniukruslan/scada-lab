@@ -9,7 +9,7 @@ import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { utcTime } from '../../../core/time';
 import { SessionStore, type Permission } from '../../../domain/access';
 import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
-import { TIME_DISPLAY } from '../../../ui';
+import { TIME_FORMAT } from '../../../ui';
 import { ALARMS_ROUTES } from '../alarms.routes';
 import { AlarmsScreenHarness } from './alarms-screen.component.harness';
 
@@ -64,7 +64,7 @@ async function open(
             { provide: SessionStore, useValue: { may: (asked: Permission) => permissions.includes(asked) } },
             FakeChannels,
             { provide: ChannelRegistry, useExisting: FakeChannels },
-            { provide: TIME_DISPLAY, useFactory: utcTime },
+            { provide: TIME_FORMAT, useFactory: utcTime },
         ],
     });
     TestBed.inject(AlarmsStore); // as the header does

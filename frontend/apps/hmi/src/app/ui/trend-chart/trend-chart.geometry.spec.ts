@@ -1,5 +1,5 @@
-import type { TimeDisplay } from '../time-display/time-display';
-import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-display/time-display.fixture';
+import type { TimeFormat } from '../time-format/time-format';
+import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-format/time-format.fixture';
 import {
     durations,
     segmentIndexAt,
@@ -131,8 +131,8 @@ describe('segments', () => {
 
 describe('timeLabels', () => {
     const hour = (value: number): Date => new Date(Date.UTC(2026, 11, 26, value));
-    const texts = (display: TimeDisplay) =>
-        timeLabels({ from: hour(18), to: hour(30) }, display).map(({ text }) => text);
+    const texts = (timeFormat: TimeFormat) =>
+        timeLabels({ from: hour(18), to: hour(30) }, timeFormat).map(({ text }) => text);
 
     it('names the day at midnight and the hours around it', () => {
         expect(texts(UTC_FIXTURE)).toEqual(['18:00', '20:00', '22:00', '27 Dec', '02:00', '04:00', '06:00']);

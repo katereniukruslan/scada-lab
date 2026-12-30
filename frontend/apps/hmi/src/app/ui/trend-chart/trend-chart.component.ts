@@ -1,7 +1,7 @@
 import { formatNumber } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID, output, signal } from '@angular/core';
 
-import { TIME_DISPLAY } from '../time-display/time-display';
+import { TIME_FORMAT } from '../time-format/time-format';
 import { TrendCanvas } from './trend-canvas/trend-canvas.component';
 import type { TrendPicture } from './trend-canvas/trend-drawing';
 import {
@@ -56,7 +56,7 @@ type Anchor =
 export class TrendChart {
     private readonly locale = inject(LOCALE_ID);
 
-    protected readonly display = inject(TIME_DISPLAY);
+    protected readonly timeFormat = inject(TIME_FORMAT);
     protected readonly texts = TREND_CHART_TEXTS;
     protected readonly namedWidth = NAMED_WIDTH;
 
@@ -115,11 +115,11 @@ export class TrendChart {
         scale: this.scale(),
         states: LINE_STATES,
         columns: trendColumns(this.segments(), LINE_STATES),
-        timeLabels: timeLabels(this.range(), this.display),
+        timeLabels: timeLabels(this.range(), this.timeFormat),
         valueText: (value) => formatNumber(value, this.locale, '1.0-6'),
     }));
 
-    protected readonly zoneText = computed(() => this.display.zoneName(this.to()));
+    protected readonly zoneText = computed(() => this.timeFormat.zoneName(this.to()));
 
     /** The range may move on under a cursor that stands still: it stays at the edge. */
     protected readonly cursor = computed(() => {
@@ -295,11 +295,11 @@ export class TrendChart {
     private timeText(time: Date): string {
         const isOneDay = Math.floor(this.clockMs(this.from()) / DAY) === Math.floor(this.clockMs(this.to()) / DAY);
 
-        return `${this.display.format(time, isOneDay ? 'time' : 'dateTime')} ${this.display.zoneName(time)}`;
+        return `${this.timeFormat.format(time, isOneDay ? 'time' : 'dateTime')} ${this.timeFormat.zoneName(time)}`;
     }
 
     /** As if the clock of the zone were UTC: a day ends where it ends there. */
     private clockMs(time: Date): number {
-        return time.getTime() + this.display.offsetMs(time);
+        return time.getTime() + this.timeFormat.offsetMs(time);
     }
 }

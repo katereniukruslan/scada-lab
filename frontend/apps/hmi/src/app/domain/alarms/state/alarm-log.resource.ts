@@ -2,7 +2,7 @@ import { computed, inject, type Signal } from '@angular/core';
 
 import { merge } from 'rxjs';
 
-import { overLink, refreshedResource } from '../../../core/channels';
+import { refreshedResource, staleWithoutLink } from '../../../core/channels';
 import { mapLoadable, type Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
@@ -35,7 +35,7 @@ export function alarmLogResource(before: Signal<number | null>): Signal<Loadable
     // Nothing asks while nothing new is announced, so only the link tells whether the newest page still is the newest.
     const isLost = computed(() => before() === null && stream.liveness() === 'interrupted');
 
-    return computed(() => mapLoadable(overLink(answer(), isLost() ? 'interrupted' : 'live'), toPage));
+    return computed(() => mapLoadable(staleWithoutLink(answer(), isLost() ? 'interrupted' : 'live'), toPage));
 }
 
 function toPage(answer: readonly AlarmLogLine[]): AlarmLogPage {

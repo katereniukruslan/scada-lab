@@ -25,7 +25,7 @@ export function afterFailure<TData>(data: Loadable<TData>, error: string): Loada
     }
 }
 
-export function outdated<TData>(data: Loadable<TData>): Loadable<TData> {
+export function toStale<TData>(data: Loadable<TData>): Loadable<TData> {
     switch (data.state) {
         case 'loading':
         case 'error':

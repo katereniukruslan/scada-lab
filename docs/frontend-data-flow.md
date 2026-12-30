@@ -152,8 +152,8 @@ The store does not throw; it changes the state of its data (`core/loadable`).
 | --- | --- |
 | A read failed, nothing was known | `error` with the reason |
 | A read failed, data were known | `stale`: the last value and the reason (`afterFailure`) |
-| The link is gone | Live data only (`overLink`): `stale`, or `error` when nothing was known |
-| The link is back, the new answer is on its way | `stale` without a reason (`outdated`) |
+| The link is gone | Live data only (`staleWithoutLink`): `stale`, or `error` when nothing was known |
+| The link is back, the new answer is on its way | `stale` without a reason (`toStale`) |
 | A command failed | Nothing: the reason is beside it (`acknowledgeError`, `changeError`, `failed` of the Lab) |
 
 A failed read is repeated with growing pauses when that can help (ADR-0025); only the Lab waits for its button. A command is never repeated by itself: after a timeout nobody knows whether it was carried out.

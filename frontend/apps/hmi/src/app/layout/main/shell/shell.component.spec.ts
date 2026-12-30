@@ -11,7 +11,7 @@ import { provideAppearance } from '../../../core/theme';
 import { workstationTime } from '../../../core/time';
 import { provideAccessApi } from '../../../domain/access';
 import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
-import { TIME_DISPLAY } from '../../../ui';
+import { TIME_FORMAT } from '../../../ui';
 import { Shell } from './shell.component';
 
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
@@ -42,7 +42,7 @@ async function renderShell(
             provideHttpClientTesting(),
             provideAccessApi(),
             provideAlarmsApi(),
-            { provide: TIME_DISPLAY, useFactory: workstationTime },
+            { provide: TIME_FORMAT, useFactory: workstationTime },
             ...uiKit,
         ],
     });

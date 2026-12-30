@@ -6,11 +6,10 @@ import { Subject, type Observable } from 'rxjs';
 
 import type { ParseResult } from '../../../core/channels';
 import { lastKnownOr, mapLoadable } from '../../../core/loadable';
-import type { TelemetryStream } from '../api/telemetry-stream';
+import { TELEMETRY_STREAM, type TelemetryStream } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
-import { TELEMETRY_STREAM } from '../api/telemetry.token';
 import { lastKnownValue, tagValue, type TagChanges, type TagSnapshot, type TagValue } from '../model/tag';
-import { knownTags } from './known-tags';
+import { lastKnownTags } from './last-known-tags';
 import { TelemetryStore } from './telemetry.store';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -57,7 +56,7 @@ function setUp() {
         ],
     });
     const store = TestBed.inject(TelemetryStore);
-    const values = () => knownTags(store.data()).map((t) => `${t.name}=${String(lastKnownValue(t))}`);
+    const values = () => lastKnownTags(store.data()).map((t) => `${t.name}=${String(lastKnownValue(t))}`);
     const state = () => store.data().state;
     /** Why there is no value, or why it is old. */
     const error = () => {

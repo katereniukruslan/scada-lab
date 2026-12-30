@@ -3,8 +3,8 @@ import { makeEnvironmentProviders, type EnvironmentProviders } from '@angular/co
 import { TelemetryService } from '@scadalab/api/telemetry';
 
 import { liveTelemetryStream } from './live-telemetry-stream';
+import { TELEMETRY_STREAM } from './telemetry-stream';
 import { TelemetryApi } from './telemetry.api';
-import { TELEMETRY_STREAM } from './telemetry.token';
 
 export function provideTelemetryApi(): EnvironmentProviders {
     return makeEnvironmentProviders([

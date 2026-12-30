@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ALARM_PARAMS } from '../../../core/navigation';
 import { SessionStore } from '../../../domain/access';
 import { alarmLogResource, AlarmsStore } from '../../../domain/alarms';
-import { dataStatus, screenStatus } from '../../../pattern/data-status';
+import { dataMessage, screenStatus } from '../../../pattern/data-status';
 import { ScreenFrame, type StatusMessage } from '../../../ui';
 import { AlarmLog } from '../alarm-log/alarm-log.component';
 import { AlarmTable } from '../alarm-table/alarm-table.component';
@@ -36,9 +36,9 @@ export class AlarmsScreen {
     protected readonly log = alarmLogResource(this.before);
 
     protected readonly status = screenStatus(
-        () => dataStatus(this.store.alarms(), ALARMS_TEXTS.connecting),
+        () => dataMessage(this.store.alarms(), ALARMS_TEXTS.connecting),
         () => refusal(this.store.acknowledgeError()),
-        () => dataStatus(this.log(), ALARMS_TEXTS.loadingLog),
+        () => dataMessage(this.log(), ALARMS_TEXTS.loadingLog),
     );
 
     protected readonly canAcknowledge = computed(() => this.session.may('alarms.acknowledge'));

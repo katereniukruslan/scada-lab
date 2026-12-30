@@ -42,7 +42,7 @@ function open(url: string, first: Loadable<Session | null>) {
     return { fixture, session, router, settle, text };
 }
 
-describe('App', () => {
+describe('The session and the address', () => {
     it('shows nothing until the server has answered, then the screen of the address', async () => {
         const { session, router, settle, text } = open('/trends?tag=a', LOADING);
         TestBed.tick(); // whenStable() would wait for the guard

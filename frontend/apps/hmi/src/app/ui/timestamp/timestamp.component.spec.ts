@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 
-import { TIME_DISPLAY } from '../time-display/time-display';
-import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-display/time-display.fixture';
+import { TIME_FORMAT } from '../time-format/time-format';
+import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-format/time-format.fixture';
 import { Timestamp } from './timestamp.component';
 
-async function render(time: Date | null, display = UTC_FIXTURE, format = 'time'): Promise<HTMLElement> {
-    TestBed.configureTestingModule({ providers: [{ provide: TIME_DISPLAY, useValue: display }] });
+async function render(time: Date | null, timeFormat = UTC_FIXTURE, format = 'time'): Promise<HTMLElement> {
+    TestBed.configureTestingModule({ providers: [{ provide: TIME_FORMAT, useValue: timeFormat }] });
     const fixture = TestBed.createComponent(Timestamp);
     fixture.componentRef.setInput('time', time);
     fixture.componentRef.setInput('format', format);

@@ -1,7 +1,7 @@
 import type { Loadable } from '../../core/loadable';
 import { silentSources, unreliableDevices, type TagSnapshot } from '../../domain/telemetry';
 import type { StatusMessage } from '../../ui';
-import { dataStatus } from '../data-status';
+import { dataMessage } from '../data-status';
 import { TELEMETRY_TEXTS } from './telemetry.texts';
 
 /**
@@ -10,7 +10,7 @@ import { TELEMETRY_TEXTS } from './telemetry.texts';
  * quality only here (ADR-0016, rule 4), so the text names devices, never values.
  */
 export function telemetryMessage(data: Loadable<TagSnapshot>): StatusMessage | null {
-    if (data.state !== 'result') return dataStatus(data, TELEMETRY_TEXTS.connecting);
+    if (data.state !== 'result') return dataMessage(data, TELEMETRY_TEXTS.connecting);
     const { tags } = data.value;
 
     // A source with one device is not named: the device itself is, below (ADR-0002, D9 and H6).

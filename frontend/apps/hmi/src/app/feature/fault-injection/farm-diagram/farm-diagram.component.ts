@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 import { Mimic } from '@scadalab/mimic';
 
 import type { Loadable } from '../../../core/loadable';
-import { knownTags, type TagSnapshot } from '../../../domain/telemetry';
+import { lastKnownTags, type TagSnapshot } from '../../../domain/telemetry';
 import { FARM_DIAGRAM_TEXTS } from './farm-diagram.texts';
 import { farmStatuses, MISSING_TEXTS } from './farm-statuses';
 import { FARM_SYMBOLS } from './farm-symbols';
@@ -32,7 +32,7 @@ export class FarmDiagram {
     public readonly selectable = input(false);
     public readonly selected = model<string | null>(null);
 
-    private readonly turbines = computed(() => turbineViews(FARM_TURBINES, knownTags(this.telemetry())));
+    private readonly turbines = computed(() => turbineViews(FARM_TURBINES, lastKnownTags(this.telemetry())));
     protected readonly selectableIds = computed(() => (this.selectable() ? TURBINE_IDS : NOTHING));
     protected readonly output = computed(() => farmOutput(this.turbines()));
     protected readonly missing = computed(() => MISSING_TEXTS[this.telemetry().state].text);

@@ -1,14 +1,14 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
 
-import { TIME_DISPLAY } from '../time-display/time-display';
-import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-display/time-display.fixture';
+import { TIME_FORMAT } from '../time-format/time-format';
+import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-format/time-format.fixture';
 import { TrendChart } from './trend-chart.component';
 import type { TrendSpan } from './trend-span';
 
 const at = (hour: number): Date => new Date(Date.UTC(2026, 11, 26, hour));
 
-async function render(spans: readonly TrendSpan[], display = UTC_FIXTURE) {
-    TestBed.configureTestingModule({ providers: [{ provide: TIME_DISPLAY, useValue: display }] });
+async function render(spans: readonly TrendSpan[], timeFormat = UTC_FIXTURE) {
+    TestBed.configureTestingModule({ providers: [{ provide: TIME_FORMAT, useValue: timeFormat }] });
     const fixture = TestBed.createComponent(TrendChart);
     fixture.componentRef.setInput('spans', spans);
     fixture.componentRef.setInput('from', at(18));

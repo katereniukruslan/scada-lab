@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 
 import { lastKnownOr, mapLoadable, result } from '../../../core/loadable';
 import { StationLayoutStore } from '../../../domain/station-layout';
-import { knownTags, TelemetryStore } from '../../../domain/telemetry';
-import { dataStatus, Loaded, screenStatus } from '../../../pattern/data-status';
+import { lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
+import { dataMessage, Loaded, screenStatus } from '../../../pattern/data-status';
 import { telemetryMessage } from '../../../pattern/telemetry';
 import { ScreenFrame } from '../../../ui';
 import { overviewFeeders } from '../overview-feeders';
@@ -26,7 +26,7 @@ export class OverviewScreen {
     protected readonly feeders = computed(() => {
         const telemetry = this.telemetryStore.data();
         const layout = mapLoadable(this.layoutStore.layout(), ({ feeders }) =>
-            overviewFeeders(feeders, knownTags(telemetry)),
+            overviewFeeders(feeders, lastKnownTags(telemetry)),
         );
 
         const feeders = lastKnownOr(layout, null);
@@ -39,8 +39,8 @@ export class OverviewScreen {
     });
 
     protected readonly status = screenStatus(
-        () => dataStatus(this.feeders(), OVERVIEW_TEXTS.loadingLayout),
+        () => dataMessage(this.feeders(), OVERVIEW_TEXTS.loadingLayout),
         () => telemetryMessage(this.telemetryStore.data()),
-        () => dataStatus(this.layoutStore.layout(), OVERVIEW_TEXTS.loadingLayout), // old, while the values are live
+        () => dataMessage(this.layoutStore.layout(), OVERVIEW_TEXTS.loadingLayout), // old, while the values are live
     );
 }

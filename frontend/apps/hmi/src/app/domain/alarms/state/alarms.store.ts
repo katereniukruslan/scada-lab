@@ -4,9 +4,9 @@ import { catchError, defer, EMPTY, mergeMap, pipe, switchMap, tap, timeout } fro
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { CHANNEL_CONFIG, injectRetrySchedule, overLink, type ParseResult } from '../../../core/channels';
+import { CHANNEL_CONFIG, injectRetrySchedule, staleWithoutLink, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
-import { afterFailure, LOADING, mapLoadable, outdated, result, type Loadable } from '../../../core/loadable';
+import { afterFailure, LOADING, mapLoadable, result, toStale, type Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import { countByPriority, inOrderOfImportance, needsAcknowledgement, type Alarm, type AlarmList } from '../model/alarm';
@@ -39,7 +39,7 @@ export const AlarmsStore = signalStore(
     withComputed(({ _data, _stream }) => {
         /** From the most important one. */
         const alarms = computed(() =>
-            mapLoadable(overLink(_data(), _stream.liveness()), (list) => inOrderOfImportance(list.alarms)),
+            mapLoadable(staleWithoutLink(_data(), _stream.liveness()), (list) => inOrderOfImportance(list.alarms)),
         );
 
         return { alarms, counts: computed(() => mapLoadable(alarms(), countByPriority)) };
@@ -109,7 +109,7 @@ export const AlarmsStore = signalStore(
             ),
             _connected: rxMethod<unknown>(
                 tap(() => {
-                    patchState(store, { _data: outdated(store._data()), _sent: [] });
+                    patchState(store, { _data: toStale(store._data()), _sent: [] });
                     retries.recovered();
                     load();
                 }),

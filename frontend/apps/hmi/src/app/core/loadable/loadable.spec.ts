@@ -1,4 +1,4 @@
-import { afterFailure, lastKnownOr, LOADING, mapLoadable, outdated, result, type Loadable } from './loadable';
+import { afterFailure, lastKnownOr, LOADING, mapLoadable, result, toStale, type Loadable } from './loadable';
 
 const EMPTY_LIST: Loadable<readonly number[]> = result([]);
 
@@ -9,8 +9,8 @@ describe('Loadable', () => {
     });
 
     it('starts over with a new link: a value is stale until it is confirmed, an error is forgotten', () => {
-        expect(outdated(EMPTY_LIST)).toEqual({ state: 'stale', last: [], error: null });
-        expect(outdated(afterFailure(LOADING, 'No answer.'))).toEqual(LOADING);
+        expect(toStale(EMPTY_LIST)).toEqual({ state: 'stale', last: [], error: null });
+        expect(toStale(afterFailure(LOADING, 'No answer.'))).toEqual(LOADING);
     });
 
     it('never takes an empty result for a missing one', () => {

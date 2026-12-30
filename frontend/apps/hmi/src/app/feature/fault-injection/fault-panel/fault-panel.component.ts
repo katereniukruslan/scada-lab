@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, model } from '@an
 
 import { lastKnownOr } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
-import { dataStatus } from '../../../pattern/data-status';
+import { dataMessage } from '../../../pattern/data-status';
 import { StatusLine, type StatusMessage } from '../../../ui';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
 import { TurbineFaults } from '../turbine-faults/turbine-faults.component';
@@ -45,7 +45,7 @@ export class FaultPanel {
         const data = this.lab.turbines();
         const failed = this.lab.failed();
 
-        if (data.state !== 'result') return dataStatus(data, FAULT_INJECTION_TEXTS.loading);
+        if (data.state !== 'result') return dataMessage(data, FAULT_INJECTION_TEXTS.loading);
         if (failed !== null) return { level: 'warning', text: FAULT_INJECTION_TEXTS.failed(failed) };
 
         return data.value.length === 0 ? { level: 'warning', text: FAULT_INJECTION_TEXTS.noTurbines } : null;

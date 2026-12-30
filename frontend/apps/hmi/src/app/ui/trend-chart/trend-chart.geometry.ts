@@ -1,4 +1,4 @@
-import type { TimeDisplay } from '../time-display/time-display';
+import type { TimeFormat } from '../time-format/time-format';
 import type { ValueState } from '../value-display/value-display.component';
 import type { TrendSpan } from './trend-span';
 
@@ -109,14 +109,14 @@ export function timeTicks({ from, to }: TimeRange, offsetMs: number): readonly D
 }
 
 /** The names of those moments on the clock of the reader. */
-export function timeLabels(range: TimeRange, display: TimeDisplay): readonly TimeLabel[] {
+export function timeLabels(range: TimeRange, timeFormat: TimeFormat): readonly TimeLabel[] {
     const style = range.to.getTime() - range.from.getTime() < 5 * MINUTE ? 'time' : 'short';
 
-    return timeTicks(range, display.offsetMs(range.from)).map((time) => {
-        const isMidnight = (time.getTime() + display.offsetMs(time)) % (24 * HOUR) === 0;
+    return timeTicks(range, timeFormat.offsetMs(range.from)).map((time) => {
+        const isMidnight = (time.getTime() + timeFormat.offsetMs(time)) % (24 * HOUR) === 0;
 
         // Midnight says which day begins.
-        return { time, text: display.format(time, isMidnight ? 'day' : style) };
+        return { time, text: timeFormat.format(time, isMidnight ? 'day' : style) };
     });
 }
 

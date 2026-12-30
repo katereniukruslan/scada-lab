@@ -4,11 +4,11 @@ import { pipe, switchMap, tap } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { injectRetrySchedule, overLink, type ParseResult } from '../../../core/channels';
+import { injectRetrySchedule, staleWithoutLink, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
-import { afterFailure, LOADING, outdated, result, type Loadable } from '../../../core/loadable';
+import { afterFailure, LOADING, result, toStale, type Loadable } from '../../../core/loadable';
+import { TELEMETRY_STREAM } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
-import { TELEMETRY_STREAM } from '../api/telemetry.token';
 import type { TagChanges, TagSnapshot } from '../model/tag';
 import { receiveChanges, receiveSnapshot, startSync, type SyncStep, type TelemetrySync } from './telemetry-sync';
 
@@ -43,7 +43,7 @@ function received(state: TelemetryState): Loadable<TagSnapshot> {
 
     if (error !== null) return afterFailure(known, error);
 
-    return state.phase === 'synced' ? known : outdated(known);
+    return state.phase === 'synced' ? known : toStale(known);
 }
 
 function toSnapshot({ sequence, tags }: Synced): TagSnapshot {
@@ -67,7 +67,7 @@ export const TelemetryStore = signalStore(
 
             return _rejected().length > 0
                 ? afterFailure(known, CONTRACT_MISMATCH)
-                : overLink(known, _stream.liveness());
+                : staleWithoutLink(known, _stream.liveness());
         }),
     })),
     withMethods((store) => {

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { afterFailure, LOADING, outdated, result, WaitingPlaces, type Loadable } from '../../core/loadable';
+import { afterFailure, LOADING, result, toStale, WaitingPlaces, type Loadable } from '../../core/loadable';
 import { Loaded } from './loaded.directive';
 
 @Component({
@@ -77,7 +77,7 @@ describe('*hmiLoaded', () => {
         await show(result([])); // the next update says the same
         expect(element.querySelector('hmi-empty-state')).toBe(said);
 
-        await show(outdated(result([])));
+        await show(toStale(result([])));
         expect(text()).toBe('No data');
     });
 
@@ -152,7 +152,7 @@ describe('*hmiLoaded on a tbody', () => {
         empty.set('There are no more.');
         expect(await body()).toEqual([['There are no more.', '2']]);
 
-        data.set(outdated(result(['a'])));
+        data.set(toStale(result(['a'])));
         expect(await body()).toEqual([
             ['a', null],
             ['1', null],

@@ -1,6 +1,6 @@
 import { formatDate } from '@angular/common';
 
-import type { TimeDisplay, TimeStyle } from './time-display';
+import type { TimeFormat, TimeStyle } from './time-format';
 
 const FORMATS: Record<TimeStyle, string> = {
     time: 'HH:mm:ss',
@@ -10,7 +10,7 @@ const FORMATS: Record<TimeStyle, string> = {
     full: 'd MMMM y, zzzz',
 };
 
-function fixture(timezone: string, name: string, offsetMs: number): TimeDisplay {
+function fixture(timezone: string, name: string, offsetMs: number): TimeFormat {
     return {
         format: (time, style) => formatDate(time, FORMATS[style], 'en-US', timezone),
         zoneName: () => name,

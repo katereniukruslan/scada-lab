@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 
 import { NOW, workstationTime } from '../../../core/time';
-import { TIME_DISPLAY } from '../../../ui';
+import { TIME_FORMAT } from '../../../ui';
 import { Clock } from './clock.component';
 
 describe('Clock', () => {
     it('shows the local time of this workstation, the zone is in the title', async () => {
         TestBed.configureTestingModule({
             providers: [
-                { provide: TIME_DISPLAY, useFactory: workstationTime },
+                { provide: TIME_FORMAT, useFactory: workstationTime },
                 { provide: NOW, useValue: () => new Date(2026, 11, 24, 19, 36, 1) },
             ],
         });

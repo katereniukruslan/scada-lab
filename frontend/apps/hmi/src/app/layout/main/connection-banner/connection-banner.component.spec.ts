@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 
 import { workstationTime } from '../../../core/time';
-import { TIME_DISPLAY } from '../../../ui';
+import { TIME_FORMAT } from '../../../ui';
 import { ConnectionBanner } from './connection-banner.component';
 
 async function render(since: Date | null) {
-    TestBed.configureTestingModule({ providers: [{ provide: TIME_DISPLAY, useFactory: workstationTime }] });
+    TestBed.configureTestingModule({ providers: [{ provide: TIME_FORMAT, useFactory: workstationTime }] });
     const fixture = TestBed.createComponent(ConnectionBanner);
     fixture.componentRef.setInput('since', since);
     await fixture.whenStable();

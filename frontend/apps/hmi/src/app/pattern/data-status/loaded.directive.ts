@@ -25,7 +25,7 @@ interface LoadedContext<TData> {
 
 /**
  * Draws the element only with a value in it: `*hmiLoaded="alarms(); empty: texts.none; let list"`. A stale value is
- * marked here, so that no screen can forget it (ADR-0002). Why there is no value is said by `dataStatus`.
+ * marked here, so that no screen can forget it (ADR-0002). Why there is no value is said by `dataMessage`.
  *
  * On a `<tbody>` the head of the table stays, and what is said in place of the rows is a row (ADR-0037).
  */

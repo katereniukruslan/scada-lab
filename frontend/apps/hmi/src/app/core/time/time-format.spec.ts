@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { NOW } from './now';
-import { utcTime, workstationTime } from './time-display';
+import { utcTime, workstationTime } from './time-format';
 
 describe('workstationTime', () => {
     it.each([0, 6])('has an offset that agrees with the clock it shows (month %i)', (month) => {

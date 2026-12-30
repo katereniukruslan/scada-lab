@@ -10,7 +10,7 @@ import { ConnectionStore } from '../../../core/channels';
 import { result } from '../../../core/loadable';
 import { NOW, utcTime } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
-import { TIME_DISPLAY, TrendChart } from '../../../ui';
+import { TIME_FORMAT, TrendChart } from '../../../ui';
 import { TRENDS_ROUTES } from '../trends.routes';
 
 const PRESENT = Date.UTC(2026, 11, 26, 12);
@@ -23,7 +23,7 @@ async function open(url: string) {
             provideRouter([{ path: 'trends', children: TRENDS_ROUTES }]),
             provideHttpClient(),
             provideHttpClientTesting(),
-            { provide: TIME_DISPLAY, useFactory: utcTime },
+            { provide: TIME_FORMAT, useFactory: utcTime },
             { provide: NOW, useValue: () => new Date(PRESENT) },
             { provide: ConnectionStore, useValue: { longLostSince: signal(null), state: signal('connected') } },
             {

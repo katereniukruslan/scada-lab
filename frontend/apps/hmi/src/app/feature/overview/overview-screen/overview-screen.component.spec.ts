@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../../core/channels';
-import { outdated, result, type Loadable } from '../../../core/loadable';
+import { result, toStale, type Loadable } from '../../../core/loadable';
 import { StationLayoutStore, type StationLayout } from '../../../domain/station-layout';
 import { tagValue, TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
@@ -108,10 +108,10 @@ describe('OverviewScreen', () => {
     });
 
     it('marks the turbines as old by the telemetry, not by the layout', async () => {
-        const { fixture, element, data } = await render([power('WTG01', 'WTG01', 'None')], outdated(result(LAYOUT)));
+        const { fixture, element, data } = await render([power('WTG01', 'WTG01', 'None')], toStale(result(LAYOUT)));
         expect(element.querySelector('.feeders.hmi-stale')).toBeNull();
 
-        data.update(outdated);
+        data.update(toStale);
         await fixture.whenStable();
 
         expect(element.querySelector('.feeders.hmi-stale')).not.toBeNull();

@@ -3,7 +3,7 @@ import type { StatusMessage } from '../../ui';
 
 const STALE = 'Not live. Showing the last received values.';
 
-export function dataStatus(data: Loadable<unknown>, loading: string): StatusMessage | null {
+export function dataMessage(data: Loadable<unknown>, loading: string): StatusMessage | null {
     switch (data.state) {
         case 'loading':
             return { level: 'normal', text: loading };

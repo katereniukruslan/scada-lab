@@ -1,14 +1,14 @@
 import { NO_RESPONSE } from '../errors';
-import { afterFailure, outdated, type Loadable } from '../loadable';
+import { afterFailure, toStale, type Loadable } from '../loadable';
 import type { Liveness } from './model/channel';
 
-export function overLink<TData>(data: Loadable<TData>, liveness: Liveness): Loadable<TData> {
+export function staleWithoutLink<TData>(data: Loadable<TData>, liveness: Liveness): Loadable<TData> {
     if (liveness === 'live') return data;
     switch (data.state) {
         case 'loading':
             return liveness === 'interrupted' ? afterFailure(data, NO_RESPONSE) : data;
         case 'result':
-            return outdated(data);
+            return toStale(data);
         case 'error':
         case 'stale':
             return data;
