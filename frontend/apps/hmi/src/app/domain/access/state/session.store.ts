@@ -4,18 +4,17 @@ import { filter, firstValueFrom, interval, merge, pipe, Subject, switchMap, tap,
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { PageActivity, PageBroadcast, type BroadcastMessage } from '../../../core/browser';
+import { PageActivity } from '../../../core/browser';
 import { CHANNEL_CONFIG, injectRetrySchedule } from '../../../core/channels';
 import { afterFailure, lastKnownOr, LOADING, result, type Loadable } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
+import { SESSION_BROADCAST, type SessionMessage } from '../api/session-broadcast';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Credentials, Permission, Session } from '../model/session';
 import { describeSessionError } from './describe-session-error';
 
 /** The server does not say when a session ends or a user is disabled. */
 const ASK_AGAIN_MS = 30_000;
-const LOGIN = 'session.login';
-const LOGOUT = 'session.logout';
 
 interface SessionState {
     readonly session: Loadable<Session | null>;
@@ -30,12 +29,12 @@ export const SessionStore = signalStore(
         _api: inject(AccessApi),
         _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
         _page: inject(PageActivity),
-        _pageBroadcast: inject(PageBroadcast),
+        _broadcast: inject(SESSION_BROADCAST),
         _config: inject(CHANNEL_CONFIG),
         _loggedInHere: new Subject<void>(),
     })),
-    withProps(({ _loggedInHere, _pageBroadcast }) => ({
-        loggedIn: merge(_loggedInHere, _pageBroadcast.received(LOGIN)),
+    withProps(({ _loggedInHere, _broadcast }) => ({
+        loggedIn: merge(_loggedInHere, _broadcast.received('login')),
     })),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
@@ -68,7 +67,7 @@ export const SessionStore = signalStore(
         async function change<TAnswer>(
             request: Observable<TAnswer>,
             sessionOf: (answer: TAnswer) => Session | null,
-            message: BroadcastMessage,
+            message: SessionMessage,
         ): Promise<boolean> {
             patchState(store, { isChanging: true, changeError: null });
 
@@ -76,7 +75,7 @@ export const SessionStore = signalStore(
                 const answer = await firstValueFrom(request.pipe(timeout(store._config.requestTimeoutMs)));
                 patchState(store, { session: result(sessionOf(answer)) });
                 load(); // Drops an answer still on its way from before the change.
-                store._pageBroadcast.send(message);
+                store._broadcast.send(message);
 
                 return true;
             } catch (error: unknown) {
@@ -91,13 +90,13 @@ export const SessionStore = signalStore(
         return {
             _load: load,
             async logIn(credentials: Credentials): Promise<boolean> {
-                const isDone = await change(store._api.logIn(credentials), (session) => session, LOGIN);
+                const isDone = await change(store._api.logIn(credentials), (session) => session, 'login');
 
                 if (isDone) store._loggedInHere.next();
 
                 return isDone;
             },
-            logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, LOGOUT),
+            logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, 'logout'),
             may: (permission: Permission): boolean =>
                 lastKnownOr(store.session(), null)?.permissions.includes(permission) ?? false,
             forgetError(): void {
@@ -125,8 +124,8 @@ export const SessionStore = signalStore(
                     interval(ASK_AGAIN_MS).pipe(filter(() => !store._page.isHidden())),
                     store._page.wakeUps,
                     store._unauthorizedRequests,
-                    store._pageBroadcast.received(LOGIN),
-                    store._pageBroadcast.received(LOGOUT),
+                    store._broadcast.received('login'),
+                    store._broadcast.received('logout'),
                 ),
             );
         },

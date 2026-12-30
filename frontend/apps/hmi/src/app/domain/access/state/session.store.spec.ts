@@ -3,9 +3,10 @@ import { TestBed } from '@angular/core/testing';
 
 import { filter, NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
-import { PageActivity, PageBroadcast } from '../../../core/browser';
+import { PageActivity } from '../../../core/browser';
 import { result } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
+import { SESSION_BROADCAST, type SessionMessage } from '../api/session-broadcast';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Session } from '../model/session';
 import { SessionStore } from './session.store';
@@ -17,7 +18,7 @@ const CREDENTIALS = { login: 'piotr', password: 'correct horse battery' };
 const refusal = (status: number) => throwError(() => new HttpErrorResponse({ status }));
 
 function setUp(first: Observable<Session | null>) {
-    const [wakeUps, messages, send] = [new Subject<void>(), new Subject<string>(), vi.fn()];
+    const [wakeUps, messages, send] = [new Subject<void>(), new Subject<SessionMessage>(), vi.fn()];
     let isHidden = false;
     const api = {
         getSession: vi.fn(() => first),
@@ -29,9 +30,9 @@ function setUp(first: Observable<Session | null>) {
             { provide: AccessApi, useValue: api },
             { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
             {
-                provide: PageBroadcast,
+                provide: SESSION_BROADCAST,
                 useValue: {
-                    received: (message: string) => messages.pipe(filter((sent) => sent === message)),
+                    received: (message: SessionMessage) => messages.pipe(filter((sent) => sent === message)),
                     send,
                 },
             },
@@ -181,7 +182,7 @@ describe('SessionStore', () => {
         });
     });
 
-    it.each(['session.login', 'session.logout'])('asks at once after a %s in another page', (message) => {
+    it.each<SessionMessage>(['login', 'logout'])('asks at once after a %s in another page', (message) => {
         const { store, api, messages } = setUp(of(ANNA));
         api.getSession.mockReturnValue(of(null));
 
@@ -210,12 +211,12 @@ describe('SessionStore', () => {
         api.logIn.mockReturnValueOnce(refusal(401));
         await store.logIn(CREDENTIALS);
         await store.logOut();
-        messages.next('session.logout');
+        messages.next('logout');
         expect(logins).toBe(0);
 
         await store.logIn(CREDENTIALS);
         expect(logins).toBe(1);
-        messages.next('session.login');
+        messages.next('login');
         expect(logins).toBe(2);
     });
 
@@ -228,7 +229,7 @@ describe('SessionStore', () => {
         await store.logIn(CREDENTIALS);
         await store.logOut();
 
-        expect(send.mock.calls).toEqual([['session.login'], ['session.logout']]);
+        expect(send.mock.calls).toEqual([['login'], ['logout']]);
     });
 
     it('asks again soon also after a bug of the server: without a session there is no screen', () => {

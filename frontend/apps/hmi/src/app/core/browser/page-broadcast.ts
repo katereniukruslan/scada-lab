@@ -1,25 +1,23 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
+import { DestroyRef, inject } from '@angular/core';
 
 import { filter, fromEvent, type Observable } from 'rxjs';
 
-/** `session.login`: the domain that sends it comes first, so that two domains do not hear each other. */
-export type BroadcastMessage = `${string}.${string}`;
+/** What the open pages of the HMI tell each other about one domain. The domain makes its own, as a token. */
+export class PageBroadcast<TMessage extends string> {
+    private readonly channel: BroadcastChannel;
 
-@Injectable({ providedIn: 'root' })
-export class PageBroadcast {
-    private readonly channel = new BroadcastChannel('scada-hmi');
-
-    public constructor() {
+    public constructor(domain: string) {
+        this.channel = new BroadcastChannel(`scada-hmi.${domain}`);
         inject(DestroyRef).onDestroy(() => {
             this.channel.close();
         });
     }
 
-    public send(message: BroadcastMessage): void {
+    public send(message: TMessage): void {
         this.channel.postMessage(message);
     }
 
-    public received(message: BroadcastMessage): Observable<unknown> {
+    public received(message: TMessage): Observable<unknown> {
         return fromEvent<MessageEvent<unknown>>(this.channel, 'message').pipe(filter(({ data }) => data === message));
     }
 }

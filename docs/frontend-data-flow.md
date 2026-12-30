@@ -98,7 +98,7 @@ An acknowledgement does not change the list. The row waits until the hub sends a
 ```mermaid
 flowchart LR
     rest["GET /api/v1/session"] -- "401 = nobody" --> api[AccessApi] --> store[SessionStore]
-    pages["PageBroadcast<br/>BroadcastChannel"] -- "login, logout: ask" --> store
+    pages["SESSION_BROADCAST<br/>BroadcastChannel"] -- "login, logout: ask" --> store
     others["any request"] -- "401: ask" --> store
     store -- "loggedIn: reconnectOn" --> channels[ChannelRegistry]
     store -- session --> header["Header, login page"]

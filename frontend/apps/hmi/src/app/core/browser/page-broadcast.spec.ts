@@ -4,10 +4,10 @@ import { firstValueFrom, timeout } from 'rxjs';
 
 import { PageBroadcast } from './page-broadcast';
 
-const MESSAGE = 'test.message';
+const create = () => TestBed.runInInjectionContext(() => new PageBroadcast<'started' | 'stopped'>('test'));
 
-function openPage(): BroadcastChannel {
-    const page = new BroadcastChannel('scada-hmi');
+function openPage(domain = 'test'): BroadcastChannel {
+    const page = new BroadcastChannel(`scada-hmi.${domain}`);
     onTestFinished(() => {
         page.close();
     });
@@ -17,13 +17,26 @@ function openPage(): BroadcastChannel {
 
 describe('PageBroadcast', () => {
     it('hears another page, and only what it listens for', async () => {
-        const received = firstValueFrom(TestBed.inject(PageBroadcast).received(MESSAGE).pipe(timeout(1_000)));
+        const received = firstValueFrom(create().received('started').pipe(timeout(1_000)));
         const other = openPage();
 
-        other.postMessage('something else');
-        other.postMessage(MESSAGE);
+        other.postMessage('stopped');
+        other.postMessage('started');
 
-        expect(await received).toMatchObject({ data: MESSAGE });
+        expect(await received).toMatchObject({ data: 'started' });
+    });
+
+    it('does not hear another domain', async () => {
+        const heard = vi.fn();
+        const broadcast = create();
+        broadcast.received('started').subscribe(heard);
+        const last = firstValueFrom(broadcast.received('stopped').pipe(timeout(1_000)));
+
+        openPage('other').postMessage('started');
+        openPage().postMessage('stopped');
+        await last;
+
+        expect(heard).not.toHaveBeenCalled();
     });
 
     it('tells the others', async () => {
@@ -34,8 +47,8 @@ describe('PageBroadcast', () => {
             };
         });
 
-        TestBed.inject(PageBroadcast).send(MESSAGE);
+        create().send('started');
 
-        expect(await told).toBe(MESSAGE);
+        expect(await told).toBe('started');
     });
 });
