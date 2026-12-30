@@ -1,7 +1,6 @@
 // Angular reports runtime problems only through the console: NG0100 (a value changed after it was checked), NG0956
 // (a @for track that re-creates every row), NG04002 (a failed navigation)... Vitest does not print the console when its
 // output is not a terminal (CI, an agent), so such a report would pass unseen. Here it fails the test instead.
-// Idea from a reference project (ideas only, no code; AGENTS.md, third-party material).
 import { afterEach, vi } from 'vitest';
 
 // jsdom has no layout, so no element has a size and nobody is told of one.

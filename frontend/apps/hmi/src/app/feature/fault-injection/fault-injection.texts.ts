@@ -25,6 +25,5 @@ export const FAULT_INJECTION_TEXTS = {
     held: 'held by hand',
     power: 'Power, % of what the wind gives',
     percent: (percent: number) => `${String(percent)} %`,
-    /** The accessible name of a button names its turbine: the panel changes with the selection. */
     action: (action: string, id: string) => `${action}: ${id}`,
 };

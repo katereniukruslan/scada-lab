@@ -13,14 +13,9 @@ const PAGE_SIZE = 25;
 
 export interface AlarmLogPage {
     readonly lines: readonly AlarmLogLine[];
-    /** The `before` of the next older page; `null` on the last one. */
     readonly olderThan: number | null;
 }
 
-/**
- * One page of the log. The newest page (`before` is `null`) is read again when the server says that there are new
- * lines, and after a lost link; an older one never changes, so it is read once. Call it in an injection context.
- */
 export function alarmLogResource(before: Signal<number | null>): Signal<Loadable<AlarmLogPage>> {
     const api = inject(AlarmsApi);
     const stream = inject(ALARMS_STREAM);

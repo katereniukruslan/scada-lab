@@ -30,20 +30,13 @@ import { ConnectionStore } from './state/connection.store';
 const REFRESH_MS = 5_000;
 
 interface RefreshedOptions<TParams, TData> {
-    /** `null`: nothing is asked for, and the state stays `loading`. */
     readonly params: Signal<TParams | null>;
     readonly load: (params: TParams) => Observable<TData>;
     readonly describeError: (error: unknown) => string;
-    /** Whether the answer may change later. When it cannot, only a failure is asked for again. By default it may. */
     readonly mayChange?: (params: TParams) => boolean;
-    /** Says that there is something new. Without it nobody says so, and the answer is asked for every 5 s. */
     readonly refreshOn?: Observable<unknown>;
 }
 
-/**
- * When to ask again. `retry`: later and later, a server in trouble is not helped by more requests. `reconnected`: only a
- * repaired server answers differently, and with it comes a new link. `never`: another request would bring nothing new.
- */
 type Next = 'refresh' | 'retry' | 'reconnected' | 'never';
 
 interface Answer<TData> {
@@ -51,11 +44,6 @@ interface Answer<TData> {
     readonly next: Next;
 }
 
-/**
- * A read with parameters, asked for again 5 s after every answer or on `refreshOn`, and less often while it fails. New parameters start
- * from `loading`: the answer to others is never shown instead. A hidden page does not ask, a page that is shown again
- * asks at once. Call it in an injection context.
- */
 export function refreshedResource<TParams, TData>(options: RefreshedOptions<TParams, TData>): Signal<Loadable<TData>> {
     const page = inject(PageActivity);
     const { requestTimeoutMs, retry } = inject(CHANNEL_CONFIG);
@@ -76,7 +64,7 @@ export function refreshedResource<TParams, TData>(options: RefreshedOptions<TPar
 
             return options.load(params);
         }).pipe(
-            timeout({ first: requestTimeoutMs }), // a server that hangs must not stop the refresh
+            timeout({ first: requestTimeoutMs }),
             map((value): Answer<TData> => ({
                 data: result(value),
                 next: options.mayChange?.(params) === false ? 'never' : 'refresh',
@@ -98,7 +86,7 @@ export function refreshedResource<TParams, TData>(options: RefreshedOptions<TPar
 
             return race(due, page.wakeUps).pipe(take(1));
         }
-        const limits = { firstMs: 2 * REFRESH_MS, maxMs: retry.maxMs }; // half of it is chance: never below 5 s
+        const limits = { firstMs: 2 * REFRESH_MS, maxMs: retry.maxMs };
         const pauseMs = retryDelayMs(failures - 1, limits, Math.random());
 
         return race(timer(pauseMs), page.wakeUps, reconnected).pipe(take(1));

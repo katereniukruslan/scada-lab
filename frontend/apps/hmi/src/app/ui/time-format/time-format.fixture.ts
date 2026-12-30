@@ -18,8 +18,6 @@ function fixture(timezone: string, name: string, offsetMs: number): TimeFormat {
     };
 }
 
-/** For tests of ui/: the application has its own, in core/time. */
 export const UTC_FIXTURE = fixture('UTC', 'UTC', 0);
 
-/** Another zone, the same on every machine. */
 export const HOUR_AHEAD_FIXTURE = fixture('+0100', 'GMT+1', 3_600_000);

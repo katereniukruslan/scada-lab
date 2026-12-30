@@ -36,7 +36,6 @@ export function parseTagsChanged(input: unknown): ParseResult<TagChanges> {
     try {
         return { ok: true, value: toTagChanges(result.data) };
     } catch (error) {
-        // Every field is right, but together they contradict each other.
         return { ok: false, error: String(error) };
     }
 }

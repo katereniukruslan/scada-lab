@@ -31,7 +31,6 @@ function change(sequence: number, name: string, value: number): ParseResult<TagC
     return { ok: true, value: { previous: sequence - 1, sequence, changes: [tag(name, value)] } };
 }
 
-/** A fake server: the test decides when the hub connects, what it pushes and what each snapshot request returns. */
 function setUp() {
     const connected = new Subject<void>();
     const changes = new Subject<ParseResult<TagChanges>>();
@@ -58,7 +57,6 @@ function setUp() {
     const store = TestBed.inject(TelemetryStore);
     const values = () => lastKnownTags(store.data()).map((t) => `${t.name}=${String(lastKnownValue(t))}`);
     const state = () => store.data().state;
-    /** Why there is no value, or why it is old. */
     const error = () => {
         const data = store.data();
 
@@ -84,10 +82,10 @@ describe('TelemetryStore (ADR-0006)', () => {
         expect(snapshots).toHaveLength(0);
 
         connected.next();
-        changes.next(change(11, 'WTG01.ActivePower', 110)); // arrives before the snapshot answer
+        changes.next(change(11, 'WTG01.ActivePower', 110));
         snapshots[0]?.next({ sequence: 10, tags: [tag('WTG02.ActivePower', 200), tag('WTG01.ActivePower', 100)] });
 
-        expect(values()).toEqual(['WTG01.ActivePower=110', 'WTG02.ActivePower=200']); // also sorted by name
+        expect(values()).toEqual(['WTG01.ActivePower=110', 'WTG02.ActivePower=200']);
         changes.next(change(12, 'WTG02.ActivePower', 220));
         expect(values()).toEqual(['WTG01.ActivePower=110', 'WTG02.ActivePower=220']);
     });
@@ -97,7 +95,7 @@ describe('TelemetryStore (ADR-0006)', () => {
         connected.next();
         snapshots[0]?.next({ sequence: 10, tags: [tag('WTG01.ActivePower', 100)] });
 
-        changes.next(change(12, 'WTG01.ActivePower', 120)); // 11 is missing
+        changes.next(change(12, 'WTG01.ActivePower', 120));
 
         expect(snapshots).toHaveLength(2);
         expect(values()).toEqual(['WTG01.ActivePower=100']);
@@ -189,15 +187,15 @@ describe('TelemetryStore (ADR-0006)', () => {
         changes.next({ ok: false, error: 'changes.0.quality: invalid option' });
 
         expect(reported).toEqual([
-            new Error('A telemetry message does not match the contract: changes.0.quality: invalid option'), // once
+            new Error('A telemetry message does not match the contract: changes.0.quality: invalid option'),
         ]);
         expect(error()).toBe(mismatch);
         expect(values()).toEqual(['WTG01.ActivePower=100']);
-        expect(snapshots).toHaveLength(1); // not a request per message
+        expect(snapshots).toHaveLength(1);
 
         vi.advanceTimersByTime(5_000);
         snapshots[1]?.next({ sequence: 12, tags: [tag('WTG01.ActivePower', 120)] });
-        changes.next(change(13, 'WTG01.ActivePower', 130)); // the stream is still read
+        changes.next(change(13, 'WTG01.ActivePower', 130));
 
         expect(values()).toEqual(['WTG01.ActivePower=130']);
         expect(error()).toBe(mismatch);
@@ -235,7 +233,7 @@ describe('TelemetryStore (ADR-0006)', () => {
             snapshots[0]?.error(unavailable);
             vi.advanceTimersByTime(1_000);
             expect(snapshots).toHaveLength(2);
-            expect(error()).toBe('The SCADA server does not answer.'); // no flicker with every attempt
+            expect(error()).toBe('The SCADA server does not answer.');
             expect(state()).not.toBe('loading');
 
             snapshots[1]?.error(unavailable);

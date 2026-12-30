@@ -1,4 +1,3 @@
-/** From the most important one: the order of the list. */
 export const ALARM_PRIORITIES = ['High', 'Medium', 'Low'] as const;
 export type AlarmPriority = (typeof ALARM_PRIORITIES)[number];
 
@@ -12,20 +11,16 @@ export type AlarmTransition = 'Raised' | 'Worsened' | 'Eased' | 'Ended' | 'Ackno
 
 export interface Alarm {
     readonly id: string;
-    /** What it is about: a turbine or a data source. */
     readonly subject: string;
     readonly condition: AlarmCondition;
     readonly priority: AlarmPriority;
     readonly state: AlarmState;
-    /** Which occurrence this is; an acknowledgement names it (ADR-0043). */
     readonly number: number;
     readonly raisedAt: Date;
-    /** `null` while the cause is there. */
     readonly endedAt: Date | null;
 }
 
 export interface AlarmList {
-    /** Grows with every change; a restarted server counts from the beginning. */
     readonly sequence: number;
     readonly alarms: readonly Alarm[];
 }
@@ -37,7 +32,6 @@ export interface AlarmLogLine {
     readonly condition: AlarmCondition;
     readonly priority: AlarmPriority;
     readonly transition: AlarmTransition;
-    /** Who acknowledged; `null` when it was no person, or nobody knows any more. */
     readonly user: string | null;
 }
 

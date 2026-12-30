@@ -25,7 +25,6 @@ svg {
     fill: var(--hmi-color-alarm-critical);
 }
 
-/* Always there, but pale: full colour is for a deviation (ADR-0008). */
 .zone[data-kind='warning']:not(.active),
 .zone[data-kind='critical']:not(.active) {
     fill-opacity: 0.45;
@@ -44,7 +43,6 @@ svg {
     }
 }
 
-/* Not colour alone: a pointer that must not be read as current is hollow and dashed (ADR-0016). */
 :host([data-state='questionable']) .pointer,
 :host([data-state='unreliable']) .pointer {
     fill: none;

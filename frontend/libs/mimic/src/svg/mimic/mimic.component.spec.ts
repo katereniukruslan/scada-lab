@@ -54,7 +54,6 @@ async function render(inputs: Readonly<Record<string, unknown>> = {}) {
     return { mimic, set, selected: () => fixture.componentInstance.selected() };
 }
 
-/** The element itself, for what a harness does not show: its identity, and whether it stopped the browser. */
 async function elementOf(harness: ComponentHarness): Promise<Element> {
     return TestbedHarnessEnvironment.getNativeElement(await harness.host());
 }

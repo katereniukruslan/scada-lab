@@ -1,5 +1,3 @@
-// Public API of the diagram engine (ADR-0036). It knows nodes, links and places, never what they mean: no tags, no
-// units, no protocols.
 export type { Scheme, SchemeCell, SchemeLink, SchemeNode, SchemePoint } from './scheme/scheme';
 export { linkLines } from './scheme/link-lines';
 export { schemeProblems } from './scheme/scheme-problems';

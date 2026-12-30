@@ -1,7 +1,6 @@
 import { lastKnownValue, tagValue, type TagChanges, type TagSnapshot, type TagValue } from '../model/tag';
 import { receiveChanges, receiveSnapshot, startSync, type TelemetrySync } from './telemetry-sync';
 
-// Two devices, as in stage 1: a change of one tag must not touch the others.
 const AT = new Date('2026-12-30T10:00:00Z');
 
 function tag(name: string, value: number): TagValue {
@@ -83,13 +82,13 @@ describe('telemetry sync (ADR-0006)', () => {
 
             expect(valueOf(step.state, 'WTG02.ActivePower')).toBe(220);
             expect(valueOf(step.state, 'WTG01.ActivePower')).toBe(100);
-            expect(valueOf(before, 'WTG02.ActivePower')).toBe(200); // the previous state is not mutated
+            expect(valueOf(before, 'WTG02.ActivePower')).toBe(200);
         });
 
         it('applies all changes of one message', () => {
             const step = receiveChanges(synced(), {
                 previous: 10,
-                sequence: 14, // more changes than tags: the server sends only the last one of each tag
+                sequence: 14,
                 changes: [tag('WTG01.ActivePower', 110), tag('WTG02.ActivePower', 220)],
             });
 

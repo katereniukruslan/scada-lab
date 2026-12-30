@@ -14,7 +14,6 @@
     color: var(--hmi-color-text-secondary);
 }
 
-/* Filled only with a live link: the shape says it too, not the colour alone (ADR-0016). */
 .connected {
     color: var(--hmi-color-status-normal);
     background: currentcolor;

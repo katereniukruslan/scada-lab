@@ -24,7 +24,6 @@ export class ValueDisplay {
     public readonly value = input.required<number | null>();
     public readonly unit = input.required<string>();
     public readonly state = input.required<ValueState>();
-    /** Digits as in Angular's DecimalPipe. */
     public readonly digits = input('1.0-2');
 
     protected readonly mark = computed(() => MARKS[this.state()]);

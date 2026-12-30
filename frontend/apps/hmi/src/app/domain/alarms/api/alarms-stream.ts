@@ -11,13 +11,11 @@ const ALARMS_CHANGED = 'AlarmsChanged';
 const ALARM_LOG_WRITTEN = 'AlarmLogWritten';
 
 export interface AlarmsStream extends LiveFeed<ParseResult<AlarmList>> {
-    /** New lines are in the log now. The list comes before its line is there. */
     readonly logWritten: Observable<unknown>;
 }
 
 export const ALARMS_STREAM = new InjectionToken<AlarmsStream>('AlarmsStream');
 
-/** The hub sends every change to every client: there is nothing to subscribe to. */
 export function liveAlarmsStream(): AlarmsStream {
     const channel = inject(ChannelRegistry).open(CHANNEL_PATH);
 

@@ -1,6 +1,5 @@
 import type { QualityReason } from '../../domain/telemetry';
 
-/** One line has room for so many names. */
 const NAMED_DEVICES = 4;
 
 export const TELEMETRY_TEXTS: Readonly<{
@@ -29,7 +28,6 @@ export const QUALITY_REASON_TEXTS: Record<QualityReason, string> = {
     SourceError: 'The data source reported an error: see the server log',
 };
 
-/** For a place of a fixed size: a symbol on a diagram, a tile. The full sentence is in the accessible name or the title. */
 export const QUALITY_REASON_SHORT_TEXTS: Record<QualityReason, string> = {
     None: '',
     NoDataYet: 'Not polled yet',

@@ -18,7 +18,7 @@ export function receiveChanges(state: TelemetrySync, message: TagChanges): SyncS
         return { state: { phase: 'buffering', buffer: [...state.buffer, message] }, requestSnapshot: false };
     }
     if (message.sequence <= state.sequence) {
-        return { state, requestSnapshot: false }; // the same state, so nothing re-renders
+        return { state, requestSnapshot: false };
     }
 
     const applied = applyInOrder(state.sequence, state.tags, [message]);

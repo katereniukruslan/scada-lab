@@ -13,7 +13,6 @@ export class HistoryApi {
     private readonly client = inject(HistoryService);
     private readonly now = inject(NOW);
 
-    /** A period until now ends at the moment of the call: to move on, call it again. */
     public get({ tag, period }: TagHistoryQuery): Observable<TagHistory> {
         if (period.kind === 'fixed') return this.read(tag, period.from, period.to);
         const now = this.now();

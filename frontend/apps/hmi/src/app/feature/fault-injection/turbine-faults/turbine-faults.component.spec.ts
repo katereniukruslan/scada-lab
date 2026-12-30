@@ -84,7 +84,6 @@ describe('TurbineFaults', () => {
             button.click();
         });
         expect(events).toEqual([]);
-        // A disabled button would lose the focus, and the keyboard would start again from the top of the page.
         expect(all.every((button) => !button.disabled && button.getAttribute('aria-disabled') === 'true')).toBe(true);
     });
 

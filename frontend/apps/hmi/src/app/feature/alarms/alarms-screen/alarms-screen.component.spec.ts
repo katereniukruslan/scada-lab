@@ -47,7 +47,6 @@ function logLines(from: number, count: number, user: string | null = null) {
     };
 }
 
-/** The whole path without a server: the hub and HTTP are fakes, the store and the components are real. */
 async function open(
     url = '/alarms',
     log = logLines(0, 0),
@@ -67,13 +66,12 @@ async function open(
             { provide: TIME_FORMAT, useFactory: utcTime },
         ],
     });
-    TestBed.inject(AlarmsStore); // as the header does
+    TestBed.inject(AlarmsStore);
     const channels = TestBed.inject(FakeChannels);
     channels.setState(HUB, 'connected');
     const screen = new AlarmsScreenHarness(await RouterTestingHarness.create(url));
     const http = TestBed.inject(HttpTestingController);
 
-    /** The one request to this path that is waiting. */
     const request = (path: string) => http.expectOne(({ url }) => url.endsWith(path));
     const logRequest = request('/api/v1/alarms/log');
     logRequest.flush(log);
@@ -106,7 +104,7 @@ describe('AlarmsScreen', () => {
         expect(sent.request.body).toEqual({ number: 7 });
         sent.flush(null, { status: 204, statusText: 'No Content' });
         await screen.stable();
-        expect(screen.button(ACKNOWLEDGE)?.disabled).toBe(true); // the list does not show it yet
+        expect(screen.button(ACKNOWLEDGE)?.disabled).toBe(true);
 
         channels.send(HUB, 'AlarmsChanged', list(2, 'Acknowledged'));
         await screen.stable();

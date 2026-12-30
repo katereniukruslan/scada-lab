@@ -4,7 +4,6 @@
     gap: 1.5rem;
 }
 
-/* The diagram takes the height the rest of the screen leaves, so the controls are in view without scrolling. */
 hmi-farm-diagram {
     --mimic-max-height: max(17rem, 100dvh - 36.25rem);
 }

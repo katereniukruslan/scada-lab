@@ -15,7 +15,6 @@ const SYMBOLS: MimicSymbols = {
     turbine: { component: RotorSymbol, ports: { top: { x: 0, y: -24 }, bottom: { x: 0, y: 24 } } },
 };
 
-/** The diagram engine without a SCADA (ADR-0036): a ring of switches on made-up statuses. */
 @Component({
     selector: 'hmi-gallery-mimic',
     imports: [Mimic],

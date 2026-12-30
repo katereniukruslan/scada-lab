@@ -7,7 +7,6 @@ const HISTORY_ERROR_TEXTS = {
     unreadable: 'The SCADA server cannot read its history now. Live values are not affected.',
 };
 
-/** This endpoint gives two statuses a meaning of their own (docs/api/history-changelog.md). */
 export function describeHistoryError(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
         if (error.status === 404) return HISTORY_ERROR_TEXTS.unknownTag;

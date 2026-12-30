@@ -14,12 +14,6 @@ import { LoginStatus } from '../login-status/login-status.component';
 import { MAIN_TEXTS } from '../main.texts';
 import { ScreenTitle } from '../screen-title/screen-title.component';
 
-/**
- * The application frame in egui's panel layout: top panel, side panel, central panel.
- *
- * Design: headless behaviour, own look — keyboard and ARIA come from Angular Aria (accordion for the menu
- * categories); every pixel is ours, on --hmi-* tokens.
- */
 @Component({
     selector: 'hmi-shell',
     imports: [

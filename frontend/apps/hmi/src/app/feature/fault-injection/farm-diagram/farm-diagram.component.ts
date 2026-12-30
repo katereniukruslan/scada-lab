@@ -14,7 +14,6 @@ import { farmOutput, turbineViews } from './turbine-view';
 const TURBINE_IDS: ReadonlySet<string> = new Set(FARM_TURBINES.map((turbine) => turbine.id));
 const NOTHING: ReadonlySet<string> = new Set();
 
-/** The wind farm as the SCADA sees it. It can only select a turbine: what a person may do with it is up to the screen. */
 @Component({
     selector: 'hmi-farm-diagram',
     imports: [DecimalPipe, Mimic],
@@ -28,7 +27,6 @@ export class FarmDiagram {
     protected readonly symbols = FARM_SYMBOLS;
 
     public readonly telemetry = input.required<Loadable<TagSnapshot>>();
-    /** Whether turbines can be selected. */
     public readonly selectable = input(false);
     public readonly selected = model<string | null>(null);
 

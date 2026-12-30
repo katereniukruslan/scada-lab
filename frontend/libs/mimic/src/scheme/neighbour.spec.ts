@@ -1,6 +1,5 @@
 import { neighbour } from './neighbour';
 
-// Two strings of three turbines, the second one shifted.
 const PLACES = [
     { id: 'a1', x: 100, y: 100 },
     { id: 'a2', x: 300, y: 100 },

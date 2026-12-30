@@ -53,13 +53,13 @@ describe('LabStore', () => {
     it('a command makes the turbine busy, then asks for a fresh list and ignores the one asked for before', () => {
         const { store, lists, commands, calls } = setUp();
 
-        store.setOffline('WTG01', true); // the first list is still on its way
+        store.setOffline('WTG01', true);
         expect(calls).toEqual(['WTG01 offline true']);
         expect(store.busy()).toEqual(['WTG01']);
 
         commands[0]?.next();
         commands[0]?.complete();
-        lists[0]?.next([WTG01]); // the old answer: still online
+        lists[0]?.next([WTG01]);
         lists[1]?.next([{ ...WTG01, offline: true }]);
 
         expect(store.busy()).toEqual([]);

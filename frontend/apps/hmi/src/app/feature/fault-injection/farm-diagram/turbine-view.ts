@@ -5,22 +5,18 @@ import type { FarmTurbine } from './farm.scheme';
 
 export type TurbineState = 'reliable' | 'questionable' | 'unreliable' | 'no-tag';
 
-/** What the diagram knows about one turbine. */
 export interface TurbineView {
     readonly turbine: FarmTurbine;
     readonly state: TurbineState;
     readonly powerKw: number | null;
-    /** Power as a part of the scale, 0 to 1; `null` when the value must not be read as current. */
     readonly load: number | null;
     readonly reason: QualityReason;
-    /** The zones of the load, 0 to 1. */
     readonly zones: readonly IndicatorZone[];
     readonly overPower: DeviationLevel | null;
 }
 
 const STATES = { Good: 'reliable', Uncertain: 'questionable', Bad: 'unreliable' } as const;
 
-/** The state of a symbol is a pure function of its tag (ADR-0008); missing data is never 0 (ADR-0002). */
 export function turbineView(turbine: FarmTurbine, power: TagValue | undefined): TurbineView {
     if (power === undefined) {
         return { turbine, state: 'no-tag', powerKw: null, load: null, reason: 'None', zones: [], overPower: null };
@@ -54,7 +50,6 @@ export function turbineViews(turbines: readonly FarmTurbine[], tags: readonly Ta
 }
 
 export interface FarmOutput {
-    /** The sum over the turbines with reliable data; `null` when there is none, never 0. */
     readonly powerKw: number | null;
     readonly reliable: number;
     readonly total: number;

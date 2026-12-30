@@ -2,12 +2,6 @@ import type { TopologyEnd } from '../topology/topology';
 import type { Scheme, SchemeLink, SchemePoint } from './scheme';
 import { placePort, type PlacedPort, type SymbolPorts } from './symbol-ports';
 
-/**
- * The points of every line, by link id: the port of `from`, the bends, the port of `to`. Only the bends are written
- * by hand, so a line follows its element when the element moves.
- *
- * The scheme must be valid (`schemeProblems`); throws at the first end that has no port.
- */
 export function linkLines(scheme: Scheme, symbols: SymbolPorts): ReadonlyMap<string, readonly SchemePoint[]> {
     const nodes = new Map(scheme.nodes.map((node) => [node.id, node]));
 
@@ -25,7 +19,6 @@ export function linkLines(scheme: Scheme, symbols: SymbolPorts): ReadonlyMap<str
     );
 }
 
-/** On a rail the line joins at the place nearest to its next point, so it leaves the rail at a right angle if it can. */
 function line(from: PlacedPort, bends: readonly SchemePoint[], to: PlacedPort): readonly SchemePoint[] {
     const first = nearest(from, bends[0] ?? middle(to));
     const last = nearest(to, bends.at(-1) ?? first);
@@ -33,7 +26,6 @@ function line(from: PlacedPort, bends: readonly SchemePoint[], to: PlacedPort): 
     return [first, ...bends, last];
 }
 
-/** A rail runs along one axis, so the nearest point is each coordinate held between its ends. */
 function nearest({ start, end }: PlacedPort, { x, y }: SchemePoint): SchemePoint {
     return { x: Math.min(end.x, Math.max(start.x, x)), y: Math.min(end.y, Math.max(start.y, y)) };
 }

@@ -25,7 +25,6 @@ async function render(session: Loadable<Session | null>) {
 }
 
 describe('LoginStatus', () => {
-    // jsdom has the element without its methods. Escape, focus and the top layer are the browser's own.
     beforeAll(() => {
         Object.assign(HTMLDialogElement.prototype, {
             showModal(this: HTMLDialogElement) {

@@ -24,12 +24,6 @@ interface LoadedContext<TData> {
     $implicit: TData;
 }
 
-/**
- * Draws the element only with a value in it: `*hmiLoaded="alarms(); empty: texts.none; let list"`. A stale value is
- * marked here, so that no screen can forget it (ADR-0002). Why there is no value is said by `loadableNotice`.
- *
- * On a `<tbody>` the head of the table stays, and what is said in place of the rows is a row (ADR-0037).
- */
 @Directive({ selector: '[hmiLoaded]' })
 export class Loaded<TData> {
     private readonly template = inject<TemplateRef<LoadedContext<TData>>>(TemplateRef);
@@ -39,7 +33,6 @@ export class Loaded<TData> {
     private readonly places = inject(WaitingPlaces);
 
     public readonly hmiLoaded = input.required<Loadable<TData>>();
-    /** In place of an empty list. Without it the element is drawn and says it itself. */
     public readonly hmiLoadedEmpty = input<string>();
 
     private readonly isWaiting = computed(() => this.hmiLoaded().state === 'loading');
@@ -64,7 +57,6 @@ export class Loaded<TData> {
         });
     }
 
-    /** For the compiler: the type of `let list`. */
     public static ngTemplateContextGuard<TData>(
         directive: Loaded<TData>,
         context: unknown,

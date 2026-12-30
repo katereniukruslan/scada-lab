@@ -1,4 +1,3 @@
-/* A label above its control: <label class="hmi-field">Login <input hmiTextInput /></label> */
 .hmi-field {
     display: grid;
     gap: var(--hmi-space-xxs);

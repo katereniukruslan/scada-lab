@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@scadalab/mimic';
 
-/** The external grid the station is connected to. */
 @Component({
     selector: 'g[hmi-grid-symbol]',
     template: `

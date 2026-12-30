@@ -1,7 +1,5 @@
-// Table of examples for the hub message parser, agreed before the code (step F2a). Row numbers match the table.
 import { parseTagsChanged } from './tag.schema';
 
-/** A valid TagsChanged argument as the server sends it; each test changes one thing. */
 function message(tag: Record<string, unknown> = {}, rest: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         previous: 10,

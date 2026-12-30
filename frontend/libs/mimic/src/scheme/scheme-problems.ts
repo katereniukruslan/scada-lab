@@ -1,10 +1,6 @@
 import type { Scheme, SchemePoint } from './scheme';
 import { placePort, type SymbolPorts } from './symbol-ports';
 
-/**
- * What is wrong with a scheme, one sentence per problem; empty for a valid one. A scheme is written by hand, and
- * without this check a mistyped id is a line that silently is not there. `symbols` are the ones that will draw it.
- */
 export function schemeProblems({ size, nodes, links, cells = {} }: Scheme, symbols: SymbolPorts): readonly string[] {
     const known = new Map(nodes.map((node) => [node.id, node]));
     const inside = ({ x, y }: SchemePoint) => x >= 0 && x <= size.width && y >= 0 && y <= size.height;
@@ -36,7 +32,6 @@ export function schemeProblems({ size, nodes, links, cells = {} }: Scheme, symbo
             ...[from, to].flatMap((end) => {
                 const node = known.get(end.node);
 
-                // A node without a symbol is reported once, not again by each of its links.
                 if (node === undefined || symbols[node.kind] === undefined) return [];
                 const port = placePort(node, end, symbols);
 

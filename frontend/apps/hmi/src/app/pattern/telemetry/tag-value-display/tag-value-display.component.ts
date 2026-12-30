@@ -12,7 +12,6 @@ import { VALUE_STATES } from '../value-state';
 })
 export class TagValueDisplay {
     public readonly tag = input.required<TagValue>();
-    /** Digits as in Angular's DecimalPipe. */
     public readonly digits = input('1.0-2');
 
     protected readonly value = computed(() => lastKnownValue(this.tag()));

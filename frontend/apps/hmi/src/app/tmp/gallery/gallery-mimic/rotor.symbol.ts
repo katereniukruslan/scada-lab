@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeNode } from '@scadalab/mimic';
 
-/** A turbine seen from the network: only whether there is a path to it. */
 @Component({
     selector: 'g[hmi-rotor-symbol]',
     template: `

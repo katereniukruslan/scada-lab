@@ -5,7 +5,6 @@ export const OVERVIEW_TEXTS = {
     noFeeders: 'The plant structure has no feeders.',
     feeder: (id: string) => `Feeder ${id}`,
     wind: 'Wind',
-    /** In place of a value that is not there. Only a received list of tags can tell that a tag is missing. */
     missingPower: {
         loading: '…',
         error: 'No data',

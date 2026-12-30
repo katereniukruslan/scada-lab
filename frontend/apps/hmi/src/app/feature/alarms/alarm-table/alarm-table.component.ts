@@ -15,9 +15,7 @@ import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, STATE_TEXTS } from '../a
 })
 export class AlarmTable {
     public readonly alarms = input.required<Loadable<readonly Alarm[]>>();
-    /** Without the permission there is no button. */
     public readonly canAcknowledge = input.required<boolean>();
-    /** Its acknowledgement is on its way. */
     public readonly isBusy = input.required<(alarm: Alarm) => boolean>();
 
     public readonly acknowledged = output<Alarm>();

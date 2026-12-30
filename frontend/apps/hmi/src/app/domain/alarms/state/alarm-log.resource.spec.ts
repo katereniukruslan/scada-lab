@@ -10,7 +10,6 @@ import { AlarmsApi } from '../api/alarms.api';
 import type { AlarmLogLine } from '../model/alarm';
 import { alarmLogResource } from './alarm-log.resource';
 
-/** Lines from `newest` down to 1. */
 function lines(newest: number): readonly AlarmLogLine[] {
     return Array.from({ length: newest }, (_, index) => ({
         id: newest - index,
@@ -76,7 +75,7 @@ describe('alarmLogResource', () => {
     it('reads the newest page again when there are new lines or a new link, and an older one once', async () => {
         const { getLog, before, connected, logWritten, pass } = setUp(50);
         await pass(600_000);
-        expect(getLog).toHaveBeenCalledTimes(1); // nothing happened
+        expect(getLog).toHaveBeenCalledTimes(1);
 
         logWritten.next();
         await pass(0);

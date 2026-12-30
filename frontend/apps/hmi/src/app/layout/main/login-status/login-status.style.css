@@ -10,7 +10,7 @@
 }
 
 dialog {
-    margin: auto; /* the kit's popup has none; a modal belongs in the middle */
+    margin: auto;
 }
 
 dialog[open] {

@@ -13,7 +13,6 @@
     font: var(--hmi-font-label);
 }
 
-/* As wide as the longest tag: another choice moves nothing (ADR-0037). */
 select {
     width: 18rem;
 }
@@ -23,14 +22,12 @@ select {
     gap: var(--hmi-space-xs);
 }
 
-/* The past is written longer than "live": the row does not grow with it (ADR-0037). */
 .period {
     min-width: 27rem;
     font: var(--hmi-font-label);
     font-variant-numeric: tabular-nums;
 }
 
-/* Holds its place while the history is on its way (ADR-0037): the chart, its axis and the key. */
 .panel {
     --hmi-trend-height: max(14rem, 100dvh - 22rem);
 

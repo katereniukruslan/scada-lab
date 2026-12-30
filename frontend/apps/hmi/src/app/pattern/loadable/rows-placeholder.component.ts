@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** The placeholder of a table: one row, as wide as the table. */
 @Component({
     selector: 'hmi-rows-placeholder',
     template: `

@@ -1,4 +1,3 @@
-/* Shared by the gallery cards: their own layout only; every look comes from the kit classes. */
 :host {
     display: block;
 }

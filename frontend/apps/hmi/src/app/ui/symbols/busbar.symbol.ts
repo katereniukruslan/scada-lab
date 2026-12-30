@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import type { MimicSymbol, NodeStatus, SchemeNode, SymbolDefinition } from '@scadalab/mimic';
 
-/** A vertical busbar as long as its node; lines join it anywhere. */
 @Component({
     selector: 'g[hmi-busbar-symbol]',
     template: `

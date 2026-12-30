@@ -1,7 +1,3 @@
-/*
- * Both themes side by side: each column sets data-hmi-theme, and the tokens of that theme apply to everything inside
- * it, as a provider on a component overrides the root one for its subtree.
- */
 :host {
     display: block;
     min-width: 0;

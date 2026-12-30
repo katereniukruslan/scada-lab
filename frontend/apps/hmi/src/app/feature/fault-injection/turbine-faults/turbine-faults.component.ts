@@ -4,7 +4,6 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { LabTurbine } from '../../../domain/lab';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
 
-/** Above the cut-out speed of both turbine types, 25 m/s: the turbine stops itself. */
 const STORM_MS = 26;
 const FULL_POWER = 100;
 
@@ -17,10 +16,8 @@ const FULL_POWER = 100;
 export class TurbineFaults {
     protected readonly texts = FAULT_INJECTION_TEXTS;
 
-    /** `null`: none is selected. The card keeps its place and says `placeholder`. */
     public readonly turbine = input.required<LabTurbine | null>();
     public readonly placeholder = input('');
-    /** A command is running: the buttons take no other one, but stay in place for the keyboard. */
     public readonly busy = input(false);
 
     public readonly offlineChange = output<boolean>();

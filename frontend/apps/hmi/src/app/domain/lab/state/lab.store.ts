@@ -79,7 +79,6 @@ export const LabStore = signalStore(
                     }),
                 ),
             ),
-            /** The Lab service and the simulators start and stop outside the HMI, and nothing tells it. */
             refresh(): void {
                 store._refresh.next();
             },

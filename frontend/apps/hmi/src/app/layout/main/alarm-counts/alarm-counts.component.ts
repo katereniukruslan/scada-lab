@@ -7,7 +7,6 @@ import { ALARM_PRIORITIES, type AlarmCount, type AlarmPriority } from '../../../
 import { PriorityMark } from '../../../ui';
 import { MAIN_TEXTS } from '../main.texts';
 
-/** How many alarms there are, from any screen (ADR-0023). A filled mark: at least one is not acknowledged. */
 @Component({
     selector: 'hmi-alarm-counts',
     imports: [PriorityMark, RouterLink],
@@ -22,7 +21,6 @@ export class AlarmCounts {
     protected readonly priorities = ALARM_PRIORITIES;
     protected readonly link = screenLink('alarms');
 
-    /** The name of the link and what a screen reader hears when it changes: a new alarm on any screen (ADR-0016, rule 4). */
     protected readonly summary = computed(() => {
         const text = lastKnownOr(mapLoadable(this.counts(), summaryOf), this.texts.unknown);
 

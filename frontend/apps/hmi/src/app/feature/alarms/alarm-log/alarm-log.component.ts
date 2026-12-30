@@ -8,7 +8,6 @@ import { Loaded } from '../../../pattern/loadable';
 import { injectZoneName, PriorityMark, Timestamp } from '../../../ui';
 import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, TRANSITION_TEXTS } from '../alarms.texts';
 
-/** One page of the log. The page is in the URL: the link shows a colleague the same lines. */
 @Component({
     selector: 'hmi-alarm-log',
     imports: [Loaded, PriorityMark, RouterLink, Timestamp],
@@ -29,7 +28,6 @@ export class AlarmLog {
     protected readonly lines = computed(() => mapLoadable(this.page(), ({ lines }) => lines));
     protected readonly olderThan = computed(() => lastKnownOr(this.page(), null)?.olderThan ?? null);
 
-    /** `null` removes the parameter: the newest page has none. */
     protected paramsOf(before: number | null): Record<string, number | null> {
         return { [ALARM_PARAMS.before]: before };
     }

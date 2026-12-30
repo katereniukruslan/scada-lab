@@ -8,7 +8,6 @@
     gap: var(--hmi-item-spacing);
 }
 
-/* The table scrolls sideways inside its card, never the page (CR-007). */
 .table-frame {
     overflow-x: auto;
 }

@@ -2,7 +2,6 @@ import type { ComponentFixture } from '@angular/core/testing';
 
 import type { LoginStatus } from './login-status.component';
 
-/** The user in the header in the words of its reader. */
 export class LoginStatusHarness {
     private readonly fixture: ComponentFixture<LoginStatus>;
     private readonly element: HTMLElement;
@@ -50,7 +49,7 @@ export class LoginStatusHarness {
     public async logIn(login: string, password: string): Promise<void> {
         this.type('username', login);
         this.type('current-password', password);
-        await this.fixture.whenStable(); // as in a browser: what is typed is drawn before it is sent
+        await this.fixture.whenStable();
         await this.click('Log in');
     }
 
@@ -68,7 +67,6 @@ export class LoginStatusHarness {
         field.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    /** By what the browser fills in there. */
     private field(name: string): HTMLInputElement {
         const field = this.element.querySelector(`input[autocomplete="${name}"]`);
 

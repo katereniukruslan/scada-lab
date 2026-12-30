@@ -49,7 +49,6 @@ export const PlantStructureStore = signalStore(
 
         return {
             _load: load,
-            /** The HMI may start before the SCADA, and a restarted SCADA may have another structure. */
             _reloadOnConnection: rxMethod<ChannelState | null>(
                 pipe(
                     filter((state) => state === 'connected'),

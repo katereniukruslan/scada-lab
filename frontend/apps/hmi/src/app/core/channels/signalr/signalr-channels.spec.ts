@@ -32,7 +32,7 @@ describe('SignalRChannels (ADR-0025)', () => {
     });
 
     it('gives up an attempt that gets no answer at all, and starts another one after a pause', async () => {
-        const { request, channel } = openChannel(() => new Promise(() => undefined)); // not even an abort ends it
+        const { request, channel } = openChannel(() => new Promise(() => undefined));
 
         await vi.advanceTimersByTimeAsync(4_900);
         expect(channel.state()).toBe('connecting');
@@ -43,7 +43,7 @@ describe('SignalRChannels (ADR-0025)', () => {
 
         await vi.advanceTimersByTimeAsync(1_000);
         expect(request).toHaveBeenCalledTimes(2);
-        expect(channel.state()).toBe('disconnected'); // no flicker with every attempt
+        expect(channel.state()).toBe('disconnected');
     });
 
     it('never stops trying, with pauses that grow up to 30 s', async () => {
@@ -61,11 +61,11 @@ describe('SignalRChannels (ADR-0025)', () => {
     it('tries at once when the network is back, and counts the pauses from the start', async () => {
         vi.spyOn(Math, 'random').mockReturnValue(1);
         const { request } = openChannel(refuse);
-        await vi.advanceTimersByTimeAsync(20_000); // the next attempt is at 31 s
+        await vi.advanceTimersByTimeAsync(20_000);
         expect(request).toHaveBeenCalledTimes(5);
 
         window.dispatchEvent(new Event('online'));
-        window.dispatchEvent(new Event('online')); // the second one finds an attempt under way
+        window.dispatchEvent(new Event('online'));
         await vi.advanceTimersByTimeAsync(100);
         expect(request).toHaveBeenCalledTimes(6);
 
@@ -84,7 +84,7 @@ describe('SignalRChannels (ADR-0025)', () => {
         await vi.advanceTimersByTimeAsync(100);
 
         expect(request).toHaveBeenCalledTimes(6);
-        expect(channel.lostSince()).toBe(lostSince); // a failed attempt is not a new loss
+        expect(channel.lostSince()).toBe(lostSince);
     });
 
     it('does not try while the page is hidden, and tries at once when it is shown', async () => {
@@ -168,7 +168,6 @@ describe('SignalRChannels (ADR-0025)', () => {
             });
         });
 
-        /** Pauses between the loss of a link that was open for `openMs` and the next attempt, one per loss. */
         async function pauses(openMs: number, losses: number): Promise<readonly number[]> {
             openChannel(refuse);
             const result: number[] = [];
@@ -202,7 +201,6 @@ describe('SignalRChannels (ADR-0025)', () => {
 
         describe('replaced for the next user', () => {
             beforeEach(() => {
-                // The real one reports the end of the link, after a moment.
                 vi.spyOn(HubConnection.prototype, 'stop').mockImplementation(() => {
                     const closed = drop;
 
@@ -223,7 +221,7 @@ describe('SignalRChannels (ADR-0025)', () => {
                 await vi.advanceTimersByTimeAsync(600_000);
 
                 expect(starts).toHaveLength(2);
-                expect(links).toBe(2); // the stores ask for a new snapshot
+                expect(links).toBe(2);
                 expect(channel.state()).toBe('connected');
                 expect(channel.lostSince()).toBeNull();
             });

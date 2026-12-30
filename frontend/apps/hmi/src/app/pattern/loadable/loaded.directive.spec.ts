@@ -74,7 +74,7 @@ describe('*hmiLoaded', () => {
         expect(text()).toBe('There are none.');
 
         const said = element.querySelector('hmi-placeholder');
-        await show(result([])); // the next update says the same
+        await show(result([]));
         expect(element.querySelector('hmi-placeholder')).toBe(said);
 
         await show(toStale(result([])));
@@ -118,7 +118,7 @@ describe('*hmiLoaded', () => {
         expect(any()).toBe(false);
 
         await show(LOADING);
-        fixture.destroy(); // the user left before the data came
+        fixture.destroy();
         expect(any()).toBe(false);
     });
 });

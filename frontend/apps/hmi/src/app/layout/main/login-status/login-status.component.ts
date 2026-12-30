@@ -5,10 +5,6 @@ import { SessionStore } from '../../../domain/access';
 import { LoginForm } from '../../login';
 import { MAIN_TEXTS } from '../main.texts';
 
-/**
- * Who is logged in, on every screen (ADR-0023), and the dialog to change it. A dialog and not a screen: the next operator
- * logs in over the present one while the plant stays in view (ADR-0044).
- */
 @Component({
     selector: 'hmi-login-status',
     imports: [LoginForm],

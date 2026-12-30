@@ -3,30 +3,19 @@ import uPlot from 'uplot';
 import type { ValueState } from '../../value-display/value-display.component';
 import type { TimeLabel, TimeRange, TrendColumns, ValueScale } from '../trend-chart.geometry';
 
-/** Everything on the canvas, ready to draw: what it means is decided outside. */
 export interface TrendPicture {
     readonly range: TimeRange;
-    /** `null` when there is no value to draw. */
     readonly scale: ValueScale | null;
-    /** Which states the columns hold, in their order. */
     readonly states: readonly ValueState[];
     readonly columns: TrendColumns;
     readonly timeLabels: readonly TimeLabel[];
     readonly valueText: (value: number) => string;
 }
 
-/** The last value read, not a measurement: dashed, as the pointer of the analog indicator (ADR-0016). */
 const DASH: Record<ValueState, number[]> = { reliable: [], questionable: [4, 3], unreliable: [4, 3] };
 const LINE_WIDTH = 1.5;
-/** As wide as the narrowest mark of a zone in the CSS: the line is cut where the mark is. */
 const NARROWEST_GAP = 3;
 
-/**
- * The only file that knows uPlot.
- *
- * The page gives the layout, the drawing follows it: the plot of uPlot lies exactly over `frame`, the axes go to the
- * space around it inside `host`. A canvas has no CSS, so colours and the font are read from the host.
- */
 export class TrendDrawing {
     private readonly host: HTMLElement;
     private readonly frame: HTMLElement;
@@ -34,7 +23,6 @@ export class TrendDrawing {
     private readonly resized = new ResizeObserver(() => {
         this.fit();
     });
-    /** A theme is an attribute of the root element. */
     private readonly restyled = new MutationObserver(() => {
         this.chart?.destroy();
         this.chart = null;
@@ -43,7 +31,6 @@ export class TrendDrawing {
 
     private chart: uPlot | null = null;
     private picture: TrendPicture | null = null;
-    /** From the edges of the host to the frame: top, right, bottom, left. */
     private around: readonly [number, number, number, number] = [0, 0, 0, 0];
 
     public constructor(host: HTMLElement, frame: HTMLElement) {
@@ -68,7 +55,6 @@ export class TrendDrawing {
         this.chart = null;
     }
 
-    /** An element without a size, a hidden one, has nothing to draw on; its observer calls again. */
     private fit(): void {
         const host = this.host.getBoundingClientRect();
         const frame = this.frame.getBoundingClientRect();
@@ -105,7 +91,6 @@ export class TrendDrawing {
         };
 
         return {
-            // The component has its own cursor: by keyboard too, and by segments instead of points.
             cursor: { show: false },
             legend: { show: false },
             padding: [() => this.around[0], () => this.around[1], 0, 0],
@@ -136,7 +121,6 @@ export class TrendDrawing {
                     { ...series(colour('--trend-line')), width: LINE_WIDTH, dash: DASH[state] },
                 ]),
             ],
-            // Between the highest and the lowest value of the same state.
             bands: states.map((_state, index) => ({
                 series: [3 * index + 1, 3 * index + 2],
                 fill: colour('--trend-area'),
@@ -157,14 +141,12 @@ export class TrendDrawing {
     }
 }
 
-/** The edges of a band have its colour: a peak as narrow as a pixel stays visible. */
 function series(stroke: string): uPlot.Series {
     return {
         stroke,
         width: 1,
         points: { show: false },
         gaps: wideEnoughGaps,
-        // Steps, not slopes: a value holds until the next one.
         ...(uPlot.paths.stepped && { paths: uPlot.paths.stepped({ align: 1 }) }),
     };
 }

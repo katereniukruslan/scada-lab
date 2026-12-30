@@ -1,6 +1,5 @@
 import { RING_LINKS, ringStatuses, type RingLink } from './ring';
 
-/** The nodes that are not simply reached, with the reason in words. */
 function trouble(cut: readonly RingLink[], unknown: readonly RingLink[] = []) {
     const { nodes } = ringStatuses(new Set(cut), new Set(unknown));
 

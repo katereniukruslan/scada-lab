@@ -152,7 +152,7 @@ Lint and Prettier check most of the style. What they do not say:
 - **A button whose result comes later** stays disabled until the whole chain ends, so a double click never sends two commands.
 - **Component tests go through a harness** (`*.harness.ts`) with methods in the language of the screen (`getValue()`, `isUnreliable()`); inside it elements are found by `data-testid`, in lower case. Pure functions, stores and parsers are tested directly.
 - **An Angular runtime report (`NG0…`) fails the test** (`test-setup.ts`).
-- **Comments say why.** No `eslint-disable`: if a rule is in the way, we discuss the rule.
+- **Comments are rare:** only where the code alone would be misread, such as a workaround, an order that matters or a rule of the domain. The rest is said by a name, a type, a test or a document. No `eslint-disable`: if a rule is in the way, we discuss the rule.
 
 ## Screens and channels
 

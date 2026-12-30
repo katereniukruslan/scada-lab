@@ -60,7 +60,7 @@ function setUp(first: Observable<TagHistory>) {
 describe('tagHistoryResource', () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        vi.spyOn(Math, 'random').mockReturnValue(0); // the shortest pause
+        vi.spyOn(Math, 'random').mockReturnValue(0);
     });
 
     afterEach(() => {
@@ -120,7 +120,6 @@ describe('tagHistoryResource', () => {
             return get.mock.calls.length;
         };
 
-        // The pauses: 5, 10, 15, 15 s.
         expect([await askedWithin(5_100), await askedWithin(9_800), await askedWithin(200)]).toEqual([1, 0, 1]);
         expect([await askedWithin(14_800), await askedWithin(15_200)]).toEqual([0, 2]);
 
@@ -151,7 +150,7 @@ describe('tagHistoryResource', () => {
     it('asks for nothing while the page is hidden, and at once when it is shown again', async () => {
         const { get, hide, show, pass } = setUp(of(FIRST));
         hide();
-        await pass(5_100); // the pause that had already begun
+        await pass(5_100);
         const asked = get.mock.calls.length;
         await pass(600_000);
         expect(get).toHaveBeenCalledTimes(asked);

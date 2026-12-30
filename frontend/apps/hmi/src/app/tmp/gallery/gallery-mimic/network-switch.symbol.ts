@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import type { MimicSymbol, NodeStatus, SchemeNode } from '@scadalab/mimic';
 
-/** A network switch: a box with its name. */
 @Component({
     selector: 'g[hmi-network-switch-symbol]',
     template: `

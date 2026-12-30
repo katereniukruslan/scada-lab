@@ -1,4 +1,3 @@
-/* Both tables of the screen: the same columns stand at the same places (ADR-0037). */
 :host {
     display: block;
     overflow-x: auto;
@@ -24,11 +23,11 @@ tbody th {
 
 tbody td,
 tbody th {
-    vertical-align: middle; /* a mark has no baseline */
+    vertical-align: middle;
 }
 
 tbody tr:last-child > * {
-    border-bottom: 0; /* the panel has its own line */
+    border-bottom: 0;
 }
 
 .priority {

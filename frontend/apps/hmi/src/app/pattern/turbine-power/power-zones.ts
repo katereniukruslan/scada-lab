@@ -15,7 +15,6 @@ function goodValue(tags: Tags, name: string): number | null {
     return tag?.quality === 'Good' ? tag.value : null;
 }
 
-/** What the server says about a power above the rated one; `null` when it is not above, or not known. */
 export function overPowerLevel(tags: Tags, device: string): DeviationLevel | null {
     const level = goodValue(tags, `${device}.OverPower`);
 
@@ -24,7 +23,6 @@ export function overPowerLevel(tags: Tags, device: string): DeviationLevel | nul
     return level === 2 ? 'critical' : null;
 }
 
-/** The top of the scale: room above the critical limit, 1.5 times the warning zone. For a maximum of 110 % it is 125 % of rated. */
 export function scaleTopKw({ ratedKw, maxKw }: Limits): number {
     return maxKw + 1.5 * (maxKw - ratedKw);
 }

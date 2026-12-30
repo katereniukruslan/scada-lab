@@ -26,7 +26,6 @@ function list(sequence: number, state: AlarmState | null = 'Unacknowledged', num
     return { sequence, alarms: state === null ? [] : [{ ...ALARM, state, number }] };
 }
 
-/** A fake server: the test decides when the hub connects, what it sends and how each request ends. */
 function setUp() {
     const connected = new Subject<void>();
     const messages = new Subject<ParseResult<AlarmList>>();
@@ -93,7 +92,7 @@ describe('AlarmsStore (ADR-0043)', () => {
         connected.next();
         send(list(5, 'Acknowledged'));
 
-        lists[0]?.next(list(4)); // asked for before the change
+        lists[0]?.next(list(4));
 
         expect(states()).toEqual(['Acknowledged 1']);
     });
@@ -108,7 +107,7 @@ describe('AlarmsStore (ADR-0043)', () => {
 
         link.set('connected');
         connected.next();
-        expect(state()).toBe('stale'); // the link is back, the list is not
+        expect(state()).toBe('stale');
         lists[1]?.next(list(1, 'Acknowledged'));
 
         expect(states()).toEqual(['Acknowledged 1']);
@@ -153,7 +152,7 @@ describe('AlarmsStore (ADR-0043)', () => {
         acknowledged[0]?.next();
         acknowledged[0]?.complete();
         expect(store.isBeingAcknowledged(ALARM)).toBe(true);
-        expect(states()).toEqual(['Unacknowledged 1']); // never ahead of the server
+        expect(states()).toEqual(['Unacknowledged 1']);
 
         send(list(2, 'Acknowledged'));
         expect(store.isBeingAcknowledged(ALARM)).toBe(false);
@@ -165,9 +164,9 @@ describe('AlarmsStore (ADR-0043)', () => {
         lists[0]?.next(list(1));
 
         store.acknowledge(ALARM);
-        await vi.advanceTimersByTimeAsync(60_000); // no answer
+        await vi.advanceTimersByTimeAsync(60_000);
         expect(store.acknowledgeError()).not.toBeNull();
-        connected.next(); // a new link
+        connected.next();
         send(list(2));
         await vi.advanceTimersByTimeAsync(60_000);
 

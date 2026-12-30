@@ -5,7 +5,6 @@
     font: var(--hmi-font-body);
 }
 
-/* As wide as its turbines need, so feeders stand side by side and not at the ends of a wide monitor. */
 section {
     flex: 1 1 36rem;
     min-width: 0;

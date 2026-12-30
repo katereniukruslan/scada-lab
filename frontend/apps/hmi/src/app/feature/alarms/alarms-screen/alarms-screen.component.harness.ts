@@ -1,6 +1,5 @@
 import type { RouterTestingHarness } from '@angular/router/testing';
 
-/** The Alarms screen in the words of its user. */
 export class AlarmsScreenHarness {
     private readonly router: RouterTestingHarness;
     private readonly element: HTMLElement;
@@ -32,7 +31,6 @@ export class AlarmsScreenHarness {
         return this.element.querySelector('hmi-notice-text')?.textContent.trim() ?? '';
     }
 
-    /** By its accessible name. */
     public button(name: string): HTMLButtonElement | null {
         const found = this.element.querySelector(`button[aria-label="${name}"]`);
 

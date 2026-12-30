@@ -12,7 +12,6 @@ import { AlarmLog } from '../alarm-log/alarm-log.component';
 import { AlarmTable } from '../alarm-table/alarm-table.component';
 import { ALARMS_TEXTS } from '../alarms.texts';
 
-/** The alarms as they are now, and what happened before. */
 @Component({
     selector: 'hmi-alarms-screen',
     imports: [AlarmLog, AlarmTable, ScreenFrame],
@@ -28,7 +27,6 @@ export class AlarmsScreen {
 
     protected readonly texts = ALARMS_TEXTS;
 
-    /** `null`: the newest page, also for an address with something else than a number. */
     protected readonly before = computed(() => {
         const before = Number(this.address().get(ALARM_PARAMS.before));
 

@@ -9,7 +9,6 @@ async function render(value: number | null, state: 'reliable' | 'questionable' |
     fixture.componentRef.setInput('state', state);
     await fixture.whenStable();
 
-    // nativeElement is typed `any`: narrow it with a check, never with `as`.
     const element: unknown = fixture.nativeElement;
 
     if (!(element instanceof HTMLElement)) {

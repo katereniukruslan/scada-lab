@@ -36,7 +36,7 @@ export class SignalRChannels extends ChannelRegistry {
             const connection = this.build(path, socket.WebSocket);
             latest = connection;
             close = () => {
-                connection.stop().catch(() => undefined); // it is given up: how it ends does not matter
+                connection.stop().catch(() => undefined);
                 socket.giveUp(); // after stop(), or SignalR would go on with another transport
             };
             current.next(connection); // handlers first, so that no message is missed
@@ -84,8 +84,8 @@ export class SignalRChannels extends ChannelRegistry {
                 retries.now();
             },
             reconnect: () => {
-                live = null; // the end of this link is not a loss
-                state.update((now) => (now === 'connected' ? 'connecting' : now)); // but nothing is live until the next one
+                live = null;
+                state.update((now) => (now === 'connected' ? 'connecting' : now));
                 close();
                 retries.recovered();
                 attempt();

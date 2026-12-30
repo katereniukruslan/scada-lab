@@ -1,9 +1,7 @@
 import type { Topology, TopologyLink } from './topology';
 
-/** `unknown` is an answer of its own: a switch whose position nobody knows is neither open nor closed. */
 export type Answer = 'yes' | 'no' | 'unknown';
 
-/** Whether something gets through an element, by its id. An element without a rule lets everything through. */
 export interface PassageRules {
     readonly node?: (id: string) => Answer;
     readonly link?: (id: string) => Answer;
@@ -62,7 +60,6 @@ function linksByNode({ links }: Topology): ReadonlyMap<string, readonly Topology
     return byNode;
 }
 
-/** Breadth-first search. Each node is entered once, so a ring does not loop. */
 function flood(
     linksOf: ReadonlyMap<string, readonly TopologyLink[]>,
     sources: readonly string[],

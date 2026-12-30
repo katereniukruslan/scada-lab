@@ -99,7 +99,7 @@ describe('Shell', () => {
 
     it('skips the menu without leaving the screen (WCAG 2.4.1)', async () => {
         const { element } = await renderShell();
-        document.body.append(element); // only an element in the document takes the focus
+        document.body.append(element);
         const click = new MouseEvent('click', { bubbles: true, cancelable: true });
 
         element.querySelector('.skip-link')?.dispatchEvent(click);

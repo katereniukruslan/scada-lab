@@ -12,7 +12,6 @@ export const ALARMS_TEXTS = {
     newest: 'Newest',
     older: 'Older',
     acknowledge: 'Acknowledge',
-    /** The name of the button: ten buttons "Acknowledge" say nothing to a screen reader. */
     acknowledgeAlarm: (subject: string, condition: string): string => `Acknowledge ${subject}: ${condition}`,
     priority: 'Priority',
     subject: 'Object',

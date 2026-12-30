@@ -1,6 +1,5 @@
 import type { TrendSpan } from '../../../ui';
 
-/** Made-up values, not simulator output: each sample shows one thing the chart must not hide. */
 export interface TrendSample {
     readonly name: 'changes' | 'day' | 'nothing';
     readonly from: Date;
@@ -24,7 +23,6 @@ function span(
     return { from: at(from), to: at(to), min, max, mean, state };
 }
 
-/** A day in 5-minute pieces: a slow wave with noise, one short peak, one minute of bad quality, a night without SCADA. */
 function day(): readonly TrendSpan[] {
     const spans: TrendSpan[] = [];
 

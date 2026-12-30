@@ -46,7 +46,6 @@ export type TagValue = TagInfo &
         | ({ readonly quality: 'Bad'; readonly reason: UnreliableReason; readonly last: null } & NeverMeasured)
     );
 
-/** What was read, not checked yet. */
 export interface TagReading extends TagInfo {
     readonly value: number | null;
     readonly quality: DataQuality;
@@ -80,7 +79,6 @@ export function tagValue(reading: TagReading): TagValue {
     return { ...info, quality, reason, last: value, ...measured };
 }
 
-/** To show, together with the quality. For a decision ask for `Good` and take `value`. */
 export function lastKnownValue(tag: TagValue): number | null {
     return tag.quality === 'Good' ? tag.value : tag.last;
 }
@@ -91,7 +89,6 @@ function contradiction({ name, value, quality, reason }: TagReading): Error {
     );
 }
 
-/** The changes that lead from the state at `previous` to the state at `sequence`; each tag once. */
 export interface TagChanges {
     readonly previous: number;
     readonly sequence: number;

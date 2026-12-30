@@ -2,7 +2,6 @@ import type { AlarmListResponse, AlarmLogLineResponse } from '@scadalab/api/alar
 
 import type { AlarmList, AlarmLogLine } from '../model/alarm';
 
-/** The hub sends the same shape as the REST API answers. */
 export function toAlarmList({ sequence, alarms }: AlarmListResponse): AlarmList {
     return {
         sequence,

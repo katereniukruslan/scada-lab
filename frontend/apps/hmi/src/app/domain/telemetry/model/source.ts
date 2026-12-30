@@ -1,7 +1,6 @@
 import { deviceOf } from './device';
 import type { TagValue } from './tag';
 
-/** A data source that does not answer, and the devices whose tags are read from it. */
 export interface SilentSource {
     readonly source: string;
     readonly devices: readonly string[];

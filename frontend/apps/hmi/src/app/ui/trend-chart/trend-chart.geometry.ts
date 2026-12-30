@@ -13,7 +13,6 @@ export interface ValueScale {
     readonly ticks: readonly number[];
 }
 
-/** A span, or the time between two of them. The segments cover the whole range. */
 export interface TrendSegment {
     readonly from: Date;
     readonly to: Date;
@@ -23,7 +22,6 @@ export interface TrendSegment {
     readonly mean: number | null;
 }
 
-/** A stretch of time that needs a mark of its own, in percent of the width. */
 export interface TrendZone {
     readonly kind: Exclude<TrendSegment['kind'], 'reliable'>;
     readonly left: number;
@@ -40,7 +38,6 @@ export interface TimeLabel {
  * mean values; a `null` breaks the line.
  */
 export interface TrendColumns {
-    /** In ms, as `Date.getTime()`. */
     readonly times: readonly number[];
     readonly lines: readonly (readonly (number | null)[])[];
 }
@@ -61,7 +58,6 @@ const TIME_STEPS = [
 const MAX_TIME_TICKS = 6;
 const VALUE_INTERVALS = 4;
 
-/** Round numbers around all values; `null` when there is no value to draw. */
 export function valueScale(spans: readonly TrendSpan[]): ValueScale | null {
     let low = Infinity;
     let high = -Infinity;
@@ -74,7 +70,6 @@ export function valueScale(spans: readonly TrendSpan[]): ValueScale | null {
     if (low > high) return null;
 
     if (low === high) {
-        // One value has no scale of its own: it goes to the middle.
         const margin = Math.abs(low) * 0.1 || 1;
         low -= margin;
         high += margin;
@@ -91,7 +86,6 @@ export function valueScale(spans: readonly TrendSpan[]): ValueScale | null {
     return { min: first * step, max: last * step, ticks };
 }
 
-/** Moments inside the range that are round on a clock `offsetMs` ahead of UTC. */
 export function timeTicks({ from, to }: TimeRange, offsetMs: number): readonly Date[] {
     const length = to.getTime() - from.getTime();
     const step = TIME_STEPS.find((candidate) => length / candidate <= MAX_TIME_TICKS) ?? roundDays(length);
@@ -108,19 +102,16 @@ export function timeTicks({ from, to }: TimeRange, offsetMs: number): readonly D
     return ticks;
 }
 
-/** The names of those moments on the clock of the reader. */
 export function timeLabels(range: TimeRange, timeFormat: TimeFormat): readonly TimeLabel[] {
     const style = range.to.getTime() - range.from.getTime() < 5 * MINUTE ? 'time' : 'short';
 
     return timeTicks(range, timeFormat.offsetMs(range.from)).map((time) => {
         const isMidnight = (time.getTime() + timeFormat.offsetMs(time)) % (24 * HOUR) === 0;
 
-        // Midnight says which day begins.
         return { time, text: timeFormat.format(time, isMidnight ? 'day' : style) };
     });
 }
 
-/** The spans with the gaps before, between and after them. */
 export function trendSegments(spans: readonly TrendSpan[], range: TimeRange): readonly TrendSegment[] {
     const segments: TrendSegment[] = [];
     let covered = range.from;
@@ -139,14 +130,12 @@ export function trendSegments(spans: readonly TrendSpan[], range: TimeRange): re
     return segments;
 }
 
-/** The place of the segment that holds the moment; the nearest one for a moment outside the range. */
 export function segmentIndexAt(segments: readonly TrendSegment[], time: Date): number {
     const next = segments.findIndex(({ to }) => time < to);
 
     return next === -1 ? segments.length - 1 : next;
 }
 
-/** How long each kind lasted, in ms; a kind that did not happen is not there. */
 export function durations(segments: readonly TrendSegment[]): ReadonlyMap<TrendSegment['kind'], number> {
     const total = new Map<TrendSegment['kind'], number>();
 
@@ -157,7 +146,6 @@ export function durations(segments: readonly TrendSegment[]): ReadonlyMap<TrendS
     return total;
 }
 
-/** Where the line cannot be trusted, and where there is no span. */
 export function trendZones(segments: readonly TrendSegment[], range: TimeRange): readonly TrendZone[] {
     return segments.flatMap(({ kind, from, to }) => {
         if (kind === 'reliable') return [];
@@ -192,7 +180,6 @@ export function trendColumns(segments: readonly TrendSegment[], states: readonly
     return { times, lines: states.flatMap((state) => [line(state, 'max'), line(state, 'min'), line(state, 'mean')]) };
 }
 
-/** How far a moment is from the left edge, in percent of the width. */
 export function timeShare(time: Date, { from, to }: TimeRange): number {
     return round((100 * (time.getTime() - from.getTime())) / (to.getTime() - from.getTime()));
 }
@@ -201,7 +188,6 @@ function hasValue(span: TrendSpan): span is ValuedSpan {
     return span.min !== null && span.max !== null;
 }
 
-/** 1, 2 or 5 times a power of ten, not below the given step. */
 function roundStep(step: number): number {
     const power = 10 ** Math.floor(Math.log10(step));
 

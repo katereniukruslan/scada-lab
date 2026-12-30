@@ -22,30 +22,15 @@ import type { TrendSpan } from './trend-span';
 
 const DAY = 24 * 60 * 60 * 1000;
 const KINDS: readonly TrendZone['kind'][] = ['questionable', 'unreliable', 'gap'];
-/** A name fits into a gap at least this wide, in percent; the key below the chart names the narrow ones. */
 const NAMED_WIDTH = 30;
-/** In the order the drawing takes them. */
 const LINE_STATES = ['reliable', 'questionable', 'unreliable'] as const;
-/** In pixels: a shorter way of the pointer is a click that was not quite still. */
 const DRAG_DISTANCE = 5;
-/** Of the range, for Page Up and Page Down. */
 const LARGE_STEP = 0.1;
 
 type Anchor =
     | { readonly by: 'keyboard'; readonly time: Date }
     | { readonly by: 'pointer'; readonly time: Date; readonly clientX: number };
 
-/**
- * Values over a range of time. The inputs are the whole contract, with one CSS property for the height,
- * `--hmi-trend-height`: the drawing behind them can be replaced, by a chart library too.
- *
- * uPlot draws the axes and the lines (`trend-canvas/`). What a canvas cannot tell a screen reader is HTML: the marks
- * of quality, the cursor and the key. A value holds until the next one; a gap is never bridged.
- *
- * The cursor follows the pointer; a click pins it. By keyboard it is a slider: an arrow goes to the next segment, so
- * the shortest one can be reached (ADR-0016). With `selectable` a drag, or Shift with those keys and then Enter, selects a
- * period; what follows is the parent's business. A screen reader hears the reading, and the key under the chart sums up.
- */
 @Component({
     selector: 'hmi-trend-chart',
     imports: [TrendCanvas],
@@ -60,25 +45,19 @@ export class TrendChart {
     protected readonly texts = TREND_CHART_TEXTS;
     protected readonly namedWidth = NAMED_WIDTH;
 
-    /** In the order of time, inside the range, without overlaps. */
     public readonly spans = input.required<readonly TrendSpan[]>();
     public readonly from = input.required<Date>();
-    /** After `from`. */
     public readonly to = input.required<Date>();
     public readonly unit = input.required<string>();
-    /** The accessible name: what is drawn. */
     public readonly label = input.required<string>();
-    /** What it means that there is no span. */
     public readonly gapText = input.required<string>();
 
-    /** Whether a period can be selected. A drag needs another way beside it, for example buttons (WCAG 2.5.7). */
     public readonly selectable = input(false);
 
     public readonly periodSelected = output<TimeRange>();
 
     private readonly pointed = signal<Date | null>(null);
     private readonly pinned = signal<Date | null>(null);
-    /** Where a selection began; its other end is the cursor. */
     private readonly anchor = signal<Anchor | null>(null);
 
     private readonly range = computed(() => ({ from: this.from(), to: this.to() }));
@@ -97,7 +76,6 @@ export class TrendChart {
         });
     });
 
-    /** Merged values are drawn in another way than single ones, so the key says how. */
     protected readonly hasBand = computed(() => this.spans().some(({ min, max }) => min !== max));
 
     protected readonly summary = computed(() => {
@@ -121,7 +99,6 @@ export class TrendChart {
 
     protected readonly zoneText = computed(() => this.timeFormat.zoneName(this.to()));
 
-    /** The range may move on under a cursor that stands still: it stays at the edge. */
     protected readonly cursor = computed(() => {
         const time = this.pointed() ?? this.pinned();
         const segments = this.segments();
@@ -154,7 +131,6 @@ export class TrendChart {
         return { left, width: timeShare(selection.to, this.range()) - left };
     });
 
-    /** What is under the cursor, or how long the selection is. */
     protected readonly said = computed(() => {
         const selection = this.selection();
 
@@ -182,11 +158,10 @@ export class TrendChart {
         this.pinned.set(time);
         this.anchor.set(null);
 
-        // A finger moves the cursor and scrolls the page; it has the other way.
         if (!this.selectable() || event.pointerType === 'touch') return;
         this.pointed.set(time);
         this.anchor.set({ by: 'pointer', time, clientX: event.clientX });
-        area.setPointerCapture(event.pointerId); // a drag may end outside the plot
+        area.setPointerCapture(event.pointerId);
     }
 
     protected release(event: PointerEvent): void {
@@ -222,7 +197,7 @@ export class TrendChart {
         const time = this.keyTarget(event.key);
 
         if (time === null) return;
-        event.preventDefault(); // the page must not scroll
+        event.preventDefault();
 
         if (!event.shiftKey || !this.selectable()) this.anchor.set(null);
         else if (this.anchor() === null) this.anchor.set({ by: 'keyboard', time: this.pinned() ?? this.to() });

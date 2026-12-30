@@ -11,7 +11,6 @@ function setUp(mayTry = () => true) {
         schedule.stop();
     });
 
-    /** Fails and tells how long it takes until the next attempt. */
     const pause = (): number => {
         const [failedAt, before] = [Date.now(), attempt.mock.calls.length];
         schedule.failed();

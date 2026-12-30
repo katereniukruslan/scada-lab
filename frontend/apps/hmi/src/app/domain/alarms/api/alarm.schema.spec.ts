@@ -1,6 +1,5 @@
 import { parseAlarmsChanged } from './alarm.schema';
 
-/** The example of docs/api/alarms-hub-changelog.md; each test changes one thing. */
 function message(alarm: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         sequence: 12,

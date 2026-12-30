@@ -1,9 +1,7 @@
 import { ComponentHarness, HarnessPredicate, TestKey, type ModifierKeys } from '@angular/cdk/testing';
 
-/** What the middle of a link shows about letting power through. */
 export type LinkMark = 'open' | 'broken' | 'unknown';
 
-/** The diagram as a person uses it. Only the harnesses know its elements and classes. */
 export class MimicHarness extends ComponentHarness {
     public static readonly hostSelector = 'hmi-mimic';
 
@@ -26,12 +24,10 @@ export class MimicHarness extends ComponentHarness {
         await (await this.drawing()).sendKeys(TestKey.ESCAPE);
     }
 
-    /** Whether the diagram steps back behind the selected node. */
     public async isDimmed(): Promise<boolean> {
         return (await this.canvas()).hasClass('dimmed');
     }
 
-    /** Whether Tab stops at the diagram itself and not at one of its nodes. */
     public async isTabStop(): Promise<boolean> {
         return (await (await this.canvas()).getAttribute('tabindex')) === '0';
     }
@@ -104,12 +100,10 @@ export class MimicLinkHarness extends ComponentHarness {
         return (await this.host()).text();
     }
 
-    /** Whether the power reaches this link; `null` when nobody gave it a status. */
     public async getReached(): Promise<string | null> {
         return (await this.host()).getAttribute('data-reached');
     }
 
-    /** `null` when it lets power through. */
     public async getMark(): Promise<LinkMark | null> {
         if ((await this.locatorForOptional('.bar')()) !== null) return 'open';
         if ((await this.locatorForOptional('.cross')()) !== null) return 'broken';

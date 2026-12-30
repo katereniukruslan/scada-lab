@@ -17,7 +17,6 @@ export class TrendCanvas {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
     public readonly picture = input.required<TrendPicture>();
-    /** The element the plot lies over; the axes go around it. It stays the same. */
     public readonly frame = input.required<HTMLElement>();
 
     private drawing: TrendDrawing | null = null;

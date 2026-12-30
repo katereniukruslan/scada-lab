@@ -7,10 +7,6 @@ import { NoticeText, type Notice } from '../../../ui';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
 import { TurbineFaults } from '../turbine-faults/turbine-faults.component';
 
-/**
- * Every turbine with what the Lab did to it, then the commands for the selected one. The list stays usable when the SCADA,
- * and with it the diagram, is down.
- */
 @Component({
     selector: 'hmi-fault-panel',
     imports: [NoticeText, TurbineFaults],
@@ -70,7 +66,6 @@ export class FaultPanel {
     }
 }
 
-/** Next to every turbine, so it is clear where something is changed; the SCADA knows nothing of it. */
 function faultsOf({ reachable, offline, windHeldMs, powerPercent }: LabTurbine): string {
     if (!reachable) return FAULT_INJECTION_TEXTS.notAnswering;
     const faults = [

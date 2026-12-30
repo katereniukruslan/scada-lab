@@ -4,10 +4,6 @@ import { ChangeDetectionStrategy, Component, model } from '@angular/core';
 import { HMI_FONTS, type HmiFont } from '../../../core/theme';
 import { GALLERY_TEXTS } from '../gallery.texts';
 
-/**
- * Picks the typeface the gallery shows; the screen puts it on its columns as data-hmi-font, so the typefaces can be
- * compared without changing the application's own, set once in app.config.ts (provideDisplay).
- */
 @Component({
     selector: 'hmi-gallery-fonts',
     imports: [Toolbar, ToolbarWidget],

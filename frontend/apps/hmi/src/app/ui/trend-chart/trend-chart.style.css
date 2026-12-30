@@ -3,16 +3,14 @@
     min-width: 0;
 }
 
-/* Wider than the plot by half a label on the top and on the right; the axes lie on the left and below. */
 .canvas {
     grid-area: 2 / 1 / 4 / 3;
     position: relative;
     margin-block-start: calc(-1 * var(--hmi-space-md));
     margin-inline-end: calc(-1 * var(--hmi-space-lg));
-    pointer-events: none; /* the slider below takes them */
+    pointer-events: none;
 }
 
-/* Above the grid of the canvas. */
 .names {
     grid-area: 2 / 2;
     position: relative;
@@ -41,7 +39,7 @@
     display: grid;
     grid-template: auto var(--hmi-trend-height, 14rem) 1.5rem auto / 3.5rem minmax(0, 1fr);
     column-gap: var(--hmi-space-sm);
-    padding-inline-end: var(--hmi-space-lg); /* half of the last time label */
+    padding-inline-end: var(--hmi-space-lg);
     font: var(--hmi-font-caption);
     font-variant-numeric: tabular-nums;
     color: var(--hmi-color-text-secondary);
@@ -55,7 +53,7 @@
 
 .reading {
     grid-area: 1 / 2;
-    min-height: 1lh; /* holds its place without a cursor (ADR-0037) */
+    min-height: 1lh;
     font: var(--hmi-font-body);
     font-variant-numeric: tabular-nums;
     white-space: pre;
@@ -72,7 +70,7 @@
 .time-zone {
     grid-area: 3 / 1;
     padding-block-start: var(--hmi-space-xs);
-    padding-inline-end: var(--hmi-space-lg); /* half of a time label at the left edge */
+    padding-inline-end: var(--hmi-space-lg);
     text-align: end;
 }
 
@@ -96,7 +94,7 @@
 
 .slider:focus-visible {
     outline: 2px solid var(--hmi-color-selection-active);
-    outline-offset: -2px; /* the plot cuts what is outside */
+    outline-offset: -2px;
 }
 
 .hint {
@@ -120,7 +118,6 @@
     inset-block: 0;
 }
 
-/* The two qualities differ by the direction of the hatch, not by colour alone (ADR-0016). */
 [data-kind='questionable'] {
     background: repeating-linear-gradient(45deg, var(--hmi-color-quality-questionable) 0 1px, transparent 1px 7px);
 }

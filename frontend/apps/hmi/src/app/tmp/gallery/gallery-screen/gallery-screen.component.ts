@@ -13,7 +13,6 @@ import { GalleryTable } from '../gallery-table/gallery-table.component';
 import { GalleryTrends } from '../gallery-trends/gallery-trends.component';
 import { GALLERY_TEXTS } from '../gallery.texts';
 
-/** Colour roles of tokens.rs and the egui widget layer, as the gallery lists them. */
 const SWATCHES = [
     '--hmi-color-canvas',
     '--hmi-color-panel',
@@ -38,18 +37,9 @@ const VALUES: readonly { value: number | null; state: ValueState }[] = [
 
 const LEVELS: readonly NoticeLevel[] = ['normal', 'warning', 'critical'];
 
-/** The texts are `as const`: a signal takes the union of the samples, not the literal of the first one. */
 type SelectableLabel = (typeof GALLERY_TEXTS.selectable)[number];
 type WordOrder = (typeof GALLERY_TEXTS.radioSamples)[number];
 
-/**
- * Lab → Gallery: every element of the design system in both themes side by side, as egui's demo shows its widgets.
- *
- * Design: a living style guide — the screen renders the real components with the real tokens, so it cannot drift from
- * the product (HMI_DESIGN_SPEC COMPOSITION_RULES CR-012: every shared component has a Gallery example). The density
- * switch sets data-hmi-density on the gallery only, so all profiles can be compared without changing the application's
- * own density (CR-008). The typeface switch (GalleryFonts) works the same way with data-hmi-font.
- */
 @Component({
     selector: 'hmi-gallery-screen',
     imports: [

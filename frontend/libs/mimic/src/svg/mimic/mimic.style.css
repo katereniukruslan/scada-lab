@@ -3,7 +3,6 @@
     min-width: 0;
 }
 
-/* The diagram is for a large screen: a narrow one scrolls it (WCAG 1.4.10, the exception for diagrams). */
 .canvas {
     overflow-x: auto;
     background: var(--hmi-color-card);
@@ -12,7 +11,6 @@
     transition: background-color 150ms ease-out;
 }
 
-/* Like the backdrop of a dialog, but behind the symbols: the diagram steps back and stays readable. */
 .canvas.dimmed {
     background: var(--hmi-color-card-dimmed);
 }
@@ -49,7 +47,6 @@ svg {
     --link-color: var(--hmi-color-text-secondary);
 }
 
-/* Shape first, colour only for a deviation (ADR-0008, ADR-0016). */
 .link[data-reached='no'] polyline {
     stroke-dasharray: 8 6;
 }
@@ -89,7 +86,6 @@ text {
     outline: none;
 }
 
-/* The whole box takes the click, not only the thin lines of the symbol. */
 .frame {
     fill: transparent;
     stroke: none;
@@ -105,7 +101,6 @@ text {
     stroke-width: 2;
 }
 
-/* The same frame: focus changes its line, not its size. Its outer edge stays inside the cell. */
 .selectable:focus-visible .frame {
     stroke: var(--hmi-color-selection-active);
     stroke-width: 3;

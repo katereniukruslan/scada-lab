@@ -1,7 +1,6 @@
 import { reach, type Answer } from './reach';
 import type { Topology } from './topology';
 
-/** `a-b` is a link between the nodes a and b. */
 function topology(...links: readonly string[]): Topology {
     const ends = links.map((id) => {
         const [from = '', to = ''] = id.split('-');
@@ -13,7 +12,6 @@ function topology(...links: readonly string[]): Topology {
     return { nodes: [...ids].map((id) => ({ id })), links: ends };
 }
 
-/** A rule for the named elements; the others let everything through. */
 function only(answers: Readonly<Record<string, Answer>>): (id: string) => Answer {
     return (id) => answers[id] ?? 'yes';
 }

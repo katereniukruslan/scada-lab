@@ -40,7 +40,6 @@ async function open(url: string, telemetry: Loadable<unknown> = TAGS) {
 
     if (element === null) throw new Error('TrendsScreen did not render an element.');
 
-    /** The one request that is waiting: it is taken, the test answers it. */
     const request = () => http.expectOne(({ url: address }) => address.includes('/api/v1/history/tags/'));
     const text = (selector: string) => element.querySelector(selector)?.textContent.trim() ?? null;
 
@@ -84,11 +83,9 @@ describe('TrendsScreen', () => {
         flush(history(PRESENT - 6 * HOUR, PRESENT));
         await harness.fixture.whenStable();
 
-        // What the chart is given, not how it draws it: the drawing can be replaced.
         const chart = drawn();
         expect([chart?.label(), chart?.unit()]).toEqual(['WTG01.ActivePower', 'kW']);
         expect(chart?.spans().map(({ min, state }) => ({ min, state }))).toEqual([{ min: 1000, state: 'unreliable' }]);
-        // The last 1.5 s are not written yet: the range ends before them, without a gap.
         expect([chart?.from(), chart?.to()]).toEqual([new Date(PRESENT - 6 * HOUR), new Date(PRESENT - 1500)]);
         expect(text('hmi-notice-text')).toBe('');
     });
@@ -204,7 +201,6 @@ describe('TrendsScreen', () => {
     });
 });
 
-/** As the server reads it from the address. */
 function param(request: HttpRequest<unknown>, name: string): string | null {
     return new URL(request.urlWithParams, 'http://scada').searchParams.get(name);
 }

@@ -7,7 +7,6 @@ export const MAIN_TEXTS = {
     screenPath: 'Screen path',
     skipToContent: 'Skip to content',
     screens: 'Screens',
-    /** The button offers the other theme. */
     otherTheme: {
         light: { text: 'Dark', label: 'Dark theme' },
         dark: { text: 'Light', label: 'Light theme' },
@@ -19,7 +18,6 @@ export const MAIN_TEXTS = {
         System: 'System',
     } satisfies Record<ScreenCategory, string>,
 
-    /** None is much longer than "Connected": the dot keeps its place and no gap opens before the clock (ADR-0037). */
     connection: {
         connecting: 'Connecting',
         connected: 'Connected',
@@ -49,7 +47,6 @@ export const MAIN_TEXTS = {
         },
     },
 
-    /** Room in the header for two lines of about this length (ADR-0037). */
     connectionLost: {
         since: 'No connection to the SCADA server since',
         consequence: 'The values on screen are not current. Reconnecting automatically.',

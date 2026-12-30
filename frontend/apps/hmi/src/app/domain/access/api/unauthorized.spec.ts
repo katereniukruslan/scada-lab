@@ -8,7 +8,6 @@ import { AccessApi } from './access.api';
 import { provideAccessApi } from './access.provider';
 import { UNAUTHORIZED_REQUESTS, unauthorizedInterceptor } from './unauthorized';
 
-/** How often a request answered with this status is reported. */
 function reports(ask: () => Observable<unknown>, status: number): number {
     let reported = 0;
     TestBed.inject(UNAUTHORIZED_REQUESTS).subscribe(() => reported++);
@@ -33,7 +32,7 @@ describe('unauthorizedInterceptor', () => {
 
     it.each([
         [401, 1],
-        [403, 0], // the session is fine, the permission is missing
+        [403, 0],
         [503, 0],
     ])('reports HTTP %i to any request %i times', (status, expected) => {
         expect(reports(() => TestBed.inject(HttpClient).get('/api/v1/alarms/log'), status)).toBe(expected);

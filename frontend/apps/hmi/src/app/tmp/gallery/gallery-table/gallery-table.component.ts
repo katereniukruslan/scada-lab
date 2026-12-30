@@ -4,7 +4,6 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ValueDisplay, type ValueState } from '../../../ui';
 import { GALLERY_TEXTS } from '../gallery.texts';
 
-/** Sample rows: made-up values that show every state of data quality (not simulator output). */
 const TURBINES: readonly { tag: string; value: number | null; state: ValueState; reason: string }[] = [
     { tag: 'WTG01.ActivePower', value: 1965.12, state: 'reliable', reason: '' },
     { tag: 'WTG02.ActivePower', value: 2104.5, state: 'reliable', reason: '' },

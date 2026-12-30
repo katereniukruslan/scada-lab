@@ -8,9 +8,6 @@ import {
     type SchemeLink,
 } from '@scadalab/mimic';
 
-// A made-up ring of four switches, as the strings of the field are wired (ADR-0031, plant/README.md).
-
-/** The ring in order from the substation; the middle link has the standby port. */
 export const RING_LINKS = ['sub-sw01', 'sw01-sw02', 'sw02-sw03', 'sw03-sw04', 'sw04-sub'] as const;
 const STANDBY = 'sw02-sw03';
 
@@ -63,10 +60,6 @@ export const RING_TEXTS = {
     connected: 'connected',
 } as const;
 
-/**
- * What the ring shows for the given cuts. A cut link makes the switches open the standby port, as RSTP does; how long
- * that takes is not shown. A link in an unknown state opens nothing: no one has seen it fail.
- */
 export function ringStatuses(cut: ReadonlySet<RingLink>, unknown: ReadonlySet<RingLink>): MimicStatuses {
     const standbyOpen = [...cut].some((link) => link !== STANDBY);
     const isCut = (id: string) => RING_LINKS.some((link) => link === id && cut.has(link));

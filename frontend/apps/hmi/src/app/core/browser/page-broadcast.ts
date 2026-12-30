@@ -2,7 +2,6 @@ import { DestroyRef, inject } from '@angular/core';
 
 import { filter, fromEvent, type Observable } from 'rxjs';
 
-/** What the open pages of the HMI tell each other about one domain. The domain makes its own, as a token. */
 export class PageBroadcast<TMessage extends string> {
     private readonly channel: BroadcastChannel;
 

@@ -27,13 +27,11 @@ export class Mimic {
 
     public readonly label = input.required<string>();
 
-    /** The nodes a person may select, by id; none by default. Up to the screen, not the scheme: two screens share one. */
     public readonly selectable = input<ReadonlySet<string>>(new Set());
     public readonly selected = model<string | null>(null);
 
     protected readonly stops = computed(() => this.scheme().nodes.filter((node) => this.selectable().has(node.id)));
 
-    /** The screen may select what is not drawn here: then the diagram does not step back. */
     protected readonly isDimmed = computed(() => this.stops().some((node) => node.id === this.selected()));
 
     protected readonly minWidth = computed(() => this.scheme().size.width * SMALLEST_SCALE);

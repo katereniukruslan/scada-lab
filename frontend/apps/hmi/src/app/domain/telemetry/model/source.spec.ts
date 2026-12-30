@@ -1,4 +1,3 @@
-// Table of examples H of ADR-0002 (D9): when a source, not a device, is silent.
 import { silentSources } from './source';
 import { tagValue, type QualityReason, type TagValue } from './tag';
 

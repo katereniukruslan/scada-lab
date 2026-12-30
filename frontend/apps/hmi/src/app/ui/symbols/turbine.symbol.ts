@@ -5,7 +5,6 @@ import type { MimicSymbol, NodeStatus, SchemeCell, SchemeNode } from '@scadalab/
 const BAR_WIDTH = 90;
 const BAR_LEFT = -BAR_WIDTH / 2;
 
-/** A part of the bar, 0 to 1. A transform, not `x` and `width`: every browser moves it smoothly. */
 function part(from: number, to: number): string {
     return `translateX(${String(BAR_LEFT + from * BAR_WIDTH)}px) scaleX(${String((to - from) * BAR_WIDTH)})`;
 }

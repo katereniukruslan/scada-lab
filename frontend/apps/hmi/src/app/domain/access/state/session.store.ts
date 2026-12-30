@@ -13,7 +13,6 @@ import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Credentials, Permission, Session } from '../model/session';
 import { describeSessionError } from './describe-session-error';
 
-/** The server does not say when a session ends or a user is disabled. */
 const ASK_AGAIN_MS = 30_000;
 
 interface SessionState {
@@ -52,7 +51,7 @@ export const SessionStore = signalStore(
                                     session: afterFailure(store.session(), describeSessionError(error)),
                                 });
                             },
-                            () => true, // it is asked every 30 s anyway
+                            () => true,
                         )
                         .pipe(
                             tap((session) => {

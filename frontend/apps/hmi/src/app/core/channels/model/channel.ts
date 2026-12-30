@@ -17,7 +17,6 @@ export interface ChannelConnection {
     messages(name: string): Observable<unknown>;
     invoke(method: string, ...args: readonly unknown[]): Observable<void>;
     retryNow(): void;
-    /** Replaces the link by a new one, that takes the present session. */
     reconnect(): void;
 }
 

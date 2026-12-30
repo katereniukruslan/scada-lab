@@ -4,7 +4,6 @@
     min-height: 100%;
 }
 
-/* Stays in view while the content scrolls under it. */
 hmi-notice-text {
     position: sticky;
     bottom: 0;

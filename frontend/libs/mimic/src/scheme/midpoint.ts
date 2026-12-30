@@ -1,11 +1,9 @@
 import type { SchemePoint } from './scheme';
 
 export interface LineMiddle extends SchemePoint {
-    /** Which way the line mostly runs there: a mark across it and a text beside it depend on this. */
     readonly along: 'x' | 'y';
 }
 
-/** The point halfway along a line, measured along its bends. The line must have at least one point. */
 export function midpoint(points: readonly SchemePoint[]): LineMiddle {
     const segments = points.slice(1).map((end, index) => {
         const start = points[index] ?? end;

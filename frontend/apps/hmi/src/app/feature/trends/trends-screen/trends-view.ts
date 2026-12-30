@@ -19,7 +19,6 @@ interface ChartSource {
     readonly data: Loadable<TimeRange & { readonly spans: readonly TrendSpan[] }>;
 }
 
-/** What the Trends screen shows and does, without how it is drawn. Provided by the screen, so it lives as long as it. */
 @Injectable()
 export class TrendsView {
     private readonly router = inject(Router);
@@ -32,7 +31,6 @@ export class TrendsView {
 
     private readonly tags = computed(() => lastKnownTags(this.telemetry.data()));
 
-    /** `null` when the address has none. */
     public readonly tag = computed(() => {
         const tag = this.address().get(TREND_PARAMS.tag);
 
@@ -75,7 +73,6 @@ export class TrendsView {
         ] as const;
     });
 
-    /** The tag of the address is offered even when the SCADA does not have it now: its history may still be there. */
     public readonly tagNames = computed(() => {
         const names = this.tags().map(({ name }) => name);
         const tag = this.tag();
@@ -83,7 +80,6 @@ export class TrendsView {
         return tag === null || names.includes(tag) ? names : [tag, ...names];
     });
 
-    /** The history does not keep units. */
     public readonly unit = computed(() => this.tags().find(({ name }) => name === this.tag())?.unit ?? '');
 
     private readonly query = computed(() => {
@@ -109,14 +105,12 @@ export class TrendsView {
         })),
     );
 
-    /** While another period of the same tag is on its way, the one before stays, dimmed: the keyboard focus is in it. */
     public readonly chart = linkedSignal<ChartSource, ChartSource['data']>({
         source: () => ({ tag: this.tag(), data: this.drawn() }),
         computation: ({ tag, data }, previous) =>
             data.state === 'loading' && previous?.source.tag === tag ? toStale(previous.value) : data,
     }).asReadonly();
 
-    /** Without a tag in the address no history is loading; what matters then is whether there are tags to choose from. */
     public readonly notice = computed(() => {
         if (this.tag() !== null) return loadableNotice(this.history(), TRENDS_TEXTS.loading);
 

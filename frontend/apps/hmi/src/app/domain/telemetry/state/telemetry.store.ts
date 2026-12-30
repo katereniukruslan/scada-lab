@@ -15,12 +15,6 @@ import { receiveChanges, receiveSnapshot, startSync, type SyncStep, type Telemet
 type Synced = Extract<TelemetrySync, { phase: 'synced' }>;
 type Buffering = Extract<TelemetrySync, { phase: 'buffering' }>;
 
-/**
- * - `connecting`: not subscribed yet, so nothing is asked for.
- * - `buffering`: a snapshot is asked for. `error` is why the attempt before it failed.
- * - `failed`: no snapshot. The next attempt comes after a pause or with the next connection.
- * - `synced`: values follow the changes.
- */
 type TelemetryState =
     | { readonly phase: 'connecting'; readonly last: null }
     | (Buffering & { readonly last: Synced | null; readonly error: string | null })
@@ -35,7 +29,6 @@ function errorOf(state: TelemetryState): string | null {
     return state.phase === 'buffering' || state.phase === 'failed' ? state.error : null;
 }
 
-/** What the server said; whether the link still holds is not in it. */
 function received(state: TelemetryState): Loadable<TagSnapshot> {
     const last = lastSynced(state);
     const error = errorOf(state);
@@ -53,7 +46,6 @@ function toSnapshot({ sequence, tags }: Synced): TagSnapshot {
 export const TelemetryStore = signalStore(
     withState<{ _telemetry: TelemetryState; _rejected: readonly string[] }>({
         _telemetry: { phase: 'connecting', last: null },
-        /** Why messages of this connection were refused by the schema, each reason once. */
         _rejected: [],
     }),
     withProps(() => ({
@@ -72,7 +64,6 @@ export const TelemetryStore = signalStore(
     })),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
-            // Without a link the next connection starts over anyway.
             if (store._stream.state() === 'connected') startOver(errorOf(store._telemetry()));
         });
 
@@ -129,7 +120,7 @@ export const TelemetryStore = signalStore(
             }
             const { phase } = store._telemetry();
 
-            if (phase === 'connecting') fail(CONTRACT_MISMATCH); // refused subscription: only a new connection helps
+            if (phase === 'connecting') fail(CONTRACT_MISMATCH);
             if (phase === 'synced') {
                 fail(CONTRACT_MISMATCH);
                 retries.failed();

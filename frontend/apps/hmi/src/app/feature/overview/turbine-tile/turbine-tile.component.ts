@@ -29,7 +29,6 @@ export class TurbineTile {
     public readonly windSpeed = input.required<TagValue | null>();
     public readonly zones = input<readonly IndicatorZone[]>([]);
     public readonly overPower = input<DeviationLevel | null>(null);
-    /** Where the tags are: says why a value is not there. */
     public readonly telemetry = input.required<LoadState>();
 
     protected readonly valueStates = VALUE_STATES;
@@ -52,7 +51,6 @@ export class TurbineTile {
         }
     });
 
-    /** Quality first: an unreliable power says nothing about the turbine. Short texts, the full one is in the title. */
     protected readonly deviation = computed(() => {
         const quality = this.qualityLevel();
         const reason = this.power()?.reason ?? 'None';

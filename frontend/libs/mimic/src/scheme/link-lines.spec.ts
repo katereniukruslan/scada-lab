@@ -9,7 +9,6 @@ const SYMBOLS: SymbolPorts = {
     turbine: { tap: { x: 0, y: 0 } },
 };
 
-// The left part of the wind farm diagram, as it was drawn by coordinates.
 const GRID: SchemeNode = { id: 'grid', kind: 'grid', x: 60, y: 250 };
 const T1: SchemeNode = { id: 't1', kind: 'transformer', x: 200, y: 250 };
 const BUSBAR: SchemeNode = { id: 'busbar', kind: 'busbar', x: 320, y: 250, length: 340 };

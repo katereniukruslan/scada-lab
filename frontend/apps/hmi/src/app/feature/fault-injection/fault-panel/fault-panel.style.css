@@ -6,7 +6,6 @@
     color: var(--hmi-color-text-primary);
 }
 
-/* The button is always there and sets the height of the row, so a notice moves nothing. */
 .state {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -14,7 +13,6 @@
     align-items: center;
 }
 
-/* The faults of a turbine take one to three lines; the place is there before the list comes. */
 .turbines {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));

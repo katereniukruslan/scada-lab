@@ -65,7 +65,6 @@ describe('telemetryNotice', () => {
         received([power('WTG01', 'Bad', 'DeviceUnreachable'), power('WTG02', 'Uncertain', 'DeviceStale')]);
         expect(notice()).toEqual({ level: 'critical', text: 'No reliable data: WTG01, WTG02.' });
 
-        // Right after a start of the SCADA nothing is polled yet: not a fault to announce.
         received([power('WTG01', 'Good', 'None'), power('WTG02', 'Bad', 'NoDataYet')]);
         expect(notice()).toBeNull();
     });

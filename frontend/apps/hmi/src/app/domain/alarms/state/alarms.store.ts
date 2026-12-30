@@ -13,9 +13,7 @@ import { countByPriority, inOrderOfImportance, needsAcknowledgement, type Alarm,
 import { describeAcknowledgeError } from './describe-alarm-error';
 
 interface AlarmsState {
-    /** What the server said; whether the link still holds is not in it. */
     readonly _data: Loadable<AlarmList>;
-    /** Occurrences whose acknowledgement is on its way: from the click until the list shows it, or the refusal. */
     readonly _sent: readonly string[];
     readonly acknowledgeError: string | null;
 }
@@ -24,10 +22,6 @@ function occurrence({ id, number }: Alarm): string {
     return `${id}#${String(number)}`;
 }
 
-/**
- * The alarms as they are now, for the header and the screen. The hub sends the whole list with every change (ADR-0043),
- * so there are no deltas and no gaps: the newer list wins.
- */
 export const AlarmsStore = signalStore(
     withState<AlarmsState>({ _data: LOADING, _sent: [], acknowledgeError: null }),
     withProps(() => ({
@@ -37,7 +31,6 @@ export const AlarmsStore = signalStore(
         _errors: inject(ErrorHandler),
     })),
     withComputed(({ _data, _stream }) => {
-        /** From the most important one. */
         const alarms = computed(() =>
             mapLoadable(staleWithoutLink(_data(), _stream.state()), (list) => inOrderOfImportance(list.alarms)),
         );
@@ -46,7 +39,6 @@ export const AlarmsStore = signalStore(
     }),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
-            // Without a link the next connection asks anyway.
             if (store._stream.state() === 'connected') load();
         });
 
@@ -114,7 +106,6 @@ export const AlarmsStore = signalStore(
                     load();
                 }),
             ),
-            /** A message that fails the contract is never silent, and the next good one makes up for it: it is whole. */
             _received: rxMethod<ParseResult<AlarmList>>(
                 tap((message) => {
                     if (message.ok) {

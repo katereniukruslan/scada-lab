@@ -7,7 +7,6 @@ form {
     gap: var(--hmi-space-sm);
 }
 
-/* Room for one line, so the buttons do not move under the pointer (ADR-0037). */
 .error {
     min-block-size: 1lh;
 }

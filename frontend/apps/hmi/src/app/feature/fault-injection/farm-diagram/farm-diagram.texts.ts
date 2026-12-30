@@ -4,7 +4,6 @@ export const FARM_DIAGRAM_TEXTS = {
     installed: 'installed',
     noData: 'No data',
     noTag: 'No tag',
-    /** The first values are on their way; not the same as "No data". */
     loading: '…',
     loadingLabel: 'loading data',
     unit: 'kW',

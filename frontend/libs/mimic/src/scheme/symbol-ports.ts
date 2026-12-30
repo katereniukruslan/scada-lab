@@ -1,27 +1,19 @@
 import type { TopologyEnd } from '../topology/topology';
 import type { SchemeNode, SchemePoint } from './scheme';
 
-/** The whole length of the node (`SchemeNode.length`), centred on its place: a line may join a busbar anywhere. */
 export interface RailPort {
     readonly along: 'x' | 'y';
 }
 
-/** Where a line joins a symbol: a point relative to the place of the node, or a rail. */
 export type Port = SchemePoint | RailPort;
 
-/** The ports of every kind of symbol: kind → name of the port → where it is. */
 export type SymbolPorts = Readonly<Record<string, Readonly<Record<string, Port>>>>;
 
-/** A port of a node in scheme coordinates. The two corners are the same point unless the port is a rail. */
 export interface PlacedPort {
     readonly start: SchemePoint;
     readonly end: SchemePoint;
 }
 
-/**
- * The port an end of a link means, or a sentence that says why there is none. The name may be left out when the
- * symbol has only one port.
- */
 export function placePort(node: SchemeNode, { port: name }: TopologyEnd, symbols: SymbolPorts): PlacedPort | string {
     const ports = symbols[node.kind];
 

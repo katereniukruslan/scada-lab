@@ -27,13 +27,11 @@ export function groupByDevice(tags: readonly TagValue[]): readonly DeviceTags[] 
         .map(([device, deviceTags]) => ({ device, tags: deviceTags }));
 }
 
-/** A device with a tag that cannot be relied on, and the worst quality among its tags. */
 export interface UnreliableDevice {
     readonly device: string;
     readonly quality: 'Uncertain' | 'Bad';
 }
 
-/** A tag that was not polled yet says nothing about its device. */
 export function unreliableDevices(tags: readonly TagValue[]): readonly UnreliableDevice[] {
     const polled = tags.filter(({ quality, reason }) => quality !== 'Good' && reason !== 'NoDataYet');
 

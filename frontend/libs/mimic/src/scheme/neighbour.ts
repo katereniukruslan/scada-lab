@@ -1,6 +1,5 @@
 import type { SchemePoint } from './scheme';
 
-/** One step right, left, down or up on the screen; y grows downwards. */
 export type Direction = readonly [dx: 1 | -1, dy: 0] | readonly [dx: 0, dy: 1 | -1];
 
 /**

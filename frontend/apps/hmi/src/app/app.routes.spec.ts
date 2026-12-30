@@ -39,7 +39,6 @@ function provideApp(hasAccess = signal(true), loggedIn = new Subject<void>()): v
 }
 
 function fakeChannels(): void {
-    // The route has the real connections: a provider of the test bed would be behind it.
     TestBed.inject(Router).resetConfig(
         routes.map((route) =>
             route.providers === undefined
