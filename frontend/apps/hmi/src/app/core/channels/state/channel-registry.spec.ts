@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
+import { Subject } from 'rxjs';
+
+import { RECONNECT_ON } from '../reconnect-on';
 import { FakeChannels } from '../testing/fake-channels';
 import { ChannelRegistry } from './channel-registry';
 
@@ -47,5 +50,17 @@ describe('ChannelRegistry', () => {
         channels.send('/hubs/telemetry', 'Other', '8');
 
         expect(received).toEqual([7]);
+    });
+
+    it('replaces the link of every open channel when the application says so', () => {
+        const reconnectOn = new Subject<void>();
+        TestBed.configureTestingModule({ providers: [{ provide: RECONNECT_ON, useValue: reconnectOn }] });
+        const channels = setUp();
+        channels.open('/hubs/telemetry');
+        channels.open('/hubs/alarms');
+
+        reconnectOn.next();
+
+        expect(channels.reconnected).toEqual(['/hubs/telemetry', '/hubs/alarms']);
     });
 });

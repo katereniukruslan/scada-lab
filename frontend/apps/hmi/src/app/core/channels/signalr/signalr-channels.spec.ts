@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { Subject } from 'rxjs';
 import { HubConnection } from '@microsoft/signalr';
 
 import { provideChannels } from '../channels.provider';
@@ -10,9 +11,10 @@ const refuse = () => Promise.reject(new TypeError('Failed to fetch'));
 function openChannel(answer: () => Promise<Response>) {
     const request = vi.fn(answer);
     vi.stubGlobal('fetch', request);
-    TestBed.configureTestingModule({ providers: [provideChannels()] });
+    const reconnectOn = new Subject<void>();
+    TestBed.configureTestingModule({ providers: [provideChannels({ reconnectOn: () => reconnectOn })] });
 
-    return { request, channel: TestBed.inject(ChannelRegistry).open('http://scada/hubs/telemetry') };
+    return { request, reconnectOn, channel: TestBed.inject(ChannelRegistry).open('http://scada/hubs/telemetry') };
 }
 
 describe('SignalRChannels (ADR-0025)', () => {
@@ -211,12 +213,12 @@ describe('SignalRChannels (ADR-0025)', () => {
             });
 
             it('opens the next link at once, and never says that the link is lost', async () => {
-                const { channel } = openChannel(refuse);
+                const { channel, reconnectOn } = openChannel(refuse);
                 let links = 0;
                 channel.connected.subscribe(() => links++);
                 await vi.advanceTimersByTimeAsync(1_000);
 
-                channel.reconnect();
+                reconnectOn.next();
                 expect(channel.state()).toBe('connected');
                 await vi.advanceTimersByTimeAsync(600_000);
 
@@ -227,11 +229,11 @@ describe('SignalRChannels (ADR-0025)', () => {
             });
 
             it('does not wait longer after every login', async () => {
-                const { channel } = openChannel(refuse);
+                const { reconnectOn } = openChannel(refuse);
 
                 for (let login = 0; login < 5; login++) {
                     await vi.advanceTimersByTimeAsync(500);
-                    channel.reconnect();
+                    reconnectOn.next();
                 }
                 await vi.advanceTimersByTimeAsync(0);
                 expect(starts).toHaveLength(6);
@@ -244,22 +246,22 @@ describe('SignalRChannels (ADR-0025)', () => {
             });
 
             it('says that the link is lost when the next one does not open', async () => {
-                const { channel } = openChannel(refuse);
+                const { channel, reconnectOn } = openChannel(refuse);
                 await vi.advanceTimersByTimeAsync(1_000);
                 vi.spyOn(HubConnection.prototype, 'start').mockRejectedValueOnce(new Error('refused'));
 
-                channel.reconnect();
+                reconnectOn.next();
                 await vi.advanceTimersByTimeAsync(100);
 
                 expect(channel.state()).toBe('disconnected');
             });
 
             it('opens one link, not two, when the next attempt was already planned', async () => {
-                const { channel } = openChannel(refuse);
+                const { reconnectOn } = openChannel(refuse);
                 await vi.advanceTimersByTimeAsync(500);
                 drop();
 
-                channel.reconnect();
+                reconnectOn.next();
                 await vi.advanceTimersByTimeAsync(60_000);
 
                 expect(starts).toHaveLength(2);
@@ -274,9 +276,9 @@ describe('SignalRChannels (ADR-0025)', () => {
                         };
                     }),
                 );
-                const { channel } = openChannel(refuse);
+                const { channel, reconnectOn } = openChannel(refuse);
 
-                channel.reconnect();
+                reconnectOn.next();
                 refuseFirst();
                 await vi.advanceTimersByTimeAsync(60_000);
 

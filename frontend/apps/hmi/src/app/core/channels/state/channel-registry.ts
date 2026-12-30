@@ -1,9 +1,11 @@
-import { computed, signal, type Signal } from '@angular/core';
+import { computed, inject, signal, type Signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { map } from 'rxjs';
 
 import type { Channel, ChannelConnection, Liveness } from '../model/channel';
 import type { ChannelState } from '../model/channel-state';
+import { RECONNECT_ON } from '../reconnect-on';
 
 const LIVENESS: Record<ChannelState, Liveness> = {
     connecting: 'waiting',
@@ -13,8 +15,17 @@ const LIVENESS: Record<ChannelState, Liveness> = {
 
 export abstract class ChannelRegistry {
     private readonly channels = signal<ReadonlyMap<string, Channel>>(new Map());
+    private readonly connections: ChannelConnection[] = [];
 
     public readonly opened: Signal<readonly Channel[]> = computed(() => [...this.channels().values()]);
+
+    public constructor() {
+        inject(RECONNECT_ON)
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => {
+                for (const connection of this.connections) connection.reconnect();
+            });
+    }
 
     public open(path: string): Channel {
         const existing = this.channels().get(path);
@@ -22,7 +33,9 @@ export abstract class ChannelRegistry {
         if (existing !== undefined) {
             return existing;
         }
-        const channel = withFeeds(this.connect(path));
+        const connection = this.connect(path);
+        const channel = withFeeds(connection);
+        this.connections.push(connection);
         this.channels.update((channels) => new Map(channels).set(path, channel));
 
         return channel;
@@ -42,9 +55,6 @@ function withFeeds(connection: ChannelConnection): Channel {
         invoke: (method, ...args) => connection.invoke(method, ...args),
         retryNow: () => {
             connection.retryNow();
-        },
-        reconnect: () => {
-            connection.reconnect();
         },
         feed: (name, parse) => ({
             liveness,

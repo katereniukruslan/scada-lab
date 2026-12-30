@@ -84,14 +84,4 @@ describe('ConnectionStore', () => {
 
         expect(channels.retried).toEqual(['/hubs/telemetry', '/hubs/alarms']);
     });
-
-    it('opens every channel anew for the next user', () => {
-        const { channels, store } = setUp();
-        channels.open('/hubs/telemetry');
-        channels.open('/hubs/alarms');
-
-        store.reconnect();
-
-        expect(channels.reconnected).toEqual(['/hubs/telemetry', '/hubs/alarms']);
-    });
 });

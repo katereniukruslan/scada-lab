@@ -23,6 +23,6 @@ export interface ChannelConnection {
     reconnect(): void;
 }
 
-export interface Channel extends ChannelConnection {
+export interface Channel extends Omit<ChannelConnection, 'reconnect'> {
     feed<TMessage>(name: string, parse: (message: unknown) => TMessage): LiveFeed<TMessage>;
 }

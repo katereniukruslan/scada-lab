@@ -5,7 +5,7 @@ import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { NEVER } from 'rxjs';
+import { Subject } from 'rxjs';
 
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
@@ -16,7 +16,7 @@ import { screenMenu } from './core/navigation';
 import { SessionStore } from './domain/access';
 import { TelemetryStore } from './domain/telemetry';
 
-function provideApp(hasAccess = signal(true)): void {
+function provideApp(hasAccess = signal(true), loggedIn = new Subject<void>()): void {
     TestBed.configureTestingModule({
         providers: [
             ...appConfig.providers,
@@ -30,7 +30,7 @@ function provideApp(hasAccess = signal(true)): void {
                     may: () => true,
                     isSettled: signal(true),
                     hasAccess,
-                    loggedIn: NEVER,
+                    loggedIn,
                 },
             },
         ],
@@ -107,6 +107,19 @@ describe('app routes', () => {
         await harness.fixture.whenStable();
         expect(TestBed.inject(Router).url).toBe('/tags');
         expect(plant()).not.toBe(first);
+    });
+
+    it('opens the connections anew for the next user', async () => {
+        const loggedIn = new Subject<void>();
+        provideApp(signal(true), loggedIn);
+        const harness = await RouterTestingHarness.create('/alarms');
+        const channels = harness.routeDebugElement?.injector.get(ChannelRegistry);
+
+        if (!(channels instanceof FakeChannels)) throw new Error('The route has other channels.');
+
+        loggedIn.next();
+
+        expect(channels.reconnected).toContain('/hubs/alarms');
     });
 
     it('goes to the login as soon as a request is refused because the session has ended', async () => {

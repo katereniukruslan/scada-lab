@@ -100,7 +100,7 @@ flowchart LR
     rest["GET /api/v1/session"] -- "401 = nobody" --> api[AccessApi] --> store[SessionStore]
     pages["PageMessages<br/>BroadcastChannel"] -- "login, logout: ask" --> store
     others["any request"] -- "401: ask" --> store
-    store -- loggedIn --> shell[Shell] -. "reconnect()" .-> connection[ConnectionStore]
+    store -- "loggedIn: reconnectOn" --> channels[ChannelRegistry]
     store -- session --> header["Header, login page"]
     store -- "may()" --> button["Acknowledge button"]
     store -- hasAccess --> routes["app.session.ts"]

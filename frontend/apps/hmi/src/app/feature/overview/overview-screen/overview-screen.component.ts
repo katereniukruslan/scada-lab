@@ -28,6 +28,7 @@ export class OverviewScreen {
         const layout = mapLoadable(this.layoutStore.layout(), ({ feeders }) =>
             overviewFeeders(feeders, knownTags(telemetry)),
         );
+
         const feeders = valueOr(layout, null);
 
         if (feeders === null) {

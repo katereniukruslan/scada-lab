@@ -12,7 +12,10 @@ import { ChannelRegistry } from './channel-registry';
 export const ConnectionStore = signalStore(
     /** When the link was lost, once that is long ago: a short restart of the server is not worth a banner (ADR-0025). */
     withState<{ longLostSince: Date | null }>({ longLostSince: null }),
-    withProps(() => ({ _channels: inject(ChannelRegistry), _config: inject(CHANNEL_CONFIG) })),
+    withProps(() => ({
+        _channels: inject(ChannelRegistry),
+        _config: inject(CHANNEL_CONFIG),
+    })),
     withComputed(({ _channels }) => ({
         state: computed((): ChannelState | null => worstOf(_channels.opened().map((channel) => channel.state()))),
         _lostSince: computed(() =>
@@ -27,11 +30,6 @@ export const ConnectionStore = signalStore(
         retryNow(): void {
             for (const channel of store._channels.opened()) {
                 channel.retryNow();
-            }
-        },
-        reconnect(): void {
-            for (const channel of store._channels.opened()) {
-                channel.reconnect();
             }
         },
         _watch: rxMethod<Date | null>(
