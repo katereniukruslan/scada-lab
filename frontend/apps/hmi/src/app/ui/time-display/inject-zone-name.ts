@@ -6,5 +6,5 @@ import { TIME_DISPLAY } from './time-display';
 export function injectZoneName(): () => string {
     const display = inject(TIME_DISPLAY);
 
-    return () => display.zoneName(new Date());
+    return () => display.zoneName();
 }

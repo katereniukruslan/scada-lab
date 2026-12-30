@@ -1,7 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 
 import { defer, filter, map, of, ReplaySubject, Subject, type Observable } from 'rxjs';
 
+import { NOW } from '../../time';
 import type { ChannelConnection } from '../model/channel';
 import type { ChannelState } from '../model/channel-state';
 import { ChannelRegistry } from '../state/channel-registry';
@@ -15,6 +16,7 @@ interface FakeChannel {
 
 @Injectable()
 export class FakeChannels extends ChannelRegistry {
+    private readonly now = inject(NOW);
     private readonly fakes = new Map<string, FakeChannel>();
 
     public readonly invoked: string[] = [];
@@ -25,7 +27,7 @@ export class FakeChannels extends ChannelRegistry {
     public setState(path: string, state: ChannelState): void {
         const fake = this.fake(path);
         fake.state.set(state);
-        fake.lostSince.update((since) => (state === 'disconnected' ? (since ?? new Date()) : null));
+        fake.lostSince.update((since) => (state === 'disconnected' ? (since ?? this.now()) : null));
         if (state === 'connected') {
             fake.connected.next();
         }

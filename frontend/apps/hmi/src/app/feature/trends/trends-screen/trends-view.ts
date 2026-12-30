@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { mapLoadable, outdated, type Loadable } from '../../../core/loadable';
 import { TREND_PARAMS } from '../../../core/navigation';
+import { NOW } from '../../../core/time';
 import { tagHistoryResource } from '../../../domain/history';
 import { knownTags, TelemetryStore } from '../../../domain/telemetry';
 import { dataStatus, screenStatus } from '../../../pattern/data-status';
@@ -25,6 +26,7 @@ export class TrendsView {
     private readonly route = inject(ActivatedRoute);
     private readonly telemetry = inject(TelemetryStore);
     private readonly display = inject(TIME_DISPLAY);
+    private readonly now = inject(NOW);
 
     private readonly address = toSignal(this.route.queryParamMap, { requireSync: true });
 
@@ -120,7 +122,7 @@ export class TrendsView {
     );
 
     public show(period: TimeRange): void {
-        const { from, to } = fitPeriod(period, new Date());
+        const { from, to } = fitPeriod(period, this.now());
 
         void this.router.navigate([], {
             relativeTo: this.route,
@@ -130,7 +132,7 @@ export class TrendsView {
     }
 
     public step(name: TrendStep): void {
-        this.show(stepPeriod(name, this.period(), new Date()));
+        this.show(stepPeriod(name, this.period(), this.now()));
     }
 
     public choose(tag: string): void {

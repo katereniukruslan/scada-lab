@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 
+import { NOW } from '../../../core/time';
 import { Timestamp } from '../../../ui';
 
 @Component({
@@ -10,11 +11,13 @@ import { Timestamp } from '../../../ui';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Clock {
-    protected readonly now = signal(new Date());
+    private readonly present = inject(NOW);
+
+    protected readonly now = signal(this.present());
 
     public constructor() {
         const timer = setInterval(() => {
-            this.now.set(new Date());
+            this.now.set(this.present());
         }, 1000);
 
         inject(DestroyRef).onDestroy(() => {

@@ -6,8 +6,8 @@ export type TimeStyle = 'time' | 'short' | 'dateTime' | 'day' | 'full';
 /** What a component with a date needs. How it is done, the zone and the formats, is the business of who provides it. */
 export interface TimeDisplay {
     readonly format: (time: Date, style: TimeStyle) => string;
-    /** The name and the offset may change with the season, so they need the moment. */
-    readonly zoneName: (time: Date) => string;
+    /** The name and the offset change with the season, so they need the moment. Without one the name is the present one. */
+    readonly zoneName: (time?: Date) => string;
     /** What to add to UTC to get the time on the clock. */
     readonly offsetMs: (time: Date) => number;
 }

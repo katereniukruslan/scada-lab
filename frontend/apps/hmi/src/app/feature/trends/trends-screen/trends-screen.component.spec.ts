@@ -8,12 +8,12 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ConnectionStore } from '../../../core/channels';
 import { result } from '../../../core/loadable';
-import { utcTime } from '../../../core/time';
+import { NOW, utcTime } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { TIME_DISPLAY, TrendChart } from '../../../ui';
 import { TRENDS_ROUTES } from '../trends.routes';
 
-const NOW = Date.UTC(2026, 11, 26, 12);
+const PRESENT = Date.UTC(2026, 11, 26, 12);
 const HOUR = 3_600_000;
 const iso = (time: number): string => new Date(time).toISOString();
 
@@ -24,6 +24,7 @@ async function open(url: string) {
             provideHttpClient(),
             provideHttpClientTesting(),
             { provide: TIME_DISPLAY, useFactory: utcTime },
+            { provide: NOW, useValue: () => new Date(PRESENT) },
             { provide: ConnectionStore, useValue: { longLostSince: signal(null), state: signal('connected') } },
             {
                 provide: TelemetryStore,
@@ -77,18 +78,15 @@ function history(from: number, to: number) {
 }
 
 describe('TrendsScreen', () => {
-    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: NOW }));
-    afterEach(() => vi.useRealTimers());
-
     it('asks for the tag and the range of the address and draws the answer', async () => {
         const { harness, drawn, request, text } = await open('/trends?tag=WTG01.ActivePower&range=6h');
         const { request: sent, flush } = asked(request());
 
         expect(sent.url).toContain('/WTG01.ActivePower');
-        expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(NOW - 6 * HOUR), iso(NOW)]);
+        expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(PRESENT - 6 * HOUR), iso(PRESENT)]);
         expect(text('hmi-status-line')).toBe('Loading the history…');
 
-        flush(history(NOW - 6 * HOUR, NOW));
+        flush(history(PRESENT - 6 * HOUR, PRESENT));
         await harness.fixture.whenStable();
 
         // What the chart is given, not how it draws it: the drawing can be replaced.
@@ -96,12 +94,12 @@ describe('TrendsScreen', () => {
         expect([chart?.label(), chart?.unit()]).toEqual(['WTG01.ActivePower', 'kW']);
         expect(chart?.spans().map(({ min, state }) => ({ min, state }))).toEqual([{ min: 1000, state: 'unreliable' }]);
         // The last 1.5 s are not written yet: the range ends before them, without a gap.
-        expect([chart?.from(), chart?.to()]).toEqual([new Date(NOW - 6 * HOUR), new Date(NOW - 1500)]);
+        expect([chart?.from(), chart?.to()]).toEqual([new Date(PRESENT - 6 * HOUR), new Date(PRESENT - 1500)]);
         expect(text('hmi-status-line')).toBe('');
     });
 
     it('shows a period of the address, says it is not live and marks no range', async () => {
-        const [from, to] = [iso(NOW - 3 * HOUR), iso(NOW - 2 * HOUR)];
+        const [from, to] = [iso(PRESENT - 3 * HOUR), iso(PRESENT - 2 * HOUR)];
         const { request, text } = await open(`/trends?tag=WTG01.ActivePower&from=${from}&to=${to}`);
         const { request: sent } = asked(request());
 
@@ -112,30 +110,30 @@ describe('TrendsScreen', () => {
 
     it('zooms to the selected period and keeps the old chart, marked, until the new one is there', async () => {
         const { harness, element, drawn, request } = await open('/trends?tag=WTG01.ActivePower&range=6h');
-        asked(request()).flush(history(NOW - 6 * HOUR, NOW));
+        asked(request()).flush(history(PRESENT - 6 * HOUR, PRESENT));
         await harness.fixture.whenStable();
         const chart = drawn();
 
-        chart?.periodSelected.emit({ from: new Date(NOW - 2 * HOUR), to: new Date(NOW - HOUR) });
+        chart?.periodSelected.emit({ from: new Date(PRESENT - 2 * HOUR), to: new Date(PRESENT - HOUR) });
         await vi.waitFor(() => {
             expect(TestBed.inject(Router).url).toContain('from=');
         });
         harness.detectChanges();
         const { request: sent, flush } = asked(request());
 
-        expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(NOW - 2 * HOUR), iso(NOW - HOUR)]);
+        expect([param(sent, 'from'), param(sent, 'to')]).toEqual([iso(PRESENT - 2 * HOUR), iso(PRESENT - HOUR)]);
         expect(element.querySelector('.hmi-stale')).not.toBeNull();
 
-        flush(history(NOW - 2 * HOUR, NOW - HOUR));
+        flush(history(PRESENT - 2 * HOUR, PRESENT - HOUR));
         await harness.fixture.whenStable();
         expect(drawn()).toBe(chart);
-        expect([chart?.from(), chart?.to()]).toEqual([new Date(NOW - 2 * HOUR), new Date(NOW - HOUR)]);
+        expect([chart?.from(), chart?.to()]).toEqual([new Date(PRESENT - 2 * HOUR), new Date(PRESENT - HOUR)]);
         expect(element.querySelector('.hmi-stale')).toBeNull();
     });
 
     it('zooms and moves by buttons', async () => {
         const { harness, element, request } = await open('/trends?tag=WTG01.ActivePower&range=1h');
-        asked(request()).flush(history(NOW - HOUR, NOW));
+        asked(request()).flush(history(PRESENT - HOUR, PRESENT));
         await harness.fixture.whenStable();
         const button = (name: string) =>
             [...element.querySelectorAll('button')].find((found) => found.textContent.trim() === name);
@@ -153,7 +151,7 @@ describe('TrendsScreen', () => {
         });
         harness.detectChanges();
 
-        expect(param(asked(request()).request, 'from')).toBe(iso(NOW - 0.75 * HOUR));
+        expect(param(asked(request()).request, 'from')).toBe(iso(PRESENT - 0.75 * HOUR));
         expect(button('Later')?.disabled).toBe(false);
     });
 
@@ -166,7 +164,7 @@ describe('TrendsScreen', () => {
 
     it('keeps the range when another tag is chosen, and never shows the old one under the new name', async () => {
         const { harness, element, drawn, request } = await open('/trends?tag=WTG01.ActivePower&range=24h');
-        asked(request()).flush(history(NOW - 24 * HOUR, NOW));
+        asked(request()).flush(history(PRESENT - 24 * HOUR, PRESENT));
         await harness.fixture.whenStable();
         const choice = element.querySelector('select');
 
@@ -185,7 +183,7 @@ describe('TrendsScreen', () => {
     it('takes an unknown range for an hour and marks it', async () => {
         const { request, text } = await open('/trends?tag=WTG01.ActivePower&range=year');
 
-        expect(param(asked(request()).request, 'from')).toBe(iso(NOW - HOUR));
+        expect(param(asked(request()).request, 'from')).toBe(iso(PRESENT - HOUR));
         expect(text('[aria-current=page]')).toBe('1 h');
     });
 

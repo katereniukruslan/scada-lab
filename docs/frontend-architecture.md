@@ -135,6 +135,7 @@ Lint and Prettier check most of the style. What they do not say:
 - **A type parameter says what it stands for:** `TData`, `TParams`, not `T` and `P`; lint checks it.
 - **No `as`,** parsers included: a parser narrows, it does not trust. `as const` is fine.
 - **A `switch` over a union names every member, without `default`,** so a new member from the server fails lint where it is not handled.
+- **The present moment is `NOW`** (`core/time`), or a parameter in `model/`; lint refuses `new Date()` and `Date.now()`. It is the clock of the workstation; a length of time is measured with `performance.now()`.
 - **Missing data is `null` and an explicit "no data",** never `?? 0`.
 - **A button whose result comes later** stays disabled until the whole chain ends, so a double click never sends two commands.
 - **Component tests go through a harness** (`*.harness.ts`) with methods in the language of the screen (`getValue()`, `isUnreliable()`); inside it elements are found by `data-testid`, in lower case. Pure functions, stores and parsers are tested directly.

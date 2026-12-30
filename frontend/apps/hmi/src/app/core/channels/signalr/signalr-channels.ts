@@ -3,6 +3,7 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { map, Observable, ReplaySubject, switchMap, take } from 'rxjs';
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr';
 
+import { NOW } from '../../time';
 import { CHANNEL_CONFIG } from '../channel.config';
 import { injectRetrySchedule } from '../inject-retry-schedule';
 import type { ChannelConnection } from '../model/channel';
@@ -14,6 +15,7 @@ import { socketOfAttempt } from './socket-of-attempt';
 export class SignalRChannels extends ChannelRegistry {
     private readonly destroyRef = inject(DestroyRef);
     private readonly config = inject(CHANNEL_CONFIG);
+    private readonly now = inject(NOW);
     private readonly retrySchedule = injectRetrySchedule();
 
     protected override connect(path: string): ChannelConnection {
@@ -65,7 +67,7 @@ export class SignalRChannels extends ChannelRegistry {
 
         const disconnected = (): void => {
             state.set('disconnected');
-            lostSince.update((since) => since ?? new Date());
+            lostSince.update((since) => since ?? this.now());
             retries.failed();
         };
 

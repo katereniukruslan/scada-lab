@@ -1,6 +1,8 @@
 import { formatDate } from '@angular/common';
 import { inject, LOCALE_ID } from '@angular/core';
 
+import { NOW } from './now';
+
 const FORMATS = {
     time: 'HH:mm:ss',
     short: 'HH:mm',
@@ -19,10 +21,11 @@ export function utcTime() {
 
 export function workstationTime() {
     const locale = inject(LOCALE_ID);
+    const now = inject(NOW);
 
     return {
         format: formatter(undefined),
-        zoneName: (time: Date): string => formatDate(time, 'z', locale),
+        zoneName: (time = now()): string => formatDate(time, 'z', locale),
         offsetMs: (time: Date): number => -time.getTimezoneOffset() * 60_000,
     };
 }

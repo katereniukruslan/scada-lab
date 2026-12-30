@@ -129,7 +129,22 @@ const noPresentation = ['ui', 'layout', 'pattern', 'feature', 'tmp'].map((name) 
 /** tmp/ holds throwaway screens (the style gallery): nothing in the product may depend on it. */
 const notTmp = layer('tmp', 'Product code never imports tmp/: it is deleted when done');
 
+/** Repeated in every group that sets `no-restricted-syntax`: a later group replaces the rule, it does not add to it. */
+const notOwnClock = {
+  selector: 'NewExpression[callee.name="Date"][arguments.length=0]',
+  message: 'Inject NOW from core/time, or take the moment as a parameter in model/: a test gives its own time.',
+};
+
 const appBoundaries = [
+  {
+    basePath: import.meta.dirname,
+    files: [`${APP}/**/*.ts`],
+    ignores: [`${APP}/**/*.spec.ts`, `${APP}/core/time/now.ts`],
+    rules: {
+      'no-restricted-syntax': ['error', notOwnClock],
+      'no-restricted-properties': ['error', { object: 'Date', property: 'now', message: notOwnClock.message }],
+    },
+  },
   // The app root: wires everything; features only lazily (a dynamic import() is not checked by this rule).
   restrict(
     [`${APP}/*.ts`],
@@ -288,7 +303,7 @@ const appBoundaries = [
         'XMLHttpRequest',
         'WebSocket',
       ],
-      'no-restricted-syntax': ['error', 'ImportExpression', 'TSImportType', 'TSImportEqualsDeclaration'],
+      'no-restricted-syntax': ['error', notOwnClock, 'ImportExpression', 'TSImportType', 'TSImportEqualsDeclaration'],
     },
   },
 ];
@@ -438,6 +453,7 @@ export default defineConfig([
     rules: {
       'no-restricted-syntax': [
         'error',
+        notOwnClock,
         {
           selector: 'Property[key.name="protectedState"][value.value=false]',
           message: 'Only the store may update its state (ADR-0028).',

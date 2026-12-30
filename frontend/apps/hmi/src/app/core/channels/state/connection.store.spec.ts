@@ -45,7 +45,7 @@ describe('ConnectionStore', () => {
         vi.useFakeTimers();
         const { channels, store } = setUp();
         channels.open('/hubs/telemetry');
-        const lostAt = new Date();
+        const lostAt = new Date(Date.now());
         channels.setState('/hubs/telemetry', 'disconnected');
         TestBed.tick();
 
