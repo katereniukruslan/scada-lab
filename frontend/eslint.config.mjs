@@ -155,6 +155,20 @@ const lazyOnlyInRoutes = {
   selector: 'ImportExpression',
   message: 'import() only in app.routes.ts: the rules about layers do not see it (ADR-0014).',
 };
+/** Whoever gets data only reads them: the type says so once, for every `input` and store that uses it. A local array may still be filled. */
+const mutableArray = ':matches(:not(TSTypeOperator[operator="readonly"]) > TSArrayType, TSTypeReference[typeName.name=/^(Array|Map|Set)$/])';
+const readonlyData = [
+  {
+    selector:
+      ':matches(TSInterfaceBody, TSTypeAliasDeclaration > TSTypeLiteral, TSTypeAliasDeclaration > :matches(TSUnionType, TSIntersectionType) > TSTypeLiteral) > TSPropertySignature[readonly!=true][key.name!="$implicit"]',
+    message: 'A field of a type is readonly. $implicit is not: Angular gives a template its new value there.',
+  },
+  ...[
+    `TSInterfaceBody ${mutableArray}`,
+    `TSTypeAliasDeclaration ${mutableArray}`,
+    `PropertyDefinition > CallExpression:matches([callee.name=/^(input|model|output|signal|computed|linkedSignal)$/], [callee.object.name=/^(input|model)$/]) > TSTypeParameterInstantiation ${mutableArray}`,
+  ].map((selector) => ({ selector, message: 'Write readonly T[], ReadonlyMap or ReadonlySet: whoever gets the data only reads them.' })),
+];
 const noEffect = {
   selector: 'ImportDeclaration[source.value="@angular/core"] ImportSpecifier[imported.name=/^(effect|afterRenderEffect)$/]',
   message: 'A screen derives with computed or linkedSignal and acts in a method; an effect is for a directive that leads out of Angular (docs/frontend-data-flow.md).',
@@ -170,7 +184,7 @@ const presentationSyntax = (folder, ...rules) => ({
   basePath: import.meta.dirname,
   files: [`${APP}/${folder}/**/*.ts`],
   ignores: ['**/*.spec.ts'],
-  rules: { 'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes, ...rules] },
+  rules: { 'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes, ...readonlyData, ...rules] },
 });
 
 const appBoundaries = [
@@ -179,7 +193,7 @@ const appBoundaries = [
     files: [`${APP}/**/*.ts`],
     ignores: [`${APP}/**/*.spec.ts`, `${APP}/core/time/now.ts`],
     rules: {
-      'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes],
+      'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes, ...readonlyData],
       'no-restricted-properties': ['error', { object: 'Date', property: 'now', message: notOwnClock.message }],
     },
   },
@@ -341,7 +355,7 @@ const appBoundaries = [
         'XMLHttpRequest',
         'WebSocket',
       ],
-      'no-restricted-syntax': ['error', notOwnClock, 'ImportExpression', 'TSImportType', 'TSImportEqualsDeclaration'],
+      'no-restricted-syntax': ['error', notOwnClock, ...readonlyData, 'ImportExpression', 'TSImportType', 'TSImportEqualsDeclaration'],
     },
   },
 ];
@@ -381,6 +395,7 @@ export default defineConfig([
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'hmi', style: 'camelCase' }],
       '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'hmi', style: 'kebab-case' }],
       '@angular-eslint/prefer-signals': 'error',
+      '@angular-eslint/prefer-output-readonly': 'error',
       // `as` means "trust me"; a parser trusts nothing and narrows with checks. `as const` stays allowed.
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       // An Angular component or directive is a class even when its decorator holds all of it.
@@ -463,7 +478,13 @@ export default defineConfig([
   {
     basePath: import.meta.dirname,
     files: [`${APP}/app.routes.ts`],
-    rules: { 'no-restricted-syntax': ['error', notOwnClock] },
+    rules: { 'no-restricted-syntax': ['error', notOwnClock, ...readonlyData] },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: ['libs/mimic/src/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...readonlyData] },
   },
   presentationSyntax('feature', noEffect, ...noOwnStreams, notOwnUrl),
   presentationSyntax('layout', noEffect, ...noOwnStreams),
@@ -473,7 +494,7 @@ export default defineConfig([
     basePath: import.meta.dirname,
     files: [`${APP}/domain/**/*.ts`],
     ignores: [`${APP}/domain/*/model/**`, '**/*.spec.ts'],
-    rules: { 'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes, notOwnUrl] },
+    rules: { 'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes, ...readonlyData, notOwnUrl] },
   },
   {
     // A type parameter says what it stands for: TData, TParams, not T and P.
@@ -508,6 +529,7 @@ export default defineConfig([
         notOwnClock,
         lazyOnlyInRoutes,
         notOwnUrl,
+        ...readonlyData,
         {
           selector: 'Property[key.name="protectedState"][value.value=false]',
           message: 'Only the store may update its state (ADR-0028).',
