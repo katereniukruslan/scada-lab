@@ -1,31 +1,5 @@
-.controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--hmi-space-sm) var(--hmi-space-xl);
-    align-items: center;
+hmi-trend-filter {
     margin-block-end: var(--hmi-space-md);
-}
-
-.tag {
-    display: flex;
-    gap: var(--hmi-space-sm);
-    align-items: center;
-    font: var(--hmi-font-label);
-}
-
-select {
-    width: 18rem;
-}
-
-.ranges {
-    display: flex;
-    gap: var(--hmi-space-xs);
-}
-
-.period {
-    min-width: 27rem;
-    font: var(--hmi-font-label);
-    font-variant-numeric: tabular-nums;
 }
 
 .panel {

@@ -1,0 +1,36 @@
+<label class="tag">
+    {{ texts.tag }}
+    <select #choice class="hmi-combo-box" (change)="tagChosen.emit(choice.value)">
+        @if (tag() === null) {
+            <option value="" selected disabled>{{ texts.chooseTag }}</option>
+        }
+
+        @for (name of tagNames(); track name) {
+            <option [value]="name" [selected]="name === tag()">{{ name }}</option>
+        }
+    </select>
+</label>
+
+<nav class="ranges" [attr.aria-label]="texts.ranges">
+    @for (option of ranges; track option.range) {
+        <a
+            class="hmi-selectable"
+            [routerLink]="[]"
+            [queryParams]="option.params"
+            queryParamsHandling="merge"
+            [attr.aria-current]="option.range === range() ? 'page' : null"
+        >
+            {{ texts.range[option.range] }}
+        </a>
+    }
+</nav>
+
+<div class="ranges" role="group" [attr.aria-label]="texts.period">
+    @for (option of steps(); track option.name) {
+        <button class="hmi-button" type="button" [disabled]="option.disabled" (click)="stepped.emit(option.name)">
+            {{ texts.steps[option.name] }}
+        </button>
+    }
+</div>
+
+<span class="period">{{ periodText() }}</span>

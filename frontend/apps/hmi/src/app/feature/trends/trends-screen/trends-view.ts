@@ -7,8 +7,8 @@ import { tagHistoryResource } from '../../../domain/history';
 import { lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
 import { loadableNotice } from '../../../pattern/loadable';
 import { VALUE_STATES } from '../../../pattern/telemetry';
-import { TIME_FORMAT, type TimeRange, type TrendSpan } from '../../../ui';
-import { fitPeriod, isLongest, isShortest, stepPeriod, trendPeriodOf, type TrendStep } from '../trend-period';
+import type { TimeRange, TrendSpan } from '../../../ui';
+import { fitPeriod, stepPeriod, trendPeriodOf, type TrendStep } from '../trend-period';
 import { trendRangeOf } from '../trend-range';
 import { TRENDS_TEXTS } from '../trends.texts';
 
@@ -20,7 +20,6 @@ interface ChartSource {
 @Injectable()
 export class TrendsView {
     private readonly telemetry = inject(TelemetryStore);
-    private readonly timeFormat = inject(TIME_FORMAT);
     private readonly now = inject(NOW);
 
     private readonly url = inject(PAGE_URL);
@@ -33,7 +32,7 @@ export class TrendsView {
         return tag === '' ? null : tag;
     });
 
-    private readonly period = computed(() =>
+    public readonly period = computed(() =>
         trendPeriodOf(
             trendRangeOf(this.url.queryParam(TREND_PARAMS.range)),
             this.url.queryParam(TREND_PARAMS.from),
@@ -44,30 +43,6 @@ export class TrendsView {
     public readonly range = computed(() =>
         this.period().kind === 'last' ? trendRangeOf(this.url.queryParam(TREND_PARAMS.range)) : null,
     );
-
-    public readonly periodText = computed(() => {
-        const period = this.period();
-
-        return period.kind === 'last'
-            ? TRENDS_TEXTS.live
-            : TRENDS_TEXTS.past(
-                  this.timeFormat.format(period.from, 'dateTime'),
-                  this.timeFormat.format(period.to, 'dateTime'),
-                  this.timeFormat.zoneName(period.to),
-              );
-    });
-
-    public readonly steps = computed(() => {
-        const period = this.period();
-        const endsNow = period.kind === 'last';
-
-        return [
-            { name: 'zoomIn', disabled: !endsNow && isShortest(period) },
-            { name: 'zoomOut', disabled: endsNow || isLongest(period) },
-            { name: 'earlier', disabled: false },
-            { name: 'later', disabled: endsNow },
-        ] as const;
-    });
 
     public readonly tagNames = computed(() => {
         const names = this.tags().map(({ name }) => name);

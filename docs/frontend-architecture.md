@@ -67,6 +67,13 @@ A segment exists when it has a file. In `pattern/`, `feature/`, `layout/` and `u
 
 **Data for one screen are prepared in its component** with `computed`; a longer calculation is a pure function beside it (`overviewFeeders`). Only a component with many signals and actions gives them to a class of its own, `<name>-view.ts` in the `providers` of the component (`TrendsView`): the component then only draws. Not for every screen: a class that only passes data on is one more file to read.
 
+**A screen connects, its parts show.** The screen reads the address and the stores, and gives a part its values as `input`; the part says what the user did as `output` (`TrendsScreen` and `TrendFilter`). A part becomes a component of its own when both are true:
+
+1. It has a name of its own (filter, table, menu) and logic or injected services that the rest of the component does not use.
+2. The parent loses more than it gets back as bindings. A few links with two inputs stay where they are (the pages of `AlarmLog`).
+
+The number of lines is a reason to look, not a reason to split. A part that takes the same store wherever it stands may inject it (`LoginForm`, `ScreenFrame`).
+
 ## Live data
 
 All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A value on screen: server → `domain/telemetry/api` → `TelemetryStore` → screen → `TagValueDisplay` → `ValueDisplay`.

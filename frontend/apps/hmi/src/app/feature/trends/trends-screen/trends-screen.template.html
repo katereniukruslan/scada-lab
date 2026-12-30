@@ -1,43 +1,13 @@
 @let selected = view.tag();
 <hmi-screen-frame [notice]="view.notice()">
-    <div class="controls">
-        <label class="tag">
-            {{ texts.tag }}
-            <select #choice class="hmi-combo-box" (change)="view.choose(choice.value)">
-                @if (selected === null) {
-                    <option value="" selected disabled>{{ texts.chooseTag }}</option>
-                }
-
-                @for (name of view.tagNames(); track name) {
-                    <option [value]="name" [selected]="name === selected">{{ name }}</option>
-                }
-            </select>
-        </label>
-
-        <nav class="ranges" [attr.aria-label]="texts.ranges">
-            @for (option of ranges; track option.range) {
-                <a
-                    class="hmi-selectable"
-                    [routerLink]="[]"
-                    [queryParams]="option.params"
-                    queryParamsHandling="merge"
-                    [attr.aria-current]="option.range === view.range() ? 'page' : null"
-                >
-                    {{ texts.range[option.range] }}
-                </a>
-            }
-        </nav>
-
-        <div class="ranges" role="group" [attr.aria-label]="texts.period">
-            @for (option of view.steps(); track option.name) {
-                <button class="hmi-button" type="button" [disabled]="option.disabled" (click)="view.step(option.name)">
-                    {{ texts.steps[option.name] }}
-                </button>
-            }
-        </div>
-
-        <span class="period">{{ view.periodText() }}</span>
-    </div>
+    <hmi-trend-filter
+        [tag]="selected"
+        [tagNames]="view.tagNames()"
+        [period]="view.period()"
+        [range]="view.range()"
+        (tagChosen)="view.choose($event)"
+        (stepped)="view.step($event)"
+    />
 
     @if (selected === null) {
         <hmi-placeholder class="hmi-card" [text]="texts.noTag" />
