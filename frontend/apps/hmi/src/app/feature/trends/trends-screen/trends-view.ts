@@ -1,9 +1,7 @@
 import { computed, inject, Injectable, linkedSignal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
 
 import { Loadable } from '../../../core/loadable';
-import { TREND_PARAMS } from '../../../core/navigation';
+import { PAGE_URL, TREND_PARAMS } from '../../../core/navigation';
 import { NOW } from '../../../core/time';
 import { tagHistoryResource } from '../../../domain/history';
 import { lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
@@ -21,32 +19,30 @@ interface ChartSource {
 
 @Injectable()
 export class TrendsView {
-    private readonly router = inject(Router);
-    private readonly route = inject(ActivatedRoute);
     private readonly telemetry = inject(TelemetryStore);
     private readonly timeFormat = inject(TIME_FORMAT);
     private readonly now = inject(NOW);
 
-    private readonly address = toSignal(this.route.queryParamMap, { requireSync: true });
+    private readonly url = inject(PAGE_URL);
 
     private readonly tags = computed(() => lastKnownTags(this.telemetry.data()));
 
     public readonly tag = computed(() => {
-        const tag = this.address().get(TREND_PARAMS.tag);
+        const tag = this.url.queryParam(TREND_PARAMS.tag);
 
         return tag === '' ? null : tag;
     });
 
     private readonly period = computed(() =>
         trendPeriodOf(
-            trendRangeOf(this.address().get(TREND_PARAMS.range)),
-            this.address().get(TREND_PARAMS.from),
-            this.address().get(TREND_PARAMS.to),
+            trendRangeOf(this.url.queryParam(TREND_PARAMS.range)),
+            this.url.queryParam(TREND_PARAMS.from),
+            this.url.queryParam(TREND_PARAMS.to),
         ),
     );
 
     public readonly range = computed(() =>
-        this.period().kind === 'last' ? trendRangeOf(this.address().get(TREND_PARAMS.range)) : null,
+        this.period().kind === 'last' ? trendRangeOf(this.url.queryParam(TREND_PARAMS.range)) : null,
     );
 
     public readonly periodText = computed(() => {
@@ -120,11 +116,7 @@ export class TrendsView {
     public show(period: TimeRange): void {
         const { from, to } = fitPeriod(period, this.now());
 
-        void this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { [TREND_PARAMS.from]: from.toISOString(), [TREND_PARAMS.to]: to.toISOString() },
-            queryParamsHandling: 'merge',
-        });
+        this.url.changeQuery({ [TREND_PARAMS.from]: from.toISOString(), [TREND_PARAMS.to]: to.toISOString() });
     }
 
     public step(name: TrendStep): void {
@@ -132,10 +124,6 @@ export class TrendsView {
     }
 
     public choose(tag: string): void {
-        void this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { [TREND_PARAMS.tag]: tag },
-            queryParamsHandling: 'merge',
-        });
+        this.url.changeQuery({ [TREND_PARAMS.tag]: tag });
     }
 }

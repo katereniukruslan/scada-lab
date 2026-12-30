@@ -1,8 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
 
-import { ALARM_PARAMS } from '../../../core/navigation';
+import { ALARM_PARAMS, PAGE_URL } from '../../../core/navigation';
 import { SessionStore } from '../../../domain/access';
 import { alarmLogResource, AlarmsStore } from '../../../domain/alarms';
 import { loadableNotice } from '../../../pattern/loadable';
@@ -22,12 +20,12 @@ export class AlarmsScreen {
     protected readonly store = inject(AlarmsStore);
     private readonly session = inject(SessionStore);
 
-    private readonly address = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+    private readonly url = inject(PAGE_URL);
 
     protected readonly texts = ALARMS_TEXTS;
 
     protected readonly before = computed(() => {
-        const before = Number(this.address().get(ALARM_PARAMS.before));
+        const before = Number(this.url.queryParam(ALARM_PARAMS.before));
 
         return Number.isSafeInteger(before) && before > 0 ? before : null;
     });

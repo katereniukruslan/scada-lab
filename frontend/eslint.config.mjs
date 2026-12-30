@@ -162,6 +162,10 @@ const noEffect = {
 const noOwnStreams = ['ImportDeclaration[source.value="rxjs"] ImportSpecifier[imported.name=/Subject$/]', 'ImportSpecifier[imported.name="toObservable"]'].map(
   (selector) => ({ selector, message: 'Presentation reads signals; a stream belongs in domain/<name>/state (docs/frontend-data-flow.md).' }),
 );
+const notOwnUrl = {
+  selector: 'ImportDeclaration[source.value="@angular/router"] ImportSpecifier[imported.name=/^(Router|ActivatedRoute)$/]',
+  message: 'Read and change the address through PAGE_URL from core/navigation; a link is a routerLink (docs/frontend-data-flow.md).',
+};
 const presentationSyntax = (folder, ...rules) => ({
   basePath: import.meta.dirname,
   files: [`${APP}/${folder}/**/*.ts`],
@@ -461,9 +465,16 @@ export default defineConfig([
     files: [`${APP}/app.routes.ts`],
     rules: { 'no-restricted-syntax': ['error', notOwnClock] },
   },
-  presentationSyntax('feature', noEffect, ...noOwnStreams),
+  presentationSyntax('feature', noEffect, ...noOwnStreams, notOwnUrl),
   presentationSyntax('layout', noEffect, ...noOwnStreams),
-  presentationSyntax('pattern', ...noOwnStreams),
+  presentationSyntax('pattern', ...noOwnStreams, notOwnUrl),
+  {
+    // model/ needs no such rule: it imports only itself.
+    basePath: import.meta.dirname,
+    files: [`${APP}/domain/**/*.ts`],
+    ignores: [`${APP}/domain/*/model/**`, '**/*.spec.ts'],
+    rules: { 'no-restricted-syntax': ['error', notOwnClock, lazyOnlyInRoutes, notOwnUrl] },
+  },
   {
     // A type parameter says what it stands for: TData, TParams, not T and P.
     basePath: import.meta.dirname,
@@ -496,6 +507,7 @@ export default defineConfig([
         'error',
         notOwnClock,
         lazyOnlyInRoutes,
+        notOwnUrl,
         {
           selector: 'Property[key.name="protectedState"][value.value=false]',
           message: 'Only the store may update its state (ADR-0028).',
