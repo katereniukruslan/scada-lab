@@ -4,6 +4,8 @@ import { firstValueFrom, timeout } from 'rxjs';
 
 import { PageBroadcast } from './page-broadcast';
 
+const MESSAGE = 'test.message';
+
 function openPage(): BroadcastChannel {
     const page = new BroadcastChannel('scada-hmi');
     onTestFinished(() => {
@@ -15,13 +17,13 @@ function openPage(): BroadcastChannel {
 
 describe('PageBroadcast', () => {
     it('hears another page, and only what it listens for', async () => {
-        const received = firstValueFrom(TestBed.inject(PageBroadcast).received('login').pipe(timeout(1_000)));
+        const received = firstValueFrom(TestBed.inject(PageBroadcast).received(MESSAGE).pipe(timeout(1_000)));
         const other = openPage();
 
         other.postMessage('something else');
-        other.postMessage('login');
+        other.postMessage(MESSAGE);
 
-        expect(await received).toMatchObject({ data: 'login' });
+        expect(await received).toMatchObject({ data: MESSAGE });
     });
 
     it('tells the others', async () => {
@@ -32,8 +34,8 @@ describe('PageBroadcast', () => {
             };
         });
 
-        TestBed.inject(PageBroadcast).send('login');
+        TestBed.inject(PageBroadcast).send(MESSAGE);
 
-        expect(await told).toBe('login');
+        expect(await told).toBe(MESSAGE);
     });
 });

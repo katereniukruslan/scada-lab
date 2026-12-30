@@ -2,8 +2,8 @@ import { DestroyRef, inject, Injectable } from '@angular/core';
 
 import { filter, fromEvent, type Observable } from 'rxjs';
 
-/** Everything one page of the HMI tells the others. */
-export type PageTopic = 'login' | 'logout';
+/** `session.login`: the domain that sends it comes first, so that two domains do not hear each other. */
+export type BroadcastMessage = `${string}.${string}`;
 
 @Injectable({ providedIn: 'root' })
 export class PageBroadcast {
@@ -15,11 +15,11 @@ export class PageBroadcast {
         });
     }
 
-    public send(topic: PageTopic): void {
-        this.channel.postMessage(topic);
+    public send(message: BroadcastMessage): void {
+        this.channel.postMessage(message);
     }
 
-    public received(topic: PageTopic): Observable<unknown> {
-        return fromEvent<MessageEvent<unknown>>(this.channel, 'message').pipe(filter(({ data }) => data === topic));
+    public received(message: BroadcastMessage): Observable<unknown> {
+        return fromEvent<MessageEvent<unknown>>(this.channel, 'message').pipe(filter(({ data }) => data === message));
     }
 }

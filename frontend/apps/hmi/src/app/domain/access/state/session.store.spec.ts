@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { filter, NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
-import { PageActivity, PageBroadcast, type PageTopic } from '../../../core/browser';
+import { PageActivity, PageBroadcast } from '../../../core/browser';
 import { result } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
@@ -17,7 +17,7 @@ const CREDENTIALS = { login: 'piotr', password: 'correct horse battery' };
 const refusal = (status: number) => throwError(() => new HttpErrorResponse({ status }));
 
 function setUp(first: Observable<Session | null>) {
-    const [wakeUps, messages, send] = [new Subject<void>(), new Subject<PageTopic>(), vi.fn()];
+    const [wakeUps, messages, send] = [new Subject<void>(), new Subject<string>(), vi.fn()];
     let isHidden = false;
     const api = {
         getSession: vi.fn(() => first),
@@ -30,7 +30,10 @@ function setUp(first: Observable<Session | null>) {
             { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
             {
                 provide: PageBroadcast,
-                useValue: { received: (topic: PageTopic) => messages.pipe(filter((sent) => sent === topic)), send },
+                useValue: {
+                    received: (message: string) => messages.pipe(filter((sent) => sent === message)),
+                    send,
+                },
             },
         ],
     });
@@ -178,11 +181,11 @@ describe('SessionStore', () => {
         });
     });
 
-    it.each<PageTopic>(['login', 'logout'])('asks at once after a %s in another page', (topic) => {
+    it.each(['session.login', 'session.logout'])('asks at once after a %s in another page', (message) => {
         const { store, api, messages } = setUp(of(ANNA));
         api.getSession.mockReturnValue(of(null));
 
-        messages.next(topic);
+        messages.next(message);
 
         expect(store.session()).toEqual(result(null));
     });
@@ -207,12 +210,12 @@ describe('SessionStore', () => {
         api.logIn.mockReturnValueOnce(refusal(401));
         await store.logIn(CREDENTIALS);
         await store.logOut();
-        messages.next('logout');
+        messages.next('session.logout');
         expect(logins).toBe(0);
 
         await store.logIn(CREDENTIALS);
         expect(logins).toBe(1);
-        messages.next('login');
+        messages.next('session.login');
         expect(logins).toBe(2);
     });
 
@@ -225,7 +228,7 @@ describe('SessionStore', () => {
         await store.logIn(CREDENTIALS);
         await store.logOut();
 
-        expect(send.mock.calls).toEqual([['login'], ['logout']]);
+        expect(send.mock.calls).toEqual([['session.login'], ['session.logout']]);
     });
 
     it('asks again soon also after a bug of the server: without a session there is no screen', () => {
