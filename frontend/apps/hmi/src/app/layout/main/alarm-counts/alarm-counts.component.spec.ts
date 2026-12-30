@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { LOADING, result, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import type { AlarmCount, AlarmPriority } from '../../../domain/alarms';
 import { AlarmCounts } from './alarm-counts.component';
 
@@ -30,20 +30,20 @@ describe('AlarmCounts', () => {
             Low: { all: 2, unacknowledged: 1 },
         };
 
-        expect(await render(result(counts))).toEqual({
+        expect(await render(Loadable.result(counts))).toEqual({
             seen: ['1', '0', '2'],
             spoken: 'Alarms: 1 high, 2 low. Not acknowledged: 2.',
         });
     });
 
     it('shows no zeros while nothing is known', async () => {
-        expect(await render(LOADING)).toEqual({ seen: ['…', '…', '…'], spoken: 'Alarms: not known.' });
+        expect(await render(Loadable.loading)).toEqual({ seen: ['…', '…', '…'], spoken: 'Alarms: not known.' });
     });
 
     it('says that the counts are old', async () => {
         const none = { High: NONE, Medium: NONE, Low: NONE };
 
-        expect((await render(result(none))).spoken).toBe('No alarms.');
+        expect((await render(Loadable.result(none))).spoken).toBe('No alarms.');
         TestBed.resetTestingModule();
         expect((await render({ state: 'stale', last: none, error: null })).spoken).toBe('No alarms. Not live.');
     });

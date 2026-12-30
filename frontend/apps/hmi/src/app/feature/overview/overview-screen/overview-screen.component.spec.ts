@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../../core/channels';
-import { result, toStale, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { PlantStructureStore, type PlantStructure } from '../../../domain/plant-structure';
 import { tagValue, TelemetryStore, type QualityReason, type TagValue } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
@@ -29,12 +29,12 @@ const STRUCTURE: PlantStructure = {
     ],
 };
 
-async function render(initial: readonly TagValue[], structure: Loadable<PlantStructure> = result(STRUCTURE)) {
+async function render(initial: readonly TagValue[], structure: Loadable<PlantStructure> = Loadable.result(STRUCTURE)) {
     const data = signal<Loadable<{ sequence: number; tags: readonly TagValue[] }>>(
-        result({ sequence: 1, tags: initial }),
+        Loadable.result({ sequence: 1, tags: initial }),
     );
     const receive = (tags: readonly TagValue[]) => {
-        data.set(result({ sequence: 2, tags }));
+        data.set(Loadable.result({ sequence: 2, tags }));
     };
     TestBed.configureTestingModule({
         providers: [
@@ -110,10 +110,13 @@ describe('OverviewScreen', () => {
     });
 
     it('marks the turbines as old by the telemetry, not by the structure', async () => {
-        const { fixture, element, data } = await render([power('WTG01', 'WTG01', 'None')], toStale(result(STRUCTURE)));
+        const { fixture, element, data } = await render(
+            [power('WTG01', 'WTG01', 'None')],
+            Loadable.toStale(Loadable.result(STRUCTURE)),
+        );
         expect(element.querySelector('.feeders.hmi-stale')).toBeNull();
 
-        data.update(toStale);
+        data.update(Loadable.toStale);
         await fixture.whenStable();
 
         expect(element.querySelector('.feeders.hmi-stale')).not.toBeNull();

@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { ConnectionStore } from '../../../core/channels';
-import { result } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
 import { tagValue, TelemetryStore } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
@@ -26,9 +26,9 @@ function turbine(id: string, changes: Partial<LabTurbine> = {}): LabTurbine {
 
 async function render(turbines: readonly LabTurbine[]) {
     const commands: unknown[] = [];
-    const telemetry = { data: signal(result({ sequence: 1, tags: [POWER] })) };
+    const telemetry = { data: signal(Loadable.result({ sequence: 1, tags: [POWER] })) };
     const lab = {
-        turbines: signal(result(turbines)),
+        turbines: signal(Loadable.result(turbines)),
         busy: signal<readonly string[]>([]),
         failed: signal(null),
         refresh: () => commands.push('refresh'),

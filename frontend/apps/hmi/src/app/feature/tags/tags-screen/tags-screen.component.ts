@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { lastKnownOr, mapLoadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { screenLink, TREND_PARAMS } from '../../../core/navigation';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { Loaded } from '../../../pattern/loadable';
@@ -26,13 +26,8 @@ export class TagsScreen {
     protected readonly trendsLink = screenLink('trends');
 
     protected readonly notice = computed(() => telemetryNotice(this.store.data()));
-    protected readonly tags = computed(() => mapLoadable(this.store.data(), ({ tags }) => tags));
-    protected readonly sequence = computed(() =>
-        lastKnownOr(
-            mapLoadable(this.store.data(), ({ sequence }) => sequence),
-            null,
-        ),
-    );
+    protected readonly tags = computed(() => Loadable.map(this.store.data(), ({ tags }) => tags));
+    protected readonly sequence = computed(() => Loadable.lastKnownOr(this.store.data(), null)?.sequence ?? null);
 
     protected trendParams(tag: string): Record<string, string> {
         return { [TREND_PARAMS.tag]: tag };

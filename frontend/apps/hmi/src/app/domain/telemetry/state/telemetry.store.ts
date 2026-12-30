@@ -6,7 +6,7 @@ import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { injectRetrySchedule, staleUnlessConnected, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
-import { afterFailure, LOADING, result, toStale, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { TELEMETRY_STREAM } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
 import type { TagChanges, TagSnapshot } from '../model/tag';
@@ -32,11 +32,11 @@ function errorOf(state: TelemetryState): string | null {
 function received(state: TelemetryState): Loadable<TagSnapshot> {
     const last = lastSynced(state);
     const error = errorOf(state);
-    const known = last === null ? LOADING : result(toSnapshot(last));
+    const known = last === null ? Loadable.loading : Loadable.result(toSnapshot(last));
 
-    if (error !== null) return afterFailure(known, error);
+    if (error !== null) return Loadable.afterFailure(known, error);
 
-    return state.phase === 'synced' ? known : toStale(known);
+    return state.phase === 'synced' ? known : Loadable.toStale(known);
 }
 
 function toSnapshot({ sequence, tags }: Synced): TagSnapshot {
@@ -58,7 +58,7 @@ export const TelemetryStore = signalStore(
             const known = received(_telemetry());
 
             return _rejected().length > 0
-                ? afterFailure(known, CONTRACT_MISMATCH)
+                ? Loadable.afterFailure(known, CONTRACT_MISMATCH)
                 : staleUnlessConnected(known, _stream.state());
         }),
     })),

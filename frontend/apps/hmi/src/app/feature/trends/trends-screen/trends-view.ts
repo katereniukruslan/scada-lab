@@ -2,7 +2,7 @@ import { computed, inject, Injectable, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { mapLoadable, toStale, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { TREND_PARAMS } from '../../../core/navigation';
 import { NOW } from '../../../core/time';
 import { tagHistoryResource } from '../../../domain/history';
@@ -91,7 +91,7 @@ export class TrendsView {
     private readonly history = tagHistoryResource(this.query);
 
     private readonly drawn = computed(() =>
-        mapLoadable(this.history(), ({ from, to, spans }) => ({
+        Loadable.map(this.history(), ({ from, to, spans }) => ({
             from,
             to,
             spans: spans.map((span) => ({
@@ -108,7 +108,7 @@ export class TrendsView {
     public readonly chart = linkedSignal<ChartSource, ChartSource['data']>({
         source: () => ({ tag: this.tag(), data: this.drawn() }),
         computation: ({ tag, data }, previous) =>
-            data.state === 'loading' && previous?.source.tag === tag ? toStale(previous.value) : data,
+            data.state === 'loading' && previous?.source.tag === tag ? Loadable.toStale(previous.value) : data,
     }).asReadonly();
 
     public readonly notice = computed(() => {

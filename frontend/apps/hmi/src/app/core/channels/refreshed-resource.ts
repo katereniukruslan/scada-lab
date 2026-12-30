@@ -22,7 +22,7 @@ import {
 
 import { PageActivity } from '../browser';
 import { isRetryable } from '../errors';
-import { afterFailure, LOADING, result, type Loadable } from '../loadable';
+import { Loadable } from '../loadable';
 import { CHANNEL_CONFIG } from './channel.config';
 import { retryDelayMs } from './model/retry-delay';
 import { ConnectionStore } from './state/connection.store';
@@ -66,12 +66,12 @@ export function refreshedResource<TParams, TData>(options: RefreshedOptions<TPar
         }).pipe(
             timeout({ first: requestTimeoutMs }),
             map((value): Answer<TData> => ({
-                data: result(value),
+                data: Loadable.result(value),
                 next: options.mayChange?.(params) === false ? 'never' : 'refresh',
             })),
             catchError((error: unknown) =>
                 of<Answer<TData>>({
-                    data: afterFailure<TData>(LOADING, options.describeError(error)),
+                    data: Loadable.afterFailure<TData>(Loadable.loading, options.describeError(error)),
                     next: isRetryable(error) ? 'retry' : 'reconnected',
                 }),
             ),
@@ -106,11 +106,13 @@ export function refreshedResource<TParams, TData>(options: RefreshedOptions<TPar
                 repeat({ delay: () => pause(next, failures) }),
                 takeWhile((last) => last.next !== 'never', true),
                 scan((last, now) =>
-                    now.data.state === 'error' ? { ...now, data: afterFailure(last.data, now.data.error) } : now,
+                    now.data.state === 'error'
+                        ? { ...now, data: Loadable.afterFailure(last.data, now.data.error) }
+                        : now,
                 ),
             );
         },
     });
 
-    return computed(() => answer.value()?.data ?? LOADING);
+    return computed(() => answer.value()?.data ?? Loadable.loading);
 }

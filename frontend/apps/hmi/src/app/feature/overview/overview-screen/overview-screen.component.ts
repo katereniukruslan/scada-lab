@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 
-import { lastKnownOr, mapLoadable, result } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { PlantStructureStore } from '../../../domain/plant-structure';
 import { lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
 import { loadableNotice, Loaded } from '../../../pattern/loadable';
@@ -24,17 +24,17 @@ export class OverviewScreen {
 
     protected readonly feeders = computed(() => {
         const telemetry = this.telemetryStore.data();
-        const structure = mapLoadable(this.structureStore.structure(), ({ feeders }) =>
+        const structure = Loadable.map(this.structureStore.structure(), ({ feeders }) =>
             overviewFeeders(feeders, lastKnownTags(telemetry)),
         );
 
-        const feeders = lastKnownOr(structure, null);
+        const feeders = Loadable.lastKnownOr(structure, null);
 
         if (feeders === null) {
             return structure;
         }
 
-        return telemetry.state === 'stale' ? { ...telemetry, last: feeders } : result(feeders);
+        return telemetry.state === 'stale' ? { ...telemetry, last: feeders } : Loadable.result(feeders);
     });
 
     protected readonly notice = computed(

@@ -115,14 +115,14 @@ How to read it, from the usual way to the rare one:
 | Need | Use |
 | --- | --- |
 | Draw a block | `*hmiLoaded` with the whole `Loadable`: it marks old data by itself |
-| Change the value, keep the state | `mapLoadable` |
-| A value outside a block, or a decision | `lastKnownOr(data, fallback)`; show beside it that it may be old |
+| Change the value, keep the state | `Loadable.map` |
+| A value outside a block, or a decision | `Loadable.lastKnownOr(data, fallback)`; show beside it that it may be old |
 | Another text for every state | A table by `state` |
 | Another behaviour for every state | `switch` |
 
 An old value has another name, `last`, so code that forgets about `stale` does not compile, in templates too. That it is also shown as old, only a review sees.
 
-Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/loadable`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`mapLoadable`). `loadableNotice` beside it makes the notice for the line of the screen; `staleUnlessConnected` in `core/channels` turns a result into `stale` when the connection is gone.
+Do not infer the state from `null`, from an empty list or from a flag such as `hasData` or `isLoading`: lint refuses those names. `null` stays for a fact inside a result: a tag without a value, an alarm that is not over. In a template the switch is written once, in `*hmiLoaded` (`pattern/loadable`): `<ul *hmiLoaded="alarms(); empty: texts.none; let list">` draws the element only with a value, marks it when it is stale and puts "…", "No data" or the text for an empty list in its place. On a `<tbody>` the head of the table stays and the text is a row as wide as the table. Its input is a list, so a page is mapped first (`Loadable.map`). `loadableNotice` beside it makes the notice for the line of the screen; `staleUnlessConnected` in `core/channels` turns a result into `stale` when the connection is gone.
 
 ### What the operator is told, and where
 
@@ -142,7 +142,7 @@ The notice of a screen is `computed(() => telemetryNotice(this.store.data()))`. 
 Lint and Prettier check most of the style. What they do not say:
 
 - **File names:** `<name>.<role>.ts` when the role helps (`.component`, `.store`, `.api`, `.schema`, `.mapper`, `.provider`, `.token`, `.config`, `.texts`, `.routes`); never `.service`, `.model`, `.utils`, `.helpers`. A component has `.component.ts`, `.template.html`, `.style.css` and its tests in one folder.
-- **One thing, one word; one word, one thing.** `Display` is a component that shows a value, `Notice` a level and a text for the operator, `Message` data for a program, `link` leads to another screen, `connection` is with the server, `Format` turns a value into text. Old data are `stale`, their value is `last` or `lastKnown…`. The name of a function says what comes out (`toStale`), not when it is called.
+- **One thing, one word; one word, one thing.** `Display` is a component that shows a value, `Notice` a level and a text for the operator, `Message` data for a program, `link` leads to another screen, `connection` is with the server, `Format` turns a value into text. Old data are `stale`, their value is `last` or `lastKnown…`. The name of a function says what comes out (`Loadable.toStale`), not when it is called.
 - **UI text** is in a `*.texts.ts` beside its consumer; a text with parameters is a function that gives the whole sentence. Route titles are in `route.texts.ts`.
 - **A type parameter says what it stands for:** `TData`, `TParams`, not `T` and `P`; lint checks it.
 - **No `as`,** parsers included: a parser narrows, it does not trust. `as const` is fine.

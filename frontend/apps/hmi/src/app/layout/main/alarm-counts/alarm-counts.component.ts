@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { lastKnownOr, mapLoadable, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { screenLink } from '../../../core/navigation';
 import { ALARM_PRIORITIES, type AlarmCount, type AlarmPriority } from '../../../domain/alarms';
 import { PriorityMark } from '../../../ui';
@@ -21,7 +21,7 @@ export class AlarmCounts {
     protected readonly link = screenLink('alarms');
 
     protected readonly summary = computed(() => {
-        const text = lastKnownOr(mapLoadable(this.counts(), summaryOf), this.texts.unknown);
+        const text = Loadable.lastKnownOr(Loadable.map(this.counts(), summaryOf), this.texts.unknown);
 
         return this.counts().state === 'stale' ? `${text} ${this.texts.stale}` : text;
     });

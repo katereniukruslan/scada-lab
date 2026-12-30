@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LOADING, result, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { tagValue, type QualityReason, type TagSnapshot, type TagValue } from '../../../domain/telemetry';
 import { FarmDiagram } from './farm-diagram.component';
 
@@ -20,7 +20,7 @@ function power(device: string, reason: QualityReason, value = 1800): TagValue {
 }
 
 function received(...tags: readonly TagValue[]): Loadable<TagSnapshot> {
-    return result({ sequence: 1, tags });
+    return Loadable.result({ sequence: 1, tags });
 }
 
 async function render(telemetry: Loadable<TagSnapshot>) {
@@ -54,7 +54,7 @@ describe('FarmDiagram', () => {
     });
 
     it('has the same structure before and after the first data: nothing moves when it comes (ADR-0037)', async () => {
-        const { fixture, element, turbine } = await render(LOADING);
+        const { fixture, element, turbine } = await render(Loadable.loading);
         const structure = () => [...element.querySelectorAll('*:not(.zone)')].map((node) => node.tagName);
         const before = structure();
 

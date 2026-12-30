@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { afterFailure, LOADING, result, toStale, WaitingPlaces, type Loadable } from '../../core/loadable';
+import { Loadable, WaitingPlaces } from '../../core/loadable';
 import { Loaded } from './loaded.directive';
 
 @Component({
@@ -16,7 +16,7 @@ import { Loaded } from './loaded.directive';
     `,
 })
 class List {
-    public readonly data = signal<Loadable<readonly string[]>>(LOADING);
+    public readonly data = signal<Loadable<readonly string[]>>(Loadable.loading);
 }
 
 @Component({
@@ -42,7 +42,7 @@ class List {
     `,
 })
 class Rows {
-    public readonly data = signal<Loadable<readonly string[]>>(LOADING);
+    public readonly data = signal<Loadable<readonly string[]>>(Loadable.loading);
     public readonly empty = signal('There are none.');
 }
 
@@ -68,36 +68,36 @@ describe('*hmiLoaded', () => {
         await show({ state: 'error', error: 'why' });
         expect(text()).toBe('No data');
 
-        await show(result([]));
+        await show(Loadable.result([]));
         expect(text()).toBe('There are none.');
 
         const said = element.querySelector('hmi-placeholder');
-        await show(result([]));
+        await show(Loadable.result([]));
         expect(element.querySelector('hmi-placeholder')).toBe(said);
 
-        await show(toStale(result([])));
+        await show(Loadable.toStale(Loadable.result([])));
         expect(text()).toBe('No data');
     });
 
     it('LIVE-2: marks old values, and only them, in the same element', async () => {
         const { show, text, list } = await render();
-        await show(result(['a']));
+        await show(Loadable.result(['a']));
         const drawn = list();
         expect([text(), drawn?.classList.contains('hmi-stale')]).toEqual(['A', false]);
 
-        await show(afterFailure(result(['a']), 'why'));
+        await show(Loadable.afterFailure(Loadable.result(['a']), 'why'));
         expect([text(), drawn?.classList.contains('hmi-stale')]).toEqual(['A', true]);
 
-        await show(result(['a', 'b']));
+        await show(Loadable.result(['a', 'b']));
         expect([text(), drawn?.classList.contains('hmi-stale')]).toEqual(['AB', false]);
         expect(list()).toBe(drawn);
     });
 
     it('takes the values away when they are not known any more', async () => {
         const { show, text, list } = await render();
-        await show(result(['a']));
+        await show(Loadable.result(['a']));
 
-        await show(LOADING);
+        await show(Loadable.loading);
 
         expect(list()).toBeNull();
         expect(text()).toBe('…');
@@ -111,11 +111,11 @@ describe('*hmiLoaded', () => {
         await show({ state: 'error', error: 'why' });
         expect(any()).toBe(false);
 
-        await show(LOADING);
-        await show(result(['a']));
+        await show(Loadable.loading);
+        await show(Loadable.result(['a']));
         expect(any()).toBe(false);
 
-        await show(LOADING);
+        await show(Loadable.loading);
         fixture.destroy();
         expect(any()).toBe(false);
     });
@@ -144,13 +144,13 @@ describe('*hmiLoaded on a tbody', () => {
         data.set({ state: 'error', error: 'why' });
         expect(await body()).toEqual([['No data', '2']]);
 
-        data.set(result([]));
+        data.set(Loadable.result([]));
         expect(await body()).toEqual([['There are none.', '2']]);
 
         empty.set('There are no more.');
         expect(await body()).toEqual([['There are no more.', '2']]);
 
-        data.set(toStale(result(['a'])));
+        data.set(Loadable.toStale(Loadable.result(['a'])));
         expect(await body()).toEqual([
             ['a', null],
             ['1', null],

@@ -6,7 +6,7 @@ import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { CHANNEL_CONFIG, injectRetrySchedule, staleUnlessConnected, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
-import { afterFailure, LOADING, mapLoadable, result, toStale, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import { countByPriority, inOrderOfImportance, needsAcknowledgement, type Alarm, type AlarmList } from '../model/alarm';
@@ -23,7 +23,7 @@ function occurrence({ id, number }: Alarm): string {
 }
 
 export const AlarmsStore = signalStore(
-    withState<AlarmsState>({ _data: LOADING, _sent: [], acknowledgeError: null }),
+    withState<AlarmsState>({ _data: Loadable.loading, _sent: [], acknowledgeError: null }),
     withProps(() => ({
         _stream: inject(ALARMS_STREAM),
         _api: inject(AlarmsApi),
@@ -32,10 +32,10 @@ export const AlarmsStore = signalStore(
     })),
     withComputed(({ _data, _stream }) => {
         const alarms = computed(() =>
-            mapLoadable(staleUnlessConnected(_data(), _stream.state()), (list) => inOrderOfImportance(list.alarms)),
+            Loadable.map(staleUnlessConnected(_data(), _stream.state()), (list) => inOrderOfImportance(list.alarms)),
         );
 
-        return { alarms, counts: computed(() => mapLoadable(alarms(), countByPriority)) };
+        return { alarms, counts: computed(() => Loadable.map(alarms(), countByPriority)) };
     }),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
@@ -51,13 +51,13 @@ export const AlarmsStore = signalStore(
             const waiting = new Set(known.alarms.filter(needsAcknowledgement).map(occurrence));
 
             patchState(store, {
-                _data: result(known),
+                _data: Loadable.result(known),
                 _sent: store._sent().filter((sent) => waiting.has(sent)),
             });
         }
 
         function fail(error: string): void {
-            patchState(store, { _data: afterFailure(store._data(), error) });
+            patchState(store, { _data: Loadable.afterFailure(store._data(), error) });
         }
 
         const load: RxMethod<void> = rxMethod(
@@ -101,7 +101,7 @@ export const AlarmsStore = signalStore(
             ),
             _connected: rxMethod<unknown>(
                 tap(() => {
-                    patchState(store, { _data: toStale(store._data()), _sent: [] });
+                    patchState(store, { _data: Loadable.toStale(store._data()), _sent: [] });
                     retries.recovered();
                     load();
                 }),

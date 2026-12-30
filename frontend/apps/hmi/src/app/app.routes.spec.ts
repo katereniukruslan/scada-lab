@@ -11,7 +11,7 @@ import { appConfig } from './app.config';
 import { routes } from './app.routes';
 import { ChannelRegistry } from './core/channels';
 import { FakeChannels } from './core/channels/testing/fake-channels';
-import { result } from './core/loadable';
+import { Loadable } from './core/loadable';
 import { screenMenu } from './core/navigation';
 import { SessionStore } from './domain/access';
 import { TelemetryStore } from './domain/telemetry';
@@ -24,7 +24,7 @@ function provideApp(hasAccess = signal(true), loggedIn = new Subject<void>()): v
             {
                 provide: SessionStore,
                 useValue: {
-                    session: signal(result({ name: 'Anna Nowak', permissions: [] })),
+                    session: signal(Loadable.result({ name: 'Anna Nowak', permissions: [] })),
                     isChanging: signal(false),
                     changeError: signal(null),
                     may: () => true,

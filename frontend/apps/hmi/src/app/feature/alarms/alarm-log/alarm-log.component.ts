@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { lastKnownOr, mapLoadable, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { ALARM_PARAMS } from '../../../core/navigation';
 import type { AlarmLogPage } from '../../../domain/alarms';
 import { Loaded } from '../../../pattern/loadable';
@@ -25,8 +25,8 @@ export class AlarmLog {
     protected readonly conditions = CONDITION_TEXTS;
     protected readonly transitions = TRANSITION_TEXTS;
 
-    protected readonly lines = computed(() => mapLoadable(this.page(), ({ lines }) => lines));
-    protected readonly olderThan = computed(() => lastKnownOr(this.page(), null)?.olderThan ?? null);
+    protected readonly lines = computed(() => Loadable.map(this.page(), ({ lines }) => lines));
+    protected readonly olderThan = computed(() => Loadable.lastKnownOr(this.page(), null)?.olderThan ?? null);
 
     protected paramsOf(before: number | null): Record<string, number | null> {
         return { [ALARM_PARAMS.before]: before };

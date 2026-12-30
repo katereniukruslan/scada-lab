@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Subject, throwError, type Observable } from 'rxjs';
 
-import { LOADING, result } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
 import { LabStore } from './lab.store';
@@ -63,12 +63,12 @@ describe('LabStore', () => {
         lists[1]?.next([{ ...WTG01, offline: true }]);
 
         expect(store.busy()).toEqual([]);
-        expect(store.turbines()).toEqual(result([{ ...WTG01, offline: true }]));
+        expect(store.turbines()).toEqual(Loadable.result([{ ...WTG01, offline: true }]));
     });
 
     it('keeps the list and says so when the Lab service stops', () => {
         const { store, lists, commands } = setUp();
-        expect(store.turbines()).toEqual(LOADING);
+        expect(store.turbines()).toEqual(Loadable.loading);
         lists[0]?.next([WTG01]);
 
         store.setOffline('WTG01', true);
@@ -86,7 +86,7 @@ describe('LabStore', () => {
         store.refresh();
         lists[1]?.next([WTG01]);
 
-        expect(store.turbines()).toEqual(result([WTG01]));
+        expect(store.turbines()).toEqual(Loadable.result([WTG01]));
     });
 
     it('asks for the list once, not on a timer', () => {

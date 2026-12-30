@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { result, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { SessionStore, type Session } from '../../../domain/access';
 import { LoginPage } from './login-page.component';
 
@@ -33,14 +33,14 @@ describe('LoginPage', () => {
     });
 
     it('tells a user without a role why they see no plant', async () => {
-        const { page } = await render(result({ name: 'Piotr Lis', permissions: [] }));
+        const { page } = await render(Loadable.result({ name: 'Piotr Lis', permissions: [] }));
 
         expect(page.textContent).toContain('Piotr Lis is logged in but has no permission to see the plant.');
         expect(page.querySelector('form')).not.toBeNull();
     });
 
     it('asks who it is when nobody is logged in', async () => {
-        const { page } = await render(result(null));
+        const { page } = await render(Loadable.result(null));
 
         expect(page.querySelector('form')).not.toBeNull();
     });

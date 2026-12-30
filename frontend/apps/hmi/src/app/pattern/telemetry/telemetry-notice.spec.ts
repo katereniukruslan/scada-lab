@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 
-import { LOADING, result, type Loadable } from '../../core/loadable';
+import { Loadable } from '../../core/loadable';
 import {
     tagValue,
     type DataQuality,
@@ -28,9 +28,9 @@ function power(device: string, quality: DataQuality, reason: QualityReason): Tag
 const SILENT = ['WTG01', 'WTG02'].map((device) => power(device, 'Bad', 'CommFailure'));
 
 function setUp() {
-    const data = signal<Loadable<TagSnapshot>>(LOADING);
+    const data = signal<Loadable<TagSnapshot>>(Loadable.loading);
     const received = (tags: readonly TagValue[]) => {
-        data.set(result({ sequence: 1, tags }));
+        data.set(Loadable.result({ sequence: 1, tags }));
     };
 
     return { data, received, notice: () => telemetryNotice(data()) };

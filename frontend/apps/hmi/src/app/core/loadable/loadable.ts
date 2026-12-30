@@ -7,13 +7,13 @@ export type Loadable<TData> =
 
 export type LoadState = Loadable<unknown>['state'];
 
-export const LOADING = { state: 'loading' } as const satisfies Loadable<never>;
+const loading = { state: 'loading' } as const satisfies Loadable<never>;
 
-export function result<TData>(value: TData): Loadable<TData> {
+function result<TData>(value: TData): Loadable<TData> {
     return { state: 'result', value };
 }
 
-export function afterFailure<TData>(data: Loadable<TData>, error: string): Loadable<TData> {
+function afterFailure<TData>(data: Loadable<TData>, error: string): Loadable<TData> {
     switch (data.state) {
         case 'loading':
         case 'error':
@@ -25,11 +25,11 @@ export function afterFailure<TData>(data: Loadable<TData>, error: string): Loada
     }
 }
 
-export function toStale<TData>(data: Loadable<TData>): Loadable<TData> {
+function toStale<TData>(data: Loadable<TData>): Loadable<TData> {
     switch (data.state) {
         case 'loading':
         case 'error':
-            return LOADING;
+            return loading;
         case 'result':
             return { state: 'stale', last: data.value, error: null };
         case 'stale':
@@ -37,10 +37,7 @@ export function toStale<TData>(data: Loadable<TData>): Loadable<TData> {
     }
 }
 
-export function mapLoadable<TData, TResult>(
-    data: Loadable<TData>,
-    change: (value: TData) => TResult,
-): Loadable<TResult> {
+function map<TData, TResult>(data: Loadable<TData>, change: (value: TData) => TResult): Loadable<TResult> {
     switch (data.state) {
         case 'loading':
         case 'error':
@@ -52,7 +49,7 @@ export function mapLoadable<TData, TResult>(
     }
 }
 
-export function lastKnownOr<TData, TFallback>(data: Loadable<TData>, fallback: TFallback): TData | TFallback {
+function lastKnownOr<TData, TFallback>(data: Loadable<TData>, fallback: TFallback): TData | TFallback {
     switch (data.state) {
         case 'loading':
         case 'error':
@@ -63,3 +60,12 @@ export function lastKnownOr<TData, TFallback>(data: Loadable<TData>, fallback: T
             return data.last;
     }
 }
+
+export const Loadable = {
+    loading,
+    result,
+    toStale,
+    afterFailure,
+    map,
+    lastKnownOr,
+};

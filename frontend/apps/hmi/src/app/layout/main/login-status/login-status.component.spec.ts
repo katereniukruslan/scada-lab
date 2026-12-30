@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { LOADING, result, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { SessionStore, type Credentials, type Session } from '../../../domain/access';
 import { LoginStatus } from './login-status.component';
 import { LoginStatusHarness } from './login-status.component.harness';
@@ -43,17 +43,17 @@ describe('LoginStatus', () => {
     });
 
     it.each([
-        ['…', LOADING],
+        ['…', Loadable.loading],
         ['–', { state: 'error', error: 'why' }],
-        ['Not logged in', result(null)],
-        ['Anna Nowak', result(ANNA)],
+        ['Not logged in', Loadable.result(null)],
+        ['Anna Nowak', Loadable.result(ANNA)],
         ['Anna Nowak', { state: 'stale', last: ANNA, error: null }],
     ] as const)('shows %s in the header', async (text, session) => {
         expect((await render(session)).user.header()).toBe(text);
     });
 
     it('closes after a login and keeps no password', async () => {
-        const { user, store } = await render(result(null));
+        const { user, store } = await render(Loadable.result(null));
         await user.open();
         expect(user.isOpen()).toBe(true);
 
@@ -65,7 +65,7 @@ describe('LoginStatus', () => {
     });
 
     it('stays open after a refusal, with the reason and an empty password', async () => {
-        const { user, store } = await render(result(ANNA));
+        const { user, store } = await render(Loadable.result(ANNA));
         store.logIn.mockImplementation(() => {
             store.changeError.set('The login or the password is wrong.');
 
@@ -82,7 +82,7 @@ describe('LoginStatus', () => {
     });
 
     it('asks the server nothing while a field is empty, and says so', async () => {
-        const { user, store } = await render(result(null));
+        const { user, store } = await render(Loadable.result(null));
         await user.open();
 
         await user.logIn('anna', '');
@@ -96,14 +96,14 @@ describe('LoginStatus', () => {
     });
 
     it('offers a logout only to somebody who is logged in', async () => {
-        const { user, store } = await render(result(ANNA));
+        const { user, store } = await render(Loadable.result(ANNA));
         await user.open();
         expect(user.isOpen()).toBe(true);
 
         await user.click('Log out');
         expect(user.isOpen()).toBe(false);
 
-        store.session.set(result(null));
+        store.session.set(Loadable.result(null));
         await user.open();
         expect(user.button('Log out')).toBeNull();
     });

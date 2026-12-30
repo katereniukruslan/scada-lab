@@ -6,7 +6,7 @@ import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { ConnectionStore, injectRetrySchedule, type ChannelState } from '../../../core/channels';
 import { describeDataError } from '../../../core/errors';
-import { afterFailure, LOADING, result, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { PlantStructureApi } from '../api/plant-structure.api';
 import type { PlantStructure } from '../model/plant-structure';
 
@@ -15,7 +15,7 @@ interface PlantStructureState {
 }
 
 export const PlantStructureStore = signalStore(
-    withState<PlantStructureState>({ structure: LOADING }),
+    withState<PlantStructureState>({ structure: Loadable.loading }),
     withProps(() => ({ _api: inject(PlantStructureApi), _connection: inject(ConnectionStore) })),
     withMethods((store) => {
         const retries = injectRetrySchedule()(() => {
@@ -30,7 +30,7 @@ export const PlantStructureStore = signalStore(
                             () => store._api.get(),
                             (error) => {
                                 patchState(store, {
-                                    structure: afterFailure(
+                                    structure: Loadable.afterFailure(
                                         store.structure(),
                                         describeDataError(error, 'plantStructure'),
                                     ),
@@ -40,7 +40,7 @@ export const PlantStructureStore = signalStore(
                         .pipe(
                             tap((structure) => {
                                 retries.recovered();
-                                patchState(store, { structure: result(structure) });
+                                patchState(store, { structure: Loadable.result(structure) });
                             }),
                         ),
                 ),

@@ -6,7 +6,7 @@ import { NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
 import { PageActivity } from '../../../core/browser';
 import { ConnectionStore, type ChannelState } from '../../../core/channels';
-import { LOADING, result } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { HistoryApi } from '../api/history.api';
 import type { TagHistory, TagHistoryQuery } from '../model/tag-history';
 import { tagHistoryResource } from './tag-history.resource';
@@ -71,13 +71,13 @@ describe('tagHistoryResource', () => {
     it('asks again 5 s after the answer', async () => {
         const { get, resource, pass } = setUp(of(FIRST));
         await pass(4_900);
-        expect(resource()).toEqual(result(FIRST));
+        expect(resource()).toEqual(Loadable.result(FIRST));
         expect(get).toHaveBeenCalledTimes(1);
 
         get.mockReturnValue(of(SECOND));
         await pass(200);
 
-        expect(resource()).toEqual(result(SECOND));
+        expect(resource()).toEqual(Loadable.result(SECOND));
     });
 
     it('never has two requests on their way', async () => {
@@ -97,7 +97,7 @@ describe('tagHistoryResource', () => {
         get.mockReturnValue(of(SECOND));
         await pass(5_000);
 
-        expect(resource()).toEqual(result(SECOND));
+        expect(resource()).toEqual(Loadable.result(SECOND));
     });
 
     it('gives up a request the server never answers and goes on', async () => {
@@ -108,7 +108,7 @@ describe('tagHistoryResource', () => {
 
         get.mockReturnValue(of(SECOND));
         await pass(5_000);
-        expect(resource()).toEqual(result(SECOND));
+        expect(resource()).toEqual(Loadable.result(SECOND));
     });
 
     it('asks less and less often while the server is in trouble, and every 5 s once it answers', async () => {
@@ -136,7 +136,7 @@ describe('tagHistoryResource', () => {
         await reconnect();
 
         expect(get).toHaveBeenCalledTimes(2);
-        expect(resource()).toEqual(result(FIRST));
+        expect(resource()).toEqual(Loadable.result(FIRST));
     });
 
     it.each([404, 500])('does not repeat a request answered with HTTP %i', async (status) => {
@@ -170,7 +170,7 @@ describe('tagHistoryResource', () => {
         TestBed.tick();
         await pass(4_900);
 
-        expect(resource()).toEqual(LOADING);
+        expect(resource()).toEqual(Loadable.loading);
         expect(get.mock.calls.map(([{ tag }]) => tag)).toEqual(['WTG01.ActivePower', 'WTG02.ActivePower']);
     });
 

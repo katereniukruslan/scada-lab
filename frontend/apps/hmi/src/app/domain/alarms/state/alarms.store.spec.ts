@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, type Observable } from 'rxjs';
 
 import type { ParseResult } from '../../../core/channels';
-import { lastKnownOr, LOADING } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM, type AlarmsStream } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import type { Alarm, AlarmList, AlarmState } from '../model/alarm';
@@ -67,7 +67,7 @@ function setUp() {
         sendWrong: () => {
             messages.next({ ok: false, error: 'alarms.0.state' });
         },
-        states: () => lastKnownOr(store.alarms(), []).map(({ state, number }) => `${state} ${String(number)}`),
+        states: () => Loadable.lastKnownOr(store.alarms(), []).map(({ state, number }) => `${state} ${String(number)}`),
         state: () => store.alarms().state,
     };
 }
@@ -79,7 +79,7 @@ describe('AlarmsStore (ADR-0043)', () => {
     it('knows nothing before the first list: not the same as no alarms', () => {
         const { store, connected, lists } = setUp();
         connected.next();
-        expect([store.alarms(), store.counts()]).toEqual([LOADING, LOADING]);
+        expect([store.alarms(), store.counts()]).toEqual([Loadable.loading, Loadable.loading]);
 
         lists[0]?.next(list(3, null));
 

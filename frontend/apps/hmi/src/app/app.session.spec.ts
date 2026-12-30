@@ -4,7 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { App } from './app.component';
 import { loginGuard, plantGuard, provideSessionWatcher } from './app.session';
-import { lastKnownOr, LOADING, result, type Loadable } from './core/loadable';
+import { Loadable } from './core/loadable';
 import { SessionStore, type Session } from './domain/access';
 
 @Component({ selector: 'hmi-plant', template: 'the plant' })
@@ -13,12 +13,12 @@ class Plant {}
 @Component({ selector: 'hmi-login', template: 'the login' })
 class Login {}
 
-const ANNA = result<Session | null>({ name: 'Anna Nowak', permissions: ['plant.read'] });
+const ANNA = Loadable.result<Session | null>({ name: 'Anna Nowak', permissions: ['plant.read'] });
 
 function open(url: string, first: Loadable<Session | null>) {
     const session = signal(first);
     const isSettled = computed(() => session().state !== 'loading');
-    const hasAccess = computed(() => lastKnownOr(session(), null) !== null);
+    const hasAccess = computed(() => Loadable.lastKnownOr(session(), null) !== null);
     TestBed.configureTestingModule({
         providers: [
             provideRouter([
@@ -44,7 +44,7 @@ function open(url: string, first: Loadable<Session | null>) {
 
 describe('The session and the address', () => {
     it('shows nothing until the server has answered, then the screen of the address', async () => {
-        const { session, router, settle, text } = open('/trends?tag=a', LOADING);
+        const { session, router, settle, text } = open('/trends?tag=a', Loadable.loading);
         TestBed.tick(); // whenStable() would wait for the guard
         expect(text()).toBe('');
 
@@ -56,7 +56,7 @@ describe('The session and the address', () => {
     });
 
     it.each([
-        ['nobody is logged in', result(null)],
+        ['nobody is logged in', Loadable.result(null)],
         ['the server does not answer', { state: 'error', error: 'why' }],
     ] as const)('goes to the login when %s, and remembers the screen', async (_, session) => {
         const { router, settle, text } = open('/trends?tag=a', session);
@@ -74,7 +74,7 @@ describe('The session and the address', () => {
     });
 
     it('goes from the login to the screen the user came from, once somebody is logged in', async () => {
-        const { fixture, session, router, settle, text } = open('/trends?tag=a', result(null));
+        const { fixture, session, router, settle, text } = open('/trends?tag=a', Loadable.result(null));
         await settle();
         expect(text()).toBe('the login');
 
@@ -89,7 +89,7 @@ describe('The session and the address', () => {
         const { fixture, session, router, settle, text } = open('/alarms', ANNA);
         await settle();
 
-        session.set(result(null));
+        session.set(Loadable.result(null));
         await fixture.whenStable();
 
         expect(text()).toBe('the login');

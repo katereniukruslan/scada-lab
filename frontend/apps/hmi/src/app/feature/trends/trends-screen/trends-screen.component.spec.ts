@@ -7,7 +7,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ConnectionStore } from '../../../core/channels';
-import { result, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { NOW, workstationTimeFormat } from '../../../core/time';
 import { TelemetryStore } from '../../../domain/telemetry';
 import { TIME_FORMAT, TrendChart } from '../../../ui';
@@ -17,7 +17,10 @@ const PRESENT = Date.UTC(2026, 11, 26, 12);
 const HOUR = 3_600_000;
 const iso = (time: number): string => new Date(time).toISOString();
 
-const TAGS = result({ sequence: 1, tags: [{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }] });
+const TAGS = Loadable.result({
+    sequence: 1,
+    tags: [{ name: 'WTG01.ActivePower', unit: 'kW' }, { name: 'WTG01.WindSpeed' }],
+});
 
 async function open(url: string, telemetry: Loadable<unknown> = TAGS) {
     TestBed.configureTestingModule({

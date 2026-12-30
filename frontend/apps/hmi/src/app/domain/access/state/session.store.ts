@@ -6,7 +6,7 @@ import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { PageActivity } from '../../../core/browser';
 import { CHANNEL_CONFIG, injectRetrySchedule } from '../../../core/channels';
-import { afterFailure, lastKnownOr, LOADING, result, type Loadable } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
 import { SESSION_BROADCAST, type SessionMessage } from '../api/session-broadcast';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
@@ -23,7 +23,7 @@ interface SessionState {
 
 export const SessionStore = signalStore(
     { providedIn: 'root' },
-    withState<SessionState>({ session: LOADING, isChanging: false, changeError: null }),
+    withState<SessionState>({ session: Loadable.loading, isChanging: false, changeError: null }),
     withProps(() => ({
         _api: inject(AccessApi),
         _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
@@ -48,7 +48,7 @@ export const SessionStore = signalStore(
                             () => store._api.getSession(),
                             (error) => {
                                 patchState(store, {
-                                    session: afterFailure(store.session(), describeSessionError(error)),
+                                    session: Loadable.afterFailure(store.session(), describeSessionError(error)),
                                 });
                             },
                             () => true,
@@ -56,7 +56,7 @@ export const SessionStore = signalStore(
                         .pipe(
                             tap((session) => {
                                 retries.recovered();
-                                patchState(store, { session: result(session) });
+                                patchState(store, { session: Loadable.result(session) });
                             }),
                         ),
                 ),
@@ -72,7 +72,7 @@ export const SessionStore = signalStore(
 
             try {
                 const answer = await firstValueFrom(request.pipe(timeout(store._config.requestTimeoutMs)));
-                patchState(store, { session: result(sessionOf(answer)) });
+                patchState(store, { session: Loadable.result(sessionOf(answer)) });
                 load(); // Drops an answer still on its way from before the change.
                 store._broadcast.send(message);
 
@@ -97,7 +97,7 @@ export const SessionStore = signalStore(
             },
             logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, 'logout'),
             may: (permission: Permission): boolean =>
-                lastKnownOr(store.session(), null)?.permissions.includes(permission) ?? false,
+                Loadable.lastKnownOr(store.session(), null)?.permissions.includes(permission) ?? false,
             forgetError(): void {
                 patchState(store, { changeError: null });
             },

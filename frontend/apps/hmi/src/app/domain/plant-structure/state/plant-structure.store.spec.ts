@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError, type Observable } from 'rxjs';
 
 import { ConnectionStore, type ChannelState } from '../../../core/channels';
-import { LOADING, result } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { PlantStructureApi } from '../api/plant-structure.api';
 import type { PlantStructure } from '../model/plant-structure';
 import { PlantStructureStore } from './plant-structure.store';
@@ -40,16 +40,16 @@ describe('PlantStructureStore', () => {
     it('is loading from the request to the answer', () => {
         const answer = new Subject<PlantStructure>();
         const store = load(answer);
-        expect(store.structure()).toEqual(LOADING);
+        expect(store.structure()).toEqual(Loadable.loading);
 
         answer.next(STRUCTURE);
-        expect(store.structure()).toEqual(result(STRUCTURE));
+        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
     });
 
     it('has the feeders once the server answered', () => {
         const store = load(of(STRUCTURE));
 
-        expect(store.structure()).toEqual(result(STRUCTURE));
+        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
     });
 
     it('says why there is no structure', () => {
@@ -65,7 +65,7 @@ describe('PlantStructureStore', () => {
         state.set('connected');
         TestBed.tick();
 
-        expect(store.structure()).toEqual(result(STRUCTURE));
+        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
     });
 
     it('keeps the structure while the server is away', () => {
@@ -96,7 +96,7 @@ describe('PlantStructureStore', () => {
             expect(store.structure()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
 
             answer.next(STRUCTURE);
-            expect(store.structure()).toEqual(result(STRUCTURE));
+            expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
         });
 
         it.each([404, 500])('does not repeat a request answered with HTTP %i', (status) => {

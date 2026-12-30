@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { filter, NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
 import { PageActivity } from '../../../core/browser';
-import { result } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { AccessApi } from '../api/access.api';
 import { SESSION_BROADCAST, type SessionMessage } from '../api/session-broadcast';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
@@ -44,7 +44,7 @@ function setUp(first: Observable<Session | null>) {
 
 describe('SessionStore', () => {
     it('asks the server who is logged in: the browser stores nothing', () => {
-        expect(setUp(of(ANNA)).store.session()).toEqual(result(ANNA));
+        expect(setUp(of(ANNA)).store.session()).toEqual(Loadable.result(ANNA));
     });
 
     it('shows the next operator after a login over the present one', async () => {
@@ -52,7 +52,7 @@ describe('SessionStore', () => {
         api.getSession.mockReturnValue(of(PIOTR));
 
         expect(await store.logIn(CREDENTIALS)).toBe(true);
-        expect(store.session()).toEqual(result(PIOTR));
+        expect(store.session()).toEqual(Loadable.result(PIOTR));
     });
 
     it('keeps the present operator when the login is refused, and says why until the next attempt', async () => {
@@ -60,7 +60,7 @@ describe('SessionStore', () => {
         api.logIn.mockReturnValueOnce(refusal(401));
 
         expect(await store.logIn(CREDENTIALS)).toBe(false);
-        expect(store.session()).toEqual(result(ANNA));
+        expect(store.session()).toEqual(Loadable.result(ANNA));
         expect(store.changeError()).toBe('The login or the password is wrong.');
 
         api.logIn.mockReturnValueOnce(NEVER);
@@ -83,11 +83,11 @@ describe('SessionStore', () => {
         api.logOut.mockReturnValueOnce(refusal(503));
 
         expect(await store.logOut()).toBe(false);
-        expect(store.session()).toEqual(result(ANNA));
+        expect(store.session()).toEqual(Loadable.result(ANNA));
 
         api.getSession.mockReturnValue(of(null));
         expect(await store.logOut()).toBe(true);
-        expect(store.session()).toEqual(result(null));
+        expect(store.session()).toEqual(Loadable.result(null));
     });
 
     it('allows what the server listed, and nothing before it answered', () => {
@@ -130,7 +130,7 @@ describe('SessionStore', () => {
         await store.logIn(CREDENTIALS);
         late.next(null);
 
-        expect(store.session()).toEqual(result(PIOTR));
+        expect(store.session()).toEqual(Loadable.result(PIOTR));
     });
 
     describe('while the page is open', () => {
@@ -142,10 +142,10 @@ describe('SessionStore', () => {
             api.getSession.mockReturnValue(of(null));
 
             vi.advanceTimersByTime(29_000);
-            expect(store.session()).toEqual(result(ANNA));
+            expect(store.session()).toEqual(Loadable.result(ANNA));
 
             vi.advanceTimersByTime(1_000);
-            expect(store.session()).toEqual(result(null));
+            expect(store.session()).toEqual(Loadable.result(null));
         });
 
         it('ACCESS-3: keeps the operator inside when the sessions cannot be read', () => {
@@ -188,7 +188,7 @@ describe('SessionStore', () => {
 
         messages.next(message);
 
-        expect(store.session()).toEqual(result(null));
+        expect(store.session()).toEqual(Loadable.result(null));
     });
 
     it('asks at once when any request was refused, and believes only the answer', () => {
@@ -196,11 +196,11 @@ describe('SessionStore', () => {
 
         TestBed.inject(UNAUTHORIZED_REQUESTS).next();
         expect(api.getSession).toHaveBeenCalledTimes(2);
-        expect(store.session()).toEqual(result(ANNA));
+        expect(store.session()).toEqual(Loadable.result(ANNA));
 
         api.getSession.mockReturnValue(of(null));
         TestBed.inject(UNAUTHORIZED_REQUESTS).next();
-        expect(store.session()).toEqual(result(null));
+        expect(store.session()).toEqual(Loadable.result(null));
     });
 
     it('announces every login, here or in another page: the old session ended with its connections', async () => {
@@ -243,6 +243,6 @@ describe('SessionStore', () => {
 
         vi.advanceTimersByTime(1_000);
 
-        expect(store.session()).toEqual(result(ANNA));
+        expect(store.session()).toEqual(Loadable.result(ANNA));
     });
 });

@@ -1,6 +1,6 @@
 import { Component, computed, inject, model } from '@angular/core';
 
-import { lastKnownOr } from '../../../core/loadable';
+import { Loadable } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
 import { loadableNotice } from '../../../pattern/loadable';
 import { NoticeText, type Notice } from '../../../ui';
@@ -21,12 +21,12 @@ export class FaultPanel {
 
     public readonly selected = model.required<string | null>();
 
-    protected readonly turbines = computed(() => lastKnownOr(this.lab.turbines(), []));
+    protected readonly turbines = computed(() => Loadable.lastKnownOr(this.lab.turbines(), []));
     protected readonly turbine = computed(() => this.turbines().find(({ id }) => id === this.selected()) ?? null);
     protected readonly placeholder = computed(() => {
         const id = this.selected();
 
-        if (id === null || lastKnownOr(this.lab.turbines(), null) === null) return FAULT_INJECTION_TEXTS.hint;
+        if (id === null || Loadable.lastKnownOr(this.lab.turbines(), null) === null) return FAULT_INJECTION_TEXTS.hint;
 
         return FAULT_INJECTION_TEXTS.notRunning(id);
     });
