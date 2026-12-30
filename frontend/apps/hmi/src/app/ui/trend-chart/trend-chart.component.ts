@@ -1,41 +1,35 @@
 import { formatNumber } from '@angular/common';
-import { Component, computed, inject, input, LOCALE_ID, output, signal } from '@angular/core';
+import { Component, computed, inject, input, LOCALE_ID, output } from '@angular/core';
 
 import { TIME_FORMAT } from '../time-format/time-format';
 import { TrendCanvas } from './trend-canvas/trend-canvas.component';
 import type { TrendPicture } from './trend-canvas/trend-drawing';
 import {
-    durations,
     segmentIndexAt,
     timeLabels,
     timeShare,
+    timeWithin,
     trendColumns,
     trendSegments,
     trendZones,
     valueScale,
     type TimeRange,
-    type TrendSegment,
-    type TrendZone,
 } from './trend-chart.geometry';
 import { TREND_CHART_TEXTS } from './trend-chart.texts';
+import { TrendCursor } from './trend-cursor';
+import { TrendKey } from './trend-key/trend-key.component';
+import { trendReading } from './trend-reading';
 import type { TrendSpan } from './trend-span';
 
-const DAY = 24 * 60 * 60 * 1000;
-const KINDS: readonly TrendZone['kind'][] = ['questionable', 'unreliable', 'gap'];
 const NAMED_WIDTH = 30;
 const LINE_STATES = ['reliable', 'questionable', 'unreliable'] as const;
 const DRAG_DISTANCE = 5;
-const LARGE_STEP = 0.1;
-
-type Anchor =
-    | { readonly by: 'keyboard'; readonly time: Date }
-    | { readonly by: 'pointer'; readonly time: Date; readonly clientX: number };
 
 @Component({
     selector: 'hmi-trend-chart',
-    imports: [TrendCanvas],
+    imports: [TrendCanvas, TrendKey],
     templateUrl: './trend-chart.template.html',
-    styleUrl: './trend-chart.style.css',
+    styleUrls: ['./trend-marks.style.css', './trend-chart.style.css'],
 })
 export class TrendChart {
     private readonly locale = inject(LOCALE_ID);
@@ -55,37 +49,15 @@ export class TrendChart {
 
     public readonly periodSelected = output<TimeRange>();
 
-    private readonly pointed = signal<Date | null>(null);
-    private readonly pinned = signal<Date | null>(null);
-    private readonly anchor = signal<Anchor | null>(null);
-
     private readonly range = computed(() => ({ from: this.from(), to: this.to() }));
     private readonly scale = computed(() => valueScale(this.spans()));
-    private readonly segments = computed(() => trendSegments(this.spans(), this.range()));
+    protected readonly segments = computed(() => trendSegments(this.spans(), this.range()));
+    private readonly words = computed(() => ({ locale: this.locale, unit: this.unit(), gap: this.gapText() }));
+
+    protected readonly cursor = new TrendCursor(this.range, this.segments);
+    private pressedX = 0;
 
     protected readonly zones = computed(() => trendZones(this.segments(), this.range()));
-    protected readonly key = computed(() => {
-        const lasted = durations(this.segments());
-
-        return KINDS.flatMap((kind) => {
-            const ms = lasted.get(kind);
-            const name = kind === 'gap' ? this.gapText() : this.texts.states[kind];
-
-            return ms === undefined ? [] : [{ kind, text: `${name}: ${this.texts.duration(ms)}` }];
-        });
-    });
-
-    protected readonly hasBand = computed(() => this.spans().some(({ min, max }) => min !== max));
-
-    protected readonly summary = computed(() => {
-        const reliable = this.spans().filter(({ state }) => state === 'reliable');
-        const lows = reliable.flatMap(({ min }) => min ?? []);
-        const highs = reliable.flatMap(({ max }) => max ?? []);
-        const low = lows.reduce((a, b) => Math.min(a, b), Infinity);
-        const high = highs.reduce((a, b) => Math.max(a, b), -Infinity);
-
-        return low > high ? this.texts.noReliableValues : `${this.texts.reliableValues}: ${this.valueText(low, high)}`;
-    });
 
     protected readonly picture = computed<TrendPicture>(() => ({
         range: this.range(),
@@ -98,31 +70,23 @@ export class TrendChart {
 
     protected readonly zoneText = computed(() => this.timeFormat.zoneName(this.to()));
 
-    protected readonly cursor = computed(() => {
-        const time = this.pointed() ?? this.pinned();
+    protected readonly reading = computed(() => {
+        const time = this.cursor.time();
         const segments = this.segments();
 
         if (time === null) return null;
-        const inside = this.inRange(time.getTime());
-        const segment = segments[segmentIndexAt(segments, inside)];
+        const segment = segments[segmentIndexAt(segments, time)];
 
         return segment === undefined
             ? null
-            : { left: timeShare(inside, this.range()), text: `${this.timeText(inside)}  ${this.reading(segment)}` };
-    });
-
-    private readonly selection = computed<TimeRange | null>(() => {
-        const anchor = this.anchor();
-        const end = anchor?.by === 'pointer' ? this.pointed() : this.pinned();
-
-        if (anchor === null || end === null) return null;
-        const [from, to] = [anchor.time.getTime(), end.getTime()].sort((a, b) => a - b).map((ms) => this.inRange(ms));
-
-        return from === undefined || to === undefined || from >= to ? null : { from, to };
+            : {
+                  left: timeShare(time, this.range()),
+                  text: `${this.timeText(time)}  ${trendReading.segment(segment, this.words())}`,
+              };
     });
 
     protected readonly band = computed(() => {
-        const selection = this.selection();
+        const selection = this.cursor.selection();
 
         if (selection === null) return null;
         const left = timeShare(selection.from, this.range());
@@ -131,9 +95,9 @@ export class TrendChart {
     });
 
     protected readonly said = computed(() => {
-        const selection = this.selection();
+        const selection = this.cursor.selection();
 
-        if (selection === null) return this.cursor()?.text;
+        if (selection === null) return this.reading()?.text;
         const { from, to } = selection;
 
         return this.texts.selection(
@@ -144,136 +108,52 @@ export class TrendChart {
     });
 
     protected point(event: PointerEvent, area: HTMLElement): void {
-        this.pointed.set(this.timeAt(event, area));
-    }
-
-    protected leave(): void {
-        if (this.anchor()?.by !== 'pointer') this.pointed.set(null);
+        this.cursor.point(this.timeAt(event, area));
     }
 
     protected press(event: PointerEvent, area: HTMLElement): void {
         if (event.button !== 0) return;
         const time = this.timeAt(event, area);
-        this.pinned.set(time);
-        this.anchor.set(null);
+        this.cursor.pin(time);
 
         if (!this.selectable() || event.pointerType === 'touch') return;
-        this.pointed.set(time);
-        this.anchor.set({ by: 'pointer', time, clientX: event.clientX });
+        this.cursor.drag(time);
+        this.pressedX = event.clientX;
         area.setPointerCapture(event.pointerId);
     }
 
     protected release(event: PointerEvent): void {
-        const anchor = this.anchor();
-
-        if (anchor?.by !== 'pointer') return;
-        if (Math.abs(event.clientX - anchor.clientX) >= DRAG_DISTANCE) this.select();
-        this.anchor.set(null);
-    }
-
-    protected cancel(): void {
-        this.anchor.set(null);
-        this.pointed.set(null);
-    }
-
-    protected focus(): void {
-        if (this.pinned() === null) this.pinned.set(this.segments().at(-1)?.from ?? null);
-    }
-
-    protected blur(): void {
-        this.anchor.set(null);
-        this.pinned.set(null);
+        if (!this.cursor.isDragged()) return;
+        if (Math.abs(event.clientX - this.pressedX) >= DRAG_DISTANCE) this.select();
+        this.cursor.deselect();
     }
 
     protected move(event: KeyboardEvent): void {
         if (event.key === 'Enter' || event.key === 'Escape') {
             if (event.key === 'Enter') this.select();
-            this.anchor.set(null);
+            this.cursor.deselect();
 
             return;
         }
 
-        const time = this.keyTarget(event.key);
-
-        if (time === null) return;
-        event.preventDefault();
-
-        if (!event.shiftKey || !this.selectable()) this.anchor.set(null);
-        else if (this.anchor() === null) this.anchor.set({ by: 'keyboard', time: this.pinned() ?? this.to() });
-        this.pinned.set(time);
+        if (this.cursor.move(event.key, event.shiftKey && this.selectable())) event.preventDefault();
     }
 
     private select(): void {
-        const selection = this.selection();
+        const selection = this.cursor.selection();
 
         if (selection !== null) this.periodSelected.emit(selection);
     }
 
-    private keyTarget(key: string): Date | null {
-        const segments = this.segments();
-        const now = this.pinned() ?? this.to();
-        const index = segmentIndexAt(segments, this.inRange(now.getTime()));
-        const page = (this.to().getTime() - this.from().getTime()) * LARGE_STEP;
-
-        switch (key) {
-            case 'ArrowLeft':
-            case 'ArrowDown':
-                return segments[Math.max(0, index - 1)]?.from ?? null;
-            case 'ArrowRight':
-            case 'ArrowUp':
-                return segments[Math.min(segments.length - 1, index + 1)]?.from ?? null;
-            case 'PageDown':
-                return this.inRange(now.getTime() - page);
-            case 'PageUp':
-                return this.inRange(now.getTime() + page);
-            case 'Home':
-                return this.from();
-            case 'End':
-                return this.to();
-            default:
-                return null;
-        }
-    }
-
     private timeAt(event: PointerEvent, area: HTMLElement): Date {
         const { left, width } = area.getBoundingClientRect();
-        const from = this.from().getTime();
+        const { from, to } = this.range();
+        const share = (event.clientX - left) / width;
 
-        return this.inRange(from + ((event.clientX - left) / width) * (this.to().getTime() - from));
-    }
-
-    private inRange(ms: number): Date {
-        return new Date(Math.min(this.to().getTime(), Math.max(this.from().getTime(), ms)));
-    }
-
-    private reading({ kind, min, max, mean }: TrendSegment): string {
-        if (kind === 'gap') return this.gapText();
-        const value =
-            min === null || max === null || mean === null ? this.texts.noValue : this.spanText(min, max, mean);
-
-        return kind === 'reliable' ? value : `${value} (${this.texts.states[kind].toLowerCase()})`;
-    }
-
-    private spanText(min: number, max: number, mean: number): string {
-        return min === max
-            ? this.valueText(min, max)
-            : this.texts.mean(this.valueText(mean, mean), this.valueText(min, max));
-    }
-
-    private valueText(min: number, max: number): string {
-        const [low, high] = [min, max].map((value) => formatNumber(value, this.locale, '1.0-2'));
-
-        return `${low === high ? String(low) : `${String(low)} to ${String(high)}`} ${this.unit()}`.trimEnd();
+        return timeWithin(from.getTime() + share * (to.getTime() - from.getTime()), this.range());
     }
 
     private timeText(time: Date): string {
-        const isOneDay = Math.floor(this.clockMs(this.from()) / DAY) === Math.floor(this.clockMs(this.to()) / DAY);
-
-        return `${this.timeFormat.format(time, isOneDay ? 'time' : 'dateTime')} ${this.timeFormat.zoneName(time)}`;
-    }
-
-    /** As if the clock of the zone were UTC: a day ends where it ends there. */
-    private clockMs(time: Date): number {
-        return time.getTime() + this.timeFormat.offsetMs(time);
+        return trendReading.moment(time, this.range(), this.timeFormat);
     }
 }

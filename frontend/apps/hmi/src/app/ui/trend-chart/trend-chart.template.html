@@ -1,4 +1,4 @@
-@let at = cursor();
+@let at = reading();
 @let selected = band();
 <div class="chart" role="group" [attr.aria-label]="label()">
     <span class="unit" aria-hidden="true">{{ unit() }}</span>
@@ -38,12 +38,12 @@
             [attr.aria-valuetext]="said()"
             [attr.aria-description]="selectable() ? texts.howToSelect : null"
             (pointermove)="point($event, area)"
-            (pointerleave)="leave()"
+            (pointerleave)="cursor.leave()"
             (pointerdown)="press($event, area)"
             (pointerup)="release($event)"
-            (pointercancel)="cancel()"
-            (focus)="focus()"
-            (blur)="blur()"
+            (pointercancel)="cursor.cancelDrag()"
+            (focus)="cursor.focus()"
+            (blur)="cursor.blur()"
             (keydown)="move($event)"
         ></div>
     </div>
@@ -64,15 +64,5 @@
 
     <span class="time-zone" aria-hidden="true">{{ zoneText() }}</span>
 
-    <ul class="key">
-        <li>{{ summary() }}</li>
-
-        @for (item of key(); track item.kind) {
-            <li><span class="sample" [attr.data-kind]="item.kind"></span>{{ item.text }}</li>
-        }
-
-        @if (hasBand()) {
-            <li>{{ texts.band }}</li>
-        }
-    </ul>
+    <hmi-trend-key class="key" [spans]="spans()" [segments]="segments()" [unit]="unit()" [gapText]="gapText()" />
 </div>

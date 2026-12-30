@@ -1,0 +1,11 @@
+<ul>
+    <li>{{ summary() }}</li>
+
+    @for (item of marks(); track item.kind) {
+        <li><span class="sample" [attr.data-kind]="item.kind"></span>{{ item.text }}</li>
+    }
+
+    @if (hasBand()) {
+        <li>{{ texts.band }}</li>
+    }
+</ul>

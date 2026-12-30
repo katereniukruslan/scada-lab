@@ -1,0 +1,22 @@
+ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hmi-space-xs) var(--hmi-space-lg);
+    margin: 0;
+    padding: 0;
+    font: var(--hmi-font-caption);
+    color: var(--hmi-color-text-secondary);
+    list-style: none;
+}
+
+li {
+    display: flex;
+    gap: var(--hmi-space-xs);
+    align-items: center;
+}
+
+.sample {
+    width: var(--hmi-space-xl);
+    height: var(--hmi-space-md);
+    border: var(--hmi-border-width) solid var(--hmi-color-control-border);
+}

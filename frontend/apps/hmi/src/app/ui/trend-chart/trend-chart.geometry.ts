@@ -180,6 +180,10 @@ export function trendColumns(segments: readonly TrendSegment[], states: readonly
     return { times, lines: states.flatMap((state) => [line(state, 'max'), line(state, 'min'), line(state, 'mean')]) };
 }
 
+export function timeWithin(ms: number, { from, to }: TimeRange): Date {
+    return new Date(Math.min(to.getTime(), Math.max(from.getTime(), ms)));
+}
+
 export function timeShare(time: Date, { from, to }: TimeRange): number {
     return round((100 * (time.getTime() - from.getTime())) / (to.getTime() - from.getTime()));
 }

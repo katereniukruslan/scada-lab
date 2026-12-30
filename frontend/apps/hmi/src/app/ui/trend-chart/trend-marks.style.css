@@ -1,0 +1,12 @@
+/* A mark on the chart and its sample in the key look the same. */
+[data-kind='questionable'] {
+    background: repeating-linear-gradient(45deg, var(--hmi-color-quality-questionable) 0 1px, transparent 1px 7px);
+}
+
+[data-kind='unreliable'] {
+    background: repeating-linear-gradient(-45deg, var(--hmi-color-quality-unreliable) 0 1px, transparent 1px 7px);
+}
+
+[data-kind='gap'] {
+    background: var(--hmi-color-card-dimmed);
+}
