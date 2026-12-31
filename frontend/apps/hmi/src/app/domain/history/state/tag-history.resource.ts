@@ -1,7 +1,7 @@
 import { inject, type Signal } from '@angular/core';
 
-import { refreshedResource } from '../../../core/channels';
 import type { Loadable } from '../../../core/loadable';
+import { refreshedResource } from '../../../core/resource';
 import { NOW } from '../../../core/time';
 import { HistoryApi } from '../api/history.api';
 import { mayGrow, type TagHistory, type TagHistoryQuery } from '../model/tag-history';

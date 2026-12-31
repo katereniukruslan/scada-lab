@@ -6,7 +6,7 @@ Where code goes and how it is written. The reasons are in ADR-0041 (structure, s
 
 ```
 apps/hmi/src/app/
-  core/       infrastructure: browser, channels, errors, loadable, navigation, theme, time
+  core/       infrastructure: browser, channels, errors, loadable, navigation, resource, theme, time
   domain/     headless domains: access, telemetry, alarms, history, plant-structure, lab
   layout/     frames around the screens: the shell and its parts
   ui/         components with inputs and outputs only; ui/symbols/ for diagrams
@@ -84,7 +84,7 @@ All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A va
 - **A bad value cannot be read as a good one.** `TagValue` is a union by `quality`: only `Good` has `value`, the others have `last`, so `tag.value` without a look at the quality does not compile. For a decision take `value` of a `Good` tag; to show the number with its quality, `TagValue.lastKnown(tag)`. Make one with `TagValue.of()`, in tests too: it refuses what breaks ADR-0002, as the constructor of the server does.
 - The connection says only that the channel is open. Whether values are live, only the store knows (`state` of its data).
 - `domain/alarms` needs no deltas: the hub sends the whole list, the greater `sequence` wins, and a new connection starts over.
-- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/channels` asks again every 5 s, or on `refreshOn` when the server says that there is something new, and less often while it fails (ADR-0025). Filters, sorting and page come from the URL.
+- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/resource` asks again every 5 s, or on `refreshOn` when the server says that there is something new, and less often while it fails (ADR-0025). Filters, sorting and page come from the URL.
 
 ## Forms
 

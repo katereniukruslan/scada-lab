@@ -2,8 +2,9 @@ import { computed, inject, type Signal } from '@angular/core';
 
 import { merge } from 'rxjs';
 
-import { refreshedResource, staleUnlessConnected } from '../../../core/channels';
+import { staleUnlessConnected } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
+import { refreshedResource } from '../../../core/resource';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import type { AlarmLogLine } from '../model/alarm';

@@ -21,11 +21,9 @@ import {
 } from 'rxjs';
 
 import { PageActivity } from '../browser';
+import { CHANNEL_CONFIG, ConnectionStore, retryDelayMs } from '../channels';
 import { isRetryable } from '../errors';
 import { Loadable } from '../loadable';
-import { CHANNEL_CONFIG } from './channel.config';
-import { retryDelayMs } from './model/retry-delay';
-import { ConnectionStore } from './state/connection.store';
 
 const REFRESH_MS = 5_000;
 
