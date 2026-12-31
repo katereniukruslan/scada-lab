@@ -5,8 +5,8 @@ import { filter, fromEvent, type Observable } from 'rxjs';
 export class PageBroadcast<TMessage extends string> {
     private readonly channel: BroadcastChannel;
 
-    public constructor(domain: string) {
-        this.channel = new BroadcastChannel(`scada-hmi.${domain}`);
+    public constructor(name: string) {
+        this.channel = new BroadcastChannel(`scada-hmi.${name}`);
         inject(DestroyRef).onDestroy(() => {
             this.channel.close();
         });

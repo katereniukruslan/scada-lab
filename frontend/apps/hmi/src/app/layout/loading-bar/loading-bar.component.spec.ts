@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { WaitingPlaces } from '../../core/loadable';
+import { LoadingBlocks } from '../../core/loadable';
 import { LoadingBar } from './loading-bar.component';
 
 function render() {
@@ -18,7 +18,7 @@ function render() {
         return element instanceof HTMLElement && element.classList.contains('active');
     };
 
-    return { navigation, isActive, waiting: TestBed.inject(WaitingPlaces) };
+    return { navigation, isActive, loadingBlocks: TestBed.inject(LoadingBlocks) };
 }
 
 describe('LoadingBar', () => {
@@ -33,9 +33,9 @@ describe('LoadingBar', () => {
         expect(await isActive()).toBe(false);
     });
 
-    it('runs until the last place has its first data', async () => {
-        const { waiting, isActive } = render();
-        const [first, second] = [waiting.begin(), waiting.begin()];
+    it('runs until the last block has its first data', async () => {
+        const { loadingBlocks, isActive } = render();
+        const [first, second] = [loadingBlocks.add(), loadingBlocks.add()];
 
         first();
         expect(await isActive()).toBe(true);

@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { WaitingPlaces } from '../../core/loadable';
+import { LoadingBlocks } from '../../core/loadable';
 
 @Component({
     selector: 'hmi-loading-bar',
@@ -11,7 +11,7 @@ import { WaitingPlaces } from '../../core/loadable';
 })
 export class LoadingBar {
     private readonly navigation = inject(Router).currentNavigation;
-    private readonly waiting = inject(WaitingPlaces);
+    private readonly loadingBlocks = inject(LoadingBlocks);
 
-    protected readonly isActive = computed(() => this.navigation() !== null || this.waiting.any());
+    protected readonly isActive = computed(() => this.navigation() !== null || this.loadingBlocks.any());
 }

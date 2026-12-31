@@ -6,8 +6,8 @@ import { PageBroadcast } from './page-broadcast';
 
 const create = () => TestBed.runInInjectionContext(() => new PageBroadcast<'started' | 'stopped'>('test'));
 
-function openPage(domain = 'test'): BroadcastChannel {
-    const page = new BroadcastChannel(`scada-hmi.${domain}`);
+function openPage(name = 'test'): BroadcastChannel {
+    const page = new BroadcastChannel(`scada-hmi.${name}`);
     onTestFinished(() => {
         page.close();
     });
@@ -26,7 +26,7 @@ describe('PageBroadcast', () => {
         expect(await received).toMatchObject({ data: 'started' });
     });
 
-    it('does not hear another domain', async () => {
+    it('does not hear a channel with another name', async () => {
         const heard = vi.fn();
         const broadcast = create();
         broadcast.received('started').subscribe(heard);

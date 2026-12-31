@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 
-import { BrowserStorage } from './browser-storage';
+import { LocalStorage } from './local-storage';
 
-describe('BrowserStorage', () => {
+describe('LocalStorage', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         localStorage.clear();
     });
 
     it('keeps a value and gives it back, null for a key never written', () => {
-        const storage = TestBed.inject(BrowserStorage);
+        const storage = TestBed.inject(LocalStorage);
 
         expect(storage.write('hmi.test', 'dark')).toBe(true);
         expect(storage.read('hmi.test')).toBe('dark');
@@ -26,7 +26,7 @@ describe('BrowserStorage', () => {
         vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
         vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
         vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
-        const storage = TestBed.inject(BrowserStorage);
+        const storage = TestBed.inject(LocalStorage);
 
         expect(storage.write('hmi.test', 'dark')).toBe(false);
         expect(storage.read('hmi.test')).toBeNull();

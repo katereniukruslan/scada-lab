@@ -14,7 +14,7 @@ import {
     type EmbeddedViewRef,
 } from '@angular/core';
 
-import { WaitingPlaces, type Loadable } from '../../core/loadable';
+import { LoadingBlocks, type Loadable } from '../../core/loadable';
 import { Placeholder } from '../../ui';
 import { RowsPlaceholder } from './rows-placeholder.component';
 
@@ -30,7 +30,7 @@ export class Loaded<TData> {
     private readonly container = inject(ViewContainerRef);
     private readonly renderer = inject(Renderer2);
     private readonly environment = inject(EnvironmentInjector);
-    private readonly places = inject(WaitingPlaces);
+    private readonly loadingBlocks = inject(LoadingBlocks);
 
     public readonly hmiLoaded = input.required<Loadable<TData>>();
     public readonly hmiLoadedEmpty = input<string>();
@@ -43,7 +43,7 @@ export class Loaded<TData> {
     public constructor() {
         effect((onCleanup) => {
             if (this.isWaiting()) {
-                onCleanup(this.places.begin());
+                onCleanup(this.loadingBlocks.add());
             }
         });
 

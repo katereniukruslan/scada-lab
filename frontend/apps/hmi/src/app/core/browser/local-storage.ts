@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
-export class BrowserStorage {
+export class LocalStorage {
     private readonly window = inject(DOCUMENT).defaultView;
 
     public read(key: string): string | null {

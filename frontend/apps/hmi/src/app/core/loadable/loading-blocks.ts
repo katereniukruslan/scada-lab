@@ -1,12 +1,12 @@
 import { computed, Injectable, signal } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
-export class WaitingPlaces {
+export class LoadingBlocks {
     private readonly count = signal(0);
 
     public readonly any = computed(() => this.count() > 0);
 
-    public begin(): () => void {
+    public add(): () => void {
         this.count.update((count) => count + 1);
 
         return () => {

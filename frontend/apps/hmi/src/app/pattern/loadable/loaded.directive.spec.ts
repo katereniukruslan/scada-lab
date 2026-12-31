@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { Loadable, WaitingPlaces } from '../../core/loadable';
+import { Loadable, LoadingBlocks } from '../../core/loadable';
 import { Loaded } from './loaded.directive';
 
 @Component({
@@ -103,9 +103,9 @@ describe('*hmiLoaded', () => {
         expect(text()).toBe('…');
     });
 
-    it('counts as waiting only while nothing came yet', async () => {
+    it('counts as loading only while nothing came yet', async () => {
         const { fixture, show } = await render();
-        const { any } = TestBed.inject(WaitingPlaces);
+        const { any } = TestBed.inject(LoadingBlocks);
         expect(any()).toBe(true);
 
         await show({ state: 'error', error: 'why' });

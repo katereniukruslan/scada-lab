@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 
-import { BrowserStorage } from '../browser';
+import { LocalStorage } from '../browser';
 
 export const HMI_THEMES = ['light', 'dark'] as const;
 export type HmiTheme = (typeof HMI_THEMES)[number];
@@ -24,7 +24,7 @@ function isTheme(value: string | null): value is HmiTheme {
 @Injectable({ providedIn: 'root' })
 export class ThemeSetting {
     private readonly document = inject(DOCUMENT);
-    private readonly storage = inject(BrowserStorage);
+    private readonly storage = inject(LocalStorage);
     private readonly options = inject(HMI_THEME_OPTIONS);
 
     private readonly theme = signal<HmiTheme>(this.options.initial);
