@@ -20,6 +20,8 @@
 </div>
 
 <hmi-turbine-faults
+    data-testid="selected-turbine"
+    [class.hmi-stale]="lab.turbines().state === 'stale'"
     [turbine]="turbine()"
     [placeholder]="placeholder()"
     [busy]="busy()"

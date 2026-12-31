@@ -51,7 +51,7 @@ describe('LabStore', () => {
         vi.useRealTimers();
     });
 
-    it('a command makes the turbine busy, then asks for a fresh list and ignores the one asked for before', () => {
+    it('CMD-2: a turbine is busy until the list asked for after the command, not the one asked for before', () => {
         const { store, lists, commands, calls } = setUp();
 
         store.setOffline('WTG01', true);
@@ -61,6 +61,8 @@ describe('LabStore', () => {
         commands[0]?.next();
         commands[0]?.complete();
         lists[0]?.next([WTG01]);
+        expect(store.isBusy('WTG01')).toBe(true);
+
         lists[1]?.next([{ ...WTG01, offline: true }]);
 
         expect(store.isBusy('WTG01')).toBe(false);
@@ -109,14 +111,16 @@ describe('LabStore', () => {
 
         expect(commands).toHaveLength(1);
         expect(store.failed()).toBe('WTG01');
+        vi.advanceTimersByTime(5_000); // the list does not come either
         expect(store.isBusy('WTG01')).toBe(false);
     });
 
     it('a failed command names its turbine and frees the button', () => {
-        const { store, api } = setUp();
+        const { store, api, lists } = setUp();
         api.setWind = () => throwError(() => new Error('502'));
 
         store.setWind('WTG01', 26);
+        lists[1]?.next([WTG01]);
 
         expect(store.failed()).toBe('WTG01');
         expect(store.isBusy('WTG01')).toBe(false);

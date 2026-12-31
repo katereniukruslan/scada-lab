@@ -1,6 +1,6 @@
 import { computed, ErrorHandler, inject } from '@angular/core';
 
-import { catchError, defer, EMPTY, mergeMap, pipe, switchMap, tap, timeout } from 'rxjs';
+import { catchError, defer, EMPTY, filter, mergeMap, pipe, switchMap, takeUntil, tap, timeout } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
@@ -11,16 +11,19 @@ import { injectRetrySchedule, RETRY_CONFIG } from '../../../core/retry';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import { describeAcknowledgeError } from '../api/describe-alarm-error';
-import { countByPriority, inOrderOfImportance, needsAcknowledgement, type Alarm, type AlarmList } from '../model/alarm';
+import {
+    countByPriority,
+    inOrderOfImportance,
+    needsAcknowledgement,
+    occurrence,
+    type Alarm,
+    type AlarmList,
+} from '../model/alarm';
 
 interface AlarmsState {
     readonly _data: Loadable<AlarmList>;
     readonly _sent: readonly string[];
     readonly acknowledgeError: string | null;
-}
-
-function occurrence({ id, number }: Alarm): string {
-    return `${id}#${String(number)}`;
 }
 
 export const AlarmsStore = signalStore(
@@ -61,6 +64,8 @@ export const AlarmsStore = signalStore(
             patchState(store, { _data: Loadable.afterFailure(store._data(), error) });
         }
 
+        const unreadable = store._stream.messages.pipe(filter((message) => !message.ok));
+
         const load: RxMethod<void> = rxMethod(
             pipe(
                 switchMap(() =>
@@ -71,7 +76,8 @@ export const AlarmsStore = signalStore(
                                 fail(describeDataError(error, 'alarms'));
                             },
                         )
-                        .pipe(tap(receive)),
+                        // An answer on its way may be older than the message nobody could read.
+                        .pipe(takeUntil(unreadable), tap(receive)),
                 ),
             ),
         );

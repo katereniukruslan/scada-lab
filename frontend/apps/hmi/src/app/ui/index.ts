@@ -2,6 +2,7 @@ export { AnalogIndicator } from './analog-indicator/analog-indicator.component';
 export type { IndicatorZone } from './analog-indicator/analog-indicator.component';
 export { Busy } from './busy/busy.directive';
 export { PasswordInput } from './field/password-input.directive';
+export { KeepFocus } from './keep-focus/keep-focus.directive';
 export { NoticeText } from './notice-text/notice-text.component';
 export type { DeviationLevel, Notice, NoticeLevel } from './notice-text/notice-text.component';
 export { Placeholder } from './placeholder/placeholder.component';

@@ -5,7 +5,7 @@ const NOW = at(60);
 
 describe('trendPeriod.of', () => {
     it('takes two moments of the address', () => {
-        expect(trendPeriod.of('1h', at(10).toISOString(), at(20).toISOString())).toEqual({
+        expect(trendPeriod.of('1h', at(10).toISOString(), at(20).toISOString(), NOW)).toEqual({
             kind: 'fixed',
             from: at(10),
             to: at(20),
@@ -18,7 +18,22 @@ describe('trendPeriod.of', () => {
         ['the wrong order', at(20).toISOString(), at(10).toISOString()],
         ['something else', 'yesterday', 'today'],
     ])('goes until now with %s', (_name, from, to) => {
-        expect(trendPeriod.of('15m', from, to)).toEqual({ kind: 'last', lengthMs: 15 * 60_000 });
+        expect(trendPeriod.of('15m', from, to, NOW)).toEqual({ kind: 'last', lengthMs: 15 * 60_000 });
+    });
+});
+
+describe('trendPeriod.of, with moments the screen would not offer', () => {
+    it.each([
+        ['a second', at(10), new Date(at(10).getTime() + 1_000), 10_000],
+        ['a week', at(-7 * 24 * 60), at(0), 48 * 3_600_000],
+        ['the future', at(90), at(100), 10 * 60_000],
+    ])('keeps the limits of the screen for %s', (_name, from, to, lengthMs) => {
+        const period = trendPeriod.of('1h', from.toISOString(), to.toISOString(), NOW);
+
+        if (period.kind !== 'fixed') throw new Error('Not a fixed period.');
+
+        expect(period.to.getTime() - period.from.getTime()).toBe(lengthMs);
+        expect(period.to.getTime()).toBeLessThanOrEqual(NOW.getTime());
     });
 });
 

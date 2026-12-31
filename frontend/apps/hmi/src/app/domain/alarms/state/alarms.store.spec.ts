@@ -141,6 +141,18 @@ describe('AlarmsStore (ADR-0043)', () => {
         expect(states()).toEqual(['Acknowledged 1']);
     });
 
+    it('LIVE-1: takes no answer that was on its way when a message could not be read', () => {
+        const { connected, lists, send, sendWrong, states, state } = setUp();
+        connected.next();
+        send(list(105, 'Acknowledged'));
+        sendWrong();
+
+        lists[0]?.next(list(103));
+
+        expect(state()).toBe('stale');
+        expect(states()).toEqual(['Acknowledged 1']);
+    });
+
     it('is acknowledging from the click until the list shows it, not only until the server answers', () => {
         const { store, connected, lists, acknowledged, send, states } = setUp();
         connected.next();

@@ -30,6 +30,7 @@ const ELEMENTS = {
     turbine: 'lab-turbine',
     faults: 'lab-faults',
     refresh: 'refresh',
+    card: 'selected-turbine',
     selected: 'faults-turbine',
     state: 'faults-state',
     connection: 'connection',
@@ -100,13 +101,14 @@ describe('FaultInjectionScreen', () => {
         expect(screen.text(ELEMENTS.state)).toBe('WTG05 does not run on this machine.');
     });
 
-    it('offers the list again while the Lab service does not answer and every command is locked', async () => {
+    it('LIVE-2: while the Lab service does not answer the turbines look old, no command is sent, and the list is offered again', async () => {
         const { screen, lab, commands, click, fixture } = await render([turbine('WTG01')]);
         await click(screen.all(ELEMENTS.turbine)[0]);
         lab.turbines.set({ state: 'stale', last: [turbine('WTG01')], error: 'No answer.' });
         await fixture.whenStable();
 
         expect(screen.get(ELEMENTS.turbines).classList).toContain('hmi-stale');
+        expect(screen.get(ELEMENTS.card).classList).toContain('hmi-stale');
         await click(screen.get(ELEMENTS.connection));
         expect(screen.get(ELEMENTS.connection).getAttribute('aria-disabled')).toBe('true');
         expect(commands).toEqual([]);

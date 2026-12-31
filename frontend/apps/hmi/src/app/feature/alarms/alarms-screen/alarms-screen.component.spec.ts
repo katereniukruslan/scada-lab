@@ -130,6 +130,21 @@ describe('AlarmsScreen', () => {
         expect(screen.button(ACKNOWLEDGE)).toBeNull();
     });
 
+    it('ALARM-1: a button in focus does not become the button of a worse occurrence', async () => {
+        const { screen, server } = await open();
+        await server.sendsAlarms(list(1));
+        const before = screen.button(ACKNOWLEDGE);
+        before?.focus();
+
+        const { alarms } = list(2);
+        await server.pushesAlarms({ sequence: 2, alarms: alarms.map((alarm) => ({ ...alarm, number: 8 })) });
+
+        const after = screen.button(ACKNOWLEDGE);
+        expect(after).not.toBeNull();
+        expect(after).not.toBe(before);
+        expect(document.activeElement).not.toBe(after);
+    });
+
     it('offers no acknowledgement to a user who may not', async () => {
         const { screen, server } = await open('/alarms', logLines(0, 0), ['plant.read']);
         await server.sendsAlarms(list(1));

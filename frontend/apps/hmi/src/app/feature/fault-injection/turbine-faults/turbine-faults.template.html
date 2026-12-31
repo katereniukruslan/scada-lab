@@ -1,19 +1,28 @@
 <h3 data-testid="faults-turbine">{{ turbine()?.id ?? texts.none }}</h3>
 <p data-testid="faults-state">{{ state() }}</p>
 <div class="actions">
-    @for (action of actions(); track action.name) {
-        <button
-            class="hmi-button"
-            type="button"
-            [attr.data-testid]="action.name"
-            [disabled]="disabled()"
-            [hmiBusy]="busy()"
-            [attr.aria-label]="actionLabel(action.text)"
-            (click)="action.run()"
-        >
-            {{ action.text }}
-        </button>
-    }
+    <button
+        class="hmi-button"
+        type="button"
+        data-testid="connection"
+        [disabled]="disabled()"
+        [hmiBusy]="busy()"
+        [attr.aria-label]="actionLabel(connectionAction())"
+        (click)="toggleConnection()"
+    >
+        {{ connectionAction() }}
+    </button>
+    <button
+        class="hmi-button"
+        type="button"
+        data-testid="wind"
+        [disabled]="disabled()"
+        [hmiBusy]="busy()"
+        [attr.aria-label]="actionLabel(windAction())"
+        (click)="toggleWind()"
+    >
+        {{ windAction() }}
+    </button>
 </div>
 <div class="power" role="group" aria-labelledby="power-label">
     <span id="power-label">{{ texts.power }}</span>

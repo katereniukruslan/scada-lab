@@ -1,5 +1,5 @@
 export { provideAlarmsApi } from './api/alarms.provider';
-export { ALARM_PRIORITIES, needsAcknowledgement } from './model/alarm';
+export { ALARM_PRIORITIES, needsAcknowledgement, occurrence } from './model/alarm';
 export type {
     Alarm,
     AlarmCondition,

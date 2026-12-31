@@ -2,15 +2,18 @@ import { inject } from '@angular/core';
 
 import {
     catchError,
+    concat,
+    defer,
     EMPTY,
-    finalize,
     map,
+    merge,
     mergeMap,
     of,
     pipe,
     startWith,
     Subject,
     switchMap,
+    take,
     tap,
     timeout,
     type Observable,
@@ -41,10 +44,18 @@ export const LabStore = signalStore(
     withProps(() => ({
         _api: inject(LabApi),
         _refresh: new Subject<void>(),
+        _refreshed: new Subject<void>(),
         _config: inject(RETRY_CONFIG),
         _busy: busyKeys(),
     })),
     withMethods((store) => {
+        const askAgain = defer(() => {
+            store._refresh.next();
+
+            return EMPTY;
+        });
+        const freshList = merge(store._refreshed, askAgain).pipe(take(1));
+
         const execute = rxMethod<Command>(
             pipe(
                 tap(() => {
@@ -52,18 +63,17 @@ export const LabStore = signalStore(
                 }),
 
                 mergeMap(({ id, run }) =>
-                    run().pipe(
-                        timeout(store._config.requestTimeoutMs),
-                        catchError(() => {
-                            patchState(store, { failed: id });
+                    concat(
+                        run().pipe(
+                            timeout(store._config.requestTimeoutMs),
+                            catchError(() => {
+                                patchState(store, { failed: id });
 
-                            return EMPTY;
-                        }),
-                        store._busy.track(id),
-                        finalize(() => {
-                            store._refresh.next();
-                        }),
-                    ),
+                                return EMPTY;
+                            }),
+                        ),
+                        freshList,
+                    ).pipe(store._busy.track(id)),
                 ),
             ),
         );
@@ -82,6 +92,7 @@ export const LabStore = signalStore(
                     ),
                     tap((turbines) => {
                         patchState(store, { turbines });
+                        store._refreshed.next();
                     }),
                 ),
             ),

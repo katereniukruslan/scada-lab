@@ -35,27 +35,15 @@ export class TurbineFaults {
 
     protected readonly disabled = computed(() => this.turbine()?.reachable !== true);
 
-    protected readonly actions = computed(() => {
-        const isOffline = this.turbine()?.offline === true;
-        const isWindHeld = (this.turbine()?.windHeldMs ?? null) !== null;
+    private readonly isWindHeld = computed(() => (this.turbine()?.windHeldMs ?? null) !== null);
 
-        return [
-            {
-                name: 'connection',
-                text: isOffline ? FAULT_INJECTION_TEXTS.connect : FAULT_INJECTION_TEXTS.disconnect,
-                run: () => {
-                    this.offlineChange.emit(!isOffline);
-                },
-            },
-            {
-                name: 'wind',
-                text: isWindHeld ? FAULT_INJECTION_TEXTS.normalWind : FAULT_INJECTION_TEXTS.storm,
-                run: () => {
-                    this.windChange.emit(isWindHeld ? null : STORM_MS);
-                },
-            },
-        ];
-    });
+    protected readonly connectionAction = computed(() =>
+        this.turbine()?.offline === true ? FAULT_INJECTION_TEXTS.connect : FAULT_INJECTION_TEXTS.disconnect,
+    );
+
+    protected readonly windAction = computed(() =>
+        this.isWindHeld() ? FAULT_INJECTION_TEXTS.normalWind : FAULT_INJECTION_TEXTS.storm,
+    );
 
     protected readonly state = computed(() => {
         const turbine = this.turbine();
@@ -79,7 +67,15 @@ export class TurbineFaults {
         return turbine === null ? action : FAULT_INJECTION_TEXTS.action(action, turbine.id);
     }
 
+    protected toggleConnection(): void {
+        this.offlineChange.emit(this.turbine()?.offline !== true);
+    }
+
     protected setPower(percent: number): void {
         this.powerChange.emit(percent === FULL_POWER ? null : percent);
+    }
+
+    protected toggleWind(): void {
+        this.windChange.emit(this.isWindHeld() ? null : STORM_MS);
     }
 }

@@ -26,7 +26,7 @@ Every store and resource gives a `Loadable<T>`: `loading`, `error`, `result`, `s
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Draw a block                           | `*hmiLoaded` with the whole `Loadable`: it marks old data by itself                                                 |
 | Change the value, keep the state       | `Loadable.map`                                                                                                      |
-| A value outside a block, or a decision | `Loadable.lastKnownOr(data, fallback)`, and show that it may be old                                                 |
+| A value outside a block, or a decision | `Loadable.lastKnownOr(data, fallback)`, and every place that shows it looks old too: `hmi-stale`                    |
 | Another text for every state           | A `Record` by `state`                                                                                               |
 | Another behaviour for every state      | `switch`                                                                                                            |
 | Say why data are missing or old        | `[notice]` of `<hmi-screen-frame>`: `telemetryNotice`, `loadableNotice`, joined with `??`, the most important first |
@@ -46,7 +46,7 @@ Every store and resource gives a `Loadable<T>`: `loading`, `error`, `result`, `s
 
 - **What is on its way is `busyKeys()`** (`core/requests`), one per store: `track(key)` in the pipe of the request. The key is free again with an answer, an error, a timeout or a cancel.
 - **The key says which button waits:** the id; several fields joined when the id is not enough (`occurrence(alarm)`); a word when there is one such action, then its type is given: `busyKeys<'login' | 'logout'>()`.
-- **When the result comes with the data, not with the answer,** the command runs until the data show it. `AlarmsStore` waits for a list in which the alarm is acknowledged.
+- **When the result comes with the data, not with the answer,** the command runs until the data show it. `AlarmsStore` waits for a list in which the alarm is acknowledged, `LabStore` for the list asked for after the command.
 - **A command is never repeated by itself** (CMD-1): after a timeout nobody knows whether it was carried out.
 - **A refusal is beside the data,** as a text (`acknowledgeError`); the `Loadable` does not change.
 - **A button that changes something asks for its permission,** never for a role: `may = inject(MAY)`, then `may('alarms.acknowledge')` in the template. `SessionStore` is only for who is logged in. Whether a person may see the plant is asked once, in `app.guards.ts`: a new screen does nothing.

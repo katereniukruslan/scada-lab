@@ -20,6 +20,11 @@ export interface Alarm {
     readonly endedAt: Date | null;
 }
 
+/** The server counts a new occurrence also when an alarm becomes worse: it asks for attention again. */
+export function occurrence({ id, number }: Alarm): string {
+    return `${id}#${String(number)}`;
+}
+
 export interface AlarmList {
     readonly sequence: number;
     readonly alarms: readonly Alarm[];

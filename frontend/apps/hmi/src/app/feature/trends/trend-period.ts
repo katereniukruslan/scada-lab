@@ -9,21 +9,22 @@ interface Bounds {
 const SHORTEST_MS = 10_000;
 const LONGEST_MS = TREND_RANGE_MS['48h'];
 
-function of(range: TrendRange, from: string | null, to: string | null): HistoryPeriod {
-    const start = Date.parse(from ?? '');
-    const end = Date.parse(to ?? '');
-
-    return start < end
-        ? { kind: 'fixed', from: new Date(start), to: new Date(end) }
-        : { kind: 'last', lengthMs: TREND_RANGE_MS[range] };
-}
-
 function fit({ from, to }: Bounds, now: Date): Bounds {
     const middle = (from.getTime() + to.getTime()) / 2;
     const length = Math.min(LONGEST_MS, Math.max(SHORTEST_MS, to.getTime() - from.getTime()));
     const end = Math.min(now.getTime(), Math.round(middle + length / 2));
 
     return { from: new Date(end - length), to: new Date(end) };
+}
+
+/** The address may hold any two moments: they get the same limits as a period chosen on the screen. */
+function of(range: TrendRange, from: string | null, to: string | null, now: Date): HistoryPeriod {
+    const start = Date.parse(from ?? '');
+    const end = Date.parse(to ?? '');
+
+    return start < end
+        ? { kind: 'fixed', ...fit({ from: new Date(start), to: new Date(end) }, now) }
+        : { kind: 'last', lengthMs: TREND_RANGE_MS[range] };
 }
 
 function scale({ from, to }: Bounds, factor: number, now: Date): Bounds {

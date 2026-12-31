@@ -28,15 +28,17 @@ Take the first that is enough:
 
 ## Markup that repeats
 
-Two elements that differ only in their data are written once:
+What differs only in its data is written once:
 
-| Where they stand                    | Use                                                                                             | Example                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Side by side                        | A list in the class and `@for`; it also says which are shown                                    | `links` in `AlarmLog`, `actions` in `TurbineFaults` |
-| In different places of one template | `<ng-template>` with `ngTemplateOutlet`, from about five lines: its context is not type checked | none yet                                            |
-| In several components               | A component, when it has a name of its own                                                      | `TagValueDisplay`                                   |
+| Where they stand                    | Use                                                                    | Example               |
+| ----------------------------------- | ---------------------------------------------------------------------- | --------------------- |
+| Side by side                        | A list in the class and `@for`; it also says which are shown           | `links` in `AlarmLog` |
+| In different places of one template | `<ng-template>` from about five lines: its context is not type checked | none yet              |
+| In several components               | A component, when it has a name of its own                             | `TagValueDisplay`     |
 
-`track` a name that stays: with a text that changes the button is made anew and loses the focus. Columns of a table and fields of a form are written out: each has its own content.
+**What does something different is written out,** such as the two buttons of `TurbineFaults`, columns, fields of a form.
+
+**`track` what the element stands for.** With too wide an id a button in focus becomes the button of something else: a row of alarms is an `occurrence`.
 
 ## A screen and its parts
 
@@ -45,17 +47,17 @@ The screen reads the address and the stores; a part gets `input` and says what t
 1. It has a name of its own (filter, table, menu) and logic or services that the rest does not use.
 2. The parent loses more than it gets back as bindings.
 
-The number of lines is a reason to look, not to split. A part that takes the same store wherever it stands may inject it (`LoginForm`).
+Many lines are a reason to look, not to split. A part that takes the same store wherever it stands may inject it (`LoginForm`).
 
 Data for one screen are a `computed` in it; a longer calculation is a pure function beside it (`overviewFeeders`). Only with many signals and actions they get a class, `<name>-view.ts` in the `providers` of the component (`TrendsView`).
 
 ## Buttons
 
-| The button                        | Use                                                       |
-| --------------------------------- | --------------------------------------------------------- |
-| Waits for the result of its click | `[hmiBusy]`: the focus stays, a second click does nothing |
-| Cannot act at all now             | `[disabled]`                                              |
-| Goes away after its click         | Move the focus first: `table.focus()` in `AlarmTable`     |
+| The button                         | Use                                                               |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| Waits for the result of its click  | `[hmiBusy]`: the focus stays, a second click does nothing         |
+| Cannot act at all now              | `[disabled]`                                                      |
+| May go away while it has the focus | `hmiKeepFocus` on what stays around it: the table in `AlarmTable` |
 
 What is on its way, the store knows: `busyKeys()`, skill `hmi-data-flow`.
 

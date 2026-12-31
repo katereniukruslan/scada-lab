@@ -37,6 +37,7 @@ export class TrendsView {
             trendRangeOf(this.url.queryParam(TREND_PARAMS.range)),
             this.url.queryParam(TREND_PARAMS.from),
             this.url.queryParam(TREND_PARAMS.to),
+            this.now(),
         ),
     );
 
