@@ -3,9 +3,9 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { map, Observable, ReplaySubject, switchMap, take } from 'rxjs';
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr';
 
+import { injectRetrySchedule, RETRY_CONFIG } from '../../retry';
 import { NOW } from '../../time';
 import { CHANNEL_CONFIG } from '../channel.config';
-import { injectRetrySchedule } from '../inject-retry-schedule';
 import type { ChannelConnection } from '../model/channel';
 import type { ChannelState } from '../model/channel-state';
 import { ChannelRegistry } from '../state/channel-registry';
@@ -15,11 +15,12 @@ import { socketOfAttempt } from './socket-of-attempt';
 export class SignalRChannels extends ChannelRegistry {
     private readonly destroyRef = inject(DestroyRef);
     private readonly config = inject(CHANNEL_CONFIG);
+    private readonly requestTimeoutMs = inject(RETRY_CONFIG).requestTimeoutMs;
     private readonly now = inject(NOW);
     private readonly retrySchedule = injectRetrySchedule();
 
     protected override connect(path: string): ChannelConnection {
-        const { requestTimeoutMs, serverTimeoutMs } = this.config;
+        const { serverTimeoutMs } = this.config;
 
         const state = signal<ChannelState>('connecting');
         const lostSince = signal<Date | null>(null);
@@ -46,7 +47,7 @@ export class SignalRChannels extends ChannelRegistry {
                 if (performance.now() - liveSince >= serverTimeoutMs) retries.recovered();
                 disconnected();
             });
-            withDeadline(connection.start(), requestTimeoutMs).then(
+            withDeadline(connection.start(), this.requestTimeoutMs).then(
                 () => {
                     if (connection !== latest) return;
                     live = connection;
@@ -102,10 +103,10 @@ export class SignalRChannels extends ChannelRegistry {
     }
 
     private build(path: string, socket: typeof WebSocket): HubConnection {
-        const { keepAliveMs, serverTimeoutMs, requestTimeoutMs } = this.config;
+        const { keepAliveMs, serverTimeoutMs } = this.config;
 
         // SignalR reads `WebSocket` but leaves it out of its types: the spec fails if an update drops it.
-        const options = { timeout: requestTimeoutMs, WebSocket: socket };
+        const options = { timeout: this.requestTimeoutMs, WebSocket: socket };
 
         return new HubConnectionBuilder()
             .withUrl(path, options)

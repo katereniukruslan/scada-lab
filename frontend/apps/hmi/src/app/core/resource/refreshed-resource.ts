@@ -1,5 +1,5 @@
-import { computed, inject, type Signal } from '@angular/core';
-import { rxResource, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { computed, inject, signal, type Signal } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
     BehaviorSubject,
@@ -7,8 +7,8 @@ import {
     defer,
     filter,
     map,
+    NEVER,
     of,
-    pairwise,
     race,
     repeat,
     scan,
@@ -21,40 +21,52 @@ import {
 } from 'rxjs';
 
 import { PageActivity } from '../browser';
-import { CHANNEL_CONFIG, ConnectionStore, retryDelayMs } from '../channels';
 import { isRetryable } from '../errors';
 import { Loadable } from '../loadable';
+import { RETRY_CONFIG, retryDelayMs } from '../retry';
 
-const REFRESH_MS = 5_000;
+const FIRST_RETRY_MS = 10_000;
 
-interface RefreshedOptions<TParams, TData> {
-    readonly params: Signal<TParams | null>;
-    readonly load: (params: TParams) => Observable<TData>;
+interface RefreshOptions {
     readonly describeError: (error: unknown) => string;
-    readonly mayChange?: (params: TParams) => boolean;
+    readonly everyMs?: number;
     readonly refreshOn?: Observable<unknown>;
 }
 
-type Next = 'refresh' | 'retry' | 'reconnected' | 'never';
+interface WithParams<TParams, TData> extends RefreshOptions {
+    readonly params: Signal<TParams | null>;
+    readonly load: (params: TParams) => Observable<TData>;
+    readonly mayChange?: (params: TParams) => boolean;
+}
+
+interface WithoutParams<TData> extends RefreshOptions {
+    readonly params?: undefined;
+    readonly load: () => Observable<TData>;
+}
+
+type Next = 'refresh' | 'retry' | 'event' | 'never';
 
 interface Answer<TData> {
     readonly data: Loadable<TData>;
     readonly next: Next;
 }
 
-export function refreshedResource<TParams, TData>(options: RefreshedOptions<TParams, TData>): Signal<Loadable<TData>> {
+export function refreshedResource<TParams, TData>(
+    options: WithParams<TParams, TData> | WithoutParams<TData>,
+): Signal<Loadable<TData>> {
+    return options.params === undefined ? refreshed({ ...options, params: signal(true) }) : refreshed(options);
+}
+
+function refreshed<TParams, TData>(options: WithParams<TParams, TData>): Signal<Loadable<TData>> {
     const page = inject(PageActivity);
-    const { requestTimeoutMs, retry } = inject(CHANNEL_CONFIG);
-    const reconnected = toObservable(inject(ConnectionStore).state).pipe(
-        pairwise(),
-        filter(([before, now]) => before !== 'connected' && now === 'connected'),
-    );
+    const { requestTimeoutMs, maxMs } = inject(RETRY_CONFIG);
 
     const news = new BehaviorSubject(0);
     options.refreshOn?.pipe(takeUntilDestroyed()).subscribe(() => {
         news.next(news.value + 1);
     });
     let known = 0; // news during a request may be too late for its answer
+    const unseen = news.pipe(filter((count) => count > known));
 
     const ask = (params: TParams): Observable<Answer<TData>> =>
         defer(() => {
@@ -70,24 +82,23 @@ export function refreshedResource<TParams, TData>(options: RefreshedOptions<TPar
             catchError((error: unknown) =>
                 of<Answer<TData>>({
                     data: Loadable.afterFailure<TData>(Loadable.loading, options.describeError(error)),
-                    next: isRetryable(error) ? 'retry' : 'reconnected',
+                    next: isRetryable(error) ? 'retry' : 'event',
                 }),
             ),
         );
 
     const pause = (next: Next, failures: number): Observable<unknown> => {
-        if (next === 'reconnected') return reconnected.pipe(take(1));
+        if (next === 'event') return unseen.pipe(take(1));
         if (page.isHidden()) return page.wakeUps.pipe(take(1));
         if (next === 'refresh') {
-            const due =
-                options.refreshOn === undefined ? timer(REFRESH_MS) : news.pipe(filter((count) => count > known));
+            const due = options.everyMs === undefined ? NEVER : timer(options.everyMs);
 
-            return race(due, page.wakeUps).pipe(take(1));
+            return race(due, unseen, page.wakeUps).pipe(take(1));
         }
-        const limits = { firstMs: 2 * REFRESH_MS, maxMs: retry.maxMs };
+        const limits = { firstMs: FIRST_RETRY_MS, maxMs };
         const pauseMs = retryDelayMs(failures - 1, limits, Math.random());
 
-        return race(timer(pauseMs), page.wakeUps, reconnected).pipe(take(1));
+        return race(timer(pauseMs), unseen, page.wakeUps).pipe(take(1));
     };
 
     const answer = rxResource({

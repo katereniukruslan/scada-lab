@@ -4,9 +4,10 @@ import { pipe, switchMap, tap } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { injectRetrySchedule, staleUnlessConnected, type ParseResult } from '../../../core/channels';
+import { staleUnlessConnected, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
 import { Loadable } from '../../../core/loadable';
+import { injectRetrySchedule } from '../../../core/retry';
 import { TELEMETRY_STREAM } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
 import type { TagChanges, TagSnapshot } from '../model/tag';

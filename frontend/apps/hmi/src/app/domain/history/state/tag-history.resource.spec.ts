@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
 import { PageActivity } from '../../../core/browser';
-import { ConnectionStore, type ChannelState } from '../../../core/channels';
+import { CONNECTION_RESTORED } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { HistoryApi } from '../api/history.api';
 import type { TagHistory, TagHistoryQuery } from '../model/tag-history';
@@ -20,13 +20,12 @@ function failure(status: number): Observable<TagHistory> {
 
 function setUp(first: Observable<TagHistory>) {
     const get = vi.fn<(query: TagHistoryQuery) => Observable<TagHistory>>(() => first);
-    const connection = signal<ChannelState | null>('connected');
-    const wakeUps = new Subject<void>();
+    const [restored, wakeUps] = [new Subject<void>(), new Subject<void>()];
     let isHidden = false;
     TestBed.configureTestingModule({
         providers: [
             { provide: HistoryApi, useValue: { get } },
-            { provide: ConnectionStore, useValue: { state: connection } },
+            { provide: CONNECTION_RESTORED, useValue: restored },
             { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
         ],
     });
@@ -42,11 +41,8 @@ function setUp(first: Observable<TagHistory>) {
         query,
         resource,
         reconnect: async () => {
-            for (const state of ['disconnected', 'connected'] as const) {
-                connection.set(state);
-                TestBed.tick();
-                await vi.advanceTimersByTimeAsync(0);
-            }
+            restored.next();
+            await vi.advanceTimersByTimeAsync(0);
         },
         hide: () => (isHidden = true),
         show: () => {

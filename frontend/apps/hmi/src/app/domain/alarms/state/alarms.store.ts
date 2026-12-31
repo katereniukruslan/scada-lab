@@ -4,9 +4,10 @@ import { catchError, defer, EMPTY, mergeMap, pipe, switchMap, tap, timeout } fro
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { CHANNEL_CONFIG, injectRetrySchedule, staleUnlessConnected, type ParseResult } from '../../../core/channels';
+import { staleUnlessConnected, type ParseResult } from '../../../core/channels';
 import { CONTRACT_MISMATCH, describeDataError } from '../../../core/errors';
 import { Loadable } from '../../../core/loadable';
+import { injectRetrySchedule, RETRY_CONFIG } from '../../../core/retry';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
 import { countByPriority, inOrderOfImportance, needsAcknowledgement, type Alarm, type AlarmList } from '../model/alarm';
@@ -27,7 +28,7 @@ export const AlarmsStore = signalStore(
     withProps(() => ({
         _stream: inject(ALARMS_STREAM),
         _api: inject(AlarmsApi),
-        _config: inject(CHANNEL_CONFIG),
+        _config: inject(RETRY_CONFIG),
         _errors: inject(ErrorHandler),
     })),
     withComputed(({ _data, _stream }) => {

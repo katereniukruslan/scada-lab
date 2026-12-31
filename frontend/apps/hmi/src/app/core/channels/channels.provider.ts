@@ -3,6 +3,7 @@ import { makeEnvironmentProviders, type EnvironmentProviders } from '@angular/co
 import { NEVER, type Observable } from 'rxjs';
 
 import { CHANNEL_CONFIG, DEFAULT_CHANNEL_CONFIG, type ChannelConfig } from './channel.config';
+import { CONNECTION_RESTORED, injectConnectionRestored } from './connection-restored';
 import { RECONNECT_ON } from './reconnect-on';
 import { SignalRChannels } from './signalr/signalr-channels';
 import { ChannelRegistry } from './state/channel-registry';
@@ -21,5 +22,6 @@ export function provideChannels({
         { provide: RECONNECT_ON, useFactory: reconnectOn },
         { provide: ChannelRegistry, useClass: SignalRChannels },
         ConnectionStore,
+        { provide: CONNECTION_RESTORED, useFactory: injectConnectionRestored },
     ]);
 }

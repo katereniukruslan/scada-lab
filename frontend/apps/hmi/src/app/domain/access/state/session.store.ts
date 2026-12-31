@@ -5,8 +5,8 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withProp
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { PageActivity } from '../../../core/browser';
-import { CHANNEL_CONFIG, injectRetrySchedule } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
+import { injectRetrySchedule, RETRY_CONFIG } from '../../../core/retry';
 import { AccessApi } from '../api/access.api';
 import { SESSION_BROADCAST, type SessionMessage } from '../api/session-broadcast';
 import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
@@ -26,10 +26,10 @@ export const SessionStore = signalStore(
     withState<SessionState>({ session: Loadable.loading, isChanging: false, changeError: null }),
     withProps(() => ({
         _api: inject(AccessApi),
-        _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
         _page: inject(PageActivity),
+        _config: inject(RETRY_CONFIG),
         _broadcast: inject(SESSION_BROADCAST),
-        _config: inject(CHANNEL_CONFIG),
+        _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
         _loggedInHere: new Subject<void>(),
     })),
     withProps(({ _loggedInHere, _broadcast }) => ({

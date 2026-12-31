@@ -1,7 +1,7 @@
 import { catchError, defer, EMPTY, timeout, type Observable } from 'rxjs';
 
 import { isRetryable } from '../errors';
-import { retryDelayMs, type RetryLimits } from './model/retry-delay';
+import { retryDelayMs, type RetryLimits } from './retry-delay';
 
 export class RetrySchedule {
     private readonly attempt: () => void;

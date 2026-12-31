@@ -6,7 +6,7 @@ Where code goes and how it is written. The reasons are in ADR-0041 (structure, s
 
 ```
 apps/hmi/src/app/
-  core/       infrastructure: browser, channels, errors, loadable, navigation, resource, theme, time
+  core/       infrastructure: browser, channels, errors, loadable, navigation, resource, retry, theme, time
   domain/     headless domains: access, telemetry, alarms, history, plant-structure, lab
   layout/     frames around the screens: the shell and its parts
   ui/         components with inputs and outputs only; ui/symbols/ for diagrams
@@ -84,7 +84,14 @@ All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A va
 - **A bad value cannot be read as a good one.** `TagValue` is a union by `quality`: only `Good` has `value`, the others have `last`, so `tag.value` without a look at the quality does not compile. For a decision take `value` of a `Good` tag; to show the number with its quality, `TagValue.lastKnown(tag)`. Make one with `TagValue.of()`, in tests too: it refuses what breaks ADR-0002, as the constructor of the server does.
 - The connection says only that the channel is open. Whether values are live, only the store knows (`state` of its data).
 - `domain/alarms` needs no deltas: the hub sends the whole list, the greater `sequence` wins, and a new connection starts over.
-- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/resource` asks again every 5 s, or on `refreshOn` when the server says that there is something new, and less often while it fails (ADR-0025). Filters, sorting and page come from the URL.
+- A read with parameters is a resource created by a function of the domain; `refreshedResource` in `core/resource` asks again after a time (`everyMs`), on an event (`refreshOn`) or both, and less often while it fails (ADR-0025). It knows requests only; the domain says which event matters: `logWritten` of its stream, or `CONNECTION_RESTORED` from `core/channels`, silent where there is no connection. Filters, sorting and page come from the URL.
+
+**Requests and the connection do not know each other.** `core/resource` reads by request, `core/channels` keeps SignalR open, and both take their times from `core/retry`. Lint holds it. What it cannot see:
+
+- **A shared function takes from outside what only some callers need,** as an option (`refreshOn`), and does not inject it inside: a hidden dependency works for everybody and is seen by nobody.
+- **An event of another slice is a token with `NEVER` as the default** (`CONNECTION_RESTORED`, `RECONNECT_ON`). Its owner gives the value in its provider, the domain passes it on.
+- **One option does not switch another off.** Each says one thing: `everyMs` the time, `refreshOn` the event.
+- **A file lies where its meaning is, not where its imports are.** Ask in which folder somebody would look for it by its name.
 
 ## Forms
 

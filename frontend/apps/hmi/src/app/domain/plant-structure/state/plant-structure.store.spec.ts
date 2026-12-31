@@ -1,10 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { of, Subject, throwError, type Observable } from 'rxjs';
 
-import { ConnectionStore, type ChannelState } from '../../../core/channels';
+import { CONNECTION_RESTORED } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { PlantStructureApi } from '../api/plant-structure.api';
 import type { PlantStructure } from '../model/plant-structure';
@@ -14,22 +13,30 @@ const STRUCTURE: PlantStructure = {
     feeders: [{ id: 'A', turbines: [{ id: 'WTG01', ratedPowerKw: 3600, maxPowerKw: 3960 }] }],
 };
 
-function setUp(first: Observable<PlantStructure>) {
-    const state = signal<ChannelState | null>(null);
+async function setUp(first: Observable<PlantStructure>) {
+    const restored = new Subject<void>();
     const get = vi.fn(() => first);
     TestBed.configureTestingModule({
         providers: [
             PlantStructureStore,
             { provide: PlantStructureApi, useValue: { get } },
-            { provide: ConnectionStore, useValue: { state } },
+            { provide: CONNECTION_RESTORED, useValue: restored },
         ],
     });
+    const store = TestBed.inject(PlantStructureStore);
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    TestBed.tick();
+    await pass(0);
 
-    return { store: TestBed.inject(PlantStructureStore), state, get };
-}
-
-function load(answer: Observable<PlantStructure>) {
-    return setUp(answer).store;
+    return {
+        store,
+        get,
+        pass,
+        restore: async () => {
+            restored.next();
+            await pass(0);
+        },
+    };
 }
 
 function noAnswer(status = 503): Observable<PlantStructure> {
@@ -37,43 +44,43 @@ function noAnswer(status = 503): Observable<PlantStructure> {
 }
 
 describe('PlantStructureStore', () => {
-    it('is loading from the request to the answer', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('is loading from the request to the answer', async () => {
         const answer = new Subject<PlantStructure>();
-        const store = load(answer);
+        const { store, pass } = await setUp(answer);
         expect(store.structure()).toEqual(Loadable.loading);
 
         answer.next(STRUCTURE);
-        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
-    });
-
-    it('has the feeders once the server answered', () => {
-        const store = load(of(STRUCTURE));
+        await pass(0);
 
         expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
     });
 
-    it('says why there is no structure', () => {
-        const store = load(noAnswer());
+    it('asks once while nothing happens: the plant is not rebuilt during a shift', async () => {
+        const { store, get, pass } = await setUp(of(STRUCTURE));
+        await pass(600_000);
 
+        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
+        expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks again when the connection comes up: the HMI may start before the SCADA', async () => {
+        const { store, get, restore } = await setUp(noAnswer());
         expect(store.structure()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
-    });
-
-    it('asks again when the connection comes up: the HMI may start before the SCADA', () => {
-        const { store, state, get } = setUp(noAnswer());
         get.mockReturnValue(of(STRUCTURE));
 
-        state.set('connected');
-        TestBed.tick();
+        await restore();
 
         expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
     });
 
-    it('keeps the structure while the server is away', () => {
-        const { store, state, get } = setUp(of(STRUCTURE));
+    it('keeps the structure while the server is away', async () => {
+        const { store, get, restore } = await setUp(of(STRUCTURE));
         get.mockReturnValue(noAnswer());
 
-        state.set('connected');
-        TestBed.tick();
+        await restore();
 
         expect(store.structure()).toEqual({
             state: 'stale',
@@ -82,28 +89,19 @@ describe('PlantStructureStore', () => {
         });
     });
 
-    describe('without a change of the connection', () => {
-        beforeEach(() => vi.useFakeTimers());
-        afterEach(() => vi.useRealTimers());
+    it('recovers by itself without a change of the connection', async () => {
+        const { store, get, pass } = await setUp(noAnswer());
+        get.mockReturnValue(of(STRUCTURE));
 
-        it('asks again after a pause and keeps the reason on screen meanwhile', () => {
-            const { store, get } = setUp(noAnswer());
-            const answer = new Subject<PlantStructure>();
-            get.mockReturnValue(answer);
+        await pass(10_000);
 
-            vi.advanceTimersByTime(1_000);
-            expect(get).toHaveBeenCalledTimes(2);
-            expect(store.structure()).toEqual({ state: 'error', error: 'The SCADA server does not answer.' });
+        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
+    });
 
-            answer.next(STRUCTURE);
-            expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
-        });
+    it.each([404, 500])('does not repeat a request answered with HTTP %i', async (status) => {
+        const { get, pass } = await setUp(noAnswer(status));
+        await pass(60_000);
 
-        it.each([404, 500])('does not repeat a request answered with HTTP %i', (status) => {
-            const { get } = setUp(noAnswer(status));
-
-            vi.advanceTimersByTime(60_000);
-            expect(get).toHaveBeenCalledTimes(1);
-        });
+        expect(get).toHaveBeenCalledTimes(1);
     });
 });

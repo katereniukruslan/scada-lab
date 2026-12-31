@@ -83,6 +83,14 @@ const publicCoreSliceOnly = (name) => ({
   regex: `^\\.{1,2}/(?:.+/)?${name}/(?!index$).+`,
   message: `Import core/${name} through its index.ts: core slices use each other's public API only.`,
 });
+/** Requests and the connection do not know each other: a read by request works where there is no connection. */
+const notChannels = layer('channels', 'A read by request does not know the connection: take the event as an option');
+const requestSlices = ['resource', 'retry'];
+const notConnectionStore = {
+  regex: '(?:^|/)core/channels(?:/|$)',
+  importNames: ['ConnectionStore'],
+  message: 'ConnectionStore is for showing the connection. A domain has the state of its own stream, or CONNECTION_RESTORED (docs/frontend-architecture.md, Live data).',
+};
 const publicUiOnly = {
   regex: '(?:^|/)ui/(?!(?:index|symbols(?:/index)?)$).+',
   message: 'Import UI components and utilities through app/ui/index.ts, diagram symbols through app/ui/symbols/index.ts (ADR-0022).',
@@ -290,6 +298,7 @@ const appBoundaries = [
       ...noPresentation,
       layer('domain', 'Core is independent of domain modules'),
       ...coreSlices.filter((other) => other !== name).map(publicCoreSliceOnly),
+      ...(requestSlices.includes(name) ? [notChannels] : []),
       notClient,
       notZod,
       notThirdPartyUi,
@@ -312,6 +321,7 @@ const appBoundaries = [
         .filter((other) => other !== name)
         .map((other) => viaFolder(other, 'Compose independent domains in feature or pattern.')),
       notTransport,
+      notConnectionStore,
       notThirdPartyUi,
     ];
     return [

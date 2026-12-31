@@ -30,7 +30,7 @@ async function open(url: string, telemetry: Loadable<unknown> = TAGS) {
             provideHttpClientTesting(),
             { provide: TIME_FORMAT, useValue: workstationTimeFormat },
             { provide: NOW, useValue: () => new Date(PRESENT) },
-            { provide: ConnectionStore, useValue: { longLostSince: signal(null), state: signal('connected') } },
+            { provide: ConnectionStore, useValue: { longLostSince: signal(null) } },
             {
                 provide: TelemetryStore,
                 useValue: { data: signal(telemetry) },

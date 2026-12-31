@@ -18,8 +18,8 @@ import {
 import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { CHANNEL_CONFIG } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
+import { RETRY_CONFIG } from '../../../core/retry';
 import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
 
@@ -38,7 +38,7 @@ interface Command {
 
 export const LabStore = signalStore(
     withState<LabState>({ turbines: Loadable.loading, busy: [], failed: null }),
-    withProps(() => ({ _api: inject(LabApi), _refresh: new Subject<void>(), _config: inject(CHANNEL_CONFIG) })),
+    withProps(() => ({ _api: inject(LabApi), _refresh: new Subject<void>(), _config: inject(RETRY_CONFIG) })),
     withMethods((store) => {
         const execute = rxMethod<Command>(
             pipe(

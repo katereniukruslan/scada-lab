@@ -1,70 +1,23 @@
 import { inject } from '@angular/core';
 
-import { filter, pipe, switchMap, tap } from 'rxjs';
-import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
-import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
+import { signalStore, withProps } from '@ngrx/signals';
 
-import { ConnectionStore, injectRetrySchedule, type ChannelState } from '../../../core/channels';
+import { CONNECTION_RESTORED } from '../../../core/channels';
 import { describeDataError } from '../../../core/errors';
-import { Loadable } from '../../../core/loadable';
+import { refreshedResource } from '../../../core/resource';
 import { PlantStructureApi } from '../api/plant-structure.api';
-import type { PlantStructure } from '../model/plant-structure';
-
-interface PlantStructureState {
-    readonly structure: Loadable<PlantStructure>;
-}
 
 export const PlantStructureStore = signalStore(
-    withState<PlantStructureState>({ structure: Loadable.loading }),
-    withProps(() => ({ _api: inject(PlantStructureApi), _connection: inject(ConnectionStore) })),
-    withMethods((store) => {
-        const retries = injectRetrySchedule()(() => {
-            load();
-        });
-
-        const load: RxMethod<void> = rxMethod(
-            pipe(
-                switchMap(() =>
-                    retries
-                        .request(
-                            () => store._api.get(),
-                            (error) => {
-                                patchState(store, {
-                                    structure: Loadable.afterFailure(
-                                        store.structure(),
-                                        describeDataError(error, 'plantStructure'),
-                                    ),
-                                });
-                            },
-                        )
-                        .pipe(
-                            tap((structure) => {
-                                retries.recovered();
-                                patchState(store, { structure: Loadable.result(structure) });
-                            }),
-                        ),
-                ),
-            ),
-        );
+    withProps(() => {
+        const api = inject(PlantStructureApi);
 
         return {
-            _load: load,
-            _reloadOnConnection: rxMethod<ChannelState | null>(
-                pipe(
-                    filter((state) => state === 'connected'),
-                    tap(() => {
-                        retries.recovered();
-                        load();
-                    }),
-                ),
-            ),
+            structure: refreshedResource({
+                load: () => api.get(),
+                describeError: (error) => describeDataError(error, 'plantStructure'),
+                refreshOn: inject(CONNECTION_RESTORED),
+            }),
         };
-    }),
-    withHooks({
-        onInit(store) {
-            store._load();
-            store._reloadOnConnection(store._connection.state);
-        },
     }),
 );
 

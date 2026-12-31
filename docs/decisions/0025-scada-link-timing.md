@@ -1,7 +1,7 @@
 # 0025. SCADA link timing: the browser notices a lost or hung server within 10 s
 
 - Status: Accepted
-- Date: 2026-12-15, last changed 2026-12-29
+- Date: 2026-12-15, last changed 2026-12-31
 
 ## Context
 
@@ -13,7 +13,7 @@ Live data is reported by exception, so silence on the hub is normal and only a k
 | --- | --- | --- |
 | Ping, server and client | `appsettings.json` `SignalR`; `ChannelConfig` | 3 s |
 | A silent other side is lost after | the same two places | 10 s |
-| One attempt to connect, in all | `ChannelConfig` | 5 s |
+| One attempt to connect or one request, in all | `RetryConfig` | 5 s |
 
 - A timeout must be at least twice the other side's ping, or one lost ping is a lost link (Microsoft Learn, SignalR configuration).
 - **Every attempt is a new connection.** SignalR's own reconnect waits for the WebSocket to open without a limit: after a laptop slept, the HMI did not come back until a reload. An attempt given up closes its WebSocket itself: `stop()` leaves one that never opened, and the browser opens the next only after it (RFC 6455, 4.1).
