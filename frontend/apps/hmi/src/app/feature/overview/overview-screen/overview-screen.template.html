@@ -1,13 +1,17 @@
 @let telemetry = telemetryStore.data().state;
 <hmi-screen-frame [notice]="notice()">
-    <div class="feeders" *hmiLoaded="feeders(); empty: texts.noFeeders; let list">
+    <div class="feeders" data-testid="feeders" *hmiLoaded="feeders(); empty: texts.noFeeders; let list">
         @for (feeder of list; track feeder.id) {
-            <section [attr.aria-labelledby]="'feeder-' + feeder.id" [style.--turbines]="feeder.turbines.length">
-                <h2 [id]="'feeder-' + feeder.id">{{ texts.feeder(feeder.id) }}</h2>
+            <section
+                data-testid="feeder"
+                [attr.aria-labelledby]="'feeder-' + feeder.id"
+                [style.--turbines]="feeder.turbines.length"
+            >
+                <h2 data-testid="feeder-name" [id]="'feeder-' + feeder.id">{{ texts.feeder(feeder.id) }}</h2>
                 <ul>
                     @for (turbine of feeder.turbines; track turbine.id) {
                         <li>
-                            <hmi-turbine-tile [turbine]="turbine" [telemetry]="telemetry" />
+                            <hmi-turbine-tile data-testid="turbine" [turbine]="turbine" [telemetry]="telemetry" />
                         </li>
                     }
                 </ul>

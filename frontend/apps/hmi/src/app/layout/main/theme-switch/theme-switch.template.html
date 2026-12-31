@@ -1,6 +1,12 @@
 @if (canSwitch) {
     @let other = texts[current()];
-    <button type="button" class="hmi-button" [attr.aria-label]="other.label" (click)="toggle()">
+    <button
+        type="button"
+        class="hmi-button"
+        data-testid="theme-switch"
+        [attr.aria-label]="other.label"
+        (click)="toggle()"
+    >
         {{ other.text }}
     </button>
 }

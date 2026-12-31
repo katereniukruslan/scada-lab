@@ -1,6 +1,4 @@
-import { TestBed } from '@angular/core/testing';
-
-import { hostElement } from '../../../../testing';
+import { elements, renderComponent } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import { TagValue, type QualityReason, type TagSnapshot } from '../../../domain/telemetry';
 import { FarmDiagram } from './farm-diagram.component';
@@ -24,14 +22,13 @@ function received(...tags: readonly TagValue[]): Loadable<TagSnapshot> {
     return Loadable.result({ sequence: 1, tags });
 }
 
+const ELEMENTS = { output: 'farm-output' } as const;
+
 async function render(telemetry: Loadable<TagSnapshot>) {
-    const fixture = TestBed.createComponent(FarmDiagram);
-    fixture.componentRef.setInput('telemetry', telemetry);
-    await fixture.whenStable();
-    const element = hostElement(fixture);
+    const { element, change } = await renderComponent(FarmDiagram, { telemetry });
     const turbine = (id: string) => element.querySelector(`[data-node="${id}"]`);
 
-    return { fixture, element, turbine };
+    return { element, change, turbine };
 }
 
 describe('FarmDiagram', () => {
@@ -47,18 +44,17 @@ describe('FarmDiagram', () => {
         expect(turbine('WTG02')?.getAttribute('aria-label')).toBe(
             'WTG02, 1,800 kW, The gateway has no communication with the device',
         );
-        expect(element.querySelector('.output')?.textContent).toContain('1 of 8 turbines with reliable data');
+        expect(elements(element).text(ELEMENTS.output)).toContain('1 of 8 turbines with reliable data');
     });
 
     it('has the same structure before and after the first data: nothing moves when it comes (ADR-0037)', async () => {
-        const { fixture, element, turbine } = await render(Loadable.loading);
+        const { element, change, turbine } = await render(Loadable.loading);
         const structure = () => [...element.querySelectorAll('*:not(.zone)')].map((node) => node.tagName);
         const before = structure();
 
         expect(turbine('WTG01')?.getAttribute('aria-label')).toBe('WTG01, loading data');
 
-        fixture.componentRef.setInput('telemetry', received(power('WTG01', 'None')));
-        await fixture.whenStable();
+        await change({ telemetry: received(power('WTG01', 'None')) });
 
         expect(turbine('WTG01')?.getAttribute('aria-label')).toBe('WTG01, 1,800 kW');
         expect(structure()).toEqual(before);

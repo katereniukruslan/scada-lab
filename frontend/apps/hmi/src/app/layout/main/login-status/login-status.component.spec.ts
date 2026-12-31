@@ -78,6 +78,7 @@ describe('LoginStatus', () => {
 
         expect(user.isOpen()).toBe(true);
         expect(user.error()).toBe('The login or the password is wrong.');
+        expect(user.errorRole()).toBe('alert');
         expect(user.password()).toBe('');
         expect(user.header()).toBe('Anna Nowak');
     });
@@ -101,11 +102,11 @@ describe('LoginStatus', () => {
         await user.open();
         expect(user.isOpen()).toBe(true);
 
-        await user.click('Log out');
+        await user.logOut();
         expect(user.isOpen()).toBe(false);
 
         store.session.set(Loadable.result(null));
         await user.open();
-        expect(user.button('Log out')).toBeNull();
+        expect(user.offersLogout()).toBe(false);
     });
 });

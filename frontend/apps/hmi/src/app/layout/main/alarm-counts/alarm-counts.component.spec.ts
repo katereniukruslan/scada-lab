@@ -1,23 +1,27 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { hostElement } from '../../../../testing';
+import { elements, renderComponent } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import type { AlarmCount, AlarmPriority } from '../../../domain/alarms';
 import { AlarmCounts } from './alarm-counts.component';
 
 const NONE: AlarmCount = { all: 0, unacknowledged: 0 };
 
+const ELEMENTS = {
+    count: 'alarm-count',
+    summary: 'alarm-summary',
+} as const;
+
 async function render(counts: Loadable<Record<AlarmPriority, AlarmCount>>) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const fixture = TestBed.createComponent(AlarmCounts);
-    fixture.componentRef.setInput('counts', counts);
-    await fixture.whenStable();
-    const element = hostElement(fixture);
+    const { element } = await renderComponent(AlarmCounts, { counts });
+    const { all, get, text } = elements(element);
 
     return {
-        seen: [...element.querySelectorAll('[aria-hidden="true"].count')].map((count) => count.textContent.trim()),
-        spoken: element.querySelector('[role="status"]')?.textContent,
+        seen: all(ELEMENTS.count).map((count) => count.textContent.trim()),
+        spoken: text(ELEMENTS.summary),
+        role: get(ELEMENTS.summary).role,
     };
 }
 
@@ -32,11 +36,12 @@ describe('AlarmCounts', () => {
         expect(await render(Loadable.result(counts))).toEqual({
             seen: ['1', '0', '2'],
             spoken: 'Alarms: 1 high, 2 low. Not acknowledged: 2.',
+            role: 'status',
         });
     });
 
     it('shows no zeros while nothing is known', async () => {
-        expect(await render(Loadable.loading)).toEqual({ seen: ['…', '…', '…'], spoken: 'Alarms: not known.' });
+        expect(await render(Loadable.loading)).toMatchObject({ seen: ['…', '…', '…'], spoken: 'Alarms: not known.' });
     });
 
     it('says that the counts are old', async () => {

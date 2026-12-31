@@ -1,15 +1,25 @@
 import type { RouterTestingHarness } from '@angular/router/testing';
 
+import { elements } from '../../../../testing';
+
+const ELEMENTS = {
+    notice: 'screen-notice',
+    now: 'alarm-table',
+    log: 'alarm-log',
+    acknowledge: 'acknowledge',
+    logPage: 'log-page',
+} as const;
+
 export class AlarmsScreenHarness {
     private readonly router: RouterTestingHarness;
-    private readonly element: HTMLElement;
+    private readonly screen: ReturnType<typeof elements>;
 
     public constructor(router: RouterTestingHarness) {
         const element = router.routeNativeElement;
 
         if (element === null) throw new Error('AlarmsScreen did not render an element.');
         this.router = router;
-        this.element = element;
+        this.screen = elements(element);
     }
 
     public stable(): Promise<unknown> {
@@ -17,24 +27,27 @@ export class AlarmsScreenHarness {
     }
 
     public rows(table: 'now' | 'log'): string[] {
-        const host = table === 'now' ? 'hmi-alarm-table' : 'hmi-alarm-log';
+        const { tBodies } = this.screen.get(ELEMENTS[table], HTMLTableElement);
 
-        return [...this.element.querySelectorAll(`${host} tbody tr`)].map((row) =>
-            [...row.children]
-                .map((cell) => cell.textContent.trim())
-                .filter((text) => text !== '')
-                .join(' | '),
-        );
+        return [...tBodies]
+            .flatMap((body) => [...body.rows])
+            .map((row) =>
+                [...row.cells]
+                    .map((cell) => cell.textContent.trim())
+                    .filter((text) => text !== '')
+                    .join(' | '),
+            );
     }
 
     public notice(): string {
-        return this.element.querySelector('hmi-notice-text')?.textContent.trim() ?? '';
+        return this.screen.text(ELEMENTS.notice);
     }
 
-    public button(name: string): HTMLButtonElement | null {
-        const found = this.element.querySelector(`button[aria-label="${name}"]`);
+    /** By its name too: every row has such a button, and a screen reader tells them apart by it. */
+    public button(name: string): HTMLElement | null {
+        const found = this.screen.all(ELEMENTS.acknowledge).find((one) => one.getAttribute('aria-label') === name);
 
-        return found instanceof HTMLButtonElement ? found : null;
+        return found ?? null;
     }
 
     public isBusy(name: string): boolean {
@@ -42,8 +55,8 @@ export class AlarmsScreenHarness {
     }
 
     public links(): string[] {
-        return [...this.element.querySelectorAll('hmi-alarm-log nav a')].map(
-            (link) => `${link.textContent.trim()} ${link.getAttribute('href') ?? ''}`,
-        );
+        return this.screen
+            .all(ELEMENTS.logPage)
+            .map((link) => `${link.textContent.trim()} ${link.getAttribute('href') ?? ''}`);
     }
 }

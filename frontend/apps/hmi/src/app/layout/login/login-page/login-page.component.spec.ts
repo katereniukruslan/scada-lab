@@ -1,10 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { hostElement, provideFake } from '../../../../testing';
+import { elements, hostElement, provideFake } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import { SessionStore, type Session } from '../../../domain/access';
 import { LoginPage } from './login-page.component';
+
+const ELEMENTS = { form: 'login-form' } as const;
 
 async function render(first: Loadable<Session | null>) {
     const store = {
@@ -17,30 +19,30 @@ async function render(first: Loadable<Session | null>) {
     });
     const fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
-    const page = hostElement(fixture);
+    const element = hostElement(fixture);
 
-    return { page };
+    return { element, page: elements(element) };
 }
 
 describe('LoginPage', () => {
     it('says why there is no login while the server does not answer', async () => {
-        const { page } = await render({ state: 'error', error: 'No answer.' });
+        const { element, page } = await render({ state: 'error', error: 'No answer.' });
 
-        expect(page.querySelector('form')).toBeNull();
-        expect(page.textContent).toContain('No answer.');
-        expect(page.textContent).toContain('Trying again automatically.');
+        expect(page.has(ELEMENTS.form)).toBe(false);
+        expect(element.textContent).toContain('No answer.');
+        expect(element.textContent).toContain('Trying again automatically.');
     });
 
     it('tells a user without a role why they see no plant', async () => {
-        const { page } = await render(Loadable.result({ name: 'Piotr Lis', permissions: [] }));
+        const { element, page } = await render(Loadable.result({ name: 'Piotr Lis', permissions: [] }));
 
-        expect(page.textContent).toContain('Piotr Lis is logged in but has no permission to see the plant.');
-        expect(page.querySelector('form')).not.toBeNull();
+        expect(element.textContent).toContain('Piotr Lis is logged in but has no permission to see the plant.');
+        expect(page.has(ELEMENTS.form)).toBe(true);
     });
 
     it('asks who it is when nobody is logged in', async () => {
         const { page } = await render(Loadable.result(null));
 
-        expect(page.querySelector('form')).not.toBeNull();
+        expect(page.has(ELEMENTS.form)).toBe(true);
     });
 });

@@ -1,5 +1,5 @@
-import type { Provider, ProviderToken, Signal } from '@angular/core';
-import type { ComponentFixture } from '@angular/core/testing';
+import type { InputSignalWithTransform, Provider, ProviderToken, Signal, Type } from '@angular/core';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 
 /** NgRx splits the signal of a union into a union of signals; a test gives one signal of the union. */
 type Fake<TService> = {
@@ -14,9 +14,34 @@ export function provideFake<TService>(token: ProviderToken<TService>, fake: NoIn
 export function hostElement(fixture: ComponentFixture<unknown>): HTMLElement {
     const element: unknown = fixture.nativeElement;
 
-    if (!(element instanceof HTMLElement)) throw new Error('The component did not render an element.');
+    if (!(element instanceof HTMLElement)) {
+        throw new Error('The component did not render an element.');
+    }
 
     return element;
+}
+
+/** What is no input gets the type `never`: nothing can be given for it. */
+type Inputs<TComponent> = {
+    readonly [K in keyof TComponent]?: TComponent[K] extends InputSignalWithTransform<infer TRead, infer TWritten>
+        ? [TRead, TWritten][1]
+        : never;
+};
+
+/** `setInput` takes any name and any value; this checks both, and waits for the screen, also after a `change`. */
+export async function renderComponent<TComponent>(type: Type<TComponent>, inputs: NoInfer<Inputs<TComponent>>) {
+    const fixture = TestBed.createComponent(type);
+    const change = async (changes: NoInfer<Inputs<TComponent>>): Promise<void> => {
+        for (const [name, value] of Object.entries(changes)) {
+            fixture.componentRef.setInput(name, value);
+        }
+
+        await fixture.whenStable();
+    };
+
+    await change(inputs);
+
+    return { fixture, element: hostElement(fixture), change };
 }
 
 /** Finds elements by `data-testid`. */

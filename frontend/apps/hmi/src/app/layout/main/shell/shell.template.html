@@ -1,4 +1,6 @@
-<a class="skip-link" href="#content" (click)="content.focus(); $event.preventDefault()">{{ texts.skipToContent }}</a>
+<a class="skip-link" data-testid="skip-link" href="#content" (click)="content.focus(); $event.preventDefault()">{{
+    texts.skipToContent
+}}</a>
 
 <header class="top-panel">
     <p class="product">
@@ -18,7 +20,7 @@
     <hmi-screen-menu />
 </nav>
 
-<main #content id="content" class="central-panel" tabindex="-1">
+<main #content id="content" class="central-panel" data-testid="content" tabindex="-1">
     @let current = screen();
     @if (current !== null) {
         <hmi-screen-title

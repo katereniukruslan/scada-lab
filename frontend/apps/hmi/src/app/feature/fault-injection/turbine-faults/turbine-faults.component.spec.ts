@@ -1,6 +1,4 @@
-import { TestBed } from '@angular/core/testing';
-
-import { hostElement } from '../../../../testing';
+import { elements, renderComponent } from '../../../../testing';
 import type { LabTurbine } from '../../../domain/lab';
 import { TurbineFaults } from './turbine-faults.component';
 
@@ -13,20 +11,23 @@ const WTG03: LabTurbine = {
     powerPercent: null,
 };
 
+const ELEMENTS = {
+    state: 'faults-state',
+    connection: 'connection',
+    wind: 'wind',
+    powerStep: 'power-step',
+} as const;
+
 async function render(turbine: LabTurbine, busy = false) {
-    const fixture = TestBed.createComponent(TurbineFaults);
-    fixture.componentRef.setInput('turbine', turbine);
-    fixture.componentRef.setInput('busy', busy);
+    const { fixture, element } = await renderComponent(TurbineFaults, { turbine, busy });
     const events: (boolean | number | null)[] = [];
     fixture.componentInstance.offlineChange.subscribe((offline) => events.push(offline));
     fixture.componentInstance.windChange.subscribe((speed) => events.push(speed));
     fixture.componentInstance.powerChange.subscribe((percent) => events.push(percent));
-    await fixture.whenStable();
-    const element = hostElement(fixture);
-    const buttons = [...element.querySelectorAll<HTMLButtonElement>('.actions button')];
-    const power = [...element.querySelectorAll<HTMLButtonElement>('.power button')];
+    const { all, get, text } = elements(element);
+    const buttons = [get(ELEMENTS.connection), get(ELEMENTS.wind)];
 
-    return { events, buttons, power, text: element.querySelector('p')?.textContent };
+    return { events, buttons, power: all(ELEMENTS.powerStep), text: text(ELEMENTS.state) };
 }
 
 describe('TurbineFaults', () => {
@@ -81,12 +82,14 @@ describe('TurbineFaults', () => {
             button.click();
         });
         expect(events).toEqual([]);
-        expect(all.every((button) => !button.disabled && button.getAttribute('aria-disabled') === 'true')).toBe(true);
+        expect(
+            all.every((button) => !button.hasAttribute('disabled') && button.getAttribute('aria-disabled') === 'true'),
+        ).toBe(true);
     });
 
     it('allows no command while the simulator does not answer', async () => {
         const { buttons, power } = await render({ ...WTG03, reachable: false });
 
-        expect([...buttons, ...power].every((button) => button.disabled)).toBe(true);
+        expect([...buttons, ...power].every((button) => button.hasAttribute('disabled'))).toBe(true);
     });
 });

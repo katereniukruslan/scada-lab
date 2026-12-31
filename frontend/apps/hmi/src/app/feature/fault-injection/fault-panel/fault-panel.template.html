@@ -1,5 +1,6 @@
 <div
     class="turbines"
+    data-testid="lab-turbines"
     [class.hmi-stale]="lab.turbines().state === 'stale'"
     role="group"
     [attr.aria-label]="texts.choose"
@@ -8,11 +9,12 @@
         <button
             class="hmi-button"
             type="button"
+            data-testid="lab-turbine"
             [attr.aria-pressed]="selected() === item.id"
             (click)="selected.set(item.id)"
         >
             <strong>{{ item.id }}</strong>
-            <span>{{ faultsOf(item) }}</span>
+            <span data-testid="lab-faults">{{ faultsOf(item) }}</span>
         </button>
     }
 </div>
@@ -28,5 +30,7 @@
 
 <div class="state">
     <hmi-notice-text [notice]="notice()" announce />
-    <button class="hmi-button refresh" type="button" (click)="lab.refresh()">{{ texts.refresh }}</button>
+    <button class="hmi-button refresh" type="button" data-testid="refresh" (click)="lab.refresh()">
+        {{ texts.refresh }}
+    </button>
 </div>

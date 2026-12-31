@@ -1,6 +1,7 @@
 <button
     type="button"
     class="hmi-button user"
+    data-testid="user"
     aria-haspopup="dialog"
     [class.hmi-stale]="store.session().state === 'stale'"
     [attr.aria-label]="texts.button(label())"
@@ -10,7 +11,13 @@
     {{ label() }}
 </button>
 
-<dialog #dialog class="hmi-popup" aria-labelledby="login-status-title" (close)="form.clear()">
+<dialog
+    #dialog
+    class="hmi-popup"
+    data-testid="login-dialog"
+    aria-labelledby="login-status-title"
+    (close)="form.clear()"
+>
     <h2 id="login-status-title">{{ texts.title }}</h2>
 
     @if (name(); as present) {
@@ -19,7 +26,13 @@
 
     <hmi-login-form #form (loggedIn)="dialog.close()">
         @if (name() !== null) {
-            <button type="button" class="hmi-button log-out" [hmiBusy]="store.isChanging()" (click)="logOut(dialog)">
+            <button
+                type="button"
+                class="hmi-button log-out"
+                data-testid="log-out"
+                [hmiBusy]="store.isChanging()"
+                (click)="logOut(dialog)"
+            >
                 {{ texts.logOut }}
             </button>
         }

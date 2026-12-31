@@ -1,16 +1,16 @@
-import { TestBed } from '@angular/core/testing';
-
-import { hostElement } from '../../../../testing';
+import { elements, renderComponent } from '../../../../testing';
 import type { ChannelState } from '../../../core/channels';
 import { ConnectionStatus } from './connection-status.component';
 
-async function render(state: ChannelState | null): Promise<HTMLElement> {
-    const fixture = TestBed.createComponent(ConnectionStatus);
-    fixture.componentRef.setInput('state', state);
-    await fixture.whenStable();
-    const element = hostElement(fixture);
+const ELEMENTS = {
+    dot: 'connection-dot',
+    state: 'connection-state',
+} as const;
 
-    return element;
+async function render(state: ChannelState | null) {
+    const { element } = await renderComponent(ConnectionStatus, { state });
+
+    return { status: elements(element) };
 }
 
 describe('ConnectionStatus', () => {
@@ -19,13 +19,17 @@ describe('ConnectionStatus', () => {
         ['connected', 'Connected'],
         ['disconnected', 'Offline'],
     ] as const)('says %s in words, not by colour alone', async (state, text) => {
-        const element = await render(state);
+        const { status } = await render(state);
 
-        expect(element.querySelector('[role="status"]')?.textContent.trim()).toBe(text);
-        expect(element.querySelector('.dot')?.classList.contains(state)).toBe(true);
+        expect(status.text(ELEMENTS.state)).toBe(text);
+        expect(status.get(ELEMENTS.state).role).toBe('status');
+        expect(status.get(ELEMENTS.dot).classList).toContain(state);
     });
 
     it('claims nothing while no screen needs a live connection', async () => {
-        expect((await render(null)).textContent.trim()).toBe('');
+        const { status } = await render(null);
+
+        expect(status.text(ELEMENTS.state)).toBe('');
+        expect(status.has(ELEMENTS.dot)).toBe(false);
     });
 });

@@ -1,6 +1,6 @@
 @let current = state();
 @if (current !== null) {
-    <span class="dot" [class]="current"></span>
+    <span class="dot" data-testid="connection-dot" [class]="current"></span>
 }
 
-<hmi-notice-text [notice]="notice()" announce />
+<hmi-notice-text data-testid="connection-state" [notice]="notice()" announce />

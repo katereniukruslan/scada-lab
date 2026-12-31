@@ -1,16 +1,8 @@
-import { TestBed } from '@angular/core/testing';
-
-import { hostElement } from '../../../testing';
+import { renderComponent } from '../../../testing';
 import { ValueDisplay } from './value-display.component';
 
 async function render(value: number | null, state: 'reliable' | 'questionable' | 'unreliable'): Promise<string> {
-    const fixture = TestBed.createComponent(ValueDisplay);
-    fixture.componentRef.setInput('value', value);
-    fixture.componentRef.setInput('unit', 'kW');
-    fixture.componentRef.setInput('state', state);
-    await fixture.whenStable();
-
-    const element = hostElement(fixture);
+    const { element } = await renderComponent(ValueDisplay, { value, unit: 'kW', state });
 
     return element.textContent.replace(/\s+/g, ' ').trim();
 }

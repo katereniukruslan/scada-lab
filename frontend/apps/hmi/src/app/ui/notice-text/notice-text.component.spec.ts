@@ -1,19 +1,10 @@
-import { TestBed } from '@angular/core/testing';
-
-import { hostElement } from '../../../testing';
+import { renderComponent } from '../../../testing';
 import { NoticeText, type Notice } from './notice-text.component';
 
 async function render(notice: Notice | null, announce = false) {
-    const fixture = TestBed.createComponent(NoticeText);
-    const show = async (next: Notice | null) => {
-        fixture.componentRef.setInput('notice', next);
-        await fixture.whenStable();
-    };
-    fixture.componentRef.setInput('announce', announce);
-    await show(notice);
-    const element = hostElement(fixture);
+    const { element, change } = await renderComponent(NoticeText, { notice, announce });
 
-    return { element, show, text: () => element.textContent.trim() };
+    return { element, change, text: () => element.textContent.trim() };
 }
 
 describe('NoticeText', () => {
@@ -28,10 +19,10 @@ describe('NoticeText', () => {
     });
 
     it('is a live region before its first notice: a new region is not always read', async () => {
-        const { element, show, text } = await render(null, true);
+        const { element, change, text } = await render(null, true);
         expect([element.getAttribute('role'), text()]).toEqual(['status', '']);
 
-        await show({ level: 'critical', text: 'Offline' });
+        await change({ notice: { level: 'critical', text: 'Offline' } });
 
         expect(text()).toBe('Offline');
     });

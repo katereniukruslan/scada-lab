@@ -1,6 +1,6 @@
 @let lost = since();
 <!-- Always present: a screen reader announces a change inside a live region, not a new region. -->
-<div role="status">
+<div role="status" data-testid="connection-lost">
     @if (lost !== null) {
         <p class="problem">
             {{ texts.since }}
@@ -11,5 +11,5 @@
 </div>
 
 @if (lost !== null) {
-    <button type="button" class="hmi-button" (click)="retried.emit()">{{ texts.tryNow }}</button>
+    <button type="button" class="hmi-button" data-testid="try-now" (click)="retried.emit()">{{ texts.tryNow }}</button>
 }

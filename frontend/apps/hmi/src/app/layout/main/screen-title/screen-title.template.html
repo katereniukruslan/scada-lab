@@ -1,11 +1,11 @@
 @if (path().length > 0) {
-    <nav [attr.aria-label]="texts.screenPath">
+    <nav data-testid="screen-path" [attr.aria-label]="texts.screenPath">
         <ol>
             @for (step of path(); track $index) {
-                <li>{{ step }}</li>
+                <li data-testid="path-step">{{ step }}</li>
             }
 
-            <li aria-current="page">{{ heading() }}</li>
+            <li data-testid="path-step" aria-current="page">{{ heading() }}</li>
         </ol>
     </nav>
 }
@@ -14,5 +14,5 @@
 
 @let text = description();
 @if (text !== null) {
-    <p>{{ text }}</p>
+    <p data-testid="screen-description">{{ text }}</p>
 }

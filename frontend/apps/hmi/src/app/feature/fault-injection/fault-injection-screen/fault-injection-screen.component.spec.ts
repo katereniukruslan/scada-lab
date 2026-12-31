@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { hostElement, provideFake } from '../../../../testing';
+import { elements, hostElement, provideFake } from '../../../../testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
@@ -25,6 +25,16 @@ function turbine(id: string, changes: Partial<LabTurbine> = {}): LabTurbine {
     return { id, reachable: true, offline: false, windSpeedMs: 9, windHeldMs: null, powerPercent: null, ...changes };
 }
 
+const ELEMENTS = {
+    turbines: 'lab-turbines',
+    turbine: 'lab-turbine',
+    faults: 'lab-faults',
+    refresh: 'refresh',
+    selected: 'faults-turbine',
+    state: 'faults-state',
+    connection: 'connection',
+} as const;
+
 async function render(turbines: readonly LabTurbine[]) {
     const commands: unknown[] = [];
     const telemetry = { data: signal(Loadable.result({ sequence: 1, tags: [POWER] })) };
@@ -46,72 +56,74 @@ async function render(turbines: readonly LabTurbine[]) {
     const fixture = TestBed.createComponent(FaultInjectionScreen);
     await fixture.whenStable();
     const element = hostElement(fixture);
-    const click = async (selector: string) => {
-        element.querySelector(selector)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const screen = elements(element);
+    const node = (id: string) => element.querySelector(`[data-node="${id}"]`);
+    const click = async (target: Element | null | undefined) => {
+        target?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await fixture.whenStable();
     };
 
-    return { element, lab, commands, click, fixture };
+    return { screen, node, lab, commands, click, fixture };
 }
 
 describe('FaultInjectionScreen', () => {
     it('acts on the turbine selected on the diagram, and a click on the diagram alone does nothing', async () => {
-        const { element, commands, click } = await render([turbine('WTG01'), turbine('WTG05')]);
+        const { screen, node, commands, click } = await render([turbine('WTG01'), turbine('WTG05')]);
 
-        expect(element.querySelector('hmi-turbine-faults h3')?.textContent).toBe('Not selected');
-        expect(element.querySelector<HTMLButtonElement>('hmi-turbine-faults button')?.disabled).toBe(true);
+        expect(screen.text(ELEMENTS.selected)).toBe('Not selected');
+        expect(screen.get(ELEMENTS.connection, HTMLButtonElement).disabled).toBe(true);
 
-        await click('[data-node="WTG05"]');
+        await click(node('WTG05'));
 
-        expect(element.querySelector('hmi-turbine-faults h3')?.textContent).toBe('WTG05');
-        expect(element.querySelector('.turbines [aria-pressed="true"]')?.textContent).toContain('WTG05');
+        expect(screen.text(ELEMENTS.selected)).toBe('WTG05');
+        expect(screen.all(ELEMENTS.turbine).map((one) => one.ariaPressed)).toEqual(['false', 'true']);
         expect(commands).toEqual([]);
 
-        await click('hmi-turbine-faults button');
+        await click(screen.get(ELEMENTS.connection));
 
         expect(commands).toEqual([['WTG05', true]]);
     });
 
     it('marks on the diagram the turbine chosen in the list', async () => {
-        const { element, click } = await render([turbine('WTG01'), turbine('WTG05')]);
+        const { screen, node, click } = await render([turbine('WTG01'), turbine('WTG05')]);
 
-        await click('.turbines button');
+        await click(screen.all(ELEMENTS.turbine)[0]);
 
-        expect(element.querySelector('[data-node="WTG01"]')?.getAttribute('aria-pressed')).toBe('true');
+        expect(node('WTG01')?.getAttribute('aria-pressed')).toBe('true');
     });
 
     it('says when the selected turbine does not run here', async () => {
-        const { element, click } = await render([turbine('WTG01')]);
+        const { screen, node, click } = await render([turbine('WTG01')]);
 
-        await click('[data-node="WTG05"]');
+        await click(node('WTG05'));
 
-        expect(element.querySelector('hmi-fault-panel')?.textContent).toContain('WTG05 does not run on this machine.');
+        expect(screen.text(ELEMENTS.state)).toBe('WTG05 does not run on this machine.');
     });
 
     it('offers the list again while the Lab service does not answer and every command is locked', async () => {
-        const { element, lab, commands, click, fixture } = await render([turbine('WTG01')]);
-        await click('.turbines button');
+        const { screen, lab, commands, click, fixture } = await render([turbine('WTG01')]);
+        await click(screen.all(ELEMENTS.turbine)[0]);
         lab.turbines.set({ state: 'stale', last: [turbine('WTG01')], error: 'No answer.' });
         await fixture.whenStable();
 
-        expect(element.querySelector('.turbines')?.classList).toContain('hmi-stale');
-        await click('hmi-turbine-faults button');
-        expect(element.querySelector('hmi-turbine-faults button')?.getAttribute('aria-disabled')).toBe('true');
+        expect(screen.get(ELEMENTS.turbines).classList).toContain('hmi-stale');
+        await click(screen.get(ELEMENTS.connection));
+        expect(screen.get(ELEMENTS.connection).getAttribute('aria-disabled')).toBe('true');
         expect(commands).toEqual([]);
 
-        await click('.refresh');
+        await click(screen.get(ELEMENTS.refresh));
 
         expect(commands).toEqual(['refresh']);
     });
 
     it('names at every turbine what the Lab did to it', async () => {
-        const { element } = await render([
+        const { screen } = await render([
             turbine('WTG01'),
             turbine('WTG03', { offline: true, windHeldMs: 26, powerPercent: 70 }),
             turbine('WTG04', { reachable: false }),
         ]);
 
-        expect([...element.querySelectorAll('.turbines span')].map((faults) => faults.textContent)).toEqual([
+        expect(screen.all(ELEMENTS.faults).map((faults) => faults.textContent)).toEqual([
             'no faults',
             'disconnected, wind 26 m/s, power 70 %',
             'not running',

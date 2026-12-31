@@ -1,5 +1,5 @@
 <!-- The button goes away with the acknowledgement, so the focus moves to the table: not lost, and not on another button. -->
-<table #table class="hmi-table" tabindex="-1">
+<table #table class="hmi-table" data-testid="alarm-table" tabindex="-1">
     <thead>
         <tr>
             <th scope="col" class="priority">{{ texts.priority }}</th>
@@ -35,6 +35,7 @@
                         <button
                             type="button"
                             class="hmi-button"
+                            data-testid="acknowledge"
                             [hmiBusy]="isBusy()(alarm)"
                             [attr.aria-label]="texts.acknowledgeAlarm(alarm.subject, conditions[alarm.condition])"
                             (click)="table.focus(); acknowledged.emit(alarm)"

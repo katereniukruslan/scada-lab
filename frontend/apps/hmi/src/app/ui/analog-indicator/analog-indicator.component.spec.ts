@@ -1,16 +1,8 @@
-import { TestBed } from '@angular/core/testing';
-
-import { hostElement } from '../../../testing';
+import { renderComponent } from '../../../testing';
 import { AnalogIndicator } from './analog-indicator.component';
 
 async function pointer(value: number | null): Promise<string | null> {
-    const fixture = TestBed.createComponent(AnalogIndicator);
-    fixture.componentRef.setInput('value', value);
-    fixture.componentRef.setInput('max', 3600);
-    fixture.componentRef.setInput('state', 'reliable');
-    await fixture.whenStable();
-    const element = hostElement(fixture);
-
+    const { element } = await renderComponent(AnalogIndicator, { value, max: 3600, state: 'reliable' });
     const shape = element.querySelector('.pointer');
 
     return shape instanceof SVGElement ? shape.style.transform : null;
@@ -28,16 +20,15 @@ describe('AnalogIndicator', () => {
     });
 
     it('draws a zone from its lower to its upper value', async () => {
-        const fixture = TestBed.createComponent(AnalogIndicator);
-        fixture.componentRef.setInput('value', 500);
-        fixture.componentRef.setInput('max', 1000);
-        fixture.componentRef.setInput('state', 'reliable');
-        fixture.componentRef.setInput('zones', [
-            { kind: 'below', from: 0, to: 250 },
-            { kind: 'normal', from: 250, to: 750 },
-        ]);
-        await fixture.whenStable();
-        const element = hostElement(fixture);
+        const { element } = await renderComponent(AnalogIndicator, {
+            value: 500,
+            max: 1000,
+            state: 'reliable',
+            zones: [
+                { kind: 'below', from: 0, to: 250 },
+                { kind: 'normal', from: 250, to: 750 },
+            ],
+        });
         const zones = [...element.querySelectorAll<SVGElement>('.zone')];
 
         expect(zones.map((zone) => zone.style.transform)).toEqual([
@@ -51,20 +42,18 @@ describe('AnalogIndicator', () => {
     });
 
     it('turns the pointer into an arrow up only when the value does not fit', async () => {
-        const fixture = TestBed.createComponent(AnalogIndicator);
-        const element = hostElement(fixture);
-        const shape = async (value: number) => {
-            fixture.componentRef.setInput('value', value);
-            await fixture.whenStable();
+        const { element, change } = await renderComponent(AnalogIndicator, {
+            value: 3960,
+            max: 3960,
+            state: 'reliable',
+        });
+        const shape = () => element.querySelector('.pointer')?.getAttribute('d');
+        const inside = shape();
 
-            return element.querySelector('.pointer')?.getAttribute('d');
-        };
-        fixture.componentRef.setInput('max', 3960);
-        fixture.componentRef.setInput('state', 'reliable');
+        await change({ value: 3600 });
+        expect(shape()).toBe(inside);
 
-        const inside = await shape(3960);
-
-        expect(await shape(3600)).toBe(inside);
-        expect(await shape(5000)).not.toBe(inside);
+        await change({ value: 5000 });
+        expect(shape()).not.toBe(inside);
     });
 });

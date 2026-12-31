@@ -1,7 +1,14 @@
 <div ngAccordionGroup multiExpandable>
     @for (section of menu; track section.category) {
         <h2 class="category">
-            <button type="button" class="hmi-collapsing" ngAccordionTrigger [panel]="panel" [expanded]="true">
+            <button
+                type="button"
+                class="hmi-collapsing"
+                data-testid="menu-category"
+                ngAccordionTrigger
+                [panel]="panel"
+                [expanded]="true"
+            >
                 {{ texts.categories[section.category] }}
             </button>
         </h2>
@@ -13,6 +20,7 @@
                         <li>
                             <a
                                 class="hmi-selectable"
+                                data-testid="menu-link"
                                 [routerLink]="item.link"
                                 ariaCurrentWhenActive="page"
                                 routerLinkActive

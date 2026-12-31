@@ -1,6 +1,6 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
 
-import { hostElement } from '../../../testing';
+import { renderComponent } from '../../../testing';
 import { TIME_FORMAT } from '../time-format/time-format';
 import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-format/time-format.fixture';
 import { TrendChart } from './trend-chart.component';
@@ -10,16 +10,14 @@ const at = (hour: number): Date => new Date(Date.UTC(2026, 11, 26, hour));
 
 async function render(spans: readonly TrendSpan[], timeFormat = UTC_FIXTURE) {
     TestBed.configureTestingModule({ providers: [{ provide: TIME_FORMAT, useValue: timeFormat }] });
-    const fixture = TestBed.createComponent(TrendChart);
-    fixture.componentRef.setInput('spans', spans);
-    fixture.componentRef.setInput('from', at(18));
-    fixture.componentRef.setInput('to', at(30));
-    fixture.componentRef.setInput('unit', 'kW');
-    fixture.componentRef.setInput('label', 'Power');
-    fixture.componentRef.setInput('gapText', 'Nothing here');
-    await fixture.whenStable();
-    const element = hostElement(fixture);
-
+    const { fixture, element, change } = await renderComponent(TrendChart, {
+        spans,
+        from: at(18),
+        to: at(30),
+        unit: 'kW',
+        label: 'Power',
+        gapText: 'Nothing here',
+    });
     const slider = element.querySelector('[role=slider]');
 
     if (!(slider instanceof HTMLElement)) throw new Error('TrendChart has no cursor.');
@@ -34,7 +32,7 @@ async function render(spans: readonly TrendSpan[], timeFormat = UTC_FIXTURE) {
         return reading();
     };
 
-    return { fixture, element, slider, reading, press };
+    return { fixture, element, change, slider, reading, press };
 }
 
 const texts = (element: HTMLElement, selector: string): string[] =>
@@ -139,9 +137,8 @@ describe('TrendChart', () => {
             async function selectable() {
                 const rendered = await render(spans);
                 const selected: unknown[] = [];
-                rendered.fixture.componentRef.setInput('selectable', true);
                 rendered.fixture.componentInstance.periodSelected.subscribe((period) => selected.push(period));
-                await rendered.fixture.whenStable();
+                await rendered.change({ selectable: true });
                 rendered.slider.setPointerCapture = vi.fn();
                 vi.spyOn(rendered.slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 1200, 200));
                 const key = (name: string, shiftKey = false) =>
@@ -203,11 +200,10 @@ describe('TrendChart', () => {
         });
 
         it('stays at the edge when the range moves on', async () => {
-            const { fixture, slider, press, reading } = await render(spans);
+            const { change, slider, press, reading } = await render(spans);
             slider.focus();
             await press('Home');
-            fixture.componentRef.setInput('spans', spans.slice(1));
-            fixture.componentRef.setInput('from', at(20));
+            await change({ spans: spans.slice(1), from: at(20) });
 
             expect(await reading()).toBe('26 Dec, 20:00:00 UTC  990 kW (unreliable)');
         });

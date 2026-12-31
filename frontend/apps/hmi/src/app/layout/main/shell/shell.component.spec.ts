@@ -1,10 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, type EnvironmentProviders } from '@angular/core';
-import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { hostElement } from '../../../../testing';
+import { elements, hostElement } from '../../../../testing';
 import { ChannelRegistry, ConnectionStore } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { describeScreen } from '../../../core/navigation';
@@ -18,9 +18,15 @@ import { Shell } from './shell.component';
 @Component({ template: '' })
 class Blank {}
 
-async function renderShell(
-    uiKit: EnvironmentProviders[] = [],
-): Promise<{ fixture: ComponentFixture<Shell>; element: HTMLElement }> {
+const ELEMENTS = {
+    category: 'menu-category',
+    link: 'menu-link',
+    skipLink: 'skip-link',
+    content: 'content',
+    themeSwitch: 'theme-switch',
+} as const;
+
+async function renderShell(uiKit: EnvironmentProviders[] = []) {
     TestBed.configureTestingModule({
         providers: [
             AlarmsStore,
@@ -52,20 +58,8 @@ async function renderShell(
 
     const element = hostElement(fixture);
 
-    return { fixture, element };
+    return { fixture, element, shell: elements(element) };
 }
-
-function button(element: HTMLElement, selector: string, text: string): HTMLButtonElement {
-    const found = [...element.querySelectorAll(selector)].find((candidate) => candidate.textContent.trim() === text);
-
-    if (!(found instanceof HTMLButtonElement)) {
-        throw new Error(`No button "${text}" at ${selector}.`);
-    }
-
-    return found;
-}
-
-const texts = (elements: Iterable<Element>) => [...elements].map((element) => element.textContent.trim());
 
 describe('Shell', () => {
     afterEach(() => {
@@ -76,44 +70,47 @@ describe('Shell', () => {
     });
 
     it('builds the menu from the described routes: a screen brings its own item (ADR-0023)', async () => {
-        const { element } = await renderShell();
+        const { shell } = await renderShell();
+        const texts = (id: string) => shell.all(id).map((one) => one.textContent.trim());
 
-        expect(texts(element.querySelectorAll('nav h2 button'))).toEqual(['Operations', 'Diagnostics']);
-        expect(texts(element.querySelectorAll('nav a'))).toEqual(['Overview', 'Tags']);
+        expect(texts(ELEMENTS.category)).toEqual(['Operations', 'Diagnostics']);
+        expect(texts(ELEMENTS.link)).toEqual(['Overview', 'Tags']);
     });
 
     it('starts with every category expanded; a category header collapses it (Angular Aria accordion)', async () => {
-        const { fixture, element } = await renderShell();
-        const operations = button(element, 'nav h2 button', 'Operations');
+        const { fixture, shell } = await renderShell();
+        const [operations] = shell.all(ELEMENTS.category);
 
-        expect(operations.getAttribute('aria-expanded')).toBe('true');
+        expect(operations?.getAttribute('aria-expanded')).toBe('true');
 
-        operations.click();
+        operations?.click();
         await fixture.whenStable();
 
-        expect(operations.getAttribute('aria-expanded')).toBe('false');
+        expect(operations?.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('skips the menu without leaving the screen (WCAG 2.4.1)', async () => {
-        const { element } = await renderShell();
+        const { element, shell } = await renderShell();
         document.body.append(element);
         const click = new MouseEvent('click', { bubbles: true, cancelable: true });
 
-        element.querySelector('.skip-link')?.dispatchEvent(click);
+        shell.get(ELEMENTS.skipLink).dispatchEvent(click);
 
         expect(click.defaultPrevented).toBe(true);
-        expect(document.activeElement).toBe(element.querySelector('main'));
+        expect(document.activeElement).toBe(shell.get(ELEMENTS.content));
     });
 
     it('switches the theme with one button that offers the other one', async () => {
-        const { fixture, element } = await renderShell();
+        const { fixture, shell } = await renderShell();
 
-        button(element, '.theme button', 'Dark').click();
+        expect(shell.text(ELEMENTS.themeSwitch)).toBe('Dark');
+        shell.get(ELEMENTS.themeSwitch).click();
         await fixture.whenStable();
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
 
-        button(element, '.theme button', 'Light').click();
+        expect(shell.text(ELEMENTS.themeSwitch)).toBe('Light');
+        shell.get(ELEMENTS.themeSwitch).click();
         await fixture.whenStable();
 
         expect(document.documentElement.dataset['hmiTheme']).toBe('light');
@@ -122,7 +119,7 @@ describe('Shell', () => {
     it('applies a fixed theme: ignores the stored choice and offers no switch (userCanSwitch false)', async () => {
         localStorage.setItem('hmi.theme', 'light');
 
-        const { element } = await renderShell([
+        const { shell } = await renderShell([
             provideAppearance({
                 density: 'comfortable',
                 font: 'plex-mono',
@@ -133,7 +130,7 @@ describe('Shell', () => {
         expect(document.documentElement.dataset['hmiTheme']).toBe('dark');
         expect(document.documentElement.dataset['hmiDensity']).toBe('comfortable');
         expect(document.documentElement.dataset['hmiFont']).toBe('plex-mono');
-        expect(element.querySelector('.theme button')).toBeNull();
+        expect(shell.has(ELEMENTS.themeSwitch)).toBe(false);
     });
 
     it('restores the choice stored in this browser when the user may switch', async () => {

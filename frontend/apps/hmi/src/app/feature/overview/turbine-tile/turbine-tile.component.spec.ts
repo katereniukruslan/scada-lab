@@ -1,10 +1,7 @@
-import { TestBed } from '@angular/core/testing';
-
-import { hostElement } from '../../../../testing';
+import { elements, renderComponent } from '../../../../testing';
 import type { LoadState } from '../../../core/loadable';
 import { TagValue, type DataQuality, type QualityReason } from '../../../domain/telemetry';
 import type { DeviationLevel } from '../../../ui';
-import type { OverviewTurbine } from '../overview-feeders';
 import { TurbineTile } from './turbine-tile.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -22,83 +19,83 @@ function power(quality: DataQuality, reason: QualityReason, value: number): TagV
     });
 }
 
+const ELEMENTS = {
+    name: 'turbine-name',
+    indicator: 'power-indicator',
+    deviation: 'deviation',
+} as const;
+
 async function render(
     tag: TagValue | null,
     { telemetry = 'result', overPower = null }: { telemetry?: LoadState; overPower?: DeviationLevel | null } = {},
-): Promise<HTMLElement> {
-    const fixture = TestBed.createComponent(TurbineTile);
-    fixture.componentRef.setInput('turbine', {
-        id: 'WTG01',
-        scaleTopKw: 4320,
-        power: tag,
-        windSpeed: null,
-        zones: [],
-        overPower,
-    } satisfies OverviewTurbine);
-    fixture.componentRef.setInput('telemetry', telemetry);
-    await fixture.whenStable();
-    const element = hostElement(fixture);
+) {
+    const { element } = await renderComponent(TurbineTile, {
+        turbine: { id: 'WTG01', scaleTopKw: 4320, power: tag, windSpeed: null, zones: [], overPower },
+        telemetry,
+    });
 
-    return element;
+    return { element, tile: elements(element) };
 }
 
 describe('TurbineTile', () => {
     it('is calm when the value is Good: name and power, no reason, no deviation mark', async () => {
-        const tile = await render(power('Good', 'None', 2701.25));
+        const { element, tile } = await render(power('Good', 'None', 2701.25));
 
-        expect(tile.querySelector('h3')?.textContent.trim()).toBe('WTG01');
-        expect(tile.textContent).toContain('kW');
-        expect(tile.querySelector('hmi-notice-text')).toBeNull();
-        expect(tile.classList.contains('critical')).toBe(false);
+        expect(tile.text(ELEMENTS.name)).toBe('WTG01');
+        expect(element.textContent).toContain('kW');
+        expect(tile.has(ELEMENTS.deviation)).toBe(false);
+        expect(element.classList.contains('critical')).toBe(false);
     });
 
     it('says why in words when the value is Bad, and marks the tile (S-02 A)', async () => {
-        const tile = await render(power('Bad', 'CommFailure', 2701.25));
+        const { element, tile } = await render(power('Bad', 'CommFailure', 2701.25));
 
-        expect(tile.querySelector('hmi-notice-text')?.textContent.trim()).toBe('No answer');
-        expect(tile.querySelector('[title]')?.getAttribute('title')).toBe('No answer from the data source');
-        expect(tile.classList.contains('critical')).toBe(true);
+        expect(tile.text(ELEMENTS.deviation)).toBe('No answer');
+        expect(tile.get(ELEMENTS.deviation).title).toBe('No answer from the data source');
+        expect(element.classList.contains('critical')).toBe(true);
     });
 
     it('marks a questionable value as a warning, not as unreliable', async () => {
-        const tile = await render(power('Uncertain', 'DeviceStale', 2701.25));
+        const { element, tile } = await render(power('Uncertain', 'DeviceStale', 2701.25));
 
-        expect(tile.querySelector('hmi-notice-text')?.textContent.trim()).toBe('Frozen');
-        expect(tile.classList.contains('warning')).toBe(true);
+        expect(tile.text(ELEMENTS.deviation)).toBe('Frozen');
+        expect(element.classList.contains('warning')).toBe(true);
     });
 
     it('says that the power is above the maximum, but not when the power itself is unreliable', async () => {
         const over = await render(power('Good', 'None', 5000), { overPower: 'critical' });
 
-        expect(over.querySelector('hmi-notice-text')?.textContent.trim()).toBe('Above maximum');
-        expect(over.classList.contains('critical')).toBe(true);
+        expect(over.tile.text(ELEMENTS.deviation)).toBe('Above maximum');
+        expect(over.element.classList.contains('critical')).toBe(true);
 
         const lost = await render(power('Bad', 'CommFailure', 5000), { overPower: 'critical' });
 
-        expect(lost.querySelector('hmi-notice-text')?.textContent.trim()).toBe('No answer');
+        expect(lost.tile.text(ELEMENTS.deviation)).toBe('No answer');
     });
 
     it('says so when the turbine has no power tag, instead of showing 0', async () => {
-        const tile = await render(null);
+        const { element, tile } = await render(null);
 
-        expect(tile.textContent).toContain('No active power tag');
-        expect(tile.querySelector('.pointer')).toBeNull();
+        expect(element.textContent).toContain('No active power tag');
+        expect(tile.get(ELEMENTS.indicator).querySelector('.pointer')).toBeNull();
     });
 
     it.each([
         ['…', 'loading'],
         ['No data', 'error'],
     ] as const)('without a snapshot says "%s", not that the tag is missing', async (text, telemetry) => {
-        const tile = await render(null, { telemetry });
+        const { element } = await render(null, { telemetry });
 
-        expect(tile.textContent).toContain(text);
-        expect(tile.textContent).not.toContain('No active power tag');
+        expect(element.textContent).toContain(text);
+        expect(element.textContent).not.toContain('No active power tag');
     });
 
     it('keeps the pointer at the last value of a lost turbine, but not as a current one', async () => {
-        const tile = await render(power('Bad', 'CommFailure', 1800));
+        const { tile } = await render(power('Bad', 'CommFailure', 1800));
 
-        expect(tile.querySelector('.pointer')?.getAttribute('style')).toContain('translateY(101.333');
-        expect(tile.querySelector('hmi-analog-indicator')?.getAttribute('data-state')).toBe('unreliable');
+        expect(tile.get(ELEMENTS.indicator).querySelector('.pointer')?.getAttribute('style')).toContain(
+            'translateY(101.333',
+        );
+        expect(tile.get(ELEMENTS.indicator).dataset['state']).toBe('unreliable');
     });
 });

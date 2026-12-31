@@ -1,19 +1,26 @@
-<form [formRoot]="credentials">
+<form data-testid="login-form" [formRoot]="credentials">
     <label class="hmi-field">
         {{ texts.login }}
-        <input hmiTextInput aria-required="true" autocomplete="username" [formField]="credentials.login" />
+        <input
+            hmiTextInput
+            data-testid="login"
+            aria-required="true"
+            autocomplete="username"
+            [formField]="credentials.login"
+        />
     </label>
     <label class="hmi-field">
         {{ texts.password }}
         <input
             hmiPasswordInput
+            data-testid="password"
             aria-required="true"
             autocomplete="current-password"
             [formField]="credentials.password"
         />
     </label>
 
-    <div class="error" role="alert">
+    <div class="error" data-testid="login-error" role="alert">
         @if (error(); as text) {
             <hmi-notice-text [notice]="{ level: 'warning', text }" />
         }
@@ -21,6 +28,8 @@
 
     <div class="actions">
         <ng-content />
-        <button type="submit" class="hmi-button" [hmiBusy]="store.isChanging()">{{ texts.logIn }}</button>
+        <button type="submit" class="hmi-button" data-testid="log-in" [hmiBusy]="store.isChanging()">
+            {{ texts.logIn }}
+        </button>
     </div>
 </form>
