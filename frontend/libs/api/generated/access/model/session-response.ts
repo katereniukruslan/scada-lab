@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { Permission } from './permission';
 
 
 export interface SessionResponse { 
@@ -17,6 +18,6 @@ export interface SessionResponse {
     /**
      * What the user may do, e.g. alarms.acknowledge. Only to decide what to show: the server checks every request itself.
      */
-    permissions: Array<string>;
+    permissions: Array<Permission>;
 }
 

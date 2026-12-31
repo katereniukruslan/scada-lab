@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.OpenApi;
 using ScadaLab.Access;
 using ScadaLab.Acquisition;
 using ScadaLab.History;
@@ -63,6 +64,11 @@ builder.Services.AddOpenApi(AlarmsApi.DocumentName, options => options.AddDocume
 builder.Services.AddOpenApi(AccessApi.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Version = AccessApi.Version;
+
+    // In C# a permission is a string, the name of a policy. The contract lists the names, so the HMI cannot ask for one that does not exist.
+    document.AddComponent("Permission", new OpenApiSchema { Type = JsonSchemaType.String, Enum = [.. AccessApi.PermissionNames] });
+    var session = (OpenApiSchema)document.Components!.Schemas!["SessionResponse"];
+    ((OpenApiSchema)session.Properties!["permissions"]).Items = new OpenApiSchemaReference("Permission", document);
     return Task.CompletedTask;
 }));
 

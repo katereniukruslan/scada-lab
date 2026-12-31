@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "ScadaLab.Scada | access",
-    "version": "1.2.0"
+    "version": "2.0.0"
   },
   "paths": {
     "/api/v1/session": {
@@ -155,6 +155,13 @@
           }
         }
       },
+      "Permission": {
+        "enum": [
+          "plant.read",
+          "alarms.acknowledge"
+        ],
+        "type": "string"
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -205,7 +212,7 @@
           "permissions": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Permission"
             },
             "description": "What the user may do, e.g. alarms.acknowledge. Only to decide what to show: the server checks every request itself."
           }

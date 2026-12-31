@@ -23,7 +23,10 @@ public static class AccessApi
     /// The contract version of the <c>access</c> document (ADR-0018). Raise it with every contract change and add an entry to
     /// <c>docs/api/access-changelog.md</c>.
     /// </summary>
-    public const string Version = "1.2.0";
+    public const string Version = "2.0.0";
+
+    /// <summary>Every permission there is, for the contract.</summary>
+    public static IReadOnlyList<string> PermissionNames => Permissions.All;
 
     /// <summary>Maps <c>/api/v1/session</c>, in the <c>access</c> document.</summary>
     public static IEndpointRouteBuilder MapAccess(this IEndpointRouteBuilder endpoints)

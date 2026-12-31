@@ -2,6 +2,10 @@
 
 Changes of the `access` OpenAPI document (`scada/openapi/ScadaLab.Scada_access.json`), the REST API of the Access module (ADR-0044). Versions follow ADR-0018. The version in C# is `AccessApi.Version`.
 
+# [2.0.0] - 2026-12-31
+
+- `permissions` in the answer of `/api/v1/session` is a list of `Permission`, an enum of the known names, and no longer of any string. The JSON is the same. A new permission is a new enum value, so a major version (ADR-0018).
+
 # [1.2.0] - 2026-12-29
 
 - `GET /api/v1/session`: 503 when the sessions cannot be read. Before it was 401, as if nobody were logged in.
