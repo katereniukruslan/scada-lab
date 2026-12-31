@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 
 import { ALARM_PARAMS, PAGE_URL } from '../../../core/navigation';
-import { SessionStore } from '../../../domain/access';
+import { MAY } from '../../../domain/access';
 import { alarmLogResource, AlarmsStore } from '../../../domain/alarms';
 import { loadableNotice } from '../../../pattern/loadable';
 import { ScreenFrame } from '../../../pattern/screen-frame';
@@ -18,8 +18,7 @@ import { ALARMS_TEXTS } from '../alarms.texts';
 })
 export class AlarmsScreen {
     protected readonly store = inject(AlarmsStore);
-    private readonly session = inject(SessionStore);
-
+    protected readonly may = inject(MAY);
     private readonly url = inject(PAGE_URL);
 
     protected readonly texts = ALARMS_TEXTS;
@@ -38,7 +37,6 @@ export class AlarmsScreen {
             loadableNotice(this.log(), ALARMS_TEXTS.loadingLog),
     );
 
-    protected readonly canAcknowledge = computed(() => this.session.may('alarms.acknowledge'));
     protected readonly isBusy = this.store.isBeingAcknowledged;
 }
 

@@ -1,6 +1,6 @@
 <label class="tag">
     {{ texts.tag }}
-    <select #choice class="hmi-combo-box" (change)="tagChosen.emit(choice.value)">
+    <select #choice class="hmi-combo-box" data-testid="tag-choice" (change)="tagChosen.emit(choice.value)">
         @if (tag() === null) {
             <option value="" selected disabled>{{ texts.chooseTag }}</option>
         }
@@ -15,6 +15,7 @@
     @for (option of ranges; track option.range) {
         <a
             class="hmi-selectable"
+            data-testid="range"
             [routerLink]="[]"
             [queryParams]="option.params"
             queryParamsHandling="merge"
@@ -27,10 +28,16 @@
 
 <div class="ranges" role="group" [attr.aria-label]="texts.period">
     @for (option of steps(); track option.name) {
-        <button class="hmi-button" type="button" [disabled]="option.disabled" (click)="stepped.emit(option.name)">
+        <button
+            class="hmi-button"
+            type="button"
+            [attr.data-testid]="option.name"
+            [disabled]="option.disabled"
+            (click)="stepped.emit(option.name)"
+        >
             {{ texts.steps[option.name] }}
         </button>
     }
 </div>
 
-<span class="period">{{ periodText() }}</span>
+<span class="period" data-testid="trend-period">{{ periodText() }}</span>

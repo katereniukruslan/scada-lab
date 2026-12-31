@@ -8,7 +8,7 @@ import { NoticeText, type Notice } from '../../ui';
     imports: [NoticeText],
     template: `
         <div><ng-content /></div>
-        <hmi-notice-text [notice]="shown()" announce />
+        <hmi-notice-text data-testid="screen-notice" [notice]="shown()" announce />
     `,
     styleUrl: './screen-frame.style.css',
 })

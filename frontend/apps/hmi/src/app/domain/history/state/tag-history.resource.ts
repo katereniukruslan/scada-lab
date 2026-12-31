@@ -2,11 +2,11 @@ import { inject, type Signal } from '@angular/core';
 
 import { CONNECTION_RESTORED } from '../../../core/channels';
 import type { Loadable } from '../../../core/loadable';
-import { refreshedResource } from '../../../core/resource';
+import { refreshedResource } from '../../../core/requests';
 import { NOW } from '../../../core/time';
+import { describeHistoryError } from '../api/describe-history-error';
 import { HistoryApi } from '../api/history.api';
 import { mayGrow, type TagHistory, type TagHistoryQuery } from '../model/tag-history';
-import { describeHistoryError } from './describe-history-error';
 
 const REFRESH_MS = 5_000;
 

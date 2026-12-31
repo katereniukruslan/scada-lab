@@ -10,10 +10,11 @@
     />
 
     @if (selected === null) {
-        <hmi-placeholder class="hmi-card" [text]="texts.noTag" />
+        <hmi-placeholder class="hmi-card" data-testid="no-tag" [text]="texts.noTag" />
     } @else {
         <div class="hmi-card panel">
             <hmi-trend-chart
+                data-testid="trend-chart"
                 *hmiLoaded="view.chart(); let history"
                 [label]="selected"
                 [unit]="view.unit()"

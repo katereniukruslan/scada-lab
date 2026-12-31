@@ -5,14 +5,13 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withProp
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { PageActivity } from '../../../core/browser';
-import { runningCommands } from '../../../core/commands';
 import { Loadable } from '../../../core/loadable';
+import { busyKeys, UNAUTHORIZED_REQUESTS } from '../../../core/requests';
 import { injectRetrySchedule, RETRY_CONFIG } from '../../../core/retry';
 import { AccessApi } from '../api/access.api';
-import { SESSION_BROADCAST, type SessionMessage } from '../api/session-broadcast';
-import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
-import type { Credentials, Permission, Session } from '../model/session';
-import { describeSessionError } from './describe-session-error';
+import { describeSessionError } from '../api/describe-session-error';
+import type { Credentials, Session } from '../model/session';
+import { SESSION_BROADCAST, type SessionMessage } from './session-broadcast';
 
 const ASK_AGAIN_MS = 30_000;
 
@@ -31,10 +30,10 @@ export const SessionStore = signalStore(
         _broadcast: inject(SESSION_BROADCAST),
         _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
         _loggedInHere: new Subject<void>(),
-        _running: runningCommands(),
+        _busy: busyKeys<SessionMessage>(),
     })),
-    withProps(({ _loggedInHere, _broadcast, _running }) => ({
-        isChanging: _running.any,
+    withProps(({ _loggedInHere, _broadcast, _busy }) => ({
+        isChanging: _busy.any,
         loggedIn: merge(_loggedInHere, _broadcast.received('login')),
     })),
     withMethods((store) => {
@@ -81,7 +80,7 @@ export const SessionStore = signalStore(
                             load(); // Drops an answer still on its way from before the change.
                             store._broadcast.send(message);
                         }),
-                        store._running.track('session'),
+                        store._busy.track(message),
                     ),
                 );
 
@@ -103,8 +102,6 @@ export const SessionStore = signalStore(
                 return isDone;
             },
             logOut: (): Promise<boolean> => change(store._api.logOut(), () => null, 'logout'),
-            may: (permission: Permission): boolean =>
-                Loadable.lastKnownOr(store.session(), null)?.permissions.includes(permission) ?? false,
             forgetError(): void {
                 patchState(store, { changeError: null });
             },
@@ -120,7 +117,6 @@ export const SessionStore = signalStore(
     }),
     withComputed((store) => ({
         isSettled: computed(() => store.session().state !== 'loading'),
-        hasAccess: computed(() => store.may('plant.read')),
     })),
     withHooks({
         onInit(store) {

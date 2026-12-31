@@ -4,7 +4,7 @@ import { signalStore, withProps } from '@ngrx/signals';
 
 import { CONNECTION_RESTORED } from '../../../core/channels';
 import { describeDataError } from '../../../core/errors';
-import { refreshedResource } from '../../../core/resource';
+import { refreshedResource } from '../../../core/requests';
 import { PlantStructureApi } from '../api/plant-structure.api';
 
 export const PlantStructureStore = signalStore(

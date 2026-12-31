@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
 
-import { loginGuard, plantGuard } from './app.session';
+import { loginGuard, plantGuard } from './app.guards';
 import { provideChannels } from './core/channels';
 import { describeScreen, LOGIN_PATH, SCREEN_PATHS } from './core/navigation';
 import { SessionStore } from './domain/access';

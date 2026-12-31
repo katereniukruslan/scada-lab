@@ -5,8 +5,8 @@ import { catchError, of, throwError, type Observable } from 'rxjs';
 
 import { AccessService } from '@scadalab/api/access';
 
+import { EXPECTS_UNAUTHORIZED, UNAUTHORIZED } from '../../../core/requests';
 import type { Credentials, Session } from '../model/session';
-import { EXPECTS_UNAUTHORIZED, UNAUTHORIZED } from './unauthorized';
 
 @Injectable()
 export class AccessApi {

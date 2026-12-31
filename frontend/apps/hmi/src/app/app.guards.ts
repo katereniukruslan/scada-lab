@@ -1,11 +1,11 @@
-import { inject, Injectable, provideEnvironmentInitializer, type EnvironmentProviders } from '@angular/core';
+import { computed, inject, Injectable, provideEnvironmentInitializer, type EnvironmentProviders } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, type CanActivateFn } from '@angular/router';
 
 import { filter, map, merge, pairwise, take } from 'rxjs';
 
 import { loginUrl } from './core/navigation';
-import { SessionStore } from './domain/access';
+import { MAY, SessionStore } from './domain/access';
 
 export const plantGuard: CanActivateFn = (_route, { url }) => {
     const router = inject(Router);
@@ -22,27 +22,27 @@ export const loginGuard: CanActivateFn = ({ queryParamMap }) => {
 };
 
 function whetherHasAccess() {
-    const session = inject(SessionStore);
+    const may = inject(MAY);
 
-    return toObservable(session.isSettled).pipe(
+    return toObservable(inject(SessionStore).isSettled).pipe(
         filter(Boolean),
         take(1),
-        map(() => session.hasAccess()),
+        map(() => may('plant.read')),
     );
 }
 
 @Injectable({ providedIn: 'root' })
 export class SessionWatcher {
-    private readonly session = inject(SessionStore);
+    private readonly may = inject(MAY);
     private readonly router = inject(Router);
 
     public constructor() {
-        const hasAccess = toObservable(this.session.hasAccess);
+        const hasAccess = toObservable(computed(() => this.may('plant.read')));
         const arrived = this.router.events.pipe(filter((event) => event instanceof NavigationEnd));
 
         merge(hasAccess, arrived)
             .pipe(
-                filter(() => this.session.hasAccess() && loginUrl.matches(this.router.url)),
+                filter(() => this.may('plant.read') && loginUrl.matches(this.router.url)),
                 takeUntilDestroyed(),
             )
             .subscribe(() => {

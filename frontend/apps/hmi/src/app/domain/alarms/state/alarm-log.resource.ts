@@ -4,11 +4,11 @@ import { merge } from 'rxjs';
 
 import { staleUnlessConnected } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
-import { refreshedResource } from '../../../core/resource';
+import { refreshedResource } from '../../../core/requests';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
+import { describeAlarmLogError } from '../api/describe-alarm-error';
 import type { AlarmLogLine } from '../model/alarm';
-import { describeAlarmLogError } from './describe-alarm-error';
 
 const PAGE_SIZE = 25;
 

@@ -2,7 +2,7 @@ export type Permission = 'plant.read' | 'alarms.acknowledge';
 
 export interface Session {
     readonly name: string;
-    readonly permissions: readonly string[];
+    readonly permissions: readonly Permission[];
 }
 
 export interface Credentials {

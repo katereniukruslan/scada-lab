@@ -14,7 +14,7 @@
     <tbody *hmiLoaded="alarms(); empty: texts.empty; let list">
         @for (alarm of list; track alarm.id) {
             @let waiting = isWaiting(alarm);
-            <tr [class.waiting]="waiting" [attr.data-testid]="'alarm-' + alarm.id.toLowerCase()">
+            <tr [class.waiting]="waiting">
                 <td>
                     <span class="mark">
                         <hmi-priority-mark [level]="alarm.priority" [filled]="waiting" />

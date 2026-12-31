@@ -18,8 +18,8 @@ import {
 import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 
-import { runningCommands } from '../../../core/commands';
 import { Loadable } from '../../../core/loadable';
+import { busyKeys } from '../../../core/requests';
 import { RETRY_CONFIG } from '../../../core/retry';
 import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
@@ -42,7 +42,7 @@ export const LabStore = signalStore(
         _api: inject(LabApi),
         _refresh: new Subject<void>(),
         _config: inject(RETRY_CONFIG),
-        _running: runningCommands(),
+        _busy: busyKeys(),
     })),
     withMethods((store) => {
         const execute = rxMethod<Command>(
@@ -59,7 +59,7 @@ export const LabStore = signalStore(
 
                             return EMPTY;
                         }),
-                        store._running.track(id),
+                        store._busy.track(id),
                         finalize(() => {
                             store._refresh.next();
                         }),
@@ -69,7 +69,7 @@ export const LabStore = signalStore(
         );
 
         return {
-            isBusy: (id: string): boolean => store._running.has(id),
+            isBusy: (id: string): boolean => store._busy.has(id),
             // A command asks for a fresh list at once; switchMap drops an answer that was asked for before it.
             _load: rxMethod<unknown>(
                 pipe(

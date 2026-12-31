@@ -43,7 +43,7 @@ export class ThemeSetting {
 
     private select(theme: HmiTheme): void {
         if (!this.userCanSwitch) {
-            throw new Error('The theme is fixed by provideDisplay({ theme: { userCanSwitch: false } }).');
+            throw new Error('The theme is fixed by provideAppearance({ theme: { userCanSwitch: false } }).');
         }
         this.apply(theme);
         this.storage.write(STORAGE_KEY, theme);

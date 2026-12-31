@@ -2,7 +2,7 @@
     <h2>{{ texts.list }}</h2>
     <hmi-alarm-table
         [alarms]="store.alarms()"
-        [canAcknowledge]="canAcknowledge()"
+        [canAcknowledge]="may('alarms.acknowledge')"
         [isBusy]="isBusy"
         (acknowledged)="store.acknowledge($event)"
     />

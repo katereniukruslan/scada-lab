@@ -10,8 +10,8 @@ import { Loadable } from '../../../core/loadable';
 import { injectRetrySchedule, RETRY_CONFIG } from '../../../core/retry';
 import { ALARMS_STREAM } from '../api/alarms-stream';
 import { AlarmsApi } from '../api/alarms.api';
+import { describeAcknowledgeError } from '../api/describe-alarm-error';
 import { countByPriority, inOrderOfImportance, needsAcknowledgement, type Alarm, type AlarmList } from '../model/alarm';
-import { describeAcknowledgeError } from './describe-alarm-error';
 
 interface AlarmsState {
     readonly _data: Loadable<AlarmList>;

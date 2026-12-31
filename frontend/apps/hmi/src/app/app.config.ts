@@ -4,11 +4,14 @@ import { provideRouter, TitleStrategy, withAutoCleanupInjectors } from '@angular
 
 import { provideApi } from '@scadalab/api';
 
-import { provideDisplay } from './app.display';
+import { provideSessionWatcher } from './app.guards';
 import { routes } from './app.routes';
-import { provideSessionWatcher } from './app.session';
 import { CurrentScreen } from './core/navigation';
-import { provideAccessApi, unauthorizedInterceptor } from './domain/access';
+import { unauthorizedInterceptor } from './core/requests';
+import { provideAppearance } from './core/theme';
+import { workstationTimeFormat } from './core/time';
+import { provideAccessApi } from './domain/access';
+import { TIME_FORMAT, type TimeFormat } from './ui';
 
 export const appConfig: ApplicationConfig = {
     providers: [
@@ -19,7 +22,8 @@ export const appConfig: ApplicationConfig = {
         provideApi(''),
         provideAccessApi(),
         provideSessionWatcher(),
-        provideDisplay({
+        { provide: TIME_FORMAT, useValue: workstationTimeFormat satisfies TimeFormat },
+        provideAppearance({
             density: 'standard',
             font: 'plex',
             theme: { initial: 'light', userCanSwitch: true },
