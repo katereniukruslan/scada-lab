@@ -5,7 +5,7 @@
         class="hmi-button"
         type="button"
         [disabled]="disabled()"
-        [attr.aria-disabled]="busy()"
+        [hmiBusy]="busy()"
         [attr.aria-label]="actionLabel(connectionAction())"
         (click)="toggleConnection()"
     >
@@ -15,7 +15,7 @@
         class="hmi-button"
         type="button"
         [disabled]="disabled()"
-        [attr.aria-disabled]="busy()"
+        [hmiBusy]="busy()"
         [attr.aria-label]="actionLabel(windAction())"
         (click)="toggleWind()"
     >
@@ -29,7 +29,7 @@
             class="hmi-button"
             type="button"
             [disabled]="disabled()"
-            [attr.aria-disabled]="busy()"
+            [hmiBusy]="busy()"
             [attr.aria-label]="actionLabel(texts.percent(step))"
             [attr.aria-pressed]="powerPercent() === step"
             (click)="setPower(step)"

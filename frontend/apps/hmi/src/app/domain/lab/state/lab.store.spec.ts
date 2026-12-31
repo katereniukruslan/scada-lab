@@ -55,14 +55,14 @@ describe('LabStore', () => {
 
         store.setOffline('WTG01', true);
         expect(calls).toEqual(['WTG01 offline true']);
-        expect(store.busy()).toEqual(['WTG01']);
+        expect(store.isBusy('WTG01')).toBe(true);
 
         commands[0]?.next();
         commands[0]?.complete();
         lists[0]?.next([WTG01]);
         lists[1]?.next([{ ...WTG01, offline: true }]);
 
-        expect(store.busy()).toEqual([]);
+        expect(store.isBusy('WTG01')).toBe(false);
         expect(store.turbines()).toEqual(Loadable.result([{ ...WTG01, offline: true }]));
     });
 
@@ -108,7 +108,7 @@ describe('LabStore', () => {
 
         expect(commands).toHaveLength(1);
         expect(store.failed()).toBe('WTG01');
-        expect(store.busy()).toEqual([]);
+        expect(store.isBusy('WTG01')).toBe(false);
     });
 
     it('a failed command names its turbine and frees the button', () => {
@@ -118,6 +118,6 @@ describe('LabStore', () => {
         store.setWind('WTG01', 26);
 
         expect(store.failed()).toBe('WTG01');
-        expect(store.busy()).toEqual([]);
+        expect(store.isBusy('WTG01')).toBe(false);
     });
 });

@@ -2,12 +2,13 @@ import { Component, computed, inject } from '@angular/core';
 
 import { Loadable } from '../../../core/loadable';
 import { SessionStore } from '../../../domain/access';
+import { Busy } from '../../../ui';
 import { LoginForm } from '../../login';
 import { MAIN_TEXTS } from '../main.texts';
 
 @Component({
     selector: 'hmi-login-status',
-    imports: [LoginForm],
+    imports: [Busy, LoginForm],
     templateUrl: './login-status.template.html',
     styleUrl: './login-status.style.css',
 })
@@ -21,6 +22,8 @@ export class LoginStatus {
     protected readonly label = computed(() => this.name() ?? this.texts.missing[this.store.session().state]);
 
     protected async logOut(dialog: HTMLDialogElement): Promise<void> {
-        if (await this.store.logOut()) dialog.close();
+        if (await this.store.logOut()) {
+            dialog.close();
+        }
     }
 }

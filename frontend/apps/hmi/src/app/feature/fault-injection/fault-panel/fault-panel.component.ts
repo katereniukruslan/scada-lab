@@ -33,7 +33,7 @@ export class FaultPanel {
     protected readonly busy = computed(() => {
         const id = this.selected();
 
-        return this.lab.turbines().state !== 'result' || (id !== null && this.lab.busy().includes(id));
+        return this.lab.turbines().state !== 'result' || (id !== null && this.lab.isBusy(id));
     });
 
     protected readonly notice = computed((): Notice | null => {

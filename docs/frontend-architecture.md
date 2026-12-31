@@ -74,6 +74,19 @@ A segment exists when it has a file. In `pattern/`, `feature/`, `layout/` and `u
 
 The number of lines is a reason to look, not a reason to split. A part that takes the same store wherever it stands may inject it (`LoginForm`, `ScreenFrame`).
 
+## Composing the UI
+
+Take the first that is enough:
+
+| Needed | Use |
+| --- | --- |
+| Only a look | A class or an attribute, and CSS (`hmi-button`, `data-size`) |
+| Behaviour on one element | A directive on the plain HTML element (`hmiBusy`) |
+| The same behaviour in several directives | `hostDirectives` (`FieldValidity` in `TextInput`) |
+| Markup of its own | A component; what differs inside it comes through `ng-content` (`ScreenFrame`) |
+
+The element stays a plain `<button>` or `<input>`, so its attributes and events need no inputs of ours. A third input that only shows, hides or selects a variant says that a component should be taken apart. A setting that a parent gives its children through a token is the last choice: it is hard to find.
+
 ## Live data
 
 All domains, with diagrams: [frontend-data-flow.md](frontend-data-flow.md). A value on screen: server → `domain/telemetry/api` → `TelemetryStore` → screen → `TagValueDisplay` → `ValueDisplay`.

@@ -37,6 +37,10 @@ export class AlarmsScreenHarness {
         return found instanceof HTMLButtonElement ? found : null;
     }
 
+    public isBusy(name: string): boolean {
+        return this.button(name)?.getAttribute('aria-disabled') === 'true';
+    }
+
     public links(): string[] {
         return [...this.element.querySelectorAll('hmi-alarm-log nav a')].map(
             (link) => `${link.textContent.trim()} ${link.getAttribute('href') ?? ''}`,

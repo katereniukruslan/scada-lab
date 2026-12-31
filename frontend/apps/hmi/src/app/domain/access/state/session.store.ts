@@ -5,6 +5,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withProp
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { PageActivity } from '../../../core/browser';
+import { runningCommands } from '../../../core/commands';
 import { Loadable } from '../../../core/loadable';
 import { injectRetrySchedule, RETRY_CONFIG } from '../../../core/retry';
 import { AccessApi } from '../api/access.api';
@@ -17,13 +18,12 @@ const ASK_AGAIN_MS = 30_000;
 
 interface SessionState {
     readonly session: Loadable<Session | null>;
-    readonly isChanging: boolean;
     readonly changeError: string | null;
 }
 
 export const SessionStore = signalStore(
     { providedIn: 'root' },
-    withState<SessionState>({ session: Loadable.loading, isChanging: false, changeError: null }),
+    withState<SessionState>({ session: Loadable.loading, changeError: null }),
     withProps(() => ({
         _api: inject(AccessApi),
         _page: inject(PageActivity),
@@ -31,8 +31,10 @@ export const SessionStore = signalStore(
         _broadcast: inject(SESSION_BROADCAST),
         _unauthorizedRequests: inject(UNAUTHORIZED_REQUESTS),
         _loggedInHere: new Subject<void>(),
+        _running: runningCommands(),
     })),
-    withProps(({ _loggedInHere, _broadcast }) => ({
+    withProps(({ _loggedInHere, _broadcast, _running }) => ({
+        isChanging: _running.any,
         loggedIn: merge(_loggedInHere, _broadcast.received('login')),
     })),
     withMethods((store) => {
@@ -68,21 +70,26 @@ export const SessionStore = signalStore(
             sessionOf: (answer: TAnswer) => Session | null,
             message: SessionMessage,
         ): Promise<boolean> {
-            patchState(store, { isChanging: true, changeError: null });
+            patchState(store, { changeError: null });
 
             try {
-                const answer = await firstValueFrom(request.pipe(timeout(store._config.requestTimeoutMs)));
-                patchState(store, { session: Loadable.result(sessionOf(answer)) });
-                load(); // Drops an answer still on its way from before the change.
-                store._broadcast.send(message);
+                await firstValueFrom(
+                    request.pipe(
+                        timeout(store._config.requestTimeoutMs),
+                        tap((answer) => {
+                            patchState(store, { session: Loadable.result(sessionOf(answer)) });
+                            load(); // Drops an answer still on its way from before the change.
+                            store._broadcast.send(message);
+                        }),
+                        store._running.track('session'),
+                    ),
+                );
 
                 return true;
             } catch (error: unknown) {
                 patchState(store, { changeError: describeSessionError(error) });
 
                 return false;
-            } finally {
-                patchState(store, { isChanging: false });
             }
         }
 

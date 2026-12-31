@@ -2,6 +2,7 @@ import { formatNumber } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 
 import type { LabTurbine } from '../../../domain/lab';
+import { Busy } from '../../../ui';
 import { FAULT_INJECTION_TEXTS } from '../fault-injection.texts';
 
 const STORM_MS = 26;
@@ -9,6 +10,7 @@ const FULL_POWER = 100;
 
 @Component({
     selector: 'hmi-turbine-faults',
+    imports: [Busy],
     templateUrl: './turbine-faults.template.html',
     styleUrl: './turbine-faults.style.css',
 })
@@ -65,17 +67,14 @@ export class TurbineFaults {
     }
 
     protected toggleConnection(): void {
-        if (this.busy()) return;
         this.offlineChange.emit(this.turbine()?.offline !== true);
     }
 
     protected setPower(percent: number): void {
-        if (this.busy()) return;
         this.powerChange.emit(percent === FULL_POWER ? null : percent);
     }
 
     protected toggleWind(): void {
-        if (this.busy()) return;
         this.windChange.emit(this.isWindHeld() ? null : STORM_MS);
     }
 }

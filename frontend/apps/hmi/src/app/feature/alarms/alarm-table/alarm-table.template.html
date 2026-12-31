@@ -35,7 +35,7 @@
                         <button
                             type="button"
                             class="hmi-button"
-                            [disabled]="isBusy()(alarm)"
+                            [hmiBusy]="isBusy()(alarm)"
                             [attr.aria-label]="texts.acknowledgeAlarm(alarm.subject, conditions[alarm.condition])"
                             (click)="table.focus(); acknowledged.emit(alarm)"
                         >

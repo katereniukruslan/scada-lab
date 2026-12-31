@@ -19,7 +19,7 @@
 
     <hmi-login-form #form (loggedIn)="dialog.close()">
         @if (name() !== null) {
-            <button type="button" class="hmi-button log-out" [disabled]="store.isChanging()" (click)="logOut(dialog)">
+            <button type="button" class="hmi-button log-out" [hmiBusy]="store.isChanging()" (click)="logOut(dialog)">
                 {{ texts.logOut }}
             </button>
         }

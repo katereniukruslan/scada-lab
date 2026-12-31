@@ -104,7 +104,7 @@ describe('AlarmsScreen', () => {
         expect(sent.request.body).toEqual({ number: 7 });
         sent.flush(null, { status: 204, statusText: 'No Content' });
         await screen.stable();
-        expect(screen.button(ACKNOWLEDGE)?.disabled).toBe(true);
+        expect(screen.isBusy(ACKNOWLEDGE)).toBe(true);
 
         channels.send(HUB, 'AlarmsChanged', list(2, 'Acknowledged'));
         await screen.stable();
@@ -135,7 +135,7 @@ describe('AlarmsScreen', () => {
         await screen.stable();
 
         expect(screen.notice()).toBe('WTG05: the alarm has changed since. Look at it again.');
-        expect(screen.button(ACKNOWLEDGE)?.disabled).toBe(false);
+        expect(screen.isBusy(ACKNOWLEDGE)).toBe(false);
     });
 
     it('says in the log who acknowledged', async () => {

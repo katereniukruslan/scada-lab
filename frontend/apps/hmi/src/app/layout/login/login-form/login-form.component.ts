@@ -2,7 +2,7 @@ import { Component, computed, inject, output, signal } from '@angular/core';
 import { form, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 
 import { SessionStore, type Credentials } from '../../../domain/access';
-import { NoticeText, PasswordInput, TextInput } from '../../../ui';
+import { Busy, NoticeText, PasswordInput, TextInput } from '../../../ui';
 import { LOGIN_TEXTS } from '../login.texts';
 import { loginFormSchema } from './login-form.schema';
 
@@ -10,7 +10,7 @@ const NO_CREDENTIALS: Credentials = { login: '', password: '' };
 
 @Component({
     selector: 'hmi-login-form',
-    imports: [FormRoot, NoticeText, PasswordInput, TextInput],
+    imports: [Busy, FormRoot, NoticeText, PasswordInput, TextInput],
     templateUrl: './login-form.template.html',
     styleUrl: './login-form.style.css',
 })

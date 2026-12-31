@@ -18,6 +18,7 @@ import {
 import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 
+import { runningCommands } from '../../../core/commands';
 import { Loadable } from '../../../core/loadable';
 import { RETRY_CONFIG } from '../../../core/retry';
 import { LabApi } from '../api/lab.api';
@@ -27,7 +28,6 @@ const NO_ANSWER = 'The Lab service does not answer. Start it: dotnet run --proje
 
 interface LabState {
     readonly turbines: Loadable<readonly LabTurbine[]>;
-    readonly busy: readonly string[];
     readonly failed: string | null;
 }
 
@@ -37,13 +37,18 @@ interface Command {
 }
 
 export const LabStore = signalStore(
-    withState<LabState>({ turbines: Loadable.loading, busy: [], failed: null }),
-    withProps(() => ({ _api: inject(LabApi), _refresh: new Subject<void>(), _config: inject(RETRY_CONFIG) })),
+    withState<LabState>({ turbines: Loadable.loading, failed: null }),
+    withProps(() => ({
+        _api: inject(LabApi),
+        _refresh: new Subject<void>(),
+        _config: inject(RETRY_CONFIG),
+        _running: runningCommands(),
+    })),
     withMethods((store) => {
         const execute = rxMethod<Command>(
             pipe(
-                tap(({ id }) => {
-                    patchState(store, { busy: [...store.busy(), id], failed: null });
+                tap(() => {
+                    patchState(store, { failed: null });
                 }),
 
                 mergeMap(({ id, run }) =>
@@ -54,8 +59,8 @@ export const LabStore = signalStore(
 
                             return EMPTY;
                         }),
+                        store._running.track(id),
                         finalize(() => {
-                            patchState(store, { busy: store.busy().filter((busy) => busy !== id) });
                             store._refresh.next();
                         }),
                     ),
@@ -64,6 +69,7 @@ export const LabStore = signalStore(
         );
 
         return {
+            isBusy: (id: string): boolean => store._running.has(id),
             // A command asks for a fresh list at once; switchMap drops an answer that was asked for before it.
             _load: rxMethod<unknown>(
                 pipe(

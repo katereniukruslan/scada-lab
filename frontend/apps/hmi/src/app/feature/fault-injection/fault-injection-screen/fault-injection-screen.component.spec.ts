@@ -29,7 +29,7 @@ async function render(turbines: readonly LabTurbine[]) {
     const telemetry = { data: signal(Loadable.result({ sequence: 1, tags: [POWER] })) };
     const lab = {
         turbines: signal(Loadable.result(turbines)),
-        busy: signal<readonly string[]>([]),
+        isBusy: () => false,
         failed: signal(null),
         refresh: () => commands.push('refresh'),
         setOffline: (...command: unknown[]) => commands.push(command),
