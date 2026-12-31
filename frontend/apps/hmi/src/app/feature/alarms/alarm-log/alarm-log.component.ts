@@ -14,6 +14,7 @@ import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, TRANSITION_TEXTS } from 
     imports: [Loaded, PriorityMark, RouterLink, Timestamp],
     templateUrl: './alarm-log.template.html',
     styleUrls: ['../alarms-table.style.css', './alarm-log.style.css'],
+    host: { class: 'hmi-table-frame' },
 })
 export class AlarmLog {
     public readonly page = input.required<Loadable<AlarmLogPage>>();

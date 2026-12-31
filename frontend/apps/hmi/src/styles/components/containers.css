@@ -1,11 +1,20 @@
+.hmi-card,
+.hmi-table-frame {
+    border: var(--hmi-border-width) solid var(--hmi-color-border);
+    border-radius: var(--hmi-radius);
+    background: var(--hmi-color-card);
+}
+
 .hmi-card {
     display: flex;
     flex-direction: column;
     gap: var(--hmi-card-gap);
     padding: var(--hmi-card-padding);
-    border: var(--hmi-border-width) solid var(--hmi-color-border);
-    border-radius: var(--hmi-radius);
-    background: var(--hmi-color-card);
+}
+
+.hmi-table-frame {
+    display: block;
+    overflow-x: auto;
 }
 
 .hmi-group {

@@ -12,7 +12,6 @@ import { FARM_SCHEME, FARM_TURBINES } from './farm.scheme';
 import { farmOutput, turbineViews } from './turbine-view';
 
 const TURBINE_IDS: ReadonlySet<string> = new Set(FARM_TURBINES.map((turbine) => turbine.id));
-const NOTHING: ReadonlySet<string> = new Set();
 
 @Component({
     selector: 'hmi-farm-diagram',
@@ -24,13 +23,12 @@ export class FarmDiagram {
     protected readonly texts = FARM_DIAGRAM_TEXTS;
     protected readonly scheme = FARM_SCHEME;
     protected readonly symbols = FARM_SYMBOLS;
+    protected readonly turbineIds = TURBINE_IDS;
 
     public readonly telemetry = input.required<Loadable<TagSnapshot>>();
-    public readonly selectable = input(false);
     public readonly selected = model<string | null>(null);
 
     private readonly turbines = computed(() => turbineViews(FARM_TURBINES, lastKnownTags(this.telemetry())));
-    protected readonly selectableIds = computed(() => (this.selectable() ? TURBINE_IDS : NOTHING));
     protected readonly output = computed(() => farmOutput(this.turbines()));
     protected readonly missing = computed(() => MISSING_TEXTS[this.telemetry().state].text);
     protected readonly statuses = computed(() => farmStatuses(this.turbines(), this.telemetry().state));

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import type { LoadState } from '../../../core/loadable';
 import { TagValue, type DataQuality, type QualityReason } from '../../../domain/telemetry';
 import type { DeviationLevel } from '../../../ui';
+import type { OverviewTurbine } from '../overview-feeders';
 import { TurbineTile } from './turbine-tile.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -25,11 +26,14 @@ async function render(
     { telemetry = 'result', overPower = null }: { telemetry?: LoadState; overPower?: DeviationLevel | null } = {},
 ): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(TurbineTile);
-    fixture.componentRef.setInput('device', 'WTG01');
-    fixture.componentRef.setInput('scaleTopKw', 4320);
-    fixture.componentRef.setInput('overPower', overPower);
-    fixture.componentRef.setInput('power', tag);
-    fixture.componentRef.setInput('windSpeed', null);
+    fixture.componentRef.setInput('turbine', {
+        id: 'WTG01',
+        scaleTopKw: 4320,
+        power: tag,
+        windSpeed: null,
+        zones: [],
+        overPower,
+    } satisfies OverviewTurbine);
     fixture.componentRef.setInput('telemetry', telemetry);
     await fixture.whenStable();
     const element: unknown = fixture.nativeElement;

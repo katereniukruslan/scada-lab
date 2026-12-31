@@ -3,11 +3,7 @@
     grid-template-rows: 1lh 2lh auto 2lh 2lh; /* name, power, indicator, wind, deviation */
     row-gap: var(--hmi-space-xs);
     justify-items: center;
-    padding: var(--hmi-card-padding);
     text-align: center;
-    background: var(--hmi-color-card);
-    border: 1px solid var(--hmi-color-border);
-    border-radius: 4px;
     font: var(--hmi-font-body);
     color: var(--hmi-color-text-primary);
 }

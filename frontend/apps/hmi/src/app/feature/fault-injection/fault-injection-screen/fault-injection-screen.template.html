@@ -5,7 +5,6 @@
             <hmi-farm-diagram
                 [class.hmi-stale]="telemetry.data().state === 'stale'"
                 [telemetry]="telemetry.data()"
-                [selectable]="true"
                 [(selected)]="selected"
             />
         </section>

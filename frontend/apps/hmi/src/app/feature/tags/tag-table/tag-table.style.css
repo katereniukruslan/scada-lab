@@ -1,23 +1,6 @@
-:host {
-    display: block;
-    background: var(--hmi-color-card);
-    border: 1px solid var(--hmi-color-border);
-    border-radius: var(--hmi-radius);
-    overflow-x: auto;
-}
-
 table {
     min-width: 52rem;
-    margin: 0;
     table-layout: fixed;
-}
-
-caption {
-    caption-side: bottom;
-    padding: var(--hmi-space-sm);
-    text-align: start;
-    font: var(--hmi-font-caption);
-    color: var(--hmi-color-text-secondary);
 }
 
 th,
@@ -25,16 +8,9 @@ td {
     white-space: nowrap;
 }
 
-thead th {
-    font: var(--hmi-font-label);
-    color: var(--hmi-color-text-secondary);
-}
-
 tbody th {
     overflow-wrap: anywhere;
     white-space: normal;
-    font: var(--hmi-font-code);
-    font-weight: normal;
 }
 
 tbody tr:hover {

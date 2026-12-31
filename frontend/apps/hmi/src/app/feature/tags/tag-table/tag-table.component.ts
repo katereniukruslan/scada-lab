@@ -15,6 +15,7 @@ import { TAGS_TEXTS } from '../tags.texts';
     imports: [Loaded, RouterLink, TagValueDisplay, Timestamp],
     templateUrl: './tag-table.template.html',
     styleUrl: './tag-table.style.css',
+    host: { class: 'hmi-table-frame' },
 })
 export class TagTable {
     public readonly snapshot = input.required<Loadable<TagSnapshot>>();

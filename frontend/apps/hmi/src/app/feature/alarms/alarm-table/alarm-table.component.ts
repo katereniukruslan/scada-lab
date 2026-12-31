@@ -12,6 +12,7 @@ import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, STATE_TEXTS } from '../a
     imports: [Busy, Loaded, PriorityMark, Timestamp],
     templateUrl: './alarm-table.template.html',
     styleUrls: ['../alarms-table.style.css', './alarm-table.style.css'],
+    host: { class: 'hmi-table-frame' },
 })
 export class AlarmTable {
     public readonly alarms = input.required<Loadable<readonly Alarm[]>>();

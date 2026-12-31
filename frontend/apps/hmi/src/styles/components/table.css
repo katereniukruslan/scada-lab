@@ -13,6 +13,24 @@
     vertical-align: baseline;
 }
 
+.hmi-table thead th {
+    font: var(--hmi-font-label);
+    color: var(--hmi-color-text-secondary);
+}
+
+.hmi-table tbody th {
+    font: var(--hmi-font-code);
+    font-weight: normal;
+}
+
+.hmi-table caption {
+    caption-side: bottom;
+    padding: var(--hmi-space-sm);
+    text-align: start;
+    font: var(--hmi-font-caption);
+    color: var(--hmi-color-text-secondary);
+}
+
 .hmi-table[data-striped] tbody tr:nth-child(even) {
     background: var(--hmi-color-row-stripe);
 }

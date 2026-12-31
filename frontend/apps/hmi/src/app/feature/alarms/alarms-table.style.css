@@ -1,24 +1,6 @@
-:host {
-    display: block;
-    overflow-x: auto;
-    background: var(--hmi-color-card);
-    border: var(--hmi-border-width) solid var(--hmi-color-border);
-    border-radius: var(--hmi-radius);
-}
-
 table {
     min-width: 60rem;
     table-layout: fixed;
-}
-
-thead th {
-    font: var(--hmi-font-label);
-    color: var(--hmi-color-text-secondary);
-}
-
-tbody th {
-    font: var(--hmi-font-code);
-    font-weight: normal;
 }
 
 tbody td,

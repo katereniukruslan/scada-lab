@@ -7,15 +7,7 @@
                 <ul>
                     @for (turbine of feeder.turbines; track turbine.id) {
                         <li>
-                            <hmi-turbine-tile
-                                [device]="turbine.id"
-                                [scaleTopKw]="turbine.scaleTopKw"
-                                [power]="turbine.power"
-                                [windSpeed]="turbine.windSpeed"
-                                [zones]="turbine.zones"
-                                [overPower]="turbine.overPower"
-                                [telemetry]="telemetry"
-                            />
+                            <hmi-turbine-tile [turbine]="turbine" [telemetry]="telemetry" />
                         </li>
                     }
                 </ul>

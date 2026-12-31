@@ -13,6 +13,7 @@ const FULL_POWER = 100;
     imports: [Busy],
     templateUrl: './turbine-faults.template.html',
     styleUrl: './turbine-faults.style.css',
+    host: { class: 'hmi-card' },
 })
 export class TurbineFaults {
     protected readonly texts = FAULT_INJECTION_TEXTS;

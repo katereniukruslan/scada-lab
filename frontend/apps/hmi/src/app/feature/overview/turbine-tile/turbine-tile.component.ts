@@ -9,7 +9,8 @@ import {
     VALUE_STATES,
 } from '../../../pattern/telemetry';
 import { OVER_POWER_TEXTS } from '../../../pattern/turbine-power';
-import { AnalogIndicator, NoticeText, type DeviationLevel, type IndicatorZone } from '../../../ui';
+import { AnalogIndicator, NoticeText, type DeviationLevel } from '../../../ui';
+import type { OverviewTurbine } from '../overview-feeders';
 import { OVERVIEW_TEXTS } from '../overview.texts';
 
 @Component({
@@ -17,29 +18,24 @@ import { OVERVIEW_TEXTS } from '../overview.texts';
     imports: [AnalogIndicator, NoticeText, TagValueDisplay],
     templateUrl: './turbine-tile.template.html',
     styleUrl: './turbine-tile.style.css',
-    host: { '[class]': 'deviation()?.level' },
+    host: { class: 'hmi-card', '[class]': 'deviation()?.level' },
 })
 export class TurbineTile {
     protected readonly texts = OVERVIEW_TEXTS;
 
-    public readonly device = input.required<string>();
-    public readonly scaleTopKw = input.required<number>();
-    public readonly power = input.required<TagValue | null>();
-    public readonly windSpeed = input.required<TagValue | null>();
-    public readonly zones = input<readonly IndicatorZone[]>([]);
-    public readonly overPower = input<DeviationLevel | null>(null);
+    public readonly turbine = input.required<OverviewTurbine>();
     public readonly telemetry = input.required<LoadState>();
 
     protected readonly valueStates = VALUE_STATES;
 
     protected readonly pointer = computed(() => {
-        const power = this.power();
+        const { power } = this.turbine();
 
         return power === null ? null : TagValue.lastKnown(power);
     });
 
     private readonly qualityLevel = computed<DeviationLevel | null>(() => {
-        switch (this.power()?.quality) {
+        switch (this.turbine().power?.quality) {
             case 'Uncertain':
                 return 'warning';
             case 'Bad':
@@ -52,15 +48,15 @@ export class TurbineTile {
 
     protected readonly deviation = computed(() => {
         const quality = this.qualityLevel();
-        const reason = this.power()?.reason ?? 'None';
+        const { power, overPower } = this.turbine();
+        const reason = power?.reason ?? 'None';
 
         if (quality !== null) {
             return { level: quality, text: QUALITY_REASON_SHORT_TEXTS[reason], title: QUALITY_REASON_TEXTS[reason] };
         }
-        const over = this.overPower();
 
-        return over === null
+        return overPower === null
             ? null
-            : { level: over, text: OVER_POWER_TEXTS[over].short, title: OVER_POWER_TEXTS[over].full };
+            : { level: overPower, text: OVER_POWER_TEXTS[overPower].short, title: OVER_POWER_TEXTS[overPower].full };
     });
 }

@@ -1,6 +1,7 @@
-@let tag = power();
-@let wind = windSpeed();
-<h3>{{ device() }}</h3>
+@let shown = turbine();
+@let tag = shown.power;
+@let wind = shown.windSpeed;
+<h3>{{ shown.id }}</h3>
 
 <p class="value">
     @if (tag !== null) {
@@ -12,9 +13,9 @@
 
 <hmi-analog-indicator
     [value]="pointer()"
-    [max]="scaleTopKw()"
+    [max]="shown.scaleTopKw"
     [state]="valueStates[tag?.quality ?? 'Bad']"
-    [zones]="zones()"
+    [zones]="shown.zones"
 />
 
 <p class="value">
@@ -26,6 +27,6 @@
     }
 </p>
 
-@if (deviation(); as shown) {
-    <p [title]="shown.title"><hmi-notice-text [notice]="shown" /></p>
+@if (deviation(); as mark) {
+    <p [title]="mark.title"><hmi-notice-text [notice]="mark" /></p>
 }
