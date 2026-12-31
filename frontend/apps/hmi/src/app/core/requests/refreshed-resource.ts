@@ -5,6 +5,7 @@ import {
     BehaviorSubject,
     catchError,
     defer,
+    EMPTY,
     filter,
     map,
     NEVER,
@@ -13,7 +14,6 @@ import {
     repeat,
     scan,
     take,
-    takeWhile,
     tap,
     timeout,
     timer,
@@ -23,7 +23,8 @@ import {
 import { PageActivity } from '../browser';
 import { isRetryable } from '../errors';
 import { Loadable } from '../loadable';
-import { RETRY_CONFIG, retryDelayMs } from '../retry';
+import { RETRY_CONFIG } from '../retry';
+import { nextRequest, type NextRequest, type Outcome } from './next-request';
 
 const FIRST_RETRY_MS = 10_000;
 
@@ -44,11 +45,9 @@ interface WithoutParams<TData> extends RefreshOptions {
     readonly load: () => Observable<TData>;
 }
 
-type Next = 'refresh' | 'retry' | 'event' | 'never';
-
 interface Answer<TData> {
     readonly data: Loadable<TData>;
-    readonly next: Next;
+    readonly outcome: Outcome;
 }
 
 export function refreshedResource<TParams, TData>(
@@ -77,43 +76,50 @@ function refreshed<TParams, TData>(options: WithParams<TParams, TData>): Signal<
             timeout({ first: requestTimeoutMs }),
             map((value): Answer<TData> => ({
                 data: Loadable.result(value),
-                next: options.mayChange?.(params) === false ? 'never' : 'refresh',
+                outcome: options.mayChange?.(params) === false ? 'final' : 'changing',
             })),
             catchError((error: unknown) =>
                 of<Answer<TData>>({
                     data: Loadable.afterFailure<TData>(Loadable.loading, options.describeError(error)),
-                    next: isRetryable(error) ? 'retry' : 'event',
+                    outcome: isRetryable(error) ? 'failed' : 'refused',
                 }),
             ),
         );
 
-    const pause = (next: Next, failures: number): Observable<unknown> => {
-        if (next === 'event') return unseen.pipe(take(1));
-        if (page.isHidden()) return page.wakeUps.pipe(take(1));
-        if (next === 'refresh') {
-            const due = options.everyMs === undefined ? NEVER : timer(options.everyMs);
-
-            return race(due, unseen, page.wakeUps).pipe(take(1));
+    const start = (next: NextRequest): Observable<unknown> => {
+        switch (next.when) {
+            case 'never':
+                return EMPTY;
+            case 'event':
+                return unseen.pipe(take(1));
+            case 'shown':
+                return page.wakeUps.pipe(take(1));
+            case 'later':
+                return race(next.afterMs === null ? NEVER : timer(next.afterMs), unseen, page.wakeUps).pipe(take(1));
         }
-        const limits = { firstMs: FIRST_RETRY_MS, maxMs };
-        const pauseMs = retryDelayMs(failures - 1, limits, Math.random());
-
-        return race(timer(pauseMs), unseen, page.wakeUps).pipe(take(1));
     };
 
     const answer = rxResource({
         params: () => options.params() ?? undefined,
         stream: ({ params }) => {
-            let next: Next = 'refresh';
+            let outcome: Outcome = 'changing';
             let failures = 0;
+
+            const next = () =>
+                nextRequest(outcome, {
+                    failures,
+                    isHidden: page.isHidden(),
+                    everyMs: options.everyMs ?? null,
+                    limits: { firstMs: FIRST_RETRY_MS, maxMs },
+                    random: Math.random(),
+                });
 
             return ask(params).pipe(
                 tap((last) => {
-                    next = last.next;
+                    outcome = last.outcome;
                     failures = last.data.state === 'error' ? failures + 1 : 0;
                 }),
-                repeat({ delay: () => pause(next, failures) }),
-                takeWhile((last) => last.next !== 'never', true),
+                repeat({ delay: () => start(next()) }),
                 scan((last, now) =>
                     now.data.state === 'error'
                         ? { ...now, data: Loadable.afterFailure(last.data, now.data.error) }
