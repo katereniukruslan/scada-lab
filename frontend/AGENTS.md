@@ -2,7 +2,7 @@
 
 Follow ../AGENTS.md for repository rules. Run commands from frontend/. Read the relevant files below before editing, even when starting from the repository root. Documentation paths are relative to the repository root.
 
-The owners of these rules are ADR-0041 and `docs/frontend-architecture.md` (structure, dependencies, state, library wrappers, code style); API contract — ADR-0015, generated client — ADR-0019; accessibility — ADR-0016. Only what must not be forgotten in any file:
+The owners of these rules are ADR-0041 and `docs/frontend-architecture.md` (structure, dependencies, state, library wrappers); code style — `docs/frontend-code-style.md`; forms — `docs/frontend-forms.md`; API contract — ADR-0015, generated client — ADR-0019; accessibility — ADR-0016. Only what must not be forgotten in any file:
 
 - [hmi-architecture](.agents/skills/hmi-architecture/SKILL.md) — Choose where frontend code belongs and check eager and lazy imports before adding or moving files.
 - [hmi-angular](.agents/skills/hmi-angular/SKILL.md) — Angular components, templates, CSS and HMI accessibility.

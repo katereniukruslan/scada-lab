@@ -13,7 +13,7 @@ Types written by hand on both sides drift apart silently: a renamed field become
 - **The Angular client is generated** from it on purpose, by `pnpm api:generate`, committed and never edited by hand. Only `domain/<name>/api/` imports it and maps DTOs to models.
 - **REST is not validated at run time:** the contract comes from the server's own code.
 - **Hub messages are:** OpenAPI does not cover SignalR, so they arrive as `unknown` and a Zod schema checks every field. The import is `zod/mini`: 19 kB instead of 454 kB of minified code.
-- **The other place for Zod is a form:** its rules are a schema `<name>-form.schema.ts` beside it (`docs/frontend-architecture.md`, "Forms"). Everywhere else ESLint refuses it.
+- **The other place for Zod is a form:** its rules are a schema `<name>-form.schema.ts` beside it (`docs/frontend-forms.md`). Everywhere else ESLint refuses it.
 - A new endpoint is described in the step plan before the code: path, response, errors (ProblemDetails).
 
 ## Rejected

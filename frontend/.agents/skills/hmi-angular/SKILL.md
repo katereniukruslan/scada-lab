@@ -5,6 +5,8 @@ description: Angular components, templates, CSS and HMI accessibility.
 
 # hmi-angular
 
+Read docs/frontend-code-style.md from the repository root, and docs/frontend-forms.md before a form.
+
 - **Angular 22:** standalone components, signals, zoneless, `OnPush` (the default, not written), `@microsoft/signalr`, NgRx SignalStore (ADR-0041).
 - `ui/` knows no domain types and no domain words: a text about the plant or the SCADA is an input. A component a library may replace keeps its contract apart from the drawing (`ui/trend-chart/trend-span.ts`), and tests of a screen check its inputs, not its DOM. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
 - Never write a time zone or a date format in a component, template or text: inject TIME_FORMAT and call format(). ui/ has the token and the contract, core/time the implementation, `workstationTimeFormat`, given in provideDisplay (app.display.ts, ADR-0023). The present moment is NOW from core/time, never `new Date()`.

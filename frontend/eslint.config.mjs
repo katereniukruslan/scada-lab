@@ -1,7 +1,7 @@
 // @ts-check
 // One ESLint config for the app and every library (ADR-0020); each project's eslint.config.mjs re-exports it.
-// The strictest sets of typescript-eslint and angular-eslint, plus the rules of docs/frontend-architecture.md,
-// "Code style". No eslint-disable: if a rule is in the way, we discuss the rule.
+// The strictest sets of typescript-eslint and angular-eslint, plus the rules of docs/frontend-architecture.md
+// and docs/frontend-code-style.md. No eslint-disable: if a rule is in the way, we discuss the rule.
 import { readdirSync } from 'node:fs';
 import eslint from '@eslint/js';
 import nx from '@nx/eslint-plugin';
@@ -131,12 +131,12 @@ const noHttpClient = {
 };
 const signalFormsOnly = {
   regex: '^@angular/forms$',
-  message: 'Use Signal Forms, @angular/forms/signals: one way for every form (docs/frontend-architecture.md, Forms).',
+  message: 'Use Signal Forms, @angular/forms/signals: one way for every form (docs/frontend-forms.md).',
 };
 const notBareFormField = {
   group: ['@angular/forms/signals'],
   importNames: ['FormField'],
-  message: 'Use a directive from ui/field, which brings FormField and its accessibility (docs/frontend-architecture.md, Forms).',
+  message: 'Use a directive from ui/field, which brings FormField and its accessibility (docs/frontend-forms.md).',
 };
 const noModelState = {
   group: ['@angular/core'],

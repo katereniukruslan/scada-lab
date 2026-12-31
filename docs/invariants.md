@@ -48,5 +48,5 @@ What is always true in this system, whatever fails. Only rules whose breach woul
 | `ACCESS-3` | "The session is not known" is not "nobody": a failure throws no operator out | ADR-0044 | Test |
 | `ACCESS-4` | When a session ends, its links close and its values leave the screen | ADR-0044 | Test |
 | `CMD-1` | A command is never repeated by itself | [Data flow](frontend-data-flow.md#when-something-fails) | Test, for the acknowledgement |
-| `CMD-2` | One click sends one command, until its result is known | [Code style](frontend-architecture.md#code-style) | Test, for the acknowledgement |
+| `CMD-2` | One click sends one command, until its result is known | [Code style](frontend-code-style.md) | Test, for the acknowledgement |
 | `CMD-3` | A command is given only on live data | To decide, before stage 2 | **Not held**: Acknowledge works on an old list too |
