@@ -4,11 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import type { AlarmListResponse, AlarmLogResponse } from '@scadalab/api/alarms/model';
+
 import { ChannelRegistry, ConnectionStore } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { workstationTimeFormat } from '../../../core/time';
-import { SessionStore, type Permission } from '../../../domain/access';
-import { AlarmsStore, provideAlarmsApi } from '../../../domain/alarms';
+import { MAY, type Permission } from '../../../domain/access';
+import { AlarmsStore, provideAlarmsApi, type AlarmState } from '../../../domain/alarms';
 import { TIME_FORMAT } from '../../../ui';
 import { ALARMS_ROUTES } from '../alarms.routes';
 import { AlarmsScreenHarness } from './alarms-screen.component.harness';
@@ -16,8 +18,9 @@ import { AlarmsScreenHarness } from './alarms-screen.component.harness';
 const HUB = '/hubs/alarms';
 const ACKNOWLEDGE = 'Acknowledge WTG05: Power above the turbine maximum';
 
-function list(sequence: number, state: string | null = 'Unacknowledged') {
-    const alarm = {
+function list(sequence: number, state: AlarmState | null = 'Unacknowledged'): AlarmListResponse {
+    if (state === null) return { sequence, alarms: [] };
+    const alarm: AlarmListResponse['alarms'][number] = {
         id: 'WTG05.OverPower',
         subject: 'WTG05',
         condition: 'AboveMaximum',
@@ -28,10 +31,10 @@ function list(sequence: number, state: string | null = 'Unacknowledged') {
         endedAt: null,
     };
 
-    return { sequence, alarms: state === null ? [] : [alarm] };
+    return { sequence, alarms: [alarm] };
 }
 
-function logLines(from: number, count: number, user: string | null = null) {
+function logLines(from: number, count: number, user: string | null = null): AlarmLogResponse {
     return {
         lines: Array.from({ length: count }, (_, index) => ({
             id: from - index,
@@ -60,7 +63,7 @@ async function open(
             provideHttpClient(),
             provideHttpClientTesting(),
             provideAlarmsApi(),
-            { provide: SessionStore, useValue: { may: (asked: Permission) => permissions.includes(asked) } },
+            { provide: MAY, useValue: (asked: Permission) => permissions.includes(asked) },
             FakeChannels,
             { provide: ChannelRegistry, useExisting: FakeChannels },
             { provide: TIME_FORMAT, useValue: workstationTimeFormat },
@@ -76,72 +79,79 @@ async function open(
     const logRequest = request('/api/v1/alarms/log');
     logRequest.flush(log);
 
-    return { screen, channels, request, logRequest };
+    const server = {
+        logUrl: logRequest.request.urlWithParams,
+        sendsAlarms: async (alarms: AlarmListResponse) => {
+            request('/api/v1/alarms').flush(alarms);
+            await screen.stable();
+        },
+        pushesAlarms: async (alarms: AlarmListResponse) => {
+            channels.send(HUB, 'AlarmsChanged', alarms);
+            await screen.stable();
+        },
+        /** Answers the acknowledgement on its way and gives back what was asked for. */
+        answersAcknowledgement: async (status: 204 | 409): Promise<unknown> => {
+            const sent = request('/api/v1/alarms/WTG05.OverPower/acknowledge');
+            sent.flush(null, { status, statusText: 'Answer' });
+            await screen.stable();
+
+            return sent.request.body;
+        },
+    };
+
+    return { screen, server };
 }
 
 describe('AlarmsScreen', () => {
     it('does not say "no alarms" before a list came', async () => {
-        const { screen, request } = await open();
+        const { screen, server } = await open();
         expect(screen.rows('now')).toEqual(['…']);
 
-        request('/api/v1/alarms').flush(list(1, null));
-        await screen.stable();
+        await server.sendsAlarms(list(1, null));
 
         expect(screen.rows('now')).toEqual(['No alarms.']);
     });
 
     it('ALARM-1, CMD-2: acknowledges the occurrence on screen, once, and shows what the server then says', async () => {
-        const { screen, channels, request } = await open();
-        request('/api/v1/alarms').flush(list(1));
-        await screen.stable();
+        const { screen, server } = await open();
+        await server.sendsAlarms(list(1));
         expect(screen.rows('now')).toEqual([
             'High | WTG05 | Power above the turbine maximum | Active, not acknowledged | 27 Dec, 12:13:46 | Acknowledge',
         ]);
 
         screen.button(ACKNOWLEDGE)?.click();
         await screen.stable();
-        const sent = request('/api/v1/alarms/WTG05.OverPower/acknowledge');
-        expect(sent.request.body).toEqual({ number: 7 });
-        sent.flush(null, { status: 204, statusText: 'No Content' });
-        await screen.stable();
+        expect(await server.answersAcknowledgement(204)).toEqual({ number: 7 });
         expect(screen.isBusy(ACKNOWLEDGE)).toBe(true);
 
-        channels.send(HUB, 'AlarmsChanged', list(2, 'Acknowledged'));
-        await screen.stable();
+        await server.pushesAlarms(list(2, 'Acknowledged'));
 
         expect(screen.rows('now')[0]).toContain('Active, acknowledged');
         expect(screen.button(ACKNOWLEDGE)).toBeNull();
     });
 
     it('offers no acknowledgement to a user who may not', async () => {
-        const { screen, request } = await open('/alarms', logLines(0, 0), ['plant.read']);
-        request('/api/v1/alarms').flush(list(1));
-        await screen.stable();
+        const { screen, server } = await open('/alarms', logLines(0, 0), ['plant.read']);
+        await server.sendsAlarms(list(1));
 
         expect(screen.rows('now')[0]).toContain('Active, not acknowledged');
         expect(screen.button(ACKNOWLEDGE)).toBeNull();
     });
 
     it('says why the server refused', async () => {
-        const { screen, request } = await open();
-        request('/api/v1/alarms').flush(list(1));
-        await screen.stable();
+        const { screen, server } = await open();
+        await server.sendsAlarms(list(1));
 
         screen.button(ACKNOWLEDGE)?.click();
-        request('/api/v1/alarms/WTG05.OverPower/acknowledge').flush(null, {
-            status: 409,
-            statusText: 'Conflict',
-        });
-        await screen.stable();
+        await server.answersAcknowledgement(409);
 
         expect(screen.notice()).toBe('WTG05: the alarm has changed since. Look at it again.');
         expect(screen.isBusy(ACKNOWLEDGE)).toBe(false);
     });
 
     it('says in the log who acknowledged', async () => {
-        const { screen, request } = await open('/alarms', logLines(1, 1, 'Anna Nowak'));
-        request('/api/v1/alarms').flush(list(1, null));
-        await screen.stable();
+        const { screen, server } = await open('/alarms', logLines(1, 1, 'Anna Nowak'));
+        await server.sendsAlarms(list(1, null));
 
         expect(screen.rows('log')).toEqual([
             'High | WTG05 | Power above the turbine maximum | Acknowledged | 27 Dec, 12:13:46 | Anna Nowak',
@@ -149,10 +159,9 @@ describe('AlarmsScreen', () => {
     });
 
     it('opens the page of the log in the address and links to the next', async () => {
-        const { screen, request, logRequest } = await open('/alarms?before=100', logLines(99, 26));
-        expect(logRequest.request.urlWithParams).toContain('before=100');
-        request('/api/v1/alarms').flush(list(1, null));
-        await screen.stable();
+        const { screen, server } = await open('/alarms?before=100', logLines(99, 26));
+        expect(server.logUrl).toContain('before=100');
+        await server.sendsAlarms(list(1, null));
 
         expect(screen.rows('log')).toHaveLength(25);
         expect(screen.links()).toEqual(['Newest /alarms', 'Older /alarms?before=75']);

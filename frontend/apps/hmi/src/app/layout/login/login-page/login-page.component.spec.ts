@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement, provideFake } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import { SessionStore, type Session } from '../../../domain/access';
 import { LoginPage } from './login-page.component';
@@ -12,13 +13,11 @@ async function render(first: Loadable<Session | null>) {
         changeError: signal<string | null>(null),
     };
     TestBed.configureTestingModule({
-        providers: [{ provide: SessionStore, useValue: store }],
+        providers: [provideFake(SessionStore, store)],
     });
     const fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
-    const page: unknown = fixture.nativeElement;
-
-    if (!(page instanceof HTMLElement)) throw new Error('LoginPage did not render an element.');
+    const page = hostElement(fixture);
 
     return { page };
 }

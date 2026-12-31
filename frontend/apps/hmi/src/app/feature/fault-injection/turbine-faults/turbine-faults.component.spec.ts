@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../../testing';
 import type { LabTurbine } from '../../../domain/lab';
 import { TurbineFaults } from './turbine-faults.component';
 
@@ -21,11 +22,7 @@ async function render(turbine: LabTurbine, busy = false) {
     fixture.componentInstance.windChange.subscribe((speed) => events.push(speed));
     fixture.componentInstance.powerChange.subscribe((percent) => events.push(percent));
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('TurbineFaults did not render an element.');
-    }
+    const element = hostElement(fixture);
     const buttons = [...element.querySelectorAll<HTMLButtonElement>('.actions button')];
     const power = [...element.querySelectorAll<HTMLButtonElement>('.power button')];
 

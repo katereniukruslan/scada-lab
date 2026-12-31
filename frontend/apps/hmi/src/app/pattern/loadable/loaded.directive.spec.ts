@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../testing';
 import { Loadable, LoadingBlocks } from '../../core/loadable';
 import { Loaded } from './loaded.directive';
 
@@ -48,9 +49,7 @@ class Rows {
 
 async function render() {
     const fixture = TestBed.createComponent(List);
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('List did not render an element.');
+    const element = hostElement(fixture);
     const show = async (data: Loadable<readonly string[]>) => {
         fixture.componentInstance.data.set(data);
         await fixture.whenStable();
@@ -125,9 +124,7 @@ describe('*hmiLoaded on a tbody', () => {
     it('keeps the head and says in one whole row why there are no others', async () => {
         const fixture = TestBed.createComponent(Rows);
         const { data, empty } = fixture.componentInstance;
-        const element: unknown = fixture.nativeElement;
-
-        if (!(element instanceof HTMLElement)) throw new Error('Rows did not render an element.');
+        const element = hostElement(fixture);
         const body = async () => {
             await fixture.whenStable();
             expect(element.querySelectorAll('table > thead')).toHaveLength(1);

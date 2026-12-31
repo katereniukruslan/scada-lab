@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
+import { hostElement } from '../../../testing';
 import { LoadingBlocks } from '../../core/loadable';
 import { LoadingBar } from './loading-bar.component';
 
@@ -11,11 +12,11 @@ function render() {
         providers: [{ provide: Router, useValue: { currentNavigation: navigation } }],
     });
     const fixture = TestBed.createComponent(LoadingBar);
-    const element: unknown = fixture.nativeElement;
+    const element = hostElement(fixture);
     const isActive = async () => {
         await fixture.whenStable();
 
-        return element instanceof HTMLElement && element.classList.contains('active');
+        return element.classList.contains('active');
     };
 
     return { navigation, isActive, loadingBlocks: TestBed.inject(LoadingBlocks) };

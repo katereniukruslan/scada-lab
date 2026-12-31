@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { provideFake } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import { SessionStore, type Credentials, type Session } from '../../../domain/access';
 import { LoginStatus } from './login-status.component';
@@ -17,7 +18,7 @@ async function render(session: Loadable<Session | null>) {
         logOut: vi.fn(() => Promise.resolve(true)),
         forgetError: vi.fn(),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: SessionStore, useValue: store }] });
+    TestBed.configureTestingModule({ providers: [provideFake(SessionStore, store)] });
     const fixture = TestBed.createComponent(LoginStatus);
     await fixture.whenStable();
 

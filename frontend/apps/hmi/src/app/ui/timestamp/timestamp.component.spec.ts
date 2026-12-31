@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../testing';
 import { TIME_FORMAT } from '../time-format/time-format';
 import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-format/time-format.fixture';
 import { Timestamp } from './timestamp.component';
@@ -10,9 +11,7 @@ async function render(time: Date | null, timeFormat = UTC_FIXTURE, format = 'tim
     fixture.componentRef.setInput('time', time);
     fixture.componentRef.setInput('format', format);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('Timestamp did not render an element.');
+    const element = hostElement(fixture);
 
     return element;
 }

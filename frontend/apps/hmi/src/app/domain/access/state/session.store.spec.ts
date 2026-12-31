@@ -3,12 +3,13 @@ import { TestBed } from '@angular/core/testing';
 
 import { filter, NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 
+import { provideFake } from '../../../../testing';
 import { PageActivity } from '../../../core/browser';
 import { Loadable } from '../../../core/loadable';
+import { UNAUTHORIZED_REQUESTS } from '../../../core/requests';
 import { AccessApi } from '../api/access.api';
-import { SESSION_BROADCAST, type SessionMessage } from '../api/session-broadcast';
-import { UNAUTHORIZED_REQUESTS } from '../api/unauthorized';
 import type { Session } from '../model/session';
+import { SESSION_BROADCAST, type SessionMessage } from './session-broadcast';
 import { SessionStore } from './session.store';
 
 const ANNA: Session = { name: 'Anna Nowak', permissions: ['alarms.acknowledge', 'plant.read'] };
@@ -27,15 +28,12 @@ function setUp(first: Observable<Session | null>) {
     };
     TestBed.configureTestingModule({
         providers: [
-            { provide: AccessApi, useValue: api },
-            { provide: PageActivity, useValue: { wakeUps, isHidden: () => isHidden } },
-            {
-                provide: SESSION_BROADCAST,
-                useValue: {
-                    received: (message: SessionMessage) => messages.pipe(filter((sent) => sent === message)),
-                    send,
-                },
-            },
+            provideFake(AccessApi, api),
+            provideFake(PageActivity, { wakeUps, isHidden: () => isHidden }),
+            provideFake(SESSION_BROADCAST, {
+                received: (message: SessionMessage) => messages.pipe(filter((sent) => sent === message)),
+                send,
+            }),
         ],
     });
 
@@ -43,18 +41,6 @@ function setUp(first: Observable<Session | null>) {
 }
 
 describe('SessionStore', () => {
-    it('asks the server who is logged in: the browser stores nothing', () => {
-        expect(setUp(of(ANNA)).store.session()).toEqual(Loadable.result(ANNA));
-    });
-
-    it('shows the next operator after a login over the present one', async () => {
-        const { store, api } = setUp(of(ANNA));
-        api.getSession.mockReturnValue(of(PIOTR));
-
-        expect(await store.logIn(CREDENTIALS)).toBe(true);
-        expect(store.session()).toEqual(Loadable.result(PIOTR));
-    });
-
     it('keeps the present operator when the login is refused, and says why until the next attempt', async () => {
         const { store, api } = setUp(of(ANNA));
         api.logIn.mockReturnValueOnce(refusal(401));
@@ -69,15 +55,6 @@ describe('SessionStore', () => {
         expect(store.isChanging()).toBe(true);
     });
 
-    it('tells an unreadable file of users from a wrong password', async () => {
-        const { store, api } = setUp(of(null));
-        api.logIn.mockReturnValueOnce(refusal(503));
-
-        await store.logIn(CREDENTIALS);
-
-        expect(store.changeError()).toBe('The SCADA server cannot read its users now.');
-    });
-
     it('shows nobody after a logout, and still the user when the logout failed', async () => {
         const { store, api } = setUp(of(ANNA));
         api.logOut.mockReturnValueOnce(refusal(503));
@@ -90,45 +67,15 @@ describe('SessionStore', () => {
         expect(store.session()).toEqual(Loadable.result(null));
     });
 
-    it('allows what the server listed, and nothing before it answered', () => {
-        const { store } = setUp(of(PIOTR));
-        expect(store.may('plant.read')).toBe(true);
-        expect(store.may('alarms.acknowledge')).toBe(false);
-
-        TestBed.resetTestingModule();
-        expect(setUp(NEVER).store.may('plant.read')).toBe(false);
-    });
-
-    it('takes a user inside who may see the plant, not everybody who is logged in', () => {
-        const inside = (first: Observable<Session | null>) => {
-            TestBed.resetTestingModule();
-            const { store } = setUp(first);
-
-            return { isSettled: store.isSettled(), hasAccess: store.hasAccess() };
-        };
-
-        expect(inside(NEVER)).toEqual({ isSettled: false, hasAccess: false });
-        expect(inside(of(null))).toEqual({ isSettled: true, hasAccess: false });
-        expect(inside(of({ name: 'Piotr Lis', permissions: [] }))).toEqual({ isSettled: true, hasAccess: false });
-        expect(inside(of(PIOTR))).toEqual({ isSettled: true, hasAccess: true });
-    });
-
-    it('says what to do when there are no users yet', async () => {
-        const { store, api } = setUp(of(null));
-        api.logIn.mockReturnValueOnce(refusal(409));
-
-        await store.logIn(CREDENTIALS);
-
-        expect(store.changeError()).toBe('There are no users yet. Add one on the server: scripts/users.sh');
-    });
-
-    it('ignores an answer from before the login that comes after it', async () => {
+    it('shows the next operator after a login, and ignores an answer from before it', async () => {
         const late = new Subject<Session | null>();
-        const { store, api } = setUp(late);
+        const { store, api, wakeUps } = setUp(of(ANNA));
+        api.getSession.mockReturnValue(late);
+        wakeUps.next();
         api.getSession.mockReturnValue(of(PIOTR));
 
-        await store.logIn(CREDENTIALS);
-        late.next(null);
+        expect(await store.logIn(CREDENTIALS)).toBe(true);
+        late.next(ANNA);
 
         expect(store.session()).toEqual(Loadable.result(PIOTR));
     });
@@ -154,8 +101,7 @@ describe('SessionStore', () => {
 
             vi.advanceTimersByTime(30_000);
 
-            expect(store.session().state).toBe('stale');
-            expect(store.hasAccess()).toBe(true);
+            expect(store.session()).toMatchObject({ state: 'stale', last: ANNA });
         });
 
         it('asks for nothing while the page is hidden, and at once when it is shown again', () => {

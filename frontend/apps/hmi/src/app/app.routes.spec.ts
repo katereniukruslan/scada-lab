@@ -7,32 +7,30 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { Subject } from 'rxjs';
 
+import { provideFake } from '../testing';
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
 import { ChannelRegistry } from './core/channels';
 import { FakeChannels } from './core/channels/testing/fake-channels';
 import { Loadable } from './core/loadable';
 import { screenMenu } from './core/navigation';
-import { SessionStore } from './domain/access';
+import { SessionStore, type Session } from './domain/access';
 import { TelemetryStore } from './domain/telemetry';
 
-function provideApp(hasAccess = signal(true), loggedIn = new Subject<void>()): void {
+const ANNA = Loadable.result<Session | null>({ name: 'Anna Nowak', permissions: ['plant.read'] });
+
+function provideApp(session = signal(ANNA), loggedIn = new Subject<void>()): void {
     TestBed.configureTestingModule({
         providers: [
             ...appConfig.providers,
             provideHttpClientTesting(),
-            {
-                provide: SessionStore,
-                useValue: {
-                    session: signal(Loadable.result({ name: 'Anna Nowak', permissions: [] })),
-                    isChanging: signal(false),
-                    changeError: signal(null),
-                    may: () => true,
-                    isSettled: signal(true),
-                    hasAccess,
-                    loggedIn,
-                },
-            },
+            provideFake(SessionStore, {
+                session,
+                isChanging: signal(false),
+                changeError: signal(null),
+                isSettled: signal(true),
+                loggedIn,
+            }),
         ],
     });
     fakeChannels();
@@ -84,8 +82,8 @@ describe('app routes', () => {
     });
 
     it('ACCESS-4: forgets the plant when the session ends, and starts over with the next one', async () => {
-        const hasAccess = signal(true);
-        provideApp(hasAccess);
+        const session = signal(ANNA);
+        provideApp(session);
         const harness = await RouterTestingHarness.create('/tags');
         const plant = () => harness.routeDebugElement?.injector.get(TelemetryStore);
         const first = plant();
@@ -97,12 +95,12 @@ describe('app routes', () => {
             .get(DestroyRef)
             .onDestroy(() => (destroyed = true));
 
-        hasAccess.set(false);
+        session.set(Loadable.result(null));
         await harness.fixture.whenStable();
         expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Ftags');
         expect(destroyed).toBe(true);
 
-        hasAccess.set(true);
+        session.set(ANNA);
         await harness.fixture.whenStable();
         expect(TestBed.inject(Router).url).toBe('/tags');
         expect(plant()).not.toBe(first);
@@ -110,7 +108,7 @@ describe('app routes', () => {
 
     it('opens the connections anew for the next user', async () => {
         const loggedIn = new Subject<void>();
-        provideApp(signal(true), loggedIn);
+        provideApp(signal(ANNA), loggedIn);
         const harness = await RouterTestingHarness.create('/alarms');
         const channels = harness.routeDebugElement?.injector.get(ChannelRegistry);
 

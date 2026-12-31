@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { hostElement } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import type { AlarmCount, AlarmPriority } from '../../../domain/alarms';
 import { AlarmCounts } from './alarm-counts.component';
@@ -12,9 +13,7 @@ async function render(counts: Loadable<Record<AlarmPriority, AlarmCount>>) {
     const fixture = TestBed.createComponent(AlarmCounts);
     fixture.componentRef.setInput('counts', counts);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('AlarmCounts did not render an element.');
+    const element = hostElement(fixture);
 
     return {
         seen: [...element.querySelectorAll('[aria-hidden="true"].count')].map((count) => count.textContent.trim()),

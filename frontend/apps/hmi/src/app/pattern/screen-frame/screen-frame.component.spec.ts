@@ -1,18 +1,17 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement, provideFake } from '../../../testing';
 import { ConnectionStore } from '../../core/channels';
 import { ScreenFrame } from './screen-frame.component';
 
 async function render() {
     const longLostSince = signal<Date | null>(null);
-    TestBed.configureTestingModule({ providers: [{ provide: ConnectionStore, useValue: { longLostSince } }] });
+    TestBed.configureTestingModule({ providers: [provideFake(ConnectionStore, { longLostSince })] });
     const fixture = TestBed.createComponent(ScreenFrame);
     fixture.componentRef.setInput('notice', { level: 'critical', text: 'The server does not answer.' });
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('ScreenFrame did not render an element.');
+    const element = hostElement(fixture);
     const line = () => element.querySelector('[role="status"]');
 
     return { fixture, longLostSince, line, text: () => line()?.textContent.trim() };

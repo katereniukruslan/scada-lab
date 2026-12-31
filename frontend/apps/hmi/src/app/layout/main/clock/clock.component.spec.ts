@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../../testing';
 import { NOW, workstationTimeFormat } from '../../../core/time';
 import { TIME_FORMAT } from '../../../ui';
 import { Clock } from './clock.component';
@@ -14,9 +15,7 @@ describe('Clock', () => {
         });
         const fixture = TestBed.createComponent(Clock);
         await fixture.whenStable();
-        const element: unknown = fixture.nativeElement;
-
-        if (!(element instanceof HTMLElement)) throw new Error('Clock did not render an element.');
+        const element = hostElement(fixture);
 
         expect(element.textContent.trim()).toBe('19:36:01');
         expect(element.querySelector('time')?.title).toMatch(/^24 December 2026, GMT/);

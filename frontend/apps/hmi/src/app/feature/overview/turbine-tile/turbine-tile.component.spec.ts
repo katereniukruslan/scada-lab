@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../../testing';
 import type { LoadState } from '../../../core/loadable';
 import { TagValue, type DataQuality, type QualityReason } from '../../../domain/telemetry';
 import type { DeviationLevel } from '../../../ui';
@@ -36,11 +37,7 @@ async function render(
     } satisfies OverviewTurbine);
     fixture.componentRef.setInput('telemetry', telemetry);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('TurbineTile did not render an element.');
-    }
+    const element = hostElement(fixture);
 
     return element;
 }

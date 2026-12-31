@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../testing';
 import { NoticeText, type Notice } from './notice-text.component';
 
 async function render(notice: Notice | null, announce = false) {
@@ -10,9 +11,7 @@ async function render(notice: Notice | null, announce = false) {
     };
     fixture.componentRef.setInput('announce', announce);
     await show(notice);
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('NoticeText did not render an element.');
+    const element = hostElement(fixture);
 
     return { element, show, text: () => element.textContent.trim() };
 }

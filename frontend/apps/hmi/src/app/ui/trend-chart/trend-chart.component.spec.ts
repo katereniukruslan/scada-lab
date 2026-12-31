@@ -1,5 +1,6 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../testing';
 import { TIME_FORMAT } from '../time-format/time-format';
 import { HOUR_AHEAD_FIXTURE, UTC_FIXTURE } from '../time-format/time-format.fixture';
 import { TrendChart } from './trend-chart.component';
@@ -17,9 +18,7 @@ async function render(spans: readonly TrendSpan[], timeFormat = UTC_FIXTURE) {
     fixture.componentRef.setInput('label', 'Power');
     fixture.componentRef.setInput('gapText', 'Nothing here');
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('TrendChart did not render an element.');
+    const element = hostElement(fixture);
 
     const slider = element.querySelector('[role=slider]');
 

@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form, required } from '@angular/forms/signals';
 
+import { hostElement } from '../../../testing';
 import { PasswordInput } from './password-input.directive';
 import { TextInput } from './text-input.directive';
 
@@ -30,8 +31,7 @@ class WithPassword {
 async function render(host: typeof WithText | typeof WithPassword) {
     const fixture = TestBed.createComponent<WithText | WithPassword>(host);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-    const input = element instanceof HTMLElement ? element.querySelector('input') : null;
+    const input = hostElement(fixture).querySelector('input');
 
     if (input === null) throw new Error('No input.');
 

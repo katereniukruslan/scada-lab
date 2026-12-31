@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../testing';
 import { ValueDisplay } from './value-display.component';
 
 async function render(value: number | null, state: 'reliable' | 'questionable' | 'unreliable'): Promise<string> {
@@ -9,11 +10,7 @@ async function render(value: number | null, state: 'reliable' | 'questionable' |
     fixture.componentRef.setInput('state', state);
     await fixture.whenStable();
 
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('ValueDisplay did not render an element.');
-    }
+    const element = hostElement(fixture);
 
     return element.textContent.replace(/\s+/g, ' ').trim();
 }

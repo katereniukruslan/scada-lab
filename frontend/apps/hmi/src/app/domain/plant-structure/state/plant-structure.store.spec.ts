@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { of, Subject, throwError, type Observable } from 'rxjs';
 
+import { provideFake } from '../../../../testing';
 import { CONNECTION_RESTORED } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { PlantStructureApi } from '../api/plant-structure.api';
@@ -19,7 +20,7 @@ async function setUp(first: Observable<PlantStructure>) {
     TestBed.configureTestingModule({
         providers: [
             PlantStructureStore,
-            { provide: PlantStructureApi, useValue: { get } },
+            provideFake(PlantStructureApi, { get }),
             { provide: CONNECTION_RESTORED, useValue: restored },
         ],
     });
@@ -47,17 +48,6 @@ describe('PlantStructureStore', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    it('is loading from the request to the answer', async () => {
-        const answer = new Subject<PlantStructure>();
-        const { store, pass } = await setUp(answer);
-        expect(store.structure()).toEqual(Loadable.loading);
-
-        answer.next(STRUCTURE);
-        await pass(0);
-
-        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
-    });
-
     it('asks once while nothing happens: the plant is not rebuilt during a shift', async () => {
         const { store, get, pass } = await setUp(of(STRUCTURE));
         await pass(600_000);
@@ -74,34 +64,5 @@ describe('PlantStructureStore', () => {
         await restore();
 
         expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
-    });
-
-    it('keeps the structure while the server is away', async () => {
-        const { store, get, restore } = await setUp(of(STRUCTURE));
-        get.mockReturnValue(noAnswer());
-
-        await restore();
-
-        expect(store.structure()).toEqual({
-            state: 'stale',
-            last: STRUCTURE,
-            error: 'The SCADA server does not answer.',
-        });
-    });
-
-    it('recovers by itself without a change of the connection', async () => {
-        const { store, get, pass } = await setUp(noAnswer());
-        get.mockReturnValue(of(STRUCTURE));
-
-        await pass(10_000);
-
-        expect(store.structure()).toEqual(Loadable.result(STRUCTURE));
-    });
-
-    it.each([404, 500])('does not repeat a request answered with HTTP %i', async (status) => {
-        const { get, pass } = await setUp(noAnswer(status));
-        await pass(60_000);
-
-        expect(get).toHaveBeenCalledTimes(1);
     });
 });

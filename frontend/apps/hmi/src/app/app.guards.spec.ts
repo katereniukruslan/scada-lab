@@ -2,8 +2,9 @@ import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
+import { hostElement, provideFake } from '../testing';
 import { App } from './app.component';
-import { loginGuard, plantGuard, provideSessionWatcher } from './app.session';
+import { loginGuard, plantGuard, provideSessionWatcher } from './app.guards';
 import { Loadable } from './core/loadable';
 import { SessionStore, type Session } from './domain/access';
 
@@ -18,14 +19,13 @@ const ANNA = Loadable.result<Session | null>({ name: 'Anna Nowak', permissions: 
 function open(url: string, first: Loadable<Session | null>) {
     const session = signal(first);
     const isSettled = computed(() => session().state !== 'loading');
-    const hasAccess = computed(() => Loadable.lastKnownOr(session(), null) !== null);
     TestBed.configureTestingModule({
         providers: [
             provideRouter([
                 { path: 'login', canActivate: [loginGuard], component: Login },
                 { path: '', canActivate: [plantGuard], children: [{ path: '**', component: Plant }] },
             ]),
-            { provide: SessionStore, useValue: { isSettled, hasAccess } },
+            provideFake(SessionStore, { session, isSettled }),
             provideSessionWatcher(),
         ],
     });
@@ -36,8 +36,8 @@ function open(url: string, first: Loadable<Session | null>) {
         await navigation;
         await fixture.whenStable();
     };
-    const element: unknown = fixture.nativeElement;
-    const text = () => (element instanceof HTMLElement ? element.textContent.trim() : '');
+    const element = hostElement(fixture);
+    const text = () => element.textContent.trim();
 
     return { fixture, session, router, settle, text };
 }
@@ -57,6 +57,7 @@ describe('The session and the address', () => {
 
     it.each([
         ['nobody is logged in', Loadable.result(null)],
+        ['the user may not see the plant', Loadable.result({ name: 'Piotr Lis', permissions: [] })],
         ['the server does not answer', { state: 'error', error: 'why' }],
     ] as const)('goes to the login when %s, and remembers the screen', async (_, session) => {
         const { router, settle, text } = open('/trends?tag=a', session);

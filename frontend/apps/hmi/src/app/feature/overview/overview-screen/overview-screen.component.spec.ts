@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement, provideFake } from '../../../../testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { PlantStructureStore, type PlantStructure } from '../../../domain/plant-structure';
@@ -38,18 +39,14 @@ async function render(initial: readonly TagValue[], structure: Loadable<PlantStr
     };
     TestBed.configureTestingModule({
         providers: [
-            { provide: ConnectionStore, useValue: { longLostSince: signal(null) } },
-            { provide: TelemetryStore, useValue: { data } },
-            { provide: PlantStructureStore, useValue: { structure: signal(structure) } },
+            provideFake(ConnectionStore, { longLostSince: signal(null) }),
+            provideFake(TelemetryStore, { data }),
+            provideFake(PlantStructureStore, { structure: signal(structure) }),
         ],
     });
     const fixture = TestBed.createComponent(OverviewScreen);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('OverviewScreen did not render an element.');
-    }
+    const element = hostElement(fixture);
     const notices = () =>
         [...element.querySelectorAll('hmi-screen-frame > hmi-notice-text > span')].map((line) =>
             line.textContent.trim(),

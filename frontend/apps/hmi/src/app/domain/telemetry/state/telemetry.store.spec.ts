@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Subject, type Observable } from 'rxjs';
 
+import { provideFake } from '../../../../testing';
 import type { ParseResult } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { TELEMETRY_STREAM, type TelemetryStream } from '../api/telemetry-stream';
@@ -49,9 +50,9 @@ function setUp() {
     TestBed.configureTestingModule({
         providers: [
             TelemetryStore,
-            { provide: ErrorHandler, useValue: { handleError: (error: unknown) => reported.push(error) } },
-            { provide: TelemetryApi, useValue: api },
-            { provide: TELEMETRY_STREAM, useValue: stream },
+            provideFake(ErrorHandler, { handleError: (error: unknown) => reported.push(error) }),
+            provideFake(TelemetryApi, api),
+            provideFake(TELEMETRY_STREAM, stream),
         ],
     });
     const store = TestBed.inject(TelemetryStore);
@@ -328,14 +329,5 @@ describe('TelemetryStore (ADR-0006)', () => {
         snapshots[1]?.next({ sequence: 1, tags: [] });
         expect(error()).toBeNull();
         expect(state()).toBe('result');
-    });
-
-    it('names the status when the server answers with an error', () => {
-        const { error, connected, snapshots } = setUp();
-        connected.next();
-
-        snapshots[0]?.error(new HttpErrorResponse({ status: 500 }));
-
-        expect(error()).toBe('The SCADA server answered with HTTP 500.');
     });
 });

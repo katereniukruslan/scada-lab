@@ -1,5 +1,6 @@
 import type { ComponentFixture } from '@angular/core/testing';
 
+import { hostElement } from '../../../../testing';
 import type { LoginStatus } from './login-status.component';
 
 export class LoginStatusHarness {
@@ -7,9 +8,7 @@ export class LoginStatusHarness {
     private readonly element: HTMLElement;
 
     public constructor(fixture: ComponentFixture<LoginStatus>) {
-        const element: unknown = fixture.nativeElement;
-
-        if (!(element instanceof HTMLElement)) throw new Error('LoginStatus did not render an element.');
+        const element = hostElement(fixture);
         this.fixture = fixture;
         this.element = element;
     }

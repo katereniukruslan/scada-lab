@@ -68,7 +68,7 @@
       "executor": "@angular/build:unit-test",
       "options": {
         "include": ["**/*.spec.ts", "../../../libs/**/*.spec.ts"],
-        "setupFiles": ["apps/hmi/src/test-setup.ts"]
+        "setupFiles": ["apps/hmi/src/testing/test-setup.ts"]
       },
       "inputs": ["default", "^production", "{workspaceRoot}/libs/**/*"]
     }

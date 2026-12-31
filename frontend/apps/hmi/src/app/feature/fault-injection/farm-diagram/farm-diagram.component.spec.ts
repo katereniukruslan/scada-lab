@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import { TagValue, type QualityReason, type TagSnapshot } from '../../../domain/telemetry';
 import { FarmDiagram } from './farm-diagram.component';
@@ -27,11 +28,7 @@ async function render(telemetry: Loadable<TagSnapshot>) {
     const fixture = TestBed.createComponent(FarmDiagram);
     fixture.componentRef.setInput('telemetry', telemetry);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('FarmDiagram did not render an element.');
-    }
+    const element = hostElement(fixture);
     const turbine = (id: string) => element.querySelector(`[data-node="${id}"]`);
 
     return { fixture, element, turbine };

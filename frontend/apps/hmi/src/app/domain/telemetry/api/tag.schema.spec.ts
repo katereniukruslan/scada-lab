@@ -30,7 +30,7 @@ function expectError(input: unknown, field: string): void {
 }
 
 describe('parseTagsChanged', () => {
-    it('1: a valid message becomes changes with dates', () => {
+    it('a valid message becomes changes with dates', () => {
         const result = parseTagsChanged(message());
 
         expect(result).toEqual({
@@ -54,7 +54,7 @@ describe('parseTagsChanged', () => {
         });
     });
 
-    it('2: no value yet stays null, never 0', () => {
+    it('no value yet stays null, never 0', () => {
         const result = parseTagsChanged(
             message({
                 value: null,
@@ -72,7 +72,7 @@ describe('parseTagsChanged', () => {
         });
     });
 
-    it('3: a lost connection keeps the last value, marked Bad', () => {
+    it('a lost connection keeps the last value, marked Bad', () => {
         const result = parseTagsChanged(message({ value: 470.9, quality: 'Bad', reason: 'CommFailure' }));
 
         expect(result.ok && result.value.changes[0]).toMatchObject({
@@ -82,37 +82,24 @@ describe('parseTagsChanged', () => {
         });
     });
 
-    it('4: an unknown quality is an error, not a default', () => {
-        expectError(message({ quality: 'Excellent' }), 'changes.0.quality');
-    });
-
-    it('5: an unknown reason is an error', () => {
-        expectError(message({ reason: 'Overheat' }), 'changes.0.reason');
-    });
-
-    it('6: a number sent as a string is an error', () => {
-        expectError(message({ value: '12.5' }), 'changes.0.value');
-    });
-
     it.each([
-        ['missing', undefined],
-        ['fractional', 12.5],
-        ['negative', -1],
-    ])('7: a %s sequence or previous is an error', (_case, value) => {
-        expectError(message({}, { sequence: value }), 'sequence');
-        expectError(message({}, { previous: value }), 'previous');
+        ['an unknown quality', { quality: 'Excellent' }, {}, 'changes.0.quality'],
+        ['an unknown reason', { reason: 'Overheat' }, {}, 'changes.0.reason'],
+        ['a number sent as a string', { value: '12.5' }, {}, 'changes.0.value'],
+        ['a timestamp that is not a date', { sourceTimestamp: 'abc' }, {}, 'changes.0.sourceTimestamp'],
+        ['no sequence', {}, { sequence: undefined }, 'sequence'],
+        ['a fractional sequence', {}, { sequence: 12.5 }, 'sequence'],
+        ['a negative previous', {}, { previous: -1 }, 'previous'],
+    ])('refuses %s instead of guessing', (_case, tag, rest, field) => {
+        expectError(message(tag, rest), field);
     });
 
-    it('8: a timestamp that is not a date is an error', () => {
-        expectError(message({ sourceTimestamp: 'abc' }), 'changes.0.sourceTimestamp');
-    });
-
-    it('11: fields that are right alone and contradict each other are an error (ADR-0002)', () => {
+    it('fields that are right alone and contradict each other are an error (ADR-0002)', () => {
         expectError(message({ reason: 'CommFailure' }), 'WTG01.ActivePower');
         expectError(message({ value: null }), 'WTG01.ActivePower');
     });
 
-    it('9: an unknown field is ignored, so a minor version does not break the client', () => {
+    it('an unknown field is ignored, so a minor version does not break the client', () => {
         const result = parseTagsChanged(message({ deadband: 5 }, { origin: 'spontaneous' }));
 
         expect(result.ok).toBe(true);
@@ -124,7 +111,7 @@ describe('parseTagsChanged', () => {
         ['null', null],
         ['a string', 'TagsChanged'],
         ['an array', [12]],
-    ])('10: %s instead of an object is an error', (_case, input) => {
+    ])('%s instead of an object is an error', (_case, input) => {
         expectError(input, '(message)');
     });
 });

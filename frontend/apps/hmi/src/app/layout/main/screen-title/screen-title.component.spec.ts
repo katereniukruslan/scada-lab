@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../../testing';
 import { ScreenTitle } from './screen-title.component';
 
 async function render(description: string | null): Promise<HTMLElement> {
@@ -7,11 +8,7 @@ async function render(description: string | null): Promise<HTMLElement> {
     fixture.componentRef.setInput('heading', 'Tags');
     fixture.componentRef.setInput('description', description);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('ScreenTitle did not render an element.');
-    }
+    const element = hostElement(fixture);
 
     return element;
 }
@@ -36,11 +33,7 @@ describe('ScreenTitle path', () => {
         fixture.componentRef.setInput('description', null);
         fixture.componentRef.setInput('path', ['Diagnostics']);
         await fixture.whenStable();
-        const element: unknown = fixture.nativeElement;
-
-        if (!(element instanceof HTMLElement)) {
-            throw new Error('ScreenTitle did not render an element.');
-        }
+        const element = hostElement(fixture);
 
         const steps = [...element.querySelectorAll('nav[aria-label="Screen path"] li')];
         expect(steps.map((step) => step.textContent.trim())).toEqual(['Diagnostics', 'Tags']);

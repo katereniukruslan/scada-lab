@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Subject, throwError, type Observable } from 'rxjs';
 
+import { provideFake } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
 import { LabApi } from '../api/lab.api';
 import type { LabTurbine } from '../model/lab-turbine';
@@ -38,7 +39,7 @@ function setUp() {
         setOffline: (id: string, offline: boolean) => command(`${id} offline ${String(offline)}`),
         setWind: (id: string, speedMs: number | null) => command(`${id} wind ${String(speedMs)}`),
     };
-    TestBed.configureTestingModule({ providers: [LabStore, { provide: LabApi, useValue: api }] });
+    TestBed.configureTestingModule({ providers: [LabStore, provideFake(LabApi, api)] });
     const store = TestBed.inject(LabStore);
     vi.advanceTimersByTime(0);
 

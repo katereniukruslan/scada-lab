@@ -1,7 +1,7 @@
 // @ts-check
 // One ESLint config for the app and every library (ADR-0020); each project's eslint.config.mjs re-exports it.
 // The strictest sets of typescript-eslint and angular-eslint, plus the rules of docs/frontend-architecture.md
-// and docs/frontend-code-style.md. No eslint-disable: if a rule is in the way, we discuss the rule.
+// and the skills in .agents/skills. No eslint-disable: if a rule is in the way, we discuss the rule.
 import { readdirSync } from 'node:fs';
 import eslint from '@eslint/js';
 import nx from '@nx/eslint-plugin';
@@ -31,6 +31,15 @@ const notClient = {
   regex: '^@scadalab/api(?:/|$)',
   message: 'Only domain/<name>/api/ calls the generated client; the rest uses our models (ADR-0015, ADR-0019).',
 };
+/** The test of a screen may play the server: it takes the types of the answers, so an old field does not compile. */
+const answerTypesOnly = [
+  { ...notClient, regex: '^@scadalab/api(?!/[^/]+/model$)(?:/|$)' },
+  {
+    regex: '^@scadalab/api/[^/]+/model$',
+    allowTypeImports: true,
+    message: 'The test of a screen takes only the types of the answers: import type.',
+  },
+];
 /** The app root sets up what the clients share (`provideApi` from `@scadalab/api`) and calls none of them. */
 const notDomainClient = { ...notClient, regex: '^@scadalab/api/' };
 const ownClientOnly = (name) => ({
@@ -85,7 +94,7 @@ const publicCoreSliceOnly = (name) => ({
 });
 /** Requests and the connection do not know each other: a read by request works where there is no connection. */
 const notChannels = layer('channels', 'A read by request does not know the connection: take the event as an option');
-const requestSlices = ['resource', 'retry'];
+const requestSlices = ['requests', 'retry'];
 const notConnectionStore = {
   regex: '(?:^|/)core/channels(?:/|$)',
   importNames: ['ConnectionStore'],
@@ -131,12 +140,12 @@ const noHttpClient = {
 };
 const signalFormsOnly = {
   regex: '^@angular/forms$',
-  message: 'Use Signal Forms, @angular/forms/signals: one way for every form (docs/frontend-forms.md).',
+  message: 'Use Signal Forms, @angular/forms/signals: one way for every form (skill hmi-angular).',
 };
 const notBareFormField = {
   group: ['@angular/forms/signals'],
   importNames: ['FormField'],
-  message: 'Use a directive from ui/field, which brings FormField and its accessibility (docs/frontend-forms.md).',
+  message: 'Use a directive from ui/field, which brings FormField and its accessibility (skill hmi-angular).',
 };
 const noModelState = {
   group: ['@angular/core'],
@@ -205,6 +214,18 @@ const appBoundaries = [
       'no-restricted-properties': ['error', { object: 'Date', property: 'now', message: notOwnClock.message }],
     },
   },
+  {
+    // Another rule than in `restrict`: that one also holds for the specs, which are the users of testing/.
+    basePath: import.meta.dirname,
+    files: [`${APP}/**/*.ts`],
+    ignores: ['**/*.spec.ts', '**/*.harness.ts', '**/testing/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '(?:^|/)testing(?:/|$)', message: 'Helpers for tests stay out of the application.' }] },
+      ],
+    },
+  },
   // The app root: wires everything; features only lazily.
   restrict(
     [`${APP}/*.ts`],
@@ -260,24 +281,25 @@ const appBoundaries = [
     ],
   ),
   // Features never import each other: each feature folder gets its own group.
-  ...features.map((name) =>
-    restrict(
-      [`${APP}/feature/${name}/**/*.ts`],
-      [
-        layer('layout', 'A feature depends on pattern, ui, domain and core'),
-        publicUiOnly,
-        notTmp,
-        ...features
-          .filter((other) => other !== name)
-          .map((other) => viaFolder(other, `Features never import each other: move shared code down (ADR-0014).`)),
-        notClient,
-        notZod,
-        notTransport,
-        approvedAngularUiOnly,
-        notStateLibrary,
-      ],
-    ),
-  ),
+  ...features.flatMap((name) => {
+    const path = `${APP}/feature/${name}`;
+    const base = [
+      layer('layout', 'A feature depends on pattern, ui, domain and core'),
+      publicUiOnly,
+      notTmp,
+      ...features
+        .filter((other) => other !== name)
+        .map((other) => viaFolder(other, `Features never import each other: move shared code down (ADR-0014).`)),
+      notZod,
+      notTransport,
+      approvedAngularUiOnly,
+      notStateLibrary,
+    ];
+    return [
+      restrict([`${path}/**/*.ts`], [...base, notClient], [`${path}/**/*.spec.ts`]),
+      restrict([`${path}/**/*.spec.ts`], [...base, ...answerTypesOnly]),
+    ];
+  }),
   // Temporary screens follow the feature rules and import no feature.
   restrict(
     [`${APP}/tmp/**/*.ts`],

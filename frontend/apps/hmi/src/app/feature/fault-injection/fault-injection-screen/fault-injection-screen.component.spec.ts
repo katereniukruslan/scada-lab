@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement, provideFake } from '../../../../testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
@@ -37,16 +38,14 @@ async function render(turbines: readonly LabTurbine[]) {
     };
     TestBed.configureTestingModule({
         providers: [
-            { provide: TelemetryStore, useValue: telemetry },
-            { provide: ConnectionStore, useValue: { longLostSince: signal(null) } },
+            provideFake(TelemetryStore, telemetry),
+            provideFake(ConnectionStore, { longLostSince: signal(null) }),
         ],
     });
-    TestBed.overrideComponent(FaultInjectionScreen, { set: { providers: [{ provide: LabStore, useValue: lab }] } });
+    TestBed.overrideComponent(FaultInjectionScreen, { set: { providers: [provideFake(LabStore, lab)] } });
     const fixture = TestBed.createComponent(FaultInjectionScreen);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('FaultInjectionScreen did not render an element.');
+    const element = hostElement(fixture);
     const click = async (selector: string) => {
         element.querySelector(selector)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await fixture.whenStable();

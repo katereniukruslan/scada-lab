@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../../testing';
 import { workstationTimeFormat } from '../../../core/time';
 import { TIME_FORMAT } from '../../../ui';
 import { ConnectionBanner } from './connection-banner.component';
@@ -9,9 +10,7 @@ async function render(since: Date | null) {
     const fixture = TestBed.createComponent(ConnectionBanner);
     fixture.componentRef.setInput('since', since);
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) throw new Error('ConnectionBanner did not render an element.');
+    const element = hostElement(fixture);
 
     return { fixture, element };
 }

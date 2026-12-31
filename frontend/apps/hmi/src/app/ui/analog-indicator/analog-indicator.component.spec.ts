@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { hostElement } from '../../../testing';
 import { AnalogIndicator } from './analog-indicator.component';
 
 async function pointer(value: number | null): Promise<string | null> {
@@ -8,11 +9,7 @@ async function pointer(value: number | null): Promise<string | null> {
     fixture.componentRef.setInput('max', 3600);
     fixture.componentRef.setInput('state', 'reliable');
     await fixture.whenStable();
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('AnalogIndicator did not render an element.');
-    }
+    const element = hostElement(fixture);
 
     const shape = element.querySelector('.pointer');
 
@@ -40,9 +37,7 @@ describe('AnalogIndicator', () => {
             { kind: 'normal', from: 250, to: 750 },
         ]);
         await fixture.whenStable();
-        const element: unknown = fixture.nativeElement;
-
-        if (!(element instanceof HTMLElement)) throw new Error('AnalogIndicator did not render an element.');
+        const element = hostElement(fixture);
         const zones = [...element.querySelectorAll<SVGElement>('.zone')];
 
         expect(zones.map((zone) => zone.style.transform)).toEqual([
@@ -57,9 +52,7 @@ describe('AnalogIndicator', () => {
 
     it('turns the pointer into an arrow up only when the value does not fit', async () => {
         const fixture = TestBed.createComponent(AnalogIndicator);
-        const element: unknown = fixture.nativeElement;
-
-        if (!(element instanceof HTMLElement)) throw new Error('AnalogIndicator did not render an element.');
+        const element = hostElement(fixture);
         const shape = async (value: number) => {
             fixture.componentRef.setInput('value', value);
             await fixture.whenStable();

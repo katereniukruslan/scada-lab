@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { of, Subject, type Observable } from 'rxjs';
 
+import { provideFake } from '../../../../testing';
 import type { ChannelState } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM } from '../api/alarms-stream';
@@ -34,8 +35,8 @@ function setUp(stored: number) {
     const connection = signal<ChannelState>('connected');
     TestBed.configureTestingModule({
         providers: [
-            { provide: AlarmsApi, useValue: { getLog } },
-            { provide: ALARMS_STREAM, useValue: { state: connection, connected, logWritten } },
+            provideFake(AlarmsApi, { getLog }),
+            provideFake(ALARMS_STREAM, { state: connection, connected, logWritten }),
         ],
     });
     const before = signal<number | null>(null);

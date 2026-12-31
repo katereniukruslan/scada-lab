@@ -4,6 +4,7 @@ import { Component, type EnvironmentProviders } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { hostElement } from '../../../../testing';
 import { ChannelRegistry, ConnectionStore } from '../../../core/channels';
 import { FakeChannels } from '../../../core/channels/testing/fake-channels';
 import { describeScreen } from '../../../core/navigation';
@@ -49,11 +50,7 @@ async function renderShell(
     const fixture = TestBed.createComponent(Shell);
     await fixture.whenStable();
 
-    const element: unknown = fixture.nativeElement;
-
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('The shell did not render an element.');
-    }
+    const element = hostElement(fixture);
 
     return { fixture, element };
 }

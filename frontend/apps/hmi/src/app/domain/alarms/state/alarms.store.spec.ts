@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { NEVER, Subject, type Observable } from 'rxjs';
 
+import { provideFake } from '../../../../testing';
 import type { ParseResult } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { ALARMS_STREAM, type AlarmsStream } from '../api/alarms-stream';
@@ -44,12 +45,9 @@ function setUp() {
     TestBed.configureTestingModule({
         providers: [
             AlarmsStore,
-            { provide: ErrorHandler, useValue: { handleError: (error: unknown) => reported.push(error) } },
-            {
-                provide: AlarmsApi,
-                useValue: { getList: () => open(lists), acknowledge: () => open(acknowledged) },
-            },
-            { provide: ALARMS_STREAM, useValue: stream },
+            provideFake(ErrorHandler, { handleError: (error: unknown) => reported.push(error) }),
+            provideFake(AlarmsApi, { getList: () => open(lists), acknowledge: () => open(acknowledged) }),
+            provideFake(ALARMS_STREAM, stream),
         ],
     });
     const store = TestBed.inject(AlarmsStore);
