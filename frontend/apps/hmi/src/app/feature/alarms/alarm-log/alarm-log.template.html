@@ -1,4 +1,4 @@
-<table class="hmi-table">
+<table class="hmi-table" data-testid="alarm-log">
     <thead>
         <tr>
             <th scope="col" class="priority">{{ texts.priority }}</th>
@@ -28,15 +28,12 @@
 </table>
 
 <div class="pages">
-    @let older = olderThan();
-    @if (!isNewest() || older !== null) {
+    @if (links().length > 0) {
         <nav [attr.aria-label]="texts.pages">
-            @if (!isNewest()) {
-                <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(null)">{{ texts.newest }}</a>
-            }
-
-            @if (older !== null) {
-                <a class="hmi-link" [routerLink]="[]" [queryParams]="paramsOf(older)">{{ texts.older }}</a>
+            @for (link of links(); track link.text) {
+                <a class="hmi-link" data-testid="log-page" [routerLink]="[]" [queryParams]="link.params">{{
+                    link.text
+                }}</a>
             }
         </nav>
     }

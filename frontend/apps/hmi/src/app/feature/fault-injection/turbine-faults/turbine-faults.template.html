@@ -1,26 +1,19 @@
-<h3>{{ turbine()?.id ?? texts.none }}</h3>
-<p>{{ state() }}</p>
+<h3 data-testid="faults-turbine">{{ turbine()?.id ?? texts.none }}</h3>
+<p data-testid="faults-state">{{ state() }}</p>
 <div class="actions">
-    <button
-        class="hmi-button"
-        type="button"
-        [disabled]="disabled()"
-        [hmiBusy]="busy()"
-        [attr.aria-label]="actionLabel(connectionAction())"
-        (click)="toggleConnection()"
-    >
-        {{ connectionAction() }}
-    </button>
-    <button
-        class="hmi-button"
-        type="button"
-        [disabled]="disabled()"
-        [hmiBusy]="busy()"
-        [attr.aria-label]="actionLabel(windAction())"
-        (click)="toggleWind()"
-    >
-        {{ windAction() }}
-    </button>
+    @for (action of actions(); track action.name) {
+        <button
+            class="hmi-button"
+            type="button"
+            [attr.data-testid]="action.name"
+            [disabled]="disabled()"
+            [hmiBusy]="busy()"
+            [attr.aria-label]="actionLabel(action.text)"
+            (click)="action.run()"
+        >
+            {{ action.text }}
+        </button>
+    }
 </div>
 <div class="power" role="group" aria-labelledby="power-label">
     <span id="power-label">{{ texts.power }}</span>
@@ -28,6 +21,7 @@
         <button
             class="hmi-button"
             type="button"
+            data-testid="power-step"
             [disabled]="disabled()"
             [hmiBusy]="busy()"
             [attr.aria-label]="actionLabel(texts.percent(step))"

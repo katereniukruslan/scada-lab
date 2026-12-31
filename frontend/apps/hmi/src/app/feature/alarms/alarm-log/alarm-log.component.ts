@@ -9,6 +9,10 @@ import { injectZoneName } from '../../../pattern/zone-name';
 import { PriorityMark, Timestamp } from '../../../ui';
 import { ALARMS_TEXTS, CONDITION_TEXTS, PRIORITY_TEXTS, TRANSITION_TEXTS } from '../alarms.texts';
 
+function pageLink(text: string, before: number | null) {
+    return { text, params: { [ALARM_PARAMS.before]: before } };
+}
+
 @Component({
     selector: 'hmi-alarm-log',
     imports: [Loaded, PriorityMark, RouterLink, Timestamp],
@@ -27,9 +31,12 @@ export class AlarmLog {
     protected readonly transitions = TRANSITION_TEXTS;
 
     protected readonly lines = computed(() => Loadable.map(this.page(), ({ lines }) => lines));
-    protected readonly olderThan = computed(() => Loadable.lastKnownOr(this.page(), null)?.olderThan ?? null);
+    protected readonly links = computed(() => {
+        const older = Loadable.lastKnownOr(this.page(), null)?.olderThan ?? null;
 
-    protected paramsOf(before: number | null): Record<string, number | null> {
-        return { [ALARM_PARAMS.before]: before };
-    }
+        return [
+            ...(this.isNewest() ? [] : [pageLink(ALARMS_TEXTS.newest, null)]),
+            ...(older === null ? [] : [pageLink(ALARMS_TEXTS.older, older)]),
+        ];
+    });
 }
