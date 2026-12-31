@@ -1,19 +1,76 @@
 ---
 name: hmi-angular
-description: Angular components, templates, CSS and HMI accessibility.
+description: Components, directives, templates, composition of the UI, busy buttons, forms and accessibility. Use before adding or changing a component, a directive, a template or a form.
 ---
 
-# hmi-angular
+# HMI components
 
-Read docs/frontend-code-style.md from the repository root, and docs/frontend-forms.md before a form.
+Angular 22: standalone, signals, zoneless; `OnPush` is the default and is not written. Each component has its own folder with `.component.ts`, `.template.html`, `.style.css` and its tests. A diagram symbol keeps template and styles in one `.symbol.ts`.
 
-- **Angular 22:** standalone components, signals, zoneless, `OnPush` (the default, not written), `@microsoft/signalr`, NgRx SignalStore (ADR-0041).
-- `ui/` knows no domain types and no domain words: a text about the plant or the SCADA is an input. A component a library may replace keeps its contract apart from the drawing (`ui/trend-chart/trend-span.ts`), and tests of a screen check its inputs, not its DOM. Missing data is `null` and an explicit "no data", never `0`. `as` is banned everywhere.
-- Never write a time zone or a date format in a component, template or text: inject TIME_FORMAT and call format(). ui/ has the token and the contract, core/time the implementation, `workstationTimeFormat`, given in provideDisplay (app.display.ts, ADR-0023). The present moment is NOW from core/time, never `new Date()`.
-- Data are read only: every field of a type is `readonly`, an array is `readonly T[]`, a set or map `ReadonlySet`, `ReadonlyMap`; lint holds it. Then `input<TagValue>()` needs no `Readonly<…>`.
-- Accessibility — WCAG 2.2 AA (ADR-0016): `aria-live` only for changes of state, everything by keyboard, blinking ≤ 3 Hz.
-- Prefix `hmi-`, signals, `OnPush`, zoneless. Colours — `--hmi-*`, ISA-101: colour only for deviations, quality as a separate cue, not by colour alone.
-- Give each component its own folder except the root App. Use styleUrl for CSS (diagram symbols in ui/symbols/ keep template and `styles` in one file) and keep shared telemetry presentation in pattern/telemetry.
-- Use `*.texts.ts` for English labels and accessible names, and `*.config.ts` for configuration beside its consumer. Keep API message validation in `.schema.ts` files, the rules of a form in `<name>-form.schema.ts` beside it, and wire-to-model conversions in `.mapper.ts` files.
-- ADR-0008, `docs/concept/04-hmi-references.md`, `docs/assets/hmi-mnemonic-demo.html`
-- Use four spaces for TS, HTML and CSS under apps/*/src and libs/*/src. Run `pnpm format` in frontend/ and verify with `pnpm lint`. Prettier groups imports by origin. Keep side-effect imports in execution order. ESLint separates adjacent groups of injected dependencies, bindings, state and computed values and methods. Separate sibling @if and @for blocks from adjacent elements with a blank line. Keep consecutive @let declarations together with the following block or element. Keep related fields together. Add a blank line manually where a change of purpose is only clear from the content.
+In a template a blank line separates sibling `@if` and `@for` blocks from their neighbours, and `@let` lines stand together with what uses them.
+
+## Composing
+
+Take the first that is enough:
+
+| Needed | Use | Example |
+| --- | --- | --- |
+| Only a look | A class or an attribute, and CSS | `hmi-button`, `hmi-card` |
+| Behaviour on one element | A directive on the plain HTML element | `hmiBusy` |
+| The same behaviour in several directives | `hostDirectives` | `FieldValidity` |
+| Markup of its own | A component; what differs inside comes through `ng-content` | `ScreenFrame` |
+| One setting for all children | A token at the parent, last: it is hard to find | none yet |
+
+- The element stays a plain `<button>` or `<input>`: its attributes and events need no inputs of ours.
+- **A third input that only shows, hides or selects a variant** says that the component should be taken apart.
+- **An input that has one value everywhere** is not an input.
+- **Values that belong together are one input:** `[turbine]`, not six of its fields.
+
+## A screen and its parts
+
+The screen reads the address and the stores; a part gets `input` and says what the user did with `output` (`TrendsScreen`, `TrendFilter`). A part becomes a component when both are true:
+
+1. It has a name of its own (filter, table, menu) and logic or services that the rest does not use.
+2. The parent loses more than it gets back as bindings.
+
+The number of lines is a reason to look, not to split. A part that takes the same store wherever it stands may inject it (`LoginForm`).
+
+Data for one screen are a `computed` in it; a longer calculation is a pure function beside it (`overviewFeeders`). Only with many signals and actions they get a class, `<name>-view.ts` in the `providers` of the component (`TrendsView`).
+
+## Buttons
+
+| The button | Use |
+| --- | --- |
+| Waits for the result of its click | `[hmiBusy]`: the focus stays, a second click does nothing |
+| Cannot act at all now | `[disabled]` |
+| Goes away after its click | Move the focus first: `table.focus()` in `AlarmTable` |
+
+What is on its way, the store knows: `busyKeys()`, skill `hmi-data-flow`.
+
+## Forms
+
+Signal Forms, also for a small form: the model is a signal, `[formRoot]` submits. A single control that applies at once, such as a filter, needs no form.
+
+- **Rules and their texts** are a Zod schema in `<name>-form.schema.ts` beside the form, joined with `validateStandardSchema`. It only checks: `z.trim()` does not change the value.
+- **A field** is a `<label class="hmi-field">` around a native input with a directive from `ui/field/` (`hmiTextInput`, `hmiPasswordInput`). It brings `FormField` and `aria-invalid`; compose a new kind of input the same way.
+- **A required input** gets `aria-required="true"`: the schema does not tell it.
+- **What the server refuses** stays in the store.
+
+## The operator
+
+- **Colour only for deviations** (ISA-101), and never alone: a shape, a text or a dash beside it.
+- **Everything by keyboard;** the focus is seen and not lost. `aria-live` only for a change of state.
+- **Nothing moves when data come** (ADR-0037): "…" for a value on its way, room for the longest text.
+- **A number is shown with its quality:** `<hmi-tag-value-display>`.
+
+Reasons: ADR-0016 (accessibility), ADR-0008 (diagrams), ADR-0033 (the look).
+
+## Rejected
+
+| Approach | Why |
+| --- | --- |
+| `disabled` while a command runs | A disabled button cannot keep the focus; who works by keyboard starts over |
+| `if (busy()) return` in every method | One forgotten method sends two commands |
+| `(click.capture)` in a template or `host` | Not Angular: Taiga UI adds it with a plugin. `Renderer2.listen` with `{ capture: true }` |
+| A component around a button or an input | Every attribute and event has to be passed through |
+| `FormsModule`, `ReactiveFormsModule` | A second way to make a form |

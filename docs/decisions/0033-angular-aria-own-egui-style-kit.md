@@ -1,7 +1,7 @@
 # 0033. Angular Aria and our own egui-style kit inside the app, instead of Siemens iX
 
 - Status: Accepted
-- Date: 2026-12-21, last changed 2026-12-27
+- Date: 2026-12-21, last changed 2026-12-31
 - Supersedes: ADR-0022
 
 ## Context
@@ -14,7 +14,7 @@ With Siemens iX every rule of ours was a mapping onto another design system, and
 
 - **Native elements first, a class for the look:** `<button class="hmi-button">`, `<dialog>`, the popover API. The browser gives focus, Escape and the role. No 1:1 wrappers.
 - **Presentation layers import approved Aria and CDK entry points directly;** the list is `approvedAngularUi` in `frontend/eslint.config.mjs`. Where both have a widget, Aria is used.
-- **Density, font and theme are one call,** `provideDisplay()` in `app.config.ts`. TypeScript names profiles; the values live only in CSS.
+- **Density, font and theme are one call,** `provideAppearance()` in `app.config.ts`. TypeScript names profiles; the values live only in CSS.
 - **IBM Plex** (SIL OFL 1.1) is self-hosted: the HMI runs in an isolated network.
 - **The values** come from the prototype's `tokens.rs` and egui 0.38.1.
 

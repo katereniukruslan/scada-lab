@@ -16,7 +16,7 @@ These describe the system as it is. If one disagrees with the code, it is a bug:
 | How do I run or check something | [COMMANDS.md](../COMMANDS.md), [dev-environment.md](dev-environment.md) |
 | What is it called | [Ubiquitous language](concept/02-ubiquitous-language.md) |
 | Where does frontend code go | [frontend-architecture.md](frontend-architecture.md) |
-| How is frontend code written, how is a form made | [frontend-code-style.md](frontend-code-style.md), [frontend-forms.md](frontend-forms.md) |
+| How is frontend code written | The skills, one per task: [frontend/AGENTS.md](../frontend/AGENTS.md#skills) |
 | How do data reach a screen, by layer and domain | [frontend-data-flow.md](frontend-data-flow.md) |
 | What is always true, and what holds it | [invariants.md](invariants.md) |
 | What is in the registers | [modbus-map.md](modbus-map.md) |

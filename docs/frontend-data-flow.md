@@ -19,7 +19,7 @@ flowchart LR
 
 - **Data go down, actions go up.** A screen never changes data itself: it asks the store, the store asks the server, and what the server says comes back the same way. The screen shows what is, not what the operator hoped for.
 - **One owner.** Only a store changes its state (`patchState`); everybody else reads signals and is updated by them.
-- **Domains do not know each other.** A screen, or `app.session.ts`, brings them together.
+- **Domains do not know each other.** A screen brings them together.
 
 ## Layers
 
@@ -36,12 +36,7 @@ REST answers are typed by the client generated from OpenAPI. Hub messages have n
 
 ## What belongs where
 
-| Question | Place |
-| --- | --- |
-| Is it a fact about the plant or the user? | A store or a resource in `domain/` |
-| Is it the same fact, prepared for one screen? | `computed` in the component |
-| Would a colleague opening the link need it: tag, period, page? | The address |
-| Is it typed, but not sent yet? | The form: the only place bound both ways |
+Who owns which value: [hmi-data-flow](../frontend/.agents/skills/hmi-data-flow/SKILL.md#who-owns-a-value).
 
 A screen reads and changes its address with `PAGE_URL` (`core/navigation`; lint refuses `Router` and `ActivatedRoute` in `feature/`, `pattern/` and `domain/`), checks what it reads, since an address may be typed by hand, and gives it as a signal to a resource. A click changes the address, not the data. A store has no parameters: it is shared by all screens.
 
@@ -106,14 +101,15 @@ flowchart LR
     others["any request"] -- "401: ask" --> store
     store -- "loggedIn: reconnectOn" --> channels[ChannelRegistry]
     store -- session --> header["Header, login page"]
-    store -- "may()" --> button["Acknowledge button"]
-    store -- hasAccess --> routes["app.session.ts"]
+    store -- session --> may["MAY"]
+    may -- "alarms.acknowledge" --> button["Acknowledge button"]
+    may -- "plant.read" --> routes["app.guards.ts"]
     routes --> address["/login or the screen"]
     form["LoginForm, LoginStatus"] -. "logIn(), logOut()" .-> store
     store -. "POST, DELETE" .-> api
 ```
 
-`SessionStore` knows who is logged in, `app.session.ts` where that leads. The hub is not asked about sessions: it carries data. Hiding a button is a courtesy: the server checks every request (ADR-0044).
+`SessionStore` knows who is logged in, `MAY` what this person may do, `app.guards.ts` where that leads. The hub is not asked about sessions: it carries data. Hiding a button is a courtesy: the server checks every request (ADR-0044).
 
 ### plant-structure
 

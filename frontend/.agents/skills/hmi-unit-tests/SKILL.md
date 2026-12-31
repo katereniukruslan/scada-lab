@@ -1,10 +1,36 @@
 ---
 name: hmi-unit-tests
-description: Vitest unit tests, component harnesses and test doubles.
+description: What to test and how - Vitest specs, harnesses, fakes, time and streams. Use before writing or changing a *.spec.ts or *.harness.ts.
 ---
 
-# hmi-unit-tests
+# HMI unit tests
 
-- Test behavior that can regress, such as data quality, missing readings, event ordering and recovery. Skip trivial construction and pass-through adapters.
-- Keep *.spec.ts beside the source. Use typed fakes without assertions, firstValueFrom for observable results and a neighboring *.harness.ts for component tests.
-- Run pnpm test. Investigate Angular runtime diagnostics reported by apps/hmi/src/test-setup.ts.
+Vitest in jsdom, `*.spec.ts` beside its source. Test what can break: quality, missing values, the order of events, recovery, a second click. Not a constant table, a constructor or an adapter that only passes on.
+
+| Tested                                   | How                                                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Pure function, parser                    | Directly                                                                                                                         |
+| Store, resource                          | `TestBed`, a fake API whose answers are `Subject`s                                                                               |
+| Component                                | Through a harness with methods in the language of the screen: `isBusy(name)`                                                     |
+| A screen whose way to the server matters | The test plays the server: `HttpTestingController` behind `server.sendsAlarms(…)`, answers typed by `@scadalab/api/<name>/model` |
+| Any other screen                         | `provideFake` of its stores                                                                                                      |
+| Live stream                              | `FakeChannels` from `core/channels/testing`                                                                                      |
+| Time                                     | `vi.useFakeTimers()`, and `NOW` as a provider                                                                                    |
+| A type that must refuse something        | `@ts-expect-error` on the line above the error                                                                                   |
+
+- **A mechanism is tested once, where it lives;** who uses it tests only its own settings. The pauses of `refreshedResource` are in its spec, that the history asks every 5 s is in the spec of the history.
+- **In `api/` test what checks or converts an answer:** a schema, a mapper with a decision, a stream. Not what passes a call on or holds texts: such a test repeats the code. One case of an error text in the store or screen that shows it is enough.
+- **A spec is beside the file it tests.** Several specs of one component, each about a behaviour and not about a file, go into its folder `test/`: `test/trend-chart-cursor.spec.ts`.
+- **Temporary screens (`tmp/`) have no tests.**
+- **The name of a test is a sentence about behaviour.** A test of an invariant starts with its number: `CMD-2: …` ([invariants.md](../../../../docs/invariants.md); `pnpm check:agents` looks for it).
+- **An element is found by its `data-testid`:** `elements(host).get(ELEMENTS.chart)`. `ELEMENTS` is an object `as const` at the top of the spec, or in the harness if there is one: every id of the screen in one place. What repeats, such as a row, shares one id: `all(ELEMENTS.range)`. An older spec that looks by tag or class is changed together with its screen.
+- **A role, a name and a class are checked, not used to find:** the id says nothing about them, so the name of an important button has its own `expect`. A diagram has its own `data-node` (`libs/mimic`).
+- **A chart or a diagram has its own tests;** the test of a screen checks what the screen gives it.
+- **A fake of a service is `provideFake(HistoryApi, { get })`** from `src/testing`: only the part the test needs, its names and types checked. The whole value of a token, a clock or an event, stays `useValue`.
+- **The element of a component is `hostElement(fixture)`,** also from `src/testing`.
+- **`src/testing` has no file for every function:** a small helper goes into `index.ts`; a file of its own is for a large one.
+- **No `as`;** `satisfies` checks an input object.
+- **A report of Angular (`NG0…`) fails the test** (`testing/test-setup.ts`): find its cause.
+- **jsdom has no layout:** no sizes, no contrast, no scroll. Those are looked at in a browser.
+
+Run one file with `pnpm exec nx test hmi --include='**/<name>.spec.ts'`, at the end `pnpm check:agents`.

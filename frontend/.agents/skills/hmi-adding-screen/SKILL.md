@@ -1,8 +1,22 @@
 ---
 name: hmi-adding-screen
-description: New routed HMI screens.
+description: Step by step from an empty folder to a new routed screen with data, states, tests and a menu entry. Use when a task adds a screen or changes a *-screen component.
 ---
 
-# hmi-adding-screen
+# Adding a screen
 
-Read docs/frontend-architecture.md and the architecture, routing, Angular, data flow and style skills. Compare overview and tags. Create feature/<name>/<name>-screen/, a local text catalog, routes and an index. Connect domain data. Wrap the content in <hmi-screen-frame [notice]="notice()"> (pattern/screen-frame); for live data `notice = computed(() => telemetryNotice(this.store.data()))` (pattern/telemetry; join several with `??`) says loading, error, stale data and silent sources, and `*hmiLoaded` (pattern/loadable) draws the part with live values, not the controls: it marks stale ones and holds the place of missing ones. Render the structure before the data, "…" for values on their way, so that nothing moves when they come (ADR-0037). Switch over `state` of the data (hmi-data-flow); an empty `result` gets its own text in the content. Register the lazy route, and test meaningful behavior with hmi-unit-tests. Run pnpm check:agents --build.
+In this order; `feature/tags` is the smallest example, `feature/overview` joins two domains.
+
+| # | Step | Skill | Done when |
+| --- | --- | --- | --- |
+| 1 | Path in `SCREEN_PATHS`; title and description in `route.texts.ts` | `hmi-routing` | No path is written as a string |
+| 2 | Data: an existing store, or a new domain with `api/`, `state/`, `index.ts` | `hmi-data-flow`, `hmi-architecture` | It gives a `Loadable`, its spec covers failure and recovery |
+| 3 | `feature/<name>/`: `index.ts`, `<name>.routes.ts`, `<name>.texts.ts`, `<name>-screen/` | `hmi-architecture` | `index.ts` exports only the routes |
+| 4 | Content in `<hmi-screen-frame [notice]="notice()">` | `hmi-angular` | The structure stands before the data come |
+| 5 | Values in `*hmiLoaded`, controls outside it | `hmi-data-flow` | Loading, error, empty and stale each look different |
+| 6 | Style from the kit | `hmi-styles` | Both themes, nothing moves when data come |
+| 7 | Lazy route in `app.routes.ts` with `describeScreen` | `hmi-routing` | It is in the menu, its URL opens directly |
+| 8 | Harness and spec of the screen | `hmi-unit-tests` | The states of step 5 are tested |
+| 9 | `pnpm check:agents --build` | | Green; a lazy chunk of its own, the initial one did not grow |
+
+A screen that sends commands also needs step 5 with a refused and a hanging command: section "Commands" of `hmi-data-flow`.

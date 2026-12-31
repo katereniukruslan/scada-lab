@@ -1,8 +1,22 @@
 ---
 name: hmi-styles
-description: Component CSS and HMI tokens.
+description: Component CSS, shared kit classes, tokens, themes and stable layout. Use before changing a .css file or adding a class to a template.
 ---
 
-# hmi-styles
+# HMI styles
 
-Keep CSS beside the component. Reuse --hmi-* tokens from apps/hmi/src/styles/tokens/ and kit classes from apps/hmi/src/styles/components/. Places come from above (ADR-0037): the parent defines grid tracks, a component fills its own, with no margin on :host and nested rows through subgrid. Sizes that several levels share are tokens. Check both themes before adding a token. Reserve color for deviations and pair quality with text or shape. Check contrast and focus visibility. Run pnpm format:styles and pnpm lint:styles.
+| Need | Use | Not |
+| --- | --- | --- |
+| A colour, space, font, radius, border | A token `--hmi-*` from `styles/tokens/` | A number or a colour in a component |
+| A card, a frame of a table, a table, a button, a field | `hmi-card`, `hmi-table-frame`, `hmi-table`, `hmi-button`, `hmi-field` | The same border and background again |
+| The class on a component itself | `host: { class: 'hmi-card' }` | A `<div>` around its content |
+| Old data | `hmi-stale` | A colour of your own |
+| Room between parts | `gap` or a grid of the parent | `margin` on `:host` |
+
+- **A look that a second component needs** becomes a class: one file per widget in `styles/components/`, and an example in the Gallery.
+- **The kit is in cascade layers, the CSS of a component is not:** a component always wins, without `!important`.
+- **The parent gives the places, the child fills its own** (ADR-0037): the parent sets the tracks, nested rows come through `subgrid`.
+- **Colour is for deviations;** quality has a text or a shape too.
+- **A new token:** check both themes, the contrast (4.5:1 for text, 3:1 for borders and marks) and every density.
+
+Then `pnpm format:styles` and `pnpm lint:styles`. Tests do not see pixels: look at the screen.

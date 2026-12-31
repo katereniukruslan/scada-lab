@@ -7,16 +7,7 @@ case "$*" in
     *) echo 'Usage: pnpm check:agents [--build]' >&2; exit 2 ;;
 esac
 
-for file in .agents/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
-    name=$(basename "$(dirname "$file")")
-    source=".agents/skills/$name/SKILL.md"
-    if ! test "$source" -ef ".claude/skills/$name/SKILL.md" ||
-       ! grep -Fxq "name: $name" "$source" ||
-       ! grep -Fq "($source)" AGENTS.md; then
-        echo "Check skill metadata, Claude link and AGENTS.md entry for $name" >&2
-        exit 1
-    fi
-done
+node scripts/agents/check-skills.mjs
 
 # Every slice has a public API: other code imports it through its index.ts (docs/frontend-architecture.md).
 for dir in apps/hmi/src/app/core/*/ apps/hmi/src/app/domain/*/ apps/hmi/src/app/pattern/*/ apps/hmi/src/app/feature/*/; do

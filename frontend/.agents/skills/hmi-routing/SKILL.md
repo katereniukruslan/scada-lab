@@ -1,8 +1,22 @@
 ---
 name: hmi-routing
-description: Routes and lazy layouts.
+description: Routes, guards, screen paths, links, query parameters and lazy loading. Use before changing app.routes.ts, app.guards.ts, a *.routes.ts file, or anything that reads or writes the address.
 ---
 
-# hmi-routing
+# HMI routing
 
-Check app.routes.ts and the nearest *.routes.ts. Use describeScreen and route.texts.ts for top-level metadata. Never write a screen path as a string in a route, template or component: routes take SCREEN_PATHS and links take screenLink() from core/navigation. The names of query parameters another screen writes are there too. Export only routes from the feature entry point and use loadChildren. Load layouts by consumer. Verify direct URLs, redirects and page titles. Inspect chunks with pnpm check:agents --build.
+| Need | Use | Not |
+| --- | --- | --- |
+| The path of a screen | `SCREEN_PATHS` in its route | A string |
+| A link to a screen | `screenLink('trends')` | `'/trends'` |
+| Query parameters another screen writes | `TREND_PARAMS`, `ALARM_PARAMS` in `core/navigation` | A string on each side |
+| Read or change the address in a screen | `PAGE_URL` | `Router`, `ActivatedRoute` |
+| Title, description, place in the menu | `describeScreen` and `route.texts.ts` | Text in the component |
+| Where a session leads | The guards in `app.guards.ts` | A check in a screen |
+
+- **A feature exports only its routes** and is loaded with `loadChildren`; a layout with `loadComponent`.
+- **State goes into the URL** when a colleague opening the link would need it. A click changes the address, the data follow.
+- **An address may be typed by hand:** check what is read, and fall back to the default.
+- **When the connection is gone the screen stays.** Only a missing session leads to `/login`.
+
+Done when the direct URL, Back, the title and a wrong parameter work, and `pnpm check:agents --build` shows the feature in a lazy chunk.

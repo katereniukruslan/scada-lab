@@ -2,21 +2,37 @@
 
 Follow ../AGENTS.md for repository rules. Run commands from frontend/. Read the relevant files below before editing, even when starting from the repository root. Documentation paths are relative to the repository root.
 
-The owners of these rules are ADR-0041 and `docs/frontend-architecture.md` (structure, dependencies, state, library wrappers); code style — `docs/frontend-code-style.md`; forms — `docs/frontend-forms.md`; API contract — ADR-0015, generated client — ADR-0019; accessibility — ADR-0016. Only what must not be forgotten in any file:
+## Skills
 
-- [hmi-architecture](.agents/skills/hmi-architecture/SKILL.md) — Choose where frontend code belongs and check eager and lazy imports before adding or moving files.
-- [hmi-angular](.agents/skills/hmi-angular/SKILL.md) — Angular components, templates, CSS and HMI accessibility.
-- [hmi-data-flow](.agents/skills/hmi-data-flow/SKILL.md) — Screen routes, domain boundaries, data flow and API changes.
-- [hmi-unit-tests](.agents/skills/hmi-unit-tests/SKILL.md) — Vitest unit tests, component harnesses and test doubles.
-- [hmi-styles](.agents/skills/hmi-styles/SKILL.md) — Component CSS and HMI tokens.
-- [hmi-routing](.agents/skills/hmi-routing/SKILL.md) — Routes and lazy layouts.
-- [hmi-adding-screen](.agents/skills/hmi-adding-screen/SKILL.md) — New routed HMI screens.
+A rule has one owner, and other places link to it:
+
+| Kind | Owner |
+| --- | --- |
+| What a tool can check | Lint. Not repeated in words |
+| How to write the code | A skill below |
+| How it all fits together | `docs/frontend-architecture.md`, `docs/frontend-data-flow.md` |
+| Why it was decided | An ADR: 0041 structure, 0033 look, 0016 accessibility, 0015 and 0019 API |
+
+Before the first edit read the skills of the files you touch; `scripts/agents/governed-paths.json` says which.
+
+| Task | Skill |
+| --- | --- |
+| Names, types, functions, texts, comments | [hmi-code-style](.agents/skills/hmi-code-style/SKILL.md) |
+| Where a file goes, what may import what | [hmi-architecture](.agents/skills/hmi-architecture/SKILL.md) |
+| Components, composition, buttons, forms, accessibility | [hmi-angular](.agents/skills/hmi-angular/SKILL.md) |
+| Server data, stores, commands, API changes | [hmi-data-flow](.agents/skills/hmi-data-flow/SKILL.md) |
+| Routes, links, the address, lazy loading | [hmi-routing](.agents/skills/hmi-routing/SKILL.md) |
+| CSS, tokens, kit classes | [hmi-styles](.agents/skills/hmi-styles/SKILL.md) |
+| Specs, harnesses, fakes | [hmi-unit-tests](.agents/skills/hmi-unit-tests/SKILL.md) |
+| A new screen, step by step | [hmi-adding-screen](.agents/skills/hmi-adding-screen/SKILL.md) |
+
+**Changing a rule:** can lint hold it? Then it goes there. Otherwise into the skill that owns it, at most 900 words a skill, with an example from the code. An approach we tried or discussed and refused goes into its table "Rejected", with the reason. `pnpm check:agents` checks the links, the size and that every path rule matches a file.
 
 ## Verification
 
 Run `pnpm check:agents` to validate the shared skill files, dependency cycles, lint and unit tests. ESLint checks dependency direction. Use `pnpm check:agents --build` for dependencies, lazy routes or startup imports. Inspect the initial bundle and lazy chunks. See COMMANDS.md for dev server troubleshooting.
 
-Keep component CSS in separate files. Diagram symbols are the exception: `styles` in the component, one file per symbol. Run `pnpm format` after TS or template edits and `pnpm format:styles` for CSS alone. Fix lint findings without eslint-disable. Start HMI with `pnpm start`.
+Run `pnpm format` after TS or template edits and `pnpm format:styles` for CSS alone. Fix lint findings without eslint-disable. Start HMI with `pnpm start`.
 
 ## Agent hooks
 
