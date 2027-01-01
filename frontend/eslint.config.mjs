@@ -412,6 +412,8 @@ export default defineConfig([
     },
     processor: angular.createProcessor(),
     rules: {
+      // No recommended set has it.
+      'no-console': ['error', { allow: ['error'] }],
       '@stylistic/lines-between-class-members': [
         'error',
         { enforce: [
