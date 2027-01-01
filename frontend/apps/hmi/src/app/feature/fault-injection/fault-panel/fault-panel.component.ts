@@ -75,8 +75,6 @@ export class FaultPanel {
 }
 
 function faultsOf(turbine: LabTurbine): string {
-    console.info('Inspecting turbine for faults:', turbine);
-
     if (turbine.state !== 'reachable') return FAULT_INJECTION_TEXTS.notAnswering;
 
     const { offline, windSpeedMs: windHeldMs, powerPercent } = turbine.overrides;
