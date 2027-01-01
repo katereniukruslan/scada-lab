@@ -31,6 +31,7 @@ type Inputs<TComponent> = {
 /** `setInput` takes any name and any value; this checks both, and waits for the screen, also after a `change`. */
 export async function renderComponent<TComponent>(type: Type<TComponent>, inputs: NoInfer<Inputs<TComponent>>) {
     const fixture = TestBed.createComponent(type);
+
     const change = async (changes: NoInfer<Inputs<TComponent>>): Promise<void> => {
         for (const [name, value] of Object.entries(changes)) {
             fixture.componentRef.setInput(name, value);

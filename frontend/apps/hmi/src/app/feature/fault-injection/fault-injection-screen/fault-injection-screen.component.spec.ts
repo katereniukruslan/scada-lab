@@ -5,7 +5,7 @@ import { elements, hostElement, provideFake } from '../../../../testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { LabStore, type LabTurbine } from '../../../domain/lab';
-import { TagValue, TelemetryStore } from '../../../domain/telemetry';
+import { tagsByName, TagValue, TelemetryStore } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -38,7 +38,7 @@ const ELEMENTS = {
 
 async function render(turbines: readonly LabTurbine[]) {
     const commands: unknown[] = [];
-    const telemetry = { data: signal(Loadable.result({ sequence: 1, tags: [POWER] })) };
+    const telemetry = { data: signal(Loadable.result({ sequence: 1, tags: tagsByName([POWER]) })) };
     const lab = {
         turbines: signal(Loadable.result(turbines)),
         isBusy: () => false,

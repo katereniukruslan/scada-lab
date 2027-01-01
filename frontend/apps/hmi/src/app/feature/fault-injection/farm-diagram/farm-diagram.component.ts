@@ -4,7 +4,7 @@ import { Component, computed, input, model } from '@angular/core';
 import { Mimic } from '@scadalab/mimic';
 
 import type { Loadable } from '../../../core/loadable';
-import { lastKnownTags, type TagSnapshot } from '../../../domain/telemetry';
+import { lastKnownTags, type KnownTags } from '../../../domain/telemetry';
 import { FARM_DIAGRAM_TEXTS } from './farm-diagram.texts';
 import { farmStatuses, MISSING_TEXTS } from './farm-statuses';
 import { FARM_SYMBOLS } from './farm-symbols';
@@ -25,7 +25,7 @@ export class FarmDiagram {
     protected readonly symbols = FARM_SYMBOLS;
     protected readonly turbineIds = TURBINE_IDS;
 
-    public readonly telemetry = input.required<Loadable<TagSnapshot>>();
+    public readonly telemetry = input.required<Loadable<KnownTags>>();
     public readonly selected = model<string | null>(null);
 
     private readonly turbines = computed(() => turbineViews(FARM_TURBINES, lastKnownTags(this.telemetry())));

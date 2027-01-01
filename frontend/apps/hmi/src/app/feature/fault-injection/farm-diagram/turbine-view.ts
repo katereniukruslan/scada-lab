@@ -1,4 +1,4 @@
-import { TagValue, type QualityReason } from '../../../domain/telemetry';
+import { TagValue, type QualityReason, type TagsByName } from '../../../domain/telemetry';
 import { overPowerLevel, powerZones, scaleTopKw } from '../../../pattern/turbine-power';
 import type { DeviationLevel, IndicatorZone } from '../../../ui';
 import type { FarmTurbine } from './farm.scheme';
@@ -35,13 +35,11 @@ export function turbineView(turbine: FarmTurbine, power: TagValue | undefined): 
     };
 }
 
-export function turbineViews(turbines: readonly FarmTurbine[], tags: readonly TagValue[]): readonly TurbineView[] {
-    const byName = new Map(tags.map((tag) => [tag.name, tag]));
-
+export function turbineViews(turbines: readonly FarmTurbine[], tags: TagsByName): readonly TurbineView[] {
     return turbines.map((turbine) => ({
-        ...turbineView(turbine, byName.get(`${turbine.id}.ActivePower`)),
-        overPower: overPowerLevel(byName, turbine.id),
-        zones: powerZones(byName, turbine).map((zone) => ({
+        ...turbineView(turbine, tags.get(`${turbine.id}.ActivePower`)),
+        overPower: overPowerLevel(tags, turbine.id),
+        zones: powerZones(tags, turbine).map((zone) => ({
             ...zone,
             from: zone.from / scaleTopKw(turbine),
             to: zone.to / scaleTopKw(turbine),

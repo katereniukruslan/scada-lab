@@ -100,4 +100,21 @@ export interface TagSnapshot {
     readonly tags: readonly TagValue[];
 }
 
+export type TagsByName = ReadonlyMap<string, TagValue>;
+
+/** What the page knows now: a snapshot with every later change in it. */
+export interface KnownTags {
+    readonly sequence: number;
+    readonly tags: TagsByName;
+}
+
+export function tagsByName(tags: readonly TagValue[]): TagsByName {
+    return new Map(tags.map((tag) => [tag.name, tag]));
+}
+
+/** For a list that a person reads. */
+export function inNameOrder(tags: TagsByName): readonly TagValue[] {
+    return [...tags.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export const TagValue = { of, lastKnown };

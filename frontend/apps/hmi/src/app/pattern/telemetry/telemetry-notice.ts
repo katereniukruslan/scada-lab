@@ -1,12 +1,12 @@
 import type { Loadable } from '../../core/loadable';
-import { silentSources, unreliableDevices, type TagSnapshot } from '../../domain/telemetry';
+import { silentSources, unreliableDevices, type KnownTags } from '../../domain/telemetry';
 import type { Notice } from '../../ui';
 import { loadableNotice } from '../loadable';
 import { TELEMETRY_TEXTS } from './telemetry.texts';
 
-export function telemetryNotice(data: Loadable<TagSnapshot>): Notice | null {
+export function telemetryNotice(data: Loadable<KnownTags>): Notice | null {
     if (data.state !== 'result') return loadableNotice(data, TELEMETRY_TEXTS.connecting);
-    const { tags } = data.value;
+    const tags = [...data.value.tags.values()];
 
     // A source with one device is not named: the device itself is, below (ADR-0002, D9 and H6).
     const lost = silentSources(tags).filter(({ devices }) => devices.length > 1);

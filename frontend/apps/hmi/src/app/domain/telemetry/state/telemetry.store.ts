@@ -10,7 +10,7 @@ import { Loadable } from '../../../core/loadable';
 import { injectRetrySchedule } from '../../../core/retry';
 import { TELEMETRY_STREAM } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
-import type { TagChanges, TagSnapshot } from '../model/tag';
+import type { KnownTags, TagChanges } from '../model/tag';
 import { TelemetrySync, type SyncStep } from './telemetry-sync';
 
 type Synced = Extract<TelemetrySync, { phase: 'synced' }>;
@@ -30,18 +30,14 @@ function errorOf(state: TelemetryState): string | null {
     return state.phase === 'buffering' || state.phase === 'failed' ? state.error : null;
 }
 
-function received(state: TelemetryState): Loadable<TagSnapshot> {
+function received(state: TelemetryState): Loadable<KnownTags> {
     const last = lastSynced(state);
     const error = errorOf(state);
-    const known = last === null ? Loadable.loading : Loadable.result(toSnapshot(last));
+    const known = last === null ? Loadable.loading : Loadable.result(last);
 
     if (error !== null) return Loadable.afterFailure(known, error);
 
     return state.phase === 'synced' ? known : Loadable.toStale(known);
-}
-
-function toSnapshot({ sequence, tags }: Synced): TagSnapshot {
-    return { sequence, tags: [...tags.values()].sort((a, b) => a.name.localeCompare(b.name)) };
 }
 
 export const TelemetryStore = signalStore(
@@ -55,7 +51,7 @@ export const TelemetryStore = signalStore(
         _errors: inject(ErrorHandler),
     })),
     withComputed(({ _telemetry, _rejected, _stream }) => ({
-        data: computed((): Loadable<TagSnapshot> => {
+        data: computed((): Loadable<KnownTags> => {
             const known = received(_telemetry());
 
             return _rejected().length > 0

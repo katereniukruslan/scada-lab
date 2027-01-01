@@ -1,5 +1,5 @@
 import type { Feeder } from '../../domain/plant-structure';
-import type { TagValue } from '../../domain/telemetry';
+import type { TagsByName, TagValue } from '../../domain/telemetry';
 import { overPowerLevel, powerZones, scaleTopKw } from '../../pattern/turbine-power';
 import type { DeviationLevel, IndicatorZone } from '../../ui';
 
@@ -17,9 +17,7 @@ export interface OverviewFeeder {
     readonly turbines: readonly OverviewTurbine[];
 }
 
-export function overviewFeeders(feeders: readonly Feeder[], tags: readonly TagValue[]): readonly OverviewFeeder[] {
-    const byName = new Map(tags.map((tag) => [tag.name, tag]));
-
+export function overviewFeeders(feeders: readonly Feeder[], tags: TagsByName): readonly OverviewFeeder[] {
     return feeders.map(({ id, turbines }) => ({
         id,
         turbines: turbines.map((turbine) => {
@@ -28,10 +26,10 @@ export function overviewFeeders(feeders: readonly Feeder[], tags: readonly TagVa
             return {
                 id: turbine.id,
                 scaleTopKw: scaleTopKw(limits),
-                power: byName.get(`${turbine.id}.ActivePower`) ?? null,
-                windSpeed: byName.get(`${turbine.id}.WindSpeed`) ?? null,
-                zones: powerZones(byName, limits),
-                overPower: overPowerLevel(byName, turbine.id),
+                power: tags.get(`${turbine.id}.ActivePower`) ?? null,
+                windSpeed: tags.get(`${turbine.id}.WindSpeed`) ?? null,
+                zones: powerZones(tags, limits),
+                overPower: overPowerLevel(tags, turbine.id),
             };
         }),
     }));

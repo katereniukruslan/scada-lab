@@ -12,7 +12,7 @@ import { elements, provideFake } from '../../../../testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { NOW, workstationTimeFormat } from '../../../core/time';
-import { TagValue, TelemetryStore, type TagSnapshot } from '../../../domain/telemetry';
+import { tagsByName, TagValue, TelemetryStore, type KnownTags } from '../../../domain/telemetry';
 import { TIME_FORMAT, TrendChart } from '../../../ui';
 import { TRENDS_ROUTES } from '../trends.routes';
 
@@ -33,9 +33,9 @@ function tag(name: string, unit: string): TagValue {
     });
 }
 
-const TAGS = Loadable.result<TagSnapshot>({
+const TAGS = Loadable.result<KnownTags>({
     sequence: 1,
-    tags: [tag('WTG01.ActivePower', 'kW'), tag('WTG01.WindSpeed', 'm/s')],
+    tags: tagsByName([tag('WTG01.WindSpeed', 'm/s'), tag('WTG01.ActivePower', 'kW')]),
 });
 
 const ELEMENTS = {
@@ -51,7 +51,7 @@ const ELEMENTS = {
     later: 'later',
 } as const;
 
-async function open(url: string, telemetry: Loadable<TagSnapshot> = TAGS) {
+async function open(url: string, telemetry: Loadable<KnownTags> = TAGS) {
     TestBed.configureTestingModule({
         providers: [
             provideRouter([{ path: 'trends', children: TRENDS_ROUTES }]),

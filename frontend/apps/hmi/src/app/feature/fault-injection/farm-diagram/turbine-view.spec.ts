@@ -1,4 +1,4 @@
-import { TagValue, type DataQuality, type QualityReason } from '../../../domain/telemetry';
+import { tagsByName, TagValue, type DataQuality, type QualityReason } from '../../../domain/telemetry';
 import { FARM_TURBINES } from './farm.scheme';
 import { farmOutput, turbineView, turbineViews } from './turbine-view';
 
@@ -65,7 +65,7 @@ describe('farmOutput', () => {
 
 describe('FARM_TURBINES', () => {
     it('is the demo farm of 31.2 MW, each turbine once and bound to its own tag', () => {
-        const views = turbineViews(FARM_TURBINES, [power(1800)]);
+        const views = turbineViews(FARM_TURBINES, tagsByName([power(1800)]));
 
         expect(farmOutput(views)).toEqual({ powerKw: 1800, reliable: 1, total: 8, ratedKw: 31_200 });
         expect(new Set(views.map((view) => view.turbine.id)).size).toBe(8);

@@ -1,6 +1,8 @@
 import { Loadable } from '../../../core/loadable';
-import type { TagSnapshot, TagValue } from '../model/tag';
+import type { KnownTags, TagsByName } from '../model/tag';
 
-export function lastKnownTags(data: Loadable<TagSnapshot>): readonly TagValue[] {
-    return Loadable.lastKnownOr(data, null)?.tags ?? [];
+const NO_TAGS: TagsByName = new Map();
+
+export function lastKnownTags(data: Loadable<KnownTags>): TagsByName {
+    return Loadable.lastKnownOr(data, null)?.tags ?? NO_TAGS;
 }

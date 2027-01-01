@@ -5,7 +5,7 @@ import { elements, hostElement, provideFake } from '../../../../testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { PlantStructureStore, type PlantStructure } from '../../../domain/plant-structure';
-import { TagValue, TelemetryStore, type QualityReason } from '../../../domain/telemetry';
+import { tagsByName, TagValue, TelemetryStore, type KnownTags, type QualityReason } from '../../../domain/telemetry';
 import { OverviewScreen } from './overview-screen.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -40,11 +40,9 @@ const ELEMENTS = {
 } as const;
 
 async function render(initial: readonly TagValue[], structure: Loadable<PlantStructure> = Loadable.result(STRUCTURE)) {
-    const data = signal<Loadable<{ sequence: number; tags: readonly TagValue[] }>>(
-        Loadable.result({ sequence: 1, tags: initial }),
-    );
+    const data = signal<Loadable<KnownTags>>(Loadable.result({ sequence: 1, tags: tagsByName(initial) }));
     const receive = (tags: readonly TagValue[]) => {
-        data.set(Loadable.result({ sequence: 2, tags }));
+        data.set(Loadable.result({ sequence: 2, tags: tagsByName(tags) }));
     };
     TestBed.configureTestingModule({
         providers: [

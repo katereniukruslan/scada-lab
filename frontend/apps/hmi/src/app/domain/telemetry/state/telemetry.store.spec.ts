@@ -9,7 +9,7 @@ import type { ParseResult } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
 import { TELEMETRY_STREAM, type TelemetryStream } from '../api/telemetry-stream';
 import { TelemetryApi } from '../api/telemetry.api';
-import { TagValue, type TagChanges, type TagSnapshot } from '../model/tag';
+import { inNameOrder, TagValue, type TagChanges, type TagSnapshot } from '../model/tag';
 import { lastKnownTags } from './last-known-tags';
 import { TelemetryStore } from './telemetry.store';
 
@@ -56,7 +56,8 @@ function setUp() {
         ],
     });
     const store = TestBed.inject(TelemetryStore);
-    const values = () => lastKnownTags(store.data()).map((t) => `${t.name}=${String(TagValue.lastKnown(t))}`);
+    const values = () =>
+        inNameOrder(lastKnownTags(store.data())).map((t) => `${t.name}=${String(TagValue.lastKnown(t))}`);
     const state = () => store.data().state;
     const error = () => {
         const data = store.data();

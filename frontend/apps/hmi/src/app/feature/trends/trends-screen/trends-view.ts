@@ -4,7 +4,7 @@ import { Loadable } from '../../../core/loadable';
 import { PAGE_URL, TREND_PARAMS } from '../../../core/navigation';
 import { NOW } from '../../../core/time';
 import { tagHistoryResource } from '../../../domain/history';
-import { lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
+import { inNameOrder, lastKnownTags, TelemetryStore } from '../../../domain/telemetry';
 import { loadableNotice } from '../../../pattern/loadable';
 import { VALUE_STATES } from '../../../pattern/telemetry';
 import type { TimeRange, TrendSpan } from '../../../ui';
@@ -46,13 +46,13 @@ export class TrendsView {
     );
 
     public readonly tagNames = computed(() => {
-        const names = this.tags().map(({ name }) => name);
+        const names = inNameOrder(this.tags()).map(({ name }) => name);
         const tag = this.tag();
 
         return tag === null || names.includes(tag) ? names : [tag, ...names];
     });
 
-    public readonly unit = computed(() => this.tags().find(({ name }) => name === this.tag())?.unit ?? '');
+    public readonly unit = computed(() => this.tags().get(this.tag() ?? '')?.unit ?? '');
 
     private readonly query = computed(() => {
         const tag = this.tag();
@@ -86,7 +86,7 @@ export class TrendsView {
     public readonly notice = computed(() => {
         if (this.tag() !== null) return loadableNotice(this.history(), TRENDS_TEXTS.loading);
 
-        return this.tags().length > 0 ? null : loadableNotice(this.telemetry.data(), TRENDS_TEXTS.loadingTags);
+        return this.tags().size > 0 ? null : loadableNotice(this.telemetry.data(), TRENDS_TEXTS.loadingTags);
     });
 
     public show(period: TimeRange): void {

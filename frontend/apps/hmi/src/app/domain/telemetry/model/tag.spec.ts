@@ -1,4 +1,4 @@
-import { TagValue, type TagReading } from './tag';
+import { inNameOrder, tagsByName, TagValue, type TagReading } from './tag';
 
 const AT = new Date('2026-12-30T10:00:00Z');
 
@@ -45,5 +45,19 @@ describe('TagValue (ADR-0002)', () => {
         ['TAG-7: Bad without a value and a reason', { ...NEVER, quality: 'Bad' }],
     ])('refuses what contradicts itself: %s', (_case, changes) => {
         expect(() => TagValue.of(reading(changes))).toThrow('WTG01.ActivePower');
+    });
+});
+
+describe('inNameOrder', () => {
+    it('gives the tags by name, in whatever order the server sent them', () => {
+        const tags = ['WTG02.WindSpeed', 'WTG01.WindSpeed', 'WTG01.ActivePower'].map((name) =>
+            TagValue.of(reading({ name })),
+        );
+
+        expect(inNameOrder(tagsByName(tags)).map(({ name }) => name)).toEqual([
+            'WTG01.ActivePower',
+            'WTG01.WindSpeed',
+            'WTG02.WindSpeed',
+        ]);
     });
 });

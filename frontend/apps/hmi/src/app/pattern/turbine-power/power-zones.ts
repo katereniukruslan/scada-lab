@@ -1,7 +1,5 @@
-import type { TagValue } from '../../domain/telemetry';
+import type { TagsByName } from '../../domain/telemetry';
 import type { DeviationLevel, IndicatorZone } from '../../ui';
-
-type Tags = ReadonlyMap<string, TagValue>;
 
 interface Limits {
     readonly id: string;
@@ -9,13 +7,13 @@ interface Limits {
     readonly maxKw: number;
 }
 
-function goodValue(tags: Tags, name: string): number | null {
+function goodValue(tags: TagsByName, name: string): number | null {
     const tag = tags.get(name);
 
     return tag?.quality === 'Good' ? tag.value : null;
 }
 
-export function overPowerLevel(tags: Tags, device: string): DeviationLevel | null {
+export function overPowerLevel(tags: TagsByName, device: string): DeviationLevel | null {
     const level = goodValue(tags, `${device}.OverPower`);
 
     if (level === 1) return 'warning';
@@ -31,7 +29,7 @@ export function scaleTopKw({ ratedKw, maxKw }: Limits): number {
  * Less than normal for the wind, normal up to the expected power, then the two zones above rated. None for a turbine
  * that makes no power: an empty scale tells it from the working ones at a glance (ADR-0040).
  */
-export function powerZones(tags: Tags, limits: Limits): readonly IndicatorZone[] {
+export function powerZones(tags: TagsByName, limits: Limits): readonly IndicatorZone[] {
     const { id, ratedKw, maxKw } = limits;
     const power = goodValue(tags, `${id}.ActivePower`);
 

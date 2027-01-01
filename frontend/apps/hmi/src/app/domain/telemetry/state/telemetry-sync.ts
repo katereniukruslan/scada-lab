@@ -1,8 +1,8 @@
-import type { TagChanges, TagSnapshot, TagValue } from '../model/tag';
+import { tagsByName, type KnownTags, type TagChanges, type TagsByName, type TagSnapshot } from '../model/tag';
 
 export type TelemetrySync =
     | { readonly phase: 'buffering'; readonly buffer: readonly TagChanges[] }
-    | { readonly phase: 'synced'; readonly sequence: number; readonly tags: ReadonlyMap<string, TagValue> };
+    | ({ readonly phase: 'synced' } & KnownTags);
 
 export interface SyncStep {
     readonly state: TelemetrySync;
@@ -31,7 +31,7 @@ function receiveChanges(state: TelemetrySync, message: TagChanges): SyncStep {
 }
 
 function receiveSnapshot(state: TelemetrySync, snapshot: TagSnapshot): SyncStep {
-    const tags = new Map(snapshot.tags.map((tag): [string, TagValue] => [tag.name, tag]));
+    const tags = tagsByName(snapshot.tags);
 
     if (state.phase === 'synced') {
         return snapshot.sequence > state.sequence
@@ -48,16 +48,7 @@ function receiveSnapshot(state: TelemetrySync, snapshot: TagSnapshot): SyncStep 
     return { state: { phase: 'synced', ...applied }, requestSnapshot: false };
 }
 
-interface Applied {
-    readonly sequence: number;
-    readonly tags: ReadonlyMap<string, TagValue>;
-}
-
-function applyInOrder(
-    sequence: number,
-    tags: ReadonlyMap<string, TagValue>,
-    messages: readonly TagChanges[],
-): Applied | 'gap' {
+function applyInOrder(sequence: number, tags: TagsByName, messages: readonly TagChanges[]): KnownTags | 'gap' {
     let current = sequence;
     const next = new Map(tags);
 

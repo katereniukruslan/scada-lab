@@ -1,6 +1,6 @@
 import { elements, renderComponent } from '../../../../testing';
 import { Loadable } from '../../../core/loadable';
-import { TagValue, type QualityReason, type TagSnapshot } from '../../../domain/telemetry';
+import { tagsByName, TagValue, type KnownTags, type QualityReason } from '../../../domain/telemetry';
 import { FarmDiagram } from './farm-diagram.component';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -18,13 +18,13 @@ function power(device: string, reason: QualityReason, value = 1800): TagValue {
     });
 }
 
-function received(...tags: readonly TagValue[]): Loadable<TagSnapshot> {
-    return Loadable.result({ sequence: 1, tags });
+function received(...tags: readonly TagValue[]): Loadable<KnownTags> {
+    return Loadable.result({ sequence: 1, tags: tagsByName(tags) });
 }
 
 const ELEMENTS = { output: 'farm-output' } as const;
 
-async function render(telemetry: Loadable<TagSnapshot>) {
+async function render(telemetry: Loadable<KnownTags>) {
     const { element, change } = await renderComponent(FarmDiagram, { telemetry });
     const turbine = (id: string) => element.querySelector(`[data-node="${id}"]`);
 

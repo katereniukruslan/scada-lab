@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 
 import { Loadable } from '../../core/loadable';
-import { TagValue, type DataQuality, type QualityReason, type TagSnapshot } from '../../domain/telemetry';
+import { tagsByName, TagValue, type DataQuality, type KnownTags, type QualityReason } from '../../domain/telemetry';
 import { telemetryNotice } from './telemetry-notice';
 
 const AT = new Date('2026-12-30T10:00:00Z');
@@ -22,9 +22,9 @@ function power(device: string, quality: DataQuality, reason: QualityReason): Tag
 const SILENT = ['WTG01', 'WTG02'].map((device) => power(device, 'Bad', 'CommFailure'));
 
 function setUp() {
-    const data = signal<Loadable<TagSnapshot>>(Loadable.loading);
+    const data = signal<Loadable<KnownTags>>(Loadable.loading);
     const received = (tags: readonly TagValue[]) => {
-        data.set(Loadable.result({ sequence: 1, tags }));
+        data.set(Loadable.result({ sequence: 1, tags: tagsByName(tags) }));
     };
 
     return { data, received, notice: () => telemetryNotice(data()) };
@@ -44,7 +44,7 @@ describe('telemetryNotice', () => {
 
     it('says first what explains the rest: an error, then values that are not live', () => {
         const { data, notice } = setUp();
-        data.set({ state: 'stale', last: { sequence: 1, tags: SILENT }, error: null });
+        data.set({ state: 'stale', last: { sequence: 1, tags: tagsByName(SILENT) }, error: null });
         expect(notice()).toEqual({ level: 'warning', text: 'Not live. Showing the last received values.' });
 
         data.set({ state: 'error', error: 'The server does not answer.' });
