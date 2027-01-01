@@ -1,4 +1,4 @@
-# Checks the repository on a clean machine after every push (NFR-07): .NET build and tests, the build of the frontend,
+# Checks the repository on a clean machine after every push (NFR-07): .NET build and tests, frontend lint, tests and build,
 # and that the generated API contract and client in git match their source (ADR-0015).
 # The commands are the ones a developer runs (COMMANDS.md), so a red run can be repeated locally.
 name: CI
@@ -69,9 +69,9 @@ jobs:
       # Every invariant has a test that names it (docs/invariants.md).
       - run: node ../scripts/check-invariants.mjs
 
-      # The production build only, without the lint that `pnpm build` runs first, as in frontend/Dockerfile.
-      # Lint and unit tests are run by the developer: `pnpm check:agents`.
       - run: pnpm exec nx build api
+      - run: pnpm lint
+      - run: pnpm test --watch=false
       - run: pnpm exec nx build hmi --excludeTaskDependencies
 
   api-client:
