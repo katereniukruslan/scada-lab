@@ -18,6 +18,17 @@ The picture, layer by layer and by domain: [frontend-data-flow.md](../../../../d
 | Typed, not sent yet                                        | The form                                  |
 | Hover, zoom, an expanded row                               | The component                             |
 
+## What is the same thing
+
+One answer for `@for … track`, the key of a command and the key of a `Map`:
+
+| Thing                  | Is the same while                     |
+| ---------------------- | ------------------------------------- |
+| Tag                    | `name` is                             |
+| Turbine, feeder        | `id` is                               |
+| Row of an alarm        | `id` and `number` are: `occurrence()` |
+| A read with parameters | All its parameters are                |
+
 ## Reading server data
 
 Every store and resource gives a `Loadable<T>`: `loading`, `error`, `result`, `stale`. Never infer the state from `null`, an empty list or a flag beside the data. `null` is a fact inside a result: an alarm that is not over.
@@ -54,12 +65,13 @@ Every store and resource gives a `Loadable<T>`: `loading`, `error`, `result`, `s
 
 ## Rejected
 
-| Approach                                                       | Why                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| A flag set before a request and cleared in its callbacks       | Error, timeout and cancel each need their own line, and one is forgotten |
-| One boolean for several requests                               | The first that ends clears it for all                                    |
-| An object or the index of a row as a key                       | A new list has new objects in another order: the wrong button wakes up   |
-| Ending an acknowledgement with the HTTP answer                 | The list is still old: the button wakes up and can be pressed again      |
-| An `effect` that copies a signal                               | The copy is late and loses its `stale`                                   |
-| `ConnectionStore` in a domain or a screen                      | The connection says nothing about the data; the store knows that         |
-| `inject()` inside a shared function for what some callers need | Works for everybody and is seen by nobody: make it an option             |
+| Approach                                                       | Why                                                                                       |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A flag set before a request and cleared in its callbacks       | Error, timeout and cancel each need their own line, and one is forgotten                  |
+| One boolean for several requests                               | The first that ends clears it for all                                                     |
+| An object or the index of a row as a key                       | A new list has new objects in another order: the wrong button wakes up                    |
+| Ending an acknowledgement with the HTTP answer                 | The list is still old: the button wakes up and can be pressed again                       |
+| A pure `…Sync` for every store                                 | `TelemetrySync` joins changes; a store that gets the whole list has only a line to decide |
+| An `effect` that copies a signal                               | The copy is late and loses its `stale`                                                    |
+| `ConnectionStore` in a domain or a screen                      | The connection says nothing about the data; the store knows that                          |
+| `inject()` inside a shared function for what some callers need | Works for everybody and is seen by nobody: make it an option                              |

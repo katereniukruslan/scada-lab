@@ -42,6 +42,32 @@ A screen reads and changes its address with `PAGE_URL` (`core/navigation`; lint 
 
 A screen derives with `computed`, or `linkedSignal` when the value before matters, and acts in a method. Lint refuses `effect` in `feature/` and `layout/`: a signal set in an effect is a copy that is late and may lose its `stale`. An effect is for a directive that leads out of Angular, such as a canvas. Lint also refuses `Subject` and `toObservable` there and in `pattern/`: a stream belongs in `domain/<name>/state`.
 
+## Three questions about any state
+
+Ask them before a new store, signal or key. Most errors here were a wrong answer to one of them.
+
+| Question | Answer |
+| --- | --- |
+| Whose is it? | One owner: [hmi-data-flow](../frontend/.agents/skills/hmi-data-flow/SKILL.md#who-owns-a-value) |
+| When is it still the same thing? | Its identity: [hmi-data-flow](../frontend/.agents/skills/hmi-data-flow/SKILL.md#what-is-the-same-thing) |
+| When does it end? | With its store or screen: the last column of [Domains](#domains). Some things end sooner, below |
+
+| Ends with | What ends | Example |
+| --- | --- | --- |
+| The connection | The order by `sequence`: a restarted server counts from the beginning. Acknowledgements on their way | `_connected` in `AlarmsStore` |
+| The parameters | The value read for them, and its refresh | `refreshedResource` |
+| The command | The wait of its button, until the data show the result | `busyKeys` in `LabStore` |
+| Something newer | The right of an answer on its way to change the data | `takeUntil(unreadable)` in `AlarmsStore` |
+
+**The fact is in the equipment.** Everybody after it has a copy that may be old, and says so:
+
+```mermaid
+flowchart LR
+    equipment["Equipment<br/>the fact"] --> server["SCADA server<br/>last known value,<br/>quality and time"] --> hmi["HMI<br/>copy of the server,<br/>live or stale"]
+```
+
+So a tag may be `Good` and the page `stale` at once: quality is about the first arrow, `stale` about the second. And "the server accepted the command" does not mean that the equipment carried it out.
+
 ## Domains
 
 | Domain | Source | Is updated | Commands | Lives as long as |
@@ -70,7 +96,7 @@ flowchart LR
     store -- data --> screens["Overview, Tags,<br/>Trends, Fault injection"]
 ```
 
-Snapshot + sequence + deltas (ADR-0006): changes that arrive before the snapshot are kept, then those newer than it are applied. A missed `sequence` or a new connection starts over.
+Snapshot + sequence + deltas (ADR-0006): changes that arrive before the snapshot are kept, then those newer than it are applied. A missed `sequence` or a new connection starts over. Tags are a `Map` by name all the way to the screen; only a list that a person reads is sorted (`inNameOrder`).
 
 ### alarms
 
