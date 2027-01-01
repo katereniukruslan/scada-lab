@@ -54,5 +54,6 @@ The long versions written before 2026-12-24: `git show 4b26e29:docs/decisions/<f
 | 0042 | History: every change with its own time, a gap where nobody was collecting | Accepted |
 | 0043 | Alarms: a state on the server that survives a restart | Accepted |
 | 0044 | RBAC: endpoints ask for a permission, the server decides | Accepted |
+| 0045 | [Frontend behaviour and type modelling](0045-frontend-behaviour.md) | Accepted |
 
 New decision: copy `0000-template.md` or use the `/adr` command in Claude Code.

@@ -51,7 +51,20 @@ for (const [name, patterns] of Object.entries(rules)) {
   }
 }
 
-for (const file of ['AGENTS.md', '../docs/README.md', '../docs/invariants.md', ...globSync('../docs/frontend-*.md')]) checkLinks(file);
+for (const file of [
+  'AGENTS.md',
+  'scripts/agents/README.md',
+  '../docs/README.md',
+  '../docs/invariants.md',
+  '../docs/open-questions.md',
+  '../docs/frontend/architecture.md',
+  '../docs/frontend/data-flow.md',
+  '../docs/decisions/0041-frontend-architecture.md',
+  '../docs/decisions/0045-frontend-behaviour.md',
+]) {
+  if (existsSync(file)) checkLinks(file);
+  else problems.push(`Missing guide: ${file}`);
+}
 
 if (problems.length > 0) {
   console.error(problems.join('\n'));

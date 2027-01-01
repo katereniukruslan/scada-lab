@@ -5,86 +5,58 @@ description: Components, directives, templates, composition of the UI, busy butt
 
 # HMI components
 
-Angular 22: standalone, signals, zoneless; `OnPush` is the default and is not written. Each component has its own folder with `.component.ts`, `.template.html`, `.style.css` and its tests. A diagram symbol keeps template and styles in one `.symbol.ts`.
-
-In a template a blank line separates sibling `@if` and `@for` blocks from their neighbours, and `@let` lines stand together with what uses them.
+Angular 22, standalone, zoneless, signals. Omit the default `OnPush`. Give each component a folder with `.component.ts`, `.template.html`, `.style.css` and tests. Keep diagram symbols in one `.symbol.ts`.
 
 ## Composing
 
-Take the first that is enough:
+Choose the smallest solution.
 
-| Needed                                   | Use                                                         | Example                  |
-| ---------------------------------------- | ----------------------------------------------------------- | ------------------------ |
-| Only a look                              | A class or an attribute, and CSS                            | `hmi-button`, `hmi-card` |
-| Behaviour on one element                 | A directive on the plain HTML element                       | `hmiBusy`                |
-| The same behaviour in several directives | `hostDirectives`                                            | `FieldValidity`          |
-| Markup of its own                        | A component; what differs inside comes through `ng-content` | `ScreenFrame`            |
-| One setting for all children             | A token at the parent, last: it is hard to find             | none yet                 |
+Before adding stateful DOM handlers, [replace the view mentally](../../../../docs/frontend/architecture.md#would-the-behaviour-survive-a-different-view). Use [GuardedClick](../../../../frontend/apps/hmi/src/app/ui/guarded-click/guarded-click.directive.ts) when a button can change target or meaning. Bind the target and requested operation as its key, including any setpoint. Exclude unrelated readings. Test mouse, held Space and Enter auto-repeat. Check both row replacement and a reused DOM node whose action key changes. Keep warning presentation in the consumer.
 
-- The element stays a plain `<button>` or `<input>`: its attributes and events need no inputs of ours.
-- **A third input that only shows, hides or selects a variant** says that the component should be taken apart.
-- **An input that has one value everywhere** is not an input.
-- **Values that belong together are one input:** `[turbine]`, not six of its fields.
+| Need | Use |
+| --- | --- |
+| Appearance | CSS class or attribute on native HTML |
+| Behaviour | Directive on the native element (`hmiBusy`) |
+| Shared directive behaviour | `hostDirectives` (`FieldValidity`) |
+| Own markup | Component with `ng-content` for variations (`ScreenFrame`) |
+| Setting for all children | Parent token as a last resort |
+
+Group related fields as one input (`turbine`). Remove inputs constant across consumers. A third variant flag suggests splitting.
 
 ## Markup that repeats
 
-What differs only in its data is written once:
+Check [object identity](../../../../docs/frontend/data-flow.md#object-identity) for object-valued inputs in loops. Pass only the fields that determine the result to a pure pipe, as in `tag.name | trendParams`.
 
-| Where they stand                    | Use                                                                    | Example               |
-| ----------------------------------- | ---------------------------------------------------------------------- | --------------------- |
-| Side by side                        | A list in the class and `@for`; it also says which are shown           | `links` in `AlarmLog` |
-| In different places of one template | `<ng-template>` from about five lines: its context is not type checked | none yet              |
-| In several components               | A component, when it has a name of its own                             | `TagValueDisplay`     |
+Prefer prepared values when several callbacks decide one action. See [AlarmView](../../../../docs/frontend/architecture.md#keep-a-component-or-extract-a-model). Keep layout-specific fields local.
 
-**What does something different is written out,** such as the two buttons of `TurbineFaults`, columns, fields of a form.
-
-**`track` what the element stands for.** With too wide an id a button in focus becomes the button of something else: a row of alarms is an `occurrence`.
+Use `@for` for adjacent variants differing only in data. Write different actions explicitly (`TurbineFaults`). Track [identity](../../../../docs/frontend/data-flow.md#object-identity). Reuse substantial markup within a template via `ng-template`, watching its unchecked context. Across components extract a named part. Separate sibling control blocks with blank lines and keep `@let` beside its use.
 
 ## A screen and its parts
 
-The screen reads the address and the stores; a part gets `input` and says what the user did with `output` (`TrendsScreen`, `TrendFilter`). A part becomes a component when both are true:
-
-1. It has a name of its own (filter, table, menu) and logic or services that the rest does not use.
-2. The parent loses more than it gets back as bindings.
-
-Many lines are a reason to look, not to split. A part that takes the same store wherever it stands may inject it (`LoginForm`).
-
-Data for one screen are a `computed` in it; a longer calculation is a pure function beside it (`overviewFeeders`). Only with many signals and actions they get a class, `<name>-view.ts` in the `providers` of the component (`TrendsView`).
+Screens read stores and the URL. Children receive inputs and emit intentions. A part always using the same store may inject it (`LoginForm`). Extract when the part owns distinct behaviour and removes more work than the new bindings add. Compare [Overview and Trends](../../../../docs/frontend/architecture.md#composition-and-lifetime) before adding a component-provided View.
 
 ## Buttons
 
-| The button                         | Use                                                               |
-| ---------------------------------- | ----------------------------------------------------------------- |
-| Waits for the result of its click  | `[hmiBusy]`: the focus stays, a second click does nothing         |
-| Cannot act at all now              | `[disabled]`                                                      |
-| May go away while it has the focus | `hmiKeepFocus` on what stays around it: the table in `AlarmTable` |
-
-What is on its way, the store knows: `busyKeys()`, skill `hmi-data-flow`.
+- `[hmiBusy]` preserves focus and blocks clicks. The store decides [when waiting ends](../hmi-data-flow/SKILL.md#commands).
+- `[disabled]` is for a lasting reason: nothing is selected, the turbine does not respond. It loses the focus. While data are stale for a moment use `[hmiBusy]`.
+- Use `hmiKeepFocus` on a stable ancestor when a button disappears (`AlarmTable`).
 
 ## Forms
 
-Signal Forms, also for a small form: the model is a signal, `[formRoot]` submits. A single control that applies at once, such as a filter, needs no form.
+Use Signal Forms with a signal model and `[formRoot]`. Immediate single filters need no form. Put Zod rules and messages in `<name>-form.schema.ts` with `validateStandardSchema`. Validation does not apply transformations. Keep server refusals in the store.
 
-- **Rules and their texts** are a Zod schema in `<name>-form.schema.ts` beside the form, joined with `validateStandardSchema`. It only checks: `z.trim()` does not change the value.
-- **A field** is a `<label class="hmi-field">` around a native input with a directive from `ui/field/` (`hmiTextInput`, `hmiPasswordInput`). It brings `FormField` and `aria-invalid`; compose a new kind of input the same way.
-- **A required input** gets `aria-required="true"`: the schema does not tell it.
-- **What the server refuses** stays in the store.
+Wrap native inputs in `label.hmi-field`. Use `ui/field` directives for `FormField` and `aria-invalid`. Add `aria-required="true"` explicitly.
 
 ## The operator
 
-- **Colour only for deviations** (ISA-101), and never alone: a shape, a text or a dash beside it.
-- **Everything by keyboard;** the focus is seen and not lost. `aria-live` only for a change of state.
-- **Nothing moves when data come** (ADR-0037): "…" for a value on its way, room for the longest text.
-- **A number is shown with its quality:** `<hmi-tag-value-display>`.
-
-Reasons: ADR-0016 (accessibility), ADR-0008 (diagrams), ADR-0033 (the look).
+Support keyboard use and visible focus. Announce state changes only. Reserve space for the longest text and use “…” during loading. Show readings with `hmi-tag-value-display`. Pair deviation colour with shape or text (ADR-0016, ADR-0033, ADR-0037).
 
 ## Rejected
 
-| Approach                                  | Why                                                                                      |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `disabled` while a command runs           | A disabled button cannot keep the focus; who works by keyboard starts over               |
-| `if (busy()) return` in every method      | One forgotten method sends two commands                                                  |
-| `(click.capture)` in a template or `host` | Not Angular: Taiga UI adds it with a plugin. `Renderer2.listen` with `{ capture: true }` |
-| A component around a button or an input   | Every attribute and event has to be passed through                                       |
-| `FormsModule`, `ReactiveFormsModule`      | A second way to make a form                                                              |
+| Approach | Why |
+| --- | --- |
+| Disable during requests | Loses focus |
+| Manual busy guards | Easy to omit |
+| `(click.capture)` | Use `Renderer2.listen` with capture |
+| Button wrappers | Duplicate native attributes |
+| Other form modules | Duplicate form conventions |

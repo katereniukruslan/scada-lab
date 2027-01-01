@@ -6,7 +6,7 @@
 
 ## Context
 
-Nine decisions of one week corrected each other. This one states what holds. Two aims drive it: the quality of a value must survive the way to the screen, and boundaries are checked by a tool, as on the backend (ADR-0013). Where a file goes: `docs/frontend-architecture.md`.
+Nine decisions of one week corrected each other. This one states what holds. Two aims drive it: the quality of a value must survive the way to the screen, and boundaries are checked by a tool, as on the backend (ADR-0013). Where a file goes: `docs/frontend/architecture.md`.
 
 ## Decision
 

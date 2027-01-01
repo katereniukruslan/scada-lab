@@ -1,6 +1,6 @@
 // @ts-check
 // One ESLint config for the app and every library (ADR-0020); each project's eslint.config.mjs re-exports it.
-// The strictest sets of typescript-eslint and angular-eslint, plus the rules of docs/frontend-architecture.md
+// The strictest sets of typescript-eslint and angular-eslint, plus the rules of docs/frontend/architecture.md
 // and the skills in .agents/skills. No eslint-disable: if a rule is in the way, we discuss the rule.
 import { readdirSync } from 'node:fs';
 import eslint from '@eslint/js';
@@ -98,7 +98,7 @@ const requestSlices = ['requests', 'retry'];
 const notConnectionStore = {
   regex: '(?:^|/)core/channels(?:/|$)',
   importNames: ['ConnectionStore'],
-  message: 'ConnectionStore is for showing the connection. A domain has the state of its own stream, or CONNECTION_RESTORED (docs/frontend-architecture.md, Live data).',
+  message: 'ConnectionStore is for showing the connection. A domain has the state of its own stream, or CONNECTION_RESTORED (docs/frontend/architecture.md, Live data).',
 };
 const publicUiOnly = {
   regex: '(?:^|/)ui/(?!(?:index|symbols(?:/index)?)$).+',
@@ -188,14 +188,14 @@ const readonlyData = [
 ];
 const noEffect = {
   selector: 'ImportDeclaration[source.value="@angular/core"] ImportSpecifier[imported.name=/^(effect|afterRenderEffect)$/]',
-  message: 'A screen derives with computed or linkedSignal and acts in a method; an effect is for a directive that leads out of Angular (docs/frontend-data-flow.md).',
+  message: 'A screen derives with computed or linkedSignal and acts in a method; an effect is for a directive that leads out of Angular (docs/frontend/data-flow.md).',
 };
 const noOwnStreams = ['ImportDeclaration[source.value="rxjs"] ImportSpecifier[imported.name=/Subject$/]', 'ImportSpecifier[imported.name="toObservable"]'].map(
-  (selector) => ({ selector, message: 'Presentation reads signals; a stream belongs in domain/<name>/state (docs/frontend-data-flow.md).' }),
+  (selector) => ({ selector, message: 'Presentation reads signals; a stream belongs in domain/<name>/state (docs/frontend/data-flow.md).' }),
 );
 const notOwnUrl = {
   selector: 'ImportDeclaration[source.value="@angular/router"] ImportSpecifier[imported.name=/^(Router|ActivatedRoute)$/]',
-  message: 'Read and change the address through PAGE_URL from core/navigation; a link is a routerLink (docs/frontend-data-flow.md).',
+  message: 'Read and change the address through PAGE_URL from core/navigation; a link is a routerLink (docs/frontend/data-flow.md).',
 };
 const presentationSyntax = (folder, ...rules) => ({
   basePath: import.meta.dirname,

@@ -35,7 +35,7 @@ What is always true in this system, whatever fails. Only rules whose breach woul
 
 | # | Always true | Source | Held by |
 | --- | --- | --- | --- |
-| `ALARM-1` | An acknowledgement counts only for the occurrence the operator saw | ADR-0043 | Server: 409; test: a button in focus never becomes the button of another occurrence. **Not held** for a mouse: a click in the moment the list changes may hit the new one |
+| `ALARM-1` | An acknowledgement counts only for the occurrence the operator saw | ADR-0043 | Server returns 409 on replacement. Screen tests cover focus, mouse targeting before and during a press, and touch across refresh. [Chrome verification](plan/frontend-improvements.md#a3-native-interaction-alarm-1) |
 | `ALARM-2` | Missing data neither raises nor ends an alarm about power | ADR-0043 | Test |
 | `ALARM-3` | An alarm nobody acknowledged stays in the list, also when it is over | ADR-0043 | Test |
 
@@ -47,6 +47,6 @@ What is always true in this system, whatever fails. Only rules whose breach woul
 | `ACCESS-2` | A refused action is not carried out, and is written down | ADR-0044 | Server; test |
 | `ACCESS-3` | "The session is not known" is not "nobody": a failure throws no operator out | ADR-0044 | Test |
 | `ACCESS-4` | When a session ends, its links close and its values leave the screen | ADR-0044 | Test |
-| `CMD-1` | A command is never repeated by itself | [Data flow](frontend-data-flow.md#when-something-fails) | Test, for the acknowledgement |
+| `CMD-1` | A command is never repeated by itself | [Data flow](frontend/data-flow.md#when-something-fails) | Tests for acknowledgement and Lab commands |
 | `CMD-2` | One click sends one command, until its result is known | [Buttons](../frontend/.agents/skills/hmi-angular/SKILL.md#buttons) | Test, for the acknowledgement and the Lab |
-| `CMD-3` | A command is given only on live data | To decide, before stage 2 | **Not held**: Acknowledge works on an old list too |
+| `CMD-3` | Acknowledgement requires the same occurrence still awaiting acknowledgement in the current alarm list. Lab commands require a reachable simulator in the current Lab list | [Data flow](frontend/data-flow.md#alarms) | Screen and store tests. Decide equipment command requirements before stage 2 |

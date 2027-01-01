@@ -14,9 +14,9 @@ description: Component CSS, shared kit classes, tokens, themes and stable layout
 | Room between parts | `gap` or a grid of the parent | `margin` on `:host` |
 
 - **A look that a second component needs** becomes a class: one file per widget in `styles/components/`, and an example in the Gallery.
-- **The kit is in cascade layers, the CSS of a component is not:** a component always wins, without `!important`.
+- **The kit is in cascade layers, the CSS of a component is not:** component styles take precedence without `!important`.
 - **The parent gives the places, the child fills its own** (ADR-0037): the parent sets the tracks, nested rows come through `subgrid`.
 - **Colour is for deviations;** quality has a text or a shape too.
 - **A new token:** check both themes, the contrast (4.5:1 for text, 3:1 for borders and marks) and every density.
 
-Then `pnpm format:styles` and `pnpm lint:styles`. Tests do not see pixels: look at the screen.
+Inspect rendered screens in a browser.

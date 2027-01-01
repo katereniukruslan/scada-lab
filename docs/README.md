@@ -15,9 +15,9 @@ These describe the system as it is. If one disagrees with the code, it is a bug:
 | --- | --- |
 | How do I run or check something | [COMMANDS.md](../COMMANDS.md), [dev-environment.md](dev-environment.md) |
 | What is it called | [Ubiquitous language](concept/02-ubiquitous-language.md) |
-| Where does frontend code go | [frontend-architecture.md](frontend-architecture.md) |
-| How is frontend code written | The skills, one per task: [frontend/AGENTS.md](../frontend/AGENTS.md#skills) |
-| How do data reach a screen, by layer and domain | [frontend-data-flow.md](frontend-data-flow.md) |
+| Where does frontend behaviour belong and how do I model it | [Architecture](frontend/architecture.md) |
+| How do I choose identity, signals, streams and recovery | [Data flow](frontend/data-flow.md) |
+| Which frontend instructions apply | [Skills by task](../frontend/AGENTS.md#skills) |
 | What is always true, and what holds it | [invariants.md](invariants.md) |
 | What is in the registers | [modbus-map.md](modbus-map.md) |
 | What changed in an API | [REST telemetry](api/telemetry-changelog.md), [telemetry hub](api/telemetry-hub-changelog.md), [plant structure](api/plant-structure-changelog.md), [history](api/history-changelog.md), [alarms](api/alarms-changelog.md), [alarms hub](api/alarms-hub-changelog.md), [Lab](api/lab-changelog.md) |

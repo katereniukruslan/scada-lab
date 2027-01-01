@@ -5,69 +5,46 @@ description: Names, types, functions, classes, texts, time and comments in the T
 
 # HMI code style
 
-Prettier and lint hold the layout and most of the style; their messages say what to do. No `eslint-disable`: if a rule is in the way, we discuss the rule. This skill has what they cannot see.
-
 ## Names
 
-- **One thing, one word; one word, one thing.** Before a new word, look whether the thing already has one:
+Reuse project vocabulary. `Display` shows a value. A `Notice` addresses an operator, a `Message` carries program data. A `link` leads to a screen, `url` locates a page, `address` locates a register. Use `connection` for the server link, `busy` for a pending action, `Format` for text conversion and `stale`, `last` or `lastKnown…` for old data.
 
-| Word                          | Means                                                                |
-| ----------------------------- | -------------------------------------------------------------------- |
-| `Display`                     | A component that shows a value                                       |
-| `Notice`                      | A level and a text for the operator                                  |
-| `Message`                     | Data for a program                                                   |
-| `link`                        | Leads to another screen                                              |
-| `url`                         | Where a page is                                                      |
-| `address`                     | A register in a device                                               |
-| `connection`                  | With the server                                                      |
-| `busy`                        | Waits for the answer to its request: `busyKeys`, `isBusy`, `hmiBusy` |
-| `Format`                      | Turns a value into text                                              |
-| `stale`, `last`, `lastKnown…` | Old data, and their value                                            |
-
-- The name of a function says what comes out (`Loadable.toStale`), not when it is called.
-- A function that calls `inject()` starts with `inject` (`injectRetrySchedule`).
-- **Files:** `<name>.<role>.ts` when the role helps: `.component`, `.directive`, `.store`, `.resource`, `.api`, `.schema`, `.mapper`, `.provider`, `.interceptor`, `.guards`, `.config`, `.texts`, `.routes`. Never `.service`, `.model`, `.utils`, `.helpers`: they say nothing.
+Name a function for its result (`Loadable.toStale`). Prefix injection helpers with `inject` (`injectRetrySchedule`). Use `<name>.<role>.ts` where helpful, e.g. `.store`, `.mapper`, `.resource` or `.texts`. Avoid `.service`, `.model`, `.utils` and `.helpers`.
 
 ## Which form
 
-| There is                                     | Write                                               | Example                           |
-| -------------------------------------------- | --------------------------------------------------- | --------------------------------- |
-| A function whose name is clear alone         | A `function`                                        | `screenLink`                      |
-| Functions about one type or one thing        | An object with its name                             | `Loadable.map`, `trendPeriod.fit` |
-| What one union means in another              | A `Record` with every member, no function around it | `VALUE_STATES`                    |
-| A little state and a few functions around it | A function that returns them (a closure)            | `busyKeys()`                      |
-| Something injected                           | A class                                             | `LoadingBlocks`                   |
-| State too large for one function             | A class                                             | `TrendCursor`, `RetrySchedule`    |
+| Need | Use |
+| --- | --- |
+| Named function | `function` declaration. Arrows for callbacks |
+| Related operations | Named object (`trendPeriod.fit`) |
+| Translate a union | Exhaustive `Record` (`VALUE_STATES`) |
+| Small private state | Closure (`busyKeys`) |
+| Injected service or substantial state | Class (`LoadingBlocks`, `TrendCursor`) |
 
-Named functions are `function`; arrows are for callbacks.
+## Model valid states
+
+Use [algebraic data types](../../../../docs/frontend/architecture.md#product-and-sum-types). Before narrowing a model, name an impossible combination and a valid edge case to preserve. Keep independent facts in a product (disconnect can make a pending action unavailable). Group fields that are always present together. Discriminate alternatives with different required fields. Handle every union member explicitly without `default`.
+
+Check external guarantees on every input path before narrowing. Preserve them in projections. Prefer a small structural parameter over copying fields into a new object. If a type adds no concrete guarantee, keep the simpler model.
 
 ## Values
 
-- **Missing data is `null` and an explicit "no data",** never `?? 0`.
-- **An object by default, a tuple where the order needs no explanation:** a list of known words (`ALARM_PRIORITIES`), a pair for a `Map`, `[dx, dy]`. Always `readonly` in a type, with names when it is exported (`Direction` in `libs/mimic`). `[to, from]` compiles as well as `[from, to]`, so what another file calls returns `{ from, to }`.
-- **From outside comes `unknown`,** and a parser narrows it. `as const` is fine, `as` is not.
-- **A `switch` over a union names every member, without `default`,** so a new member from the server fails lint where it is not handled.
-- **The present moment is `NOW`** (`core/time`), in `model/` a parameter. It is the clock of the workstation: measure a length of time with `performance.now()`.
-- **A time is written by `TIME_FORMAT`,** never with a zone or a format of its own.
+- Parse external `unknown`. Avoid casts except `as const`. Missing data stays `null` with explicit missing text. Never substitute zero.
+- Prefer objects for named fields (`{ from, to }`). Reserve readonly tuples for obvious order such as coordinates or map pairs. Label exported tuples.
+- Inject `NOW` for workstation time and pass it into pure rules. Measure durations with `performance.now()`. Render time through `TIME_FORMAT`.
 
 ## Texts
 
-UI text is in a `*.texts.ts` beside its consumer, route titles in `route.texts.ts`. A text with parameters is a function that gives the whole sentence, not pieces to join.
+Keep complete sentences and parameterised text functions in adjacent `*.texts.ts`. Titles belong in `route.texts.ts`.
 
 ## Comments
 
-Rare: only where the code alone would be misread.
-
-| Write                                 | Do not write                                         |
-| ------------------------------------- | ---------------------------------------------------- |
-| A workaround, and for what            | What the code says                                   |
-| An order that matters                 | What it was before: git has it                       |
-| A rule of the domain, with its source | A number of things, or "the line above": they change |
+Explain surprising ordering, workarounds and domain sources. Avoid code narration, history and fragile line references.
 
 ## Rejected
 
-| Approach                                               | Why                                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| A class for every bit of state                         | `this` and `private` for three functions; a closure hides the state for real |
-| Constructor parameter properties                       | `erasableSyntaxOnly`: TypeScript may only add types                          |
-| A general name such as `domain` for a part of a string | It already means a folder and a layer; the parameter is `name`               |
+| Approach | Why |
+| --- | --- |
+| Classes for tiny state | Closures already encapsulate it |
+| Constructor parameter properties | Incompatible with `erasableSyntaxOnly` |
+| Overloaded names | `domain` already denotes a layer |

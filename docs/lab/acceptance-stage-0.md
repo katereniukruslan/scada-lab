@@ -18,7 +18,7 @@ Commands run in the repository root, the browser on the host.
 | # | Check | Expected | Result |
 | --- | --- | --- | --- |
 | A1 | GitHub → Actions, the run of the tagged commit | `.NET`, `Frontend` and `API client` are green | |
-| A2 | `pnpm check:agents --build` in `frontend/` | Exit code 0. CI only builds the frontend, so its lint and unit tests are checked here | |
+| A2 | `pnpm check:agents --build` in `frontend/` | Exit code 0, including the local skill and dependency cycle checks | |
 
 ## B. The farm in Docker Compose
 
