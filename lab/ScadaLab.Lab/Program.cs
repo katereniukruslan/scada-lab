@@ -1,3 +1,4 @@
+using Microsoft.OpenApi;
 using System.Text.Json.Serialization;
 using ScadaLab.Lab;
 
@@ -17,6 +18,18 @@ builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.NumberH
 builder.Services.AddOpenApi(LabEndpoints.DocumentName, openApi => openApi.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Version = LabEndpoints.Version;
+
+    // The Angular generator flattens anyOf. Each state selects exactly one variant (ADR-0019).
+    if (document.Components?.Schemas?[nameof(LabTurbine)] is OpenApiSchema turbine)
+    {
+        turbine.OneOf = turbine.AnyOf;
+        turbine.AnyOf = null;
+        foreach (var variant in turbine.OneOf!.OfType<OpenApiSchemaReference>())
+        {
+            variant.Target!.Required!.Add("state");
+        }
+    }
+
     return Task.CompletedTask;
 }));
 

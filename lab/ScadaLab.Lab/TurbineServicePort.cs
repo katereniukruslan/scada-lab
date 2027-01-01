@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ScadaLab.Lab;
 
@@ -16,7 +17,7 @@ internal sealed class TurbineServicePort(LabOptions options)
     /// <summary>Every turbine with a socket, ordered by id; one that does not answer is listed as not reachable.</summary>
     public async Task<IReadOnlyList<LabTurbine>> ListAsync(CancellationToken cancellationToken) =>
         // All at once: the list takes as long as its slowest turbine.
-        await Task.WhenAll(Ids().Select(async id =>
+        await Task.WhenAll(Ids().Select(async Task<LabTurbine> (id) =>
         {
             try
             {
@@ -24,23 +25,23 @@ internal sealed class TurbineServicePort(LabOptions options)
             }
             catch (TurbineUnavailableException)
             {
-                return new LabTurbine(id, Reachable: false, Offline: false, WindSpeedMs: null, WindHeldMs: null, PowerPercent: null);
+                return new UnreachableTurbine(id);
             }
         }));
 
     /// <summary>Whether a turbine with exactly this id has a socket here. An id from a URL is checked before use.</summary>
     public bool Exists(string id) => Ids().Contains(id, StringComparer.Ordinal);
 
-    public Task<LabTurbine> SetOfflineAsync(string id, bool offline, CancellationToken cancellationToken) =>
+    public Task<ReachableTurbine> SetOfflineAsync(string id, bool offline, CancellationToken cancellationToken) =>
         SendAsync(id, offline ? HttpMethod.Post : HttpMethod.Delete, "faults/offline", body: null, cancellationToken);
 
     /// <summary>Holds the wind at <paramref name="speedMs"/>, or gives it back to the model when null.</summary>
-    public Task<LabTurbine> SetWindAsync(string id, double? speedMs, CancellationToken cancellationToken) =>
+    public Task<ReachableTurbine> SetWindAsync(string id, double? speedMs, CancellationToken cancellationToken) =>
         SendAsync(id, speedMs is null ? HttpMethod.Delete : HttpMethod.Put, "wind",
             speedMs is { } ms ? JsonContent.Create(new WindBody(ms), options: Json) : null, cancellationToken);
 
     /// <summary>Changes the power to <paramref name="percent"/> of what the wind gives, or restores it when null.</summary>
-    public Task<LabTurbine> SetPowerAsync(string id, double? percent, CancellationToken cancellationToken) =>
+    public Task<ReachableTurbine> SetPowerAsync(string id, double? percent, CancellationToken cancellationToken) =>
         SendAsync(id, percent is null ? HttpMethod.Delete : HttpMethod.Put, "faults/power",
             percent is { } p ? JsonContent.Create(new PowerBody(p), options: Json) : null, cancellationToken);
 
@@ -50,7 +51,7 @@ internal sealed class TurbineServicePort(LabOptions options)
             .Order(StringComparer.Ordinal)
         : [];
 
-    private async Task<LabTurbine> SendAsync(string id, HttpMethod method, string path, HttpContent? body, CancellationToken cancellationToken)
+    private async Task<ReachableTurbine> SendAsync(string id, HttpMethod method, string path, HttpContent? body, CancellationToken cancellationToken)
     {
         // The id becomes a file name: only an id found in the folder may get here.
         if (!Exists(id))
@@ -69,7 +70,9 @@ internal sealed class TurbineServicePort(LabOptions options)
             // GET /state answers the state, a command {changed, state}.
             var state = (json.TryGetProperty("state", out var inner) ? inner : json).Deserialize<StateBody>(Json)
                 ?? throw new JsonException("The service port answered with an empty state.");
-            return new LabTurbine(id, Reachable: true, state.Faults.Offline, state.WindSpeedMs, state.WindHeldMs, state.Faults.PowerPercent);
+            if (state.Faults is null) throw new JsonException("Missing simulator fault settings.");
+            return new ReachableTurbine(id, state.WindSpeedMs,
+                new TurbineOverrides(state.Faults.Offline, state.WindHeldMs, state.Faults.PowerPercent));
         }
         catch (Exception e) when (e is HttpRequestException or JsonException
             || (e is TaskCanceledException && !cancellationToken.IsCancellationRequested))
@@ -101,20 +104,25 @@ internal sealed class TurbineServicePort(LabOptions options)
 
     private sealed record PowerBody(double Percent);
 
-    private sealed record StateBody(double? WindSpeedMs, double? WindHeldMs, FaultsBody Faults);
+    private sealed record StateBody([property: JsonRequired] double WindSpeedMs, [property: JsonRequired] double? WindHeldMs, FaultsBody Faults);
 
-    private sealed record FaultsBody(bool Offline, double? PowerPercent);
+    private sealed record FaultsBody([property: JsonRequired] bool Offline, [property: JsonRequired] double? PowerPercent);
 }
 
 /// <summary>The turbine's service port did not answer, or answered with an error.</summary>
 internal sealed class TurbineUnavailableException(string id, Exception? inner)
     : Exception($"The service port of {id} does not answer.", inner);
 
-/// <summary>What the Lab shows and switches on one turbine. Its power is not here: that is the SCADA's to report.</summary>
-/// <param name="Id">The turbine id, e.g. <c>WTG03</c>.</param>
-/// <param name="Reachable">Whether its service port answers; <c>false</c> after a killed process.</param>
-/// <param name="Offline">Whether its Modbus interface is switched off by the Lab.</param>
-/// <param name="WindSpeedMs">The wind the simulator uses now; <c>null</c> when unknown.</param>
-/// <param name="WindHeldMs">The wind held by hand; <c>null</c> while the wind model runs.</param>
-/// <param name="PowerPercent">What the turbine makes, % of the power its wind gives, 0 to 130; <c>null</c> when just that.</param>
-internal sealed record LabTurbine(string Id, bool Reachable, bool Offline, double? WindSpeedMs, double? WindHeldMs, double? PowerPercent);
+/// <summary>Only a usable service port response provides observations and overrides (ADR-0035).</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "state")]
+[JsonDerivedType(typeof(ReachableTurbine), "reachable")]
+[JsonDerivedType(typeof(UnreachableTurbine), "unreachable")]
+internal abstract record LabTurbine(string Id);
+
+internal sealed record UnreachableTurbine(string Id) : LabTurbine(Id);
+
+/// <summary>The last published wind can differ from a pending override until the next simulator tick.</summary>
+internal sealed record ReachableTurbine(string Id, double WindSpeedMs, TurbineOverrides Overrides) : LabTurbine(Id);
+
+/// <summary>Offline disables Modbus. Null wind or power leaves that part of the simulator model unchanged.</summary>
+internal sealed record TurbineOverrides(bool Offline, double? WindSpeedMs, double? PowerPercent);

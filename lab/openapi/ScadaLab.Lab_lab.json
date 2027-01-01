@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "ScadaLab.Lab | lab",
-    "version": "1.1.0"
+    "version": "2.0.0"
   },
   "paths": {
     "/api/v1/lab/turbines": {
@@ -374,44 +374,67 @@
     "schemas": {
       "LabTurbine": {
         "required": [
-          "id",
-          "reachable",
-          "offline",
+          "state"
+        ],
+        "type": "object",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LabTurbineReachableTurbine"
+          },
+          {
+            "$ref": "#/components/schemas/LabTurbineUnreachableTurbine"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "state",
+          "mapping": {
+            "reachable": "#/components/schemas/LabTurbineReachableTurbine",
+            "unreachable": "#/components/schemas/LabTurbineUnreachableTurbine"
+          }
+        }
+      },
+      "LabTurbineReachableTurbine": {
+        "required": [
           "windSpeedMs",
-          "windHeldMs",
-          "powerPercent"
+          "overrides",
+          "id",
+          "state"
         ],
         "type": "object",
         "properties": {
-          "id": {
+          "state": {
+            "enum": [
+              "reachable"
+            ],
             "type": "string"
           },
-          "reachable": {
-            "type": "boolean"
-          },
-          "offline": {
-            "type": "boolean"
-          },
           "windSpeedMs": {
-            "type": [
-              "null",
-              "number"
-            ],
+            "type": "number",
             "format": "double"
           },
-          "windHeldMs": {
-            "type": [
-              "null",
-              "number"
-            ],
-            "format": "double"
+          "overrides": {
+            "$ref": "#/components/schemas/TurbineOverrides"
           },
-          "powerPercent": {
-            "type": [
-              "null",
-              "number"
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "LabTurbineUnreachableTurbine": {
+        "required": [
+          "id",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "unreachable"
             ],
-            "format": "double"
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
           }
         }
       },
@@ -460,6 +483,33 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TurbineOverrides": {
+        "required": [
+          "offline",
+          "windSpeedMs",
+          "powerPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "offline": {
+            "type": "boolean"
+          },
+          "windSpeedMs": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "powerPercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

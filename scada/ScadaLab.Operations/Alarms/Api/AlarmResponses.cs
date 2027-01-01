@@ -1,4 +1,11 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Text.Json.Serialization;
+
 namespace ScadaLab.Operations.Alarms.Api;
+
+// ADR-0015: describe the exact Int64 bounds without converting long.MaxValue to a double.
+internal sealed class PositiveCounterAttribute() : RangeAttribute(typeof(long), "1", long.MaxValue.ToString(CultureInfo.InvariantCulture));
 
 /// <summary>All alarms that ask for something, as <c>GET /api/v1/alarms</c> and the hub send them.</summary>
 /// <param name="Sequence">
@@ -6,37 +13,61 @@ namespace ScadaLab.Operations.Alarms.Api;
 /// starts again (ADR-0043).
 /// </param>
 /// <param name="Alarms">Active, or over and not acknowledged. The newest first.</param>
-public sealed record AlarmListResponse(long Sequence, IReadOnlyList<AlarmResponse> Alarms)
+public sealed record AlarmListResponse(
+    [property: PositiveCounter] long Sequence, IReadOnlyList<AlarmResponse> Alarms)
 {
-    internal static AlarmListResponse From(AlarmSnapshot snapshot) =>
-        new(snapshot.Sequence, [.. snapshot.Alarms.Select(a => AlarmResponse.From(a.Definition, a.Alarm)).OrderByDescending(a => a.RaisedAt).ThenBy(a => a.Id, StringComparer.Ordinal)]);
+    internal static AlarmListResponse From(AlarmSnapshot snapshot)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(snapshot.Sequence);
+        return new(snapshot.Sequence, [.. snapshot.Alarms.Select(a => AlarmResponse.From(a.Definition, a.Alarm)).OrderByDescending(a => a.RaisedAt).ThenBy(a => a.Id, StringComparer.Ordinal)]);
+    }
 }
 
-/// <summary>One alarm of the list.</summary>
-/// <param name="Id">Names the alarm in an acknowledgement, e.g. <c>WTG05.OverPower</c>.</param>
-/// <param name="Subject">What it is about: a turbine or a data source.</param>
-/// <param name="Condition">What is wrong.</param>
-/// <param name="Priority">How important it is.</param>
-/// <param name="State">Never <c>Normal</c> here.</param>
-/// <param name="Number">Names what the operator saw: send it back with the acknowledgement.</param>
-/// <param name="RaisedAt">When it was raised.</param>
-/// <param name="EndedAt">When the cause was gone; <c>null</c> while it is there.</param>
-public sealed record AlarmResponse(
-    string Id, string Subject, AlarmCondition Condition, AlarmPriority Priority, AlarmState State, long Number,
-    DateTimeOffset RaisedAt, DateTimeOffset? EndedAt)
+/// <summary>One occurrence visible to operators. Only a returned occurrence has an end time (ALARM-3, ADR-0043).</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "state")]
+[JsonDerivedType(typeof(Unacknowledged), nameof(AlarmState.Unacknowledged))]
+[JsonDerivedType(typeof(Acknowledged), nameof(AlarmState.Acknowledged))]
+[JsonDerivedType(typeof(ReturnedUnacknowledged), nameof(AlarmState.ReturnedUnacknowledged))]
+public abstract record AlarmResponse(
+    string Id, string Subject, AlarmCondition Condition, AlarmPriority Priority,
+    [property: PositiveCounter] long Number, DateTimeOffset RaisedAt)
 {
+    public sealed record Unacknowledged(
+        string Id, string Subject, AlarmCondition Condition, AlarmPriority Priority, long Number, DateTimeOffset RaisedAt)
+        : AlarmResponse(Id, Subject, Condition, Priority, Number, RaisedAt);
+
+    public sealed record Acknowledged(
+        string Id, string Subject, AlarmCondition Condition, AlarmPriority Priority, long Number, DateTimeOffset RaisedAt)
+        : AlarmResponse(Id, Subject, Condition, Priority, Number, RaisedAt);
+
+    public sealed record ReturnedUnacknowledged(
+        string Id, string Subject, AlarmCondition Condition, AlarmPriority Priority, long Number, DateTimeOffset RaisedAt,
+        DateTimeOffset EndedAt)
+        : AlarmResponse(Id, Subject, Condition, Priority, Number, RaisedAt);
+
     internal static AlarmResponse From(AlarmDefinition definition, Alarm alarm)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(alarm.Number);
+        if (alarm.State == AlarmState.Normal || alarm.RaisedAt is not { } raisedAt)
+            throw new InvalidOperationException($"Alarm {definition.Id} has no current occurrence.");
+
         var level = definition.Levels[alarm.Level - 1];
-        return new(
-            definition.Id, definition.Subject, level.Condition, level.Priority, alarm.State, alarm.Number,
-            alarm.RaisedAt ?? throw new InvalidOperationException($"The alarm {definition.Id} is in the list and was never raised."), alarm.EndedAt);
+        return (alarm.State, alarm.EndedAt) switch
+        {
+            (AlarmState.Unacknowledged, null) =>
+                new Unacknowledged(definition.Id, definition.Subject, level.Condition, level.Priority, alarm.Number, raisedAt),
+            (AlarmState.Acknowledged, null) =>
+                new Acknowledged(definition.Id, definition.Subject, level.Condition, level.Priority, alarm.Number, raisedAt),
+            (AlarmState.ReturnedUnacknowledged, { } endedAt) =>
+                new ReturnedUnacknowledged(definition.Id, definition.Subject, level.Condition, level.Priority, alarm.Number, raisedAt, endedAt),
+            _ => throw new InvalidOperationException($"Alarm {definition.Id} has an inconsistent state and end time."),
+        };
     }
 }
 
 /// <summary>What the operator acknowledges.</summary>
 /// <param name="Number">The <c>number</c> of the alarm as the operator saw it.</param>
-public sealed record AcknowledgeRequest(long Number);
+public sealed record AcknowledgeRequest([property: PositiveCounter] long Number);
 
 /// <summary>A page of the log.</summary>
 /// <param name="Lines">The newest first. Empty: there is nothing older.</param>

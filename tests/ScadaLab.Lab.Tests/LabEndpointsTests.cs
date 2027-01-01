@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -51,19 +52,36 @@ public sealed class LabEndpointsTests : IAsyncLifetime
         var turbines = await _http.GetFromJsonAsync<List<LabTurbine>>("turbines");
 
         Assert.Equal([
-            new LabTurbine("WTG01", Reachable: true, Offline: false, WindSpeedMs: 9, WindHeldMs: null, PowerPercent: null),
-            new LabTurbine("WTG02", Reachable: false, Offline: false, WindSpeedMs: null, WindHeldMs: null, PowerPercent: null),
+            new ReachableTurbine("WTG01", 9, new TurbineOverrides(false, null, null)),
+            new UnreachableTurbine("WTG02"),
         ], turbines);
+    }
+
+    [Fact]
+    public async Task Unreachable_state_has_no_placeholder_fields()
+    {
+        await File.WriteAllTextAsync(Path.Combine(_sockets, "WTG02.sock"), "");
+        var list = await _http.GetFromJsonAsync<JsonElement>("turbines");
+        Assert.Equal("unreachable", list[1].GetProperty("state").GetString());
+        Assert.Equal(["id", "state"], list[1].EnumerateObject().Select(field => field.Name).Order());
+    }
+
+    [Fact]
+    public async Task Missing_wind_is_never_reported_as_zero()
+    {
+        await using var missing = await StartTurbineAsync("WTG02", publishWind: false);
+        var list = await _http.GetFromJsonAsync<List<LabTurbine>>("turbines");
+        Assert.IsType<UnreachableTurbine>(list![1]);
     }
 
     [Fact]
     public async Task Offline_and_back_reach_the_service_port()
     {
         var off = await _http.PutAsync("turbines/WTG01/offline", null);
-        Assert.True((await off.Content.ReadFromJsonAsync<LabTurbine>())!.Offline);
+        Assert.True(Assert.IsType<ReachableTurbine>(await off.Content.ReadFromJsonAsync<LabTurbine>()).Overrides.Offline);
 
         var on = await _http.DeleteAsync("turbines/WTG01/offline");
-        Assert.False((await on.Content.ReadFromJsonAsync<LabTurbine>())!.Offline);
+        Assert.False(Assert.IsType<ReachableTurbine>(await on.Content.ReadFromJsonAsync<LabTurbine>()).Overrides.Offline);
         Assert.Equal(["POST /faults/offline", "DELETE /faults/offline"], _requests);
     }
 
@@ -71,20 +89,22 @@ public sealed class LabEndpointsTests : IAsyncLifetime
     public async Task Wind_is_held_and_given_back()
     {
         var held = await _http.PutAsJsonAsync("turbines/WTG01/wind", new { speedMs = 26 });
-        Assert.Equal(26, (await held.Content.ReadFromJsonAsync<LabTurbine>())!.WindHeldMs);
+        var result = Assert.IsType<ReachableTurbine>(await held.Content.ReadFromJsonAsync<LabTurbine>());
+        Assert.Equal(9, result.WindSpeedMs);
+        Assert.Equal(26, result.Overrides.WindSpeedMs);
 
         var auto = await _http.DeleteAsync("turbines/WTG01/wind");
-        Assert.Null((await auto.Content.ReadFromJsonAsync<LabTurbine>())!.WindHeldMs);
+        Assert.Null(Assert.IsType<ReachableTurbine>(await auto.Content.ReadFromJsonAsync<LabTurbine>()).Overrides.WindSpeedMs);
     }
 
     [Fact]
     public async Task Power_is_reduced_and_restored()
     {
         var reduced = await _http.PutAsJsonAsync("turbines/WTG01/power", new { percent = 70 });
-        Assert.Equal(70, (await reduced.Content.ReadFromJsonAsync<LabTurbine>())!.PowerPercent);
+        Assert.Equal(70, Assert.IsType<ReachableTurbine>(await reduced.Content.ReadFromJsonAsync<LabTurbine>()).Overrides.PowerPercent);
 
         var full = await _http.DeleteAsync("turbines/WTG01/power");
-        Assert.Null((await full.Content.ReadFromJsonAsync<LabTurbine>())!.PowerPercent);
+        Assert.Null(Assert.IsType<ReachableTurbine>(await full.Content.ReadFromJsonAsync<LabTurbine>()).Overrides.PowerPercent);
         Assert.Equal(["PUT /faults/power", "DELETE /faults/power"], _requests);
     }
 
@@ -140,12 +160,12 @@ public sealed class LabEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }
 
-    private async Task<WebApplication> StartTurbineAsync(string id)
+    private async Task<WebApplication> StartTurbineAsync(string id, bool publishWind = true)
     {
         var offline = false;
         double? held = null;
         double? powerPercent = null;
-        object State() => new { id, windSpeedMs = held ?? 9.0, windHeldMs = held, faults = new { frozen = false, offline, powerPercent } };
+        object State() => new { id, windSpeedMs = 9.0, windHeldMs = held, faults = new { frozen = false, offline, powerPercent } };
         IResult Change(HttpRequest request, Action change)
         {
             _requests.Add($"{request.Method} {request.Path}");
@@ -158,7 +178,7 @@ public sealed class LabEndpointsTests : IAsyncLifetime
         builder.Configuration["AllowedHosts"] = "*"; // the Lab's own appsettings.json lies beside the tests
         builder.WebHost.ConfigureKestrel(k => k.ListenUnixSocket(Path.Combine(_sockets, id + ".sock")));
         var app = builder.Build();
-        app.MapGet("/state", State);
+        app.MapGet("/state", () => publishWind ? State() : new { id, windHeldMs = held, faults = new { offline, powerPercent } });
         app.MapPost("/faults/offline", (HttpRequest r) => Change(r, () => offline = true));
         app.MapDelete("/faults/offline", (HttpRequest r) => Change(r, () => offline = false));
         app.MapPut("/wind", (HttpRequest r, WindRequest wind) => Change(r, () => held = wind.SpeedMs));

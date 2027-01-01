@@ -58,6 +58,18 @@ builder.Services.AddOpenApi(HistoryApi.DocumentName, options => options.AddDocum
 builder.Services.AddOpenApi(AlarmsApi.DocumentName, options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Version = AlarmsApi.Version;
+
+    // ADR-0019: preserve the mutually exclusive states in the generated Angular client.
+    if (document.Components?.Schemas?["AlarmResponse"] is OpenApiSchema alarm && alarm.AnyOf is { } variants)
+    {
+        alarm.OneOf = variants;
+        alarm.AnyOf = null;
+        foreach (var variant in variants.OfType<OpenApiSchemaReference>())
+        {
+            variant.Target!.Required!.Add("state");
+        }
+    }
+
     return Task.CompletedTask;
 }));
 

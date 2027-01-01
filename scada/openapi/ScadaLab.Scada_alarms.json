@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "ScadaLab.Scada | alarms",
-    "version": "1.1.0"
+    "version": "3.0.0"
   },
   "paths": {
     "/api/v1/alarms": {
@@ -129,6 +129,16 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -162,6 +172,8 @@
         "type": "object",
         "properties": {
           "number": {
+            "maximum": 9223372036854775807,
+            "minimum": 1,
             "type": "integer",
             "format": "int64"
           }
@@ -183,6 +195,8 @@
         "type": "object",
         "properties": {
           "sequence": {
+            "maximum": 9223372036854775807,
+            "minimum": 1,
             "type": "integer",
             "format": "int64"
           },
@@ -266,17 +280,47 @@
       },
       "AlarmResponse": {
         "required": [
+          "state"
+        ],
+        "type": "object",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AlarmResponseUnacknowledged"
+          },
+          {
+            "$ref": "#/components/schemas/AlarmResponseAcknowledged"
+          },
+          {
+            "$ref": "#/components/schemas/AlarmResponseReturnedUnacknowledged"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "state",
+          "mapping": {
+            "Unacknowledged": "#/components/schemas/AlarmResponseUnacknowledged",
+            "Acknowledged": "#/components/schemas/AlarmResponseAcknowledged",
+            "ReturnedUnacknowledged": "#/components/schemas/AlarmResponseReturnedUnacknowledged"
+          }
+        }
+      },
+      "AlarmResponseAcknowledged": {
+        "required": [
           "id",
           "subject",
           "condition",
           "priority",
-          "state",
           "number",
           "raisedAt",
-          "endedAt"
+          "state"
         ],
         "type": "object",
         "properties": {
+          "state": {
+            "enum": [
+              "Acknowledged"
+            ],
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -289,33 +333,106 @@
           "priority": {
             "$ref": "#/components/schemas/AlarmPriority"
           },
-          "state": {
-            "$ref": "#/components/schemas/AlarmState"
-          },
           "number": {
+            "maximum": 9223372036854775807,
+            "minimum": 1,
             "type": "integer",
             "format": "int64"
           },
           "raisedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AlarmResponseReturnedUnacknowledged": {
+        "required": [
+          "endedAt",
+          "id",
+          "subject",
+          "condition",
+          "priority",
+          "number",
+          "raisedAt",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "ReturnedUnacknowledged"
+            ],
+            "type": "string"
           },
           "endedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/AlarmCondition"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/AlarmPriority"
+          },
+          "number": {
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int64"
+          },
+          "raisedAt": {
+            "type": "string",
             "format": "date-time"
           }
         }
       },
-      "AlarmState": {
-        "enum": [
-          "Normal",
-          "Unacknowledged",
-          "Acknowledged",
-          "ReturnedUnacknowledged"
-        ]
+      "AlarmResponseUnacknowledged": {
+        "required": [
+          "id",
+          "subject",
+          "condition",
+          "priority",
+          "number",
+          "raisedAt",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "Unacknowledged"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/AlarmCondition"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/AlarmPriority"
+          },
+          "number": {
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int64"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "AlarmTransition": {
         "enum": [

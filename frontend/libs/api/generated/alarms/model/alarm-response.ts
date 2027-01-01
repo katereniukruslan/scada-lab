@@ -7,22 +7,16 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { AlarmResponseUnacknowledged } from './alarm-response-unacknowledged';
 import { AlarmCondition } from './alarm-condition';
-import { AlarmState } from './alarm-state';
+import { AlarmResponseAcknowledged } from './alarm-response-acknowledged';
 import { AlarmPriority } from './alarm-priority';
+import { AlarmResponseReturnedUnacknowledged } from './alarm-response-returned-unacknowledged';
 
 
-export interface AlarmResponse { 
-    id: string;
-    subject: string;
-    condition: AlarmCondition;
-    priority: AlarmPriority;
-    state: AlarmState;
-    number: number;
-    raisedAt: string;
-    endedAt: string | null;
-}
-export namespace AlarmResponse {
-}
-
+/**
+ * @type AlarmResponse
+ * @export
+ */
+export type AlarmResponse = AlarmResponseAcknowledged | AlarmResponseReturnedUnacknowledged | AlarmResponseUnacknowledged;
 

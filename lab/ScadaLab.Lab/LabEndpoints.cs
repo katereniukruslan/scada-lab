@@ -19,7 +19,7 @@ internal static class LabEndpoints
     public const string DocumentName = "lab";
 
     /// <summary>The contract version of the <c>lab</c> document (ADR-0018); its changes are in <c>docs/api/lab-changelog.md</c>.</summary>
-    public const string Version = "1.1.0";
+    public const string Version = "2.0.0";
 
     public static void MapLab(this IEndpointRouteBuilder app)
     {
@@ -84,7 +84,7 @@ internal static class LabEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
 
     private static async Task<Results<Ok<LabTurbine>, ProblemHttpResult>> RunAsync(
-        string id, TurbineServicePort port, Func<Task<LabTurbine>> command)
+        string id, TurbineServicePort port, Func<Task<ReachableTurbine>> command)
     {
         if (!port.Exists(id))
         {
@@ -93,7 +93,7 @@ internal static class LabEndpoints
 
         try
         {
-            return TypedResults.Ok(await command());
+            return TypedResults.Ok<LabTurbine>(await command());
         }
         catch (TurbineUnavailableException e)
         {

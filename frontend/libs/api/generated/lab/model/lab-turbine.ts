@@ -7,14 +7,14 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { TurbineOverrides } from './turbine-overrides';
+import { LabTurbineReachableTurbine } from './lab-turbine-reachable-turbine';
+import { LabTurbineUnreachableTurbine } from './lab-turbine-unreachable-turbine';
 
 
-export interface LabTurbine { 
-    id: string;
-    reachable: boolean;
-    offline: boolean;
-    windSpeedMs: number | null;
-    windHeldMs: number | null;
-    powerPercent: number | null;
-}
+/**
+ * @type LabTurbine
+ * @export
+ */
+export type LabTurbine = LabTurbineReachableTurbine | LabTurbineUnreachableTurbine;
 

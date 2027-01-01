@@ -14,7 +14,7 @@ public sealed class AlarmsHub : Hub<IAlarmsClient>
     public const string Route = "/hubs/alarms";
 
     /// <summary>The version of this hub only (ADR-0018). Raise it with every change of a message and add an entry to the changelog.</summary>
-    public const string Version = "1.1.0";
+    public const string Version = "2.0.1";
 }
 
 /// <summary>The messages a client of <see cref="AlarmsHub"/> receives.</summary>

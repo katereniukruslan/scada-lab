@@ -172,6 +172,7 @@ public sealed class AlarmListTests : IDisposable
 
         Run(1);
         var first = _alarms.Current().Sequence;
+        Assert.Equal(1, first);
         Run(30);
         Assert.Equal(first, _alarms.Current().Sequence);
         Set("WTG05", QualityReason.None, level: 2);
@@ -181,6 +182,17 @@ public sealed class AlarmListTests : IDisposable
         Assert.Equal(first + 1, list.Sequence);
         var alarm = Assert.Single(list.Alarms);
         Assert.Equal((OverPower, "WTG05", AlarmCondition.AboveMaximum, AlarmPriority.High), (alarm.Id, alarm.Subject, alarm.Condition, alarm.Priority));
+    }
+
+    [Fact]
+    public async Task The_first_hub_list_waits_for_a_scan_even_when_no_alarm_is_active()
+    {
+        var first = _alarms.NewerThanAsync(0, CancellationToken.None);
+        Assert.False(first.IsCompleted);
+        Run(1);
+        var list = await first.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, list.Sequence);
+        Assert.Empty(list.Alarms);
     }
 
     [Fact]
@@ -199,6 +211,20 @@ public sealed class AlarmListTests : IDisposable
         _alarms.Acknowledge(OverPower, 1, Anna);
         var acknowledged = await _alarms.NewerThanAsync(raised.Sequence, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(AlarmState.Acknowledged, Assert.Single(acknowledged.Alarms).Alarm.State);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void A_nonpositive_number_cannot_acknowledge_an_alarm_that_never_occurred(long number)
+    {
+        // ALARM-1: the initial zero belongs to the rules, never to an operator.
+        Run(1);
+        var session = new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "1"), new(ClaimTypes.Name, "Anna Nowak")]));
+        var response = AlarmsApi.AcknowledgeAlarm(OverPower, new(number), session, _alarms);
+
+        Assert.Equal(400, Assert.IsType<ProblemHttpResult>(response.Result).StatusCode);
+        Assert.Empty(_alarms.Current().Alarms);
     }
 
     [Fact]

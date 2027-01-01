@@ -23,7 +23,7 @@ public static class AlarmsApi
     /// The contract version of the <c>alarms</c> document (ADR-0018). Raise it with every contract change and add an entry to
     /// <c>docs/api/alarms-changelog.md</c>.
     /// </summary>
-    public const string Version = "1.1.0";
+    public const string Version = "3.0.0";
 
     private const int DefaultLimit = 100;
     private const int MaxLimit = 500;
@@ -53,6 +53,7 @@ public static class AlarmsApi
             .WithName("AcknowledgeAlarm")
             .WithSummary("The operator has seen the alarm. The new list comes through the hub.")
             .RequireAuthorization("alarms.acknowledge") // On top of the one above.
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -96,14 +97,20 @@ public static class AlarmsApi
 
     internal static Results<NoContent, ProblemHttpResult> AcknowledgeAlarm(
         [Description("The id of the alarm, e.g. WTG05.OverPower; case-sensitive.")] string id, AcknowledgeRequest request, ClaimsPrincipal user,
-        Alarms.AlarmList alarms) =>
-        alarms.Acknowledge(id, request.Number, UserOf(user)) switch
+        Alarms.AlarmList alarms)
+    {
+        // ALARM-1: zero is the internal number before the first occurrence.
+        if (request.Number <= 0)
+            return TypedResults.Problem("An occurrence number must be positive.", statusCode: StatusCodes.Status400BadRequest);
+
+        return alarms.Acknowledge(id, request.Number, UserOf(user)) switch
         {
             Alarms.AcknowledgeResult.Accepted => TypedResults.NoContent(),
             Alarms.AcknowledgeResult.Unknown => TypedResults.Problem($"There is no alarm '{id}'.", statusCode: StatusCodes.Status404NotFound),
             _ => TypedResults.Problem(
                 "The alarm has changed since: look at it again before you acknowledge it.", statusCode: StatusCodes.Status409Conflict),
         };
+    }
 
     // From the session, never from the request: nobody acknowledges in the name of another. The standard claims, so this
     // module does not know ScadaLab.Access.

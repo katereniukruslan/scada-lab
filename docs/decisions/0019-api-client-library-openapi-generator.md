@@ -14,6 +14,7 @@ The app compiles with flags stricter than `strict`. Generated code is not writte
 - **One entry per document:** `@scadalab/api/<domain>` is the service, `…/model` its types. What clients share is generated once; `provideApi('')` in `app.config.ts` keeps requests relative.
 - **A client belongs to its domain:** services come without `providedIn: 'root'`, a domain registers its own, and lint lets only `domain/<name>/api/` import it. A forgotten registration is a run-time error; `app.routes.spec.ts` opens every screen to catch it.
 - **OpenAPI stays at 3.1:** .NET 11 writes 3.2 by default, the generator reads 3.1 in beta, and 3.2 was not tested.
+- Lab 2.0.0 uses `oneOf` with a required discriminator on each variant. The [Lab transformer](../../lab/ScadaLab.Lab/Program.cs) narrows .NET's default `anyOf` because generator 7.28.0 flattened it into one interface with settings even for unreachable turbines.
 - A new domain is an entry in `openapitools.json` and two lines in the library's `package.json`.
 
 ## Rejected

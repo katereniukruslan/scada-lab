@@ -2,6 +2,16 @@
 
 Changes of the `alarms` OpenAPI document (`scada/openapi/ScadaLab.Scada_alarms.json`), the REST API of the alarms in the Operations module (ADR-0043). Versions follow ADR-0018. The version in C# is `AlarmsApi.Version`; the hub has [its own](alarms-hub-changelog.md).
 
+# [3.0.0] - 2027-01-01
+
+- Breaking change to acknowledgement. A missing, zero or negative occurrence number returns 400. A different positive occurrence of a known alarm still returns 409. Never acknowledge zero, the initial value before an alarm has ever been raised (ALARM-1).
+- The current list publishes positive Int64 values for `sequence` and `number`. The HMI rejects a list containing a counter above 9,007,199,254,740,991 because JavaScript could compare two distinct counters as equal.
+
+# [2.0.0] - 2027-01-01
+
+- Breaking change to `GET /api/v1/alarms`. Each occurrence has a required `state` discriminator. Active states `Unacknowledged` and `Acknowledged` omit `endedAt`. Only `ReturnedUnacknowledged` carries a required end timestamp. `Normal` is internal. The log, acknowledgement request and routes are unchanged.
+- Deploy with the updated HMI and reload older tabs. The updated HMI also reads the previous active shape with `endedAt: null`.
+
 # [1.1.0] - 2026-12-29
 
 - `GET /api/v1/alarms/log`: every line has `user`, the name of who acknowledged. `null` when it was no person, and for acknowledgements from before the SCADA had users. The server takes it from the session (ADR-0044).
