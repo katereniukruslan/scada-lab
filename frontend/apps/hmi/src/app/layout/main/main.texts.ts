@@ -25,7 +25,10 @@ export const MAIN_TEXTS = {
     } satisfies Record<ChannelState, string>,
 
     login: {
-        missing: { loading: '…', error: '–', result: 'Not logged in', stale: 'Not logged in' },
+        loading: 'Checking session…',
+        unavailable: 'Session unavailable',
+        signedOut: 'Not logged in',
+        lastUser: (name: string): string => `Last known user: ${name}`,
         button: (label: string): string => `User: ${label}`,
         title: 'Log in',
         present: (name: string): string => `${name} is logged in. The next user logs in over them.`,

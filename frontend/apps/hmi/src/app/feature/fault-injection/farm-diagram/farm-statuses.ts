@@ -3,17 +3,17 @@ import { formatNumber } from '@angular/common';
 import type { Condition, MimicStatuses, NodeStatus } from '@scadalab/mimic';
 
 import type { LoadState } from '../../../core/loadable';
+import { TagValue, type DataQuality } from '../../../domain/telemetry';
 import { QUALITY_REASON_SHORT_TEXTS, QUALITY_REASON_TEXTS } from '../../../pattern/telemetry';
-import { OVER_POWER_TEXTS } from '../../../pattern/turbine-power';
+import { OVER_POWER_TEXTS, scaleTopKw } from '../../../pattern/turbine-power';
 import { FARM_DIAGRAM_TEXTS } from './farm-diagram.texts';
 import { EQUIPMENT_NAMES } from './farm.scheme';
-import type { TurbineState, TurbineView } from './turbine-view';
+import type { TurbineView } from './turbine-view';
 
-const CONDITIONS: Record<TurbineState, Condition> = {
-    reliable: 'normal',
-    questionable: 'warning',
-    unreliable: 'critical',
-    'no-tag': 'unknown',
+const CONDITIONS: Record<DataQuality, Condition> = {
+    Good: 'normal',
+    Uncertain: 'warning',
+    Bad: 'critical',
 };
 
 export const MISSING_TEXTS: Record<LoadState, { readonly text: string; readonly label: string }> = {
@@ -36,15 +36,21 @@ export function farmStatuses(views: readonly TurbineView[], telemetry: LoadState
 }
 
 function turbineStatus(view: TurbineView): NodeStatus {
-    const value = valueText(view);
-    const overText = view.overPower === null || view.reason !== 'None' ? null : OVER_POWER_TEXTS[view.overPower];
+    const { power } = view;
+    const powerKw = power === null ? null : TagValue.lastKnown(power);
+    const value = power === null ? FARM_DIAGRAM_TEXTS.noTag : valueText(powerKw);
+    const reason = power?.reason ?? 'None';
+    const overText = view.overPower === null || reason !== 'None' ? null : OVER_POWER_TEXTS[view.overPower];
 
     return {
-        condition: CONDITIONS[view.state],
-        lines: [value, overText?.short ?? QUALITY_REASON_SHORT_TEXTS[view.reason]],
-        level: view.load,
+        condition: power === null ? 'unknown' : CONDITIONS[power.quality],
+        lines: [value, overText?.short ?? QUALITY_REASON_SHORT_TEXTS[reason]],
+        level:
+            powerKw === null || power?.quality === 'Bad'
+                ? null
+                : Math.min(1, Math.max(0, powerKw / scaleTopKw(view.turbine))),
         zones: view.zones,
-        label: [view.turbine.id, value, overText?.full ?? QUALITY_REASON_TEXTS[view.reason]]
+        label: [view.turbine.id, value, overText?.full ?? QUALITY_REASON_TEXTS[reason]]
             .filter((part) => part !== '')
             .join(', '),
     };
@@ -56,8 +62,7 @@ function emptyStatus({ turbine, zones }: TurbineView, telemetry: LoadState): Nod
     return { condition: 'unknown', lines: [text], level: null, zones, label: `${turbine.id}, ${label}` };
 }
 
-function valueText({ state, powerKw }: TurbineView): string {
-    if (state === 'no-tag') return FARM_DIAGRAM_TEXTS.noTag;
+function valueText(powerKw: number | null): string {
     if (powerKw === null) return FARM_DIAGRAM_TEXTS.noData;
 
     return `${formatNumber(powerKw, 'en-US', '1.0-0')} ${FARM_DIAGRAM_TEXTS.unit}`;

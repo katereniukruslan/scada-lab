@@ -11,13 +11,17 @@
             <hmi-notice-text [notice]="{ level: 'warning', text: session.error }" />
             <p>{{ texts.tryingAgain }}</p>
         }
-        @default {
-            @let user = session.state === 'stale' ? session.last : session.value;
-
-            @if (user !== null) {
+        @case ('stale') {
+            <hmi-notice-text [notice]="{ level: 'warning', text: texts.unconfirmed }" />
+        }
+        @case ('result') {
+            @if (session.value; as user) {
                 <p>{{ texts.mayNotRead(user.name) }}</p>
             }
-            <hmi-login-form />
         }
+    }
+
+    @if (session.state === 'stale' || session.state === 'result') {
+        <hmi-login-form />
     }
 </main>

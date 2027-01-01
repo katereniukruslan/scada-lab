@@ -66,14 +66,7 @@ export class TrendsView {
         Loadable.map(this.history(), ({ from, to, spans }) => ({
             from,
             to,
-            spans: spans.map((span) => ({
-                from: span.from,
-                to: span.to,
-                min: span.min,
-                max: span.max,
-                mean: span.mean,
-                state: VALUE_STATES[span.quality],
-            })),
+            spans: spans.map(({ quality, ...span }) => ({ ...span, state: VALUE_STATES[quality] })),
         })),
     );
 

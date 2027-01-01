@@ -26,22 +26,31 @@ export class FaultPanel {
     protected readonly placeholder = computed(() => {
         const id = this.selected();
 
-        if (id === null || Loadable.lastKnownOr(this.lab.turbines(), null) === null) return FAULT_INJECTION_TEXTS.hint;
+        if (id === null || !Loadable.hasValue(this.lab.turbines())) return FAULT_INJECTION_TEXTS.hint;
 
         return FAULT_INJECTION_TEXTS.notRunning(id);
     });
+    protected readonly disabled = computed(() => this.turbine()?.state !== 'reachable');
+    // An old list is made new in a moment, and a disabled button would lose the focus meanwhile.
     protected readonly busy = computed(() => {
-        const id = this.selected();
+        const turbine = this.turbine();
 
-        return this.lab.turbines().state !== 'result' || (id !== null && this.lab.isBusy(id));
+        return turbine?.state === 'reachable' && (this.lab.isBusy(turbine.id) || !this.lab.canControl(turbine.id));
     });
 
     protected readonly notice = computed((): Notice | null => {
         const data = this.lab.turbines();
-        const failed = this.lab.failed();
+        const status = loadableNotice(data, FAULT_INJECTION_TEXTS.loading);
+        const issues = this.lab.commandIssues();
 
-        if (data.state !== 'result') return loadableNotice(data, FAULT_INJECTION_TEXTS.loading);
-        if (failed !== null) return { level: 'warning', text: FAULT_INJECTION_TEXTS.failed(failed) };
+        if (issues.length > 0) {
+            const messages = issues.map(({ id, outcome }) => FAULT_INJECTION_TEXTS[outcome](id));
+
+            if (status) messages.unshift(status.text);
+
+            return { level: status?.level === 'critical' ? 'critical' : 'warning', text: messages.join(' ') };
+        }
+        if (!Loadable.isCurrent(data)) return status;
 
         return data.value.length === 0 ? { level: 'warning', text: FAULT_INJECTION_TEXTS.noTurbines } : null;
     });
@@ -65,8 +74,12 @@ export class FaultPanel {
     }
 }
 
-function faultsOf({ reachable, offline, windHeldMs, powerPercent }: LabTurbine): string {
-    if (!reachable) return FAULT_INJECTION_TEXTS.notAnswering;
+function faultsOf(turbine: LabTurbine): string {
+    console.info('Inspecting turbine for faults:', turbine);
+
+    if (turbine.state !== 'reachable') return FAULT_INJECTION_TEXTS.notAnswering;
+
+    const { offline, windSpeedMs: windHeldMs, powerPercent } = turbine.overrides;
     const faults = [
         ...(offline ? [FAULT_INJECTION_TEXTS.disconnectedFault] : []),
         ...(windHeldMs === null ? [] : [FAULT_INJECTION_TEXTS.windFault(windHeldMs)]),

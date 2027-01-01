@@ -19,7 +19,29 @@ export class LoginStatus {
 
     protected readonly name = computed(() => Loadable.lastKnownOr(this.store.session(), null)?.name ?? null);
 
-    protected readonly label = computed(() => this.name() ?? this.texts.missing[this.store.session().state]);
+    // LIVE-2: a cached session cannot confirm the current identity or logout.
+    protected readonly label = computed(() => {
+        const session = this.store.session();
+
+        switch (session.state) {
+            case 'loading':
+                return this.texts.loading;
+            case 'error':
+                return this.texts.unavailable;
+            case 'result':
+                return session.value?.name ?? this.texts.signedOut;
+            case 'stale':
+                return session.last === null ? this.texts.unavailable : this.texts.lastUser(session.last.name);
+        }
+    });
+
+    protected readonly description = computed(() => {
+        const session = this.store.session();
+
+        return Loadable.isCurrent(session) && session.value !== null
+            ? this.texts.present(session.value.name)
+            : this.label();
+    });
 
     protected async logOut(dialog: HTMLDialogElement): Promise<void> {
         if (await this.store.logOut()) {

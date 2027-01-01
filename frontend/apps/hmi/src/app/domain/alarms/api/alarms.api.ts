@@ -4,7 +4,7 @@ import { map, type Observable } from 'rxjs';
 
 import { AlarmsService } from '@scadalab/api/alarms';
 
-import type { Alarm, AlarmList, AlarmLogLine } from '../model/alarm';
+import type { AlarmList, AlarmLogLine, AlarmOccurrenceId } from '../model/alarm';
 import { toAlarmList, toAlarmLogLine } from './alarm.mapper';
 
 @Injectable()
@@ -15,7 +15,7 @@ export class AlarmsApi {
         return this.client.getAlarms().pipe(map(toAlarmList));
     }
 
-    public acknowledge({ id, number }: Alarm): Observable<unknown> {
+    public acknowledge({ id, number }: AlarmOccurrenceId): Observable<unknown> {
         return this.client.acknowledgeAlarm(id, { number });
     }
 

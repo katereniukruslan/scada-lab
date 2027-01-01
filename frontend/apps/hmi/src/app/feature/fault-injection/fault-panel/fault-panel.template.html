@@ -24,6 +24,7 @@
     [class.hmi-stale]="lab.turbines().state === 'stale'"
     [turbine]="turbine()"
     [placeholder]="placeholder()"
+    [disabled]="disabled()"
     [busy]="busy()"
     (offlineChange)="setOffline($event)"
     (windChange)="setWind($event)"

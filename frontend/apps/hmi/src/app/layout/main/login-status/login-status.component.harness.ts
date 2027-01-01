@@ -6,6 +6,8 @@ import type { LoginStatus } from './login-status.component';
 const ELEMENTS = {
     user: 'user',
     dialog: 'login-dialog',
+    status: 'session-status',
+    cancel: 'cancel-login',
     login: 'login',
     password: 'password',
     error: 'login-error',
@@ -24,6 +26,18 @@ export class LoginStatusHarness {
 
     public header(): string {
         return this.elements.text(ELEMENTS.user);
+    }
+
+    public label(): string | null {
+        return this.elements.get(ELEMENTS.user).getAttribute('aria-label');
+    }
+
+    public status(): string {
+        return this.elements.text(ELEMENTS.status);
+    }
+
+    public async cancel(): Promise<void> {
+        await this.click(ELEMENTS.cancel);
     }
 
     public isOpen(): boolean {

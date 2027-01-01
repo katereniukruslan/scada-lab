@@ -1,6 +1,6 @@
 import type { TimeFormat } from '../time-format/time-format';
 import type { ValueState } from '../value-display/value-display.component';
-import type { TrendSpan } from './trend-span';
+import type { TrendSpan, TrendStatistics } from './trend-span';
 
 export interface TimeRange {
     readonly from: Date;
@@ -13,14 +13,11 @@ export interface ValueScale {
     readonly ticks: readonly number[];
 }
 
-export interface TrendSegment {
-    readonly from: Date;
-    readonly to: Date;
-    readonly kind: ValueState | 'gap';
-    readonly min: number | null;
-    readonly max: number | null;
-    readonly mean: number | null;
-}
+export type TrendSegment = TimeRange &
+    (
+        | ({ readonly kind: ValueState } & TrendStatistics)
+        | { readonly kind: 'gap'; readonly min: null; readonly max: null; readonly mean: null }
+    );
 
 export interface TrendZone {
     readonly kind: Exclude<TrendSegment['kind'], 'reliable'>;
@@ -42,11 +39,6 @@ export interface TrendColumns {
     readonly lines: readonly (readonly (number | null)[])[];
 }
 
-interface ValuedSpan extends TrendSpan {
-    readonly min: number;
-    readonly max: number;
-}
-
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
@@ -62,7 +54,8 @@ export function valueScale(spans: readonly TrendSpan[]): ValueScale | null {
     let low = Infinity;
     let high = -Infinity;
 
-    for (const { min, max } of spans.filter(hasValue)) {
+    for (const { min, max } of spans) {
+        if (min === null) continue;
         low = Math.min(low, min);
         high = Math.max(high, max);
     }
@@ -120,10 +113,10 @@ export function trendSegments(spans: readonly TrendSpan[], range: TimeRange): re
         if (to > covered) segments.push({ from: covered, to, kind: 'gap', min: null, max: null, mean: null });
     };
 
-    for (const { from, to, state, min, max, mean } of spans) {
-        addGap(from);
-        segments.push({ from, to, kind: state, min, max, mean });
-        covered = to;
+    for (const { state, ...span } of spans) {
+        addGap(span.from);
+        segments.push({ ...span, kind: state });
+        covered = span.to;
     }
     addGap(range.to);
 
@@ -186,10 +179,6 @@ export function timeWithin(ms: number, { from, to }: TimeRange): Date {
 
 export function timeShare(time: Date, { from, to }: TimeRange): number {
     return round((100 * (time.getTime() - from.getTime())) / (to.getTime() - from.getTime()));
-}
-
-function hasValue(span: TrendSpan): span is ValuedSpan {
-    return span.min !== null && span.max !== null;
 }
 
 function roundStep(step: number): number {

@@ -1,43 +1,19 @@
-import { TagValue, type QualityReason, type TagsByName } from '../../../domain/telemetry';
+import type { TagsByName, TagValue } from '../../../domain/telemetry';
 import { overPowerLevel, powerZones, scaleTopKw } from '../../../pattern/turbine-power';
 import type { DeviationLevel, IndicatorZone } from '../../../ui';
 import type { FarmTurbine } from './farm.scheme';
 
-export type TurbineState = 'reliable' | 'questionable' | 'unreliable' | 'no-tag';
-
 export interface TurbineView {
     readonly turbine: FarmTurbine;
-    readonly state: TurbineState;
-    readonly powerKw: number | null;
-    readonly load: number | null;
-    readonly reason: QualityReason;
+    readonly power: TagValue | null;
     readonly zones: readonly IndicatorZone[];
     readonly overPower: DeviationLevel | null;
 }
 
-const STATES = { Good: 'reliable', Uncertain: 'questionable', Bad: 'unreliable' } as const;
-
-export function turbineView(turbine: FarmTurbine, power: TagValue | undefined): TurbineView {
-    if (power === undefined) {
-        return { turbine, state: 'no-tag', powerKw: null, load: null, reason: 'None', zones: [], overPower: null };
-    }
-    const powerKw = TagValue.lastKnown(power);
-    const current = power.quality === 'Bad' ? null : powerKw;
-
-    return {
-        turbine,
-        state: STATES[power.quality],
-        powerKw,
-        load: current === null ? null : Math.min(1, Math.max(0, current / scaleTopKw(turbine))),
-        reason: power.reason,
-        zones: [],
-        overPower: null,
-    };
-}
-
 export function turbineViews(turbines: readonly FarmTurbine[], tags: TagsByName): readonly TurbineView[] {
     return turbines.map((turbine) => ({
-        ...turbineView(turbine, tags.get(`${turbine.id}.ActivePower`)),
+        turbine,
+        power: tags.get(`${turbine.id}.ActivePower`) ?? null,
         overPower: overPowerLevel(tags, turbine.id),
         zones: powerZones(tags, turbine).map((zone) => ({
             ...zone,
@@ -56,7 +32,8 @@ export interface FarmOutput {
 
 /** A sum of turbine values, not a meter reading: losses in cables and the transformer are not in it. */
 export function farmOutput(views: readonly TurbineView[]): FarmOutput {
-    const values = views.flatMap((view) => (view.state === 'reliable' && view.powerKw !== null ? [view.powerKw] : []));
+    // TAG-9: only Good measurements contribute to the farm total.
+    const values = views.flatMap(({ power }) => (power?.quality === 'Good' ? [power.value] : []));
 
     return {
         powerKw: values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0),

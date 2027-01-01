@@ -1,13 +1,13 @@
 :host {
     display: block;
-    padding-block: 0.75rem 1rem;
+    padding-block: var(--hmi-space-md) var(--hmi-space-lg);
     border-block-end: 1px solid var(--hmi-color-border);
 }
 
 ol {
     display: flex;
     flex-wrap: wrap;
-    margin: 0 0 0.25rem;
+    margin: 0 0 var(--hmi-space-xs);
     padding: 0;
     list-style: none;
     font: var(--hmi-font-caption);
@@ -16,7 +16,7 @@ ol {
 
 li + li::before {
     content: '›';
-    padding-inline: 0.5rem;
+    padding-inline: var(--hmi-space-sm);
 }
 
 h1 {
@@ -26,7 +26,7 @@ h1 {
 }
 
 p {
-    margin: 0.25rem 0 0;
+    margin: var(--hmi-space-xs) 0 0;
     font: var(--hmi-font-body);
     color: var(--hmi-color-text-secondary);
 }

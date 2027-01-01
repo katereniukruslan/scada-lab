@@ -22,7 +22,7 @@ async function render(session: Loadable<Session | null>) {
     const fixture = TestBed.createComponent(LoginStatus);
     await fixture.whenStable();
 
-    return { store, user: new LoginStatusHarness(fixture) };
+    return { fixture, store, user: new LoginStatusHarness(fixture) };
 }
 
 describe('LoginStatus', () => {
@@ -44,13 +44,42 @@ describe('LoginStatus', () => {
     });
 
     it.each([
-        ['…', Loadable.loading],
-        ['–', { state: 'error', error: 'why' }],
+        ['Checking session…', Loadable.loading],
+        ['Session unavailable', { state: 'error', error: 'why' }],
         ['Not logged in', Loadable.result(null)],
         ['Anna Nowak', Loadable.result(ANNA)],
-        ['Anna Nowak', { state: 'stale', last: ANNA, error: null }],
+        ['Session unavailable', { state: 'stale', last: null, error: 'Offline' }],
+        ['Last known user: Anna Nowak', { state: 'stale', last: ANNA, error: null }],
     ] as const)('shows %s in the header', async (text, session) => {
         expect((await render(session)).user.header()).toBe(text);
+    });
+
+    it('LIVE-2: reports a failed refresh in the open dialog and header until the session recovers', async () => {
+        const { fixture, store, user } = await render(Loadable.result(ANNA));
+        await user.open();
+        expect(user.status()).toContain('Anna Nowak is logged in');
+        store.session.update((session) => Loadable.afterFailure(session, 'Offline'));
+        await fixture.whenStable();
+        expect(user.status()).toBe('Last known user: Anna Nowak');
+        expect(user.header()).toBe(user.status());
+        expect(user.label()).toContain(user.status());
+        expect(user.offersLogout()).toBe(true);
+
+        store.session.set(Loadable.result(null));
+        await fixture.whenStable();
+        expect(user.status()).toBe('Not logged in');
+        expect(user.header()).toBe(user.status());
+        expect(user.offersLogout()).toBe(false);
+        await user.cancel();
+        expect(user.isOpen()).toBe(false);
+        expect(store.logOut).not.toHaveBeenCalled();
+    });
+
+    it('LIVE-2: an unconfirmed anonymous session cannot establish logout', async () => {
+        const { user } = await render(Loadable.toStale(Loadable.result(null)));
+        await user.open();
+        expect(user.status()).toBe('Session unavailable');
+        expect(user.offersLogout()).toBe(false);
     });
 
     it('closes after a login and keeps no password', async () => {

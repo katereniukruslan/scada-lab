@@ -33,6 +33,16 @@ describe('RetrySchedule (ADR-0025)', () => {
         vi.useRealTimers();
     });
 
+    it('keeps the first deadline and counts a burst of notifications as one failure', () => {
+        const { schedule, attempt, pause } = setUp();
+        schedule.scheduleIfIdle();
+        vi.advanceTimersByTime(900);
+        schedule.scheduleIfIdle();
+        vi.advanceTimersByTime(100);
+        expect(attempt).toHaveBeenCalledTimes(1);
+        expect(pause()).toBe(2_000);
+    });
+
     it('waits longer after every failure, up to the cap, and from the start after a recovery', () => {
         const { schedule, pause } = setUp();
 

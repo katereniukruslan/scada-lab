@@ -1,6 +1,7 @@
 import { tagsByName, TagValue, type DataQuality, type QualityReason } from '../../../domain/telemetry';
+import { farmStatuses } from './farm-statuses';
 import { FARM_TURBINES } from './farm.scheme';
-import { farmOutput, turbineView, turbineViews } from './turbine-view';
+import { farmOutput, turbineViews } from './turbine-view';
 
 const WTG01 = { id: 'WTG01', ratedKw: 3600, maxKw: 3760 };
 
@@ -19,47 +20,80 @@ function power(value: number | null, quality: DataQuality = 'Good', reason: Qual
     });
 }
 
-describe('turbineView', () => {
+function status(tag?: TagValue) {
+    const views = turbineViews([WTG01], tagsByName(tag === undefined ? [] : [tag]));
+
+    return farmStatuses(views, 'result').nodes.get(WTG01.id);
+}
+
+describe('turbineViews', () => {
+    it('keeps the original reading and independent limits even if a power tag is missing', () => {
+        const tag = power(1800);
+        const views = turbineViews(FARM_TURBINES, tagsByName([tag]));
+
+        expect(views[0]?.power).toBe(tag);
+        expect(views[1]?.power).toBeNull();
+        expect(views[1]?.zones.length).toBeGreaterThan(0);
+    });
+
     it.each([
         ['half of the scale', 2000, 0.5],
         ['a storm stop: a real 0', 0, 0],
         ['above the scale: the bar stays full', 5000, 1],
         ['own consumption: the bar stays empty', -20, 0],
     ])('%s', (_case, value, load) => {
-        expect(turbineView(WTG01, power(value))).toMatchObject({ state: 'reliable', powerKw: value, load });
+        expect(status(power(value))).toMatchObject({ condition: 'normal', level: load });
     });
 
     it('a lost turbine keeps its last value but shows no load', () => {
-        expect(turbineView(WTG01, power(1800, 'Bad', 'DeviceUnreachable'))).toMatchObject({
-            state: 'unreliable',
-            powerKw: 1800,
-            load: null,
-            reason: 'DeviceUnreachable',
+        expect(status(power(1800, 'Bad', 'DeviceUnreachable'))).toMatchObject({
+            condition: 'critical',
+            label: 'WTG01, 1,800 kW, The gateway has no communication with the device',
+            level: null,
         });
     });
 
     it('a frozen turbine is questionable, its load is still shown', () => {
-        expect(turbineView(WTG01, power(2000, 'Uncertain', 'DeviceStale'))).toMatchObject({
-            state: 'questionable',
-            load: 0.5,
+        expect(status(power(2000, 'Uncertain', 'DeviceStale'))).toMatchObject({
+            condition: 'warning',
+            label: 'WTG01, 2,000 kW, Device heartbeat frozen',
+            level: 0.5,
         });
     });
 
     it('a turbine without a tag or without a value never becomes 0', () => {
-        expect(turbineView(WTG01, undefined)).toMatchObject({ state: 'no-tag', powerKw: null, load: null });
-        expect(turbineView(WTG01, power(null, 'Bad', 'NoDataYet'))).toMatchObject({ powerKw: null, load: null });
+        expect(status()).toMatchObject({ condition: 'unknown', label: 'WTG01, No tag', level: null });
+        expect(status(power(null, 'Bad', 'NoDataYet'))).toMatchObject({
+            condition: 'critical',
+            label: 'WTG01, No data, Not polled yet',
+            level: null,
+        });
     });
 });
 
 describe('farmOutput', () => {
     it('sums the reliable turbines only and says how many they are', () => {
-        const views = [turbineView(WTG01, power(1000)), turbineView(WTG01, power(1800, 'Bad', 'CommFailure'))];
-
-        expect(farmOutput(views)).toEqual({ powerKw: 1000, reliable: 1, total: 2, ratedKw: 7200 });
+        const tags = tagsByName([
+            power(1000),
+            { ...power(1800, 'Bad', 'CommFailure'), name: 'WTG02.ActivePower' },
+            { ...power(2000, 'Uncertain', 'DeviceStale'), name: 'WTG03.ActivePower' },
+        ]);
+        expect(farmOutput(turbineViews(FARM_TURBINES, tags))).toEqual({
+            powerKw: 1000,
+            reliable: 1,
+            total: 8,
+            ratedKw: 31_200,
+        });
     });
 
     it('has no sum when nothing is reliable', () => {
-        expect(farmOutput([turbineView(WTG01, undefined)]).powerKw).toBeNull();
+        const tags = tagsByName([power(1800, 'Bad', 'CommFailure')]);
+        expect(farmOutput(turbineViews([WTG01], tags)).powerKw).toBeNull();
+    });
+
+    it('counts a Good zero as a measurement', () => {
+        const views = turbineViews([WTG01], tagsByName([power(0)]));
+        expect(farmOutput(views)).toMatchObject({ powerKw: 0, reliable: 1 });
     });
 });
 

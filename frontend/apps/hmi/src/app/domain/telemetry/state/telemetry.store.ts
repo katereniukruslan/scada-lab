@@ -1,6 +1,6 @@
 import { computed, ErrorHandler, inject } from '@angular/core';
 
-import { pipe, switchMap, tap } from 'rxjs';
+import { pipe, Subject, switchMap, takeUntil, tap } from 'rxjs';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import { rxMethod, type RxMethod } from '@ngrx/signals/rxjs-interop';
 
@@ -64,6 +64,7 @@ export const TelemetryStore = signalStore(
             if (store._stream.state() === 'connected') startOver(errorOf(store._telemetry()));
         });
 
+        const overflow = new Subject<void>();
         const requestSnapshot: RxMethod<void> = rxMethod(
             pipe(
                 switchMap(() =>
@@ -75,6 +76,7 @@ export const TelemetryStore = signalStore(
                             },
                         )
                         .pipe(
+                            takeUntil(overflow),
                             tap((snapshot) => {
                                 // While messages keep failing the contract, a snapshot that worked is not a recovery.
                                 if (store._rejected().length === 0) retries.recovered();
@@ -100,9 +102,18 @@ export const TelemetryStore = signalStore(
             const current = store._telemetry();
 
             if (current.phase === 'connecting' || current.phase === 'failed') return;
-            const { state, requestSnapshot: isGap } = advance(current);
+            const { state, snapshot } = advance(current);
 
-            if (isGap) startOver(null);
+            if (snapshot === 'retry') {
+                // LIVE-4: the in-flight snapshot may predate discarded changes.
+                overflow.next();
+                fail('Too many telemetry changes arrived while loading. Retrying automatically.');
+                retries.failed();
+
+                return;
+            }
+
+            if (snapshot === 'now') startOver(null);
             else if (state.phase === 'synced') patchState(store, { _telemetry: state });
             else patchState(store, { _telemetry: { ...state, last: lastSynced(current), error: errorOf(current) } });
         }

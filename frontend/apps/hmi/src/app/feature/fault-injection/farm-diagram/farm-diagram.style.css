@@ -1,7 +1,7 @@
 :host {
     display: grid;
     grid-template: auto auto / minmax(0, 1fr);
-    row-gap: 0.75rem;
+    row-gap: var(--hmi-space-md);
 }
 
 .output {

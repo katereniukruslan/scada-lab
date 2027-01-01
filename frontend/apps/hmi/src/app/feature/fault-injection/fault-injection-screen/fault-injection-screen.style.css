@@ -1,7 +1,7 @@
 .sections {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
+    gap: var(--hmi-space-xl);
 }
 
 hmi-farm-diagram {
@@ -11,7 +11,7 @@ hmi-farm-diagram {
 section {
     display: grid;
     grid-template: auto auto / minmax(0, 1fr);
-    gap: 0.75rem;
+    gap: var(--hmi-space-md);
     align-content: start;
 }
 

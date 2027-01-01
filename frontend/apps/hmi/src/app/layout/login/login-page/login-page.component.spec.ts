@@ -21,7 +21,7 @@ async function render(first: Loadable<Session | null>) {
     await fixture.whenStable();
     const element = hostElement(fixture);
 
-    return { element, page: elements(element) };
+    return { fixture, store, element, page: elements(element) };
 }
 
 describe('LoginPage', () => {
@@ -31,6 +31,24 @@ describe('LoginPage', () => {
         expect(page.has(ELEMENTS.form)).toBe(false);
         expect(element.textContent).toContain('No answer.');
         expect(element.textContent).toContain('Trying again automatically.');
+    });
+
+    it('LIVE-2: avoids claiming a cached user is logged in or lacks permission', async () => {
+        const { element, page } = await render(Loadable.toStale(Loadable.result({ name: 'Anna', permissions: [] })));
+        expect(element.textContent).toContain('The current session could not be verified.');
+        expect(element.textContent).not.toContain('is logged in');
+        expect(page.has(ELEMENTS.form)).toBe(true);
+    });
+
+    it('keeps the login form mounted during a failed refresh and recovery', async () => {
+        const { fixture, store, page } = await render(Loadable.result(null));
+        const form = page.get(ELEMENTS.form);
+        store.session.update((session) => Loadable.afterFailure(session, 'Offline'));
+        await fixture.whenStable();
+        expect(page.get(ELEMENTS.form)).toBe(form);
+        store.session.set(Loadable.result(null));
+        await fixture.whenStable();
+        expect(page.get(ELEMENTS.form)).toBe(form);
     });
 
     it('tells a user without a role why they see no plant', async () => {

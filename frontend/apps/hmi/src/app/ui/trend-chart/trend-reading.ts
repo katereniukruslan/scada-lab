@@ -19,8 +19,7 @@ function value(min: number, max: number, { locale, unit }: ValueWords): string {
 
 function segment({ kind, min, max, mean }: TrendSegment, words: ValueWords & { readonly gap: string }): string {
     if (kind === 'gap') return words.gap;
-    const text =
-        min === null || max === null || mean === null ? TREND_CHART_TEXTS.noValue : span(min, max, mean, words);
+    const text = min === null ? TREND_CHART_TEXTS.noValue : span(min, max, mean, words);
 
     return kind === 'reliable' ? text : `${text} (${TREND_CHART_TEXTS.states[kind].toLowerCase()})`;
 }

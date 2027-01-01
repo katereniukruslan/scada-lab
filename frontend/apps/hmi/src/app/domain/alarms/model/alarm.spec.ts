@@ -1,19 +1,41 @@
-import { countByPriority, inOrderOfImportance, type Alarm, type AlarmPriority, type AlarmState } from './alarm';
+import { expectTypeOf } from 'vitest';
+
+import {
+    countByPriority,
+    inOrderOfImportance,
+    occurrence,
+    type Alarm,
+    type AlarmPriority,
+    type AlarmState,
+} from './alarm';
 
 function alarm(id: string, priority: AlarmPriority, state: AlarmState, minute: number): Alarm {
-    return {
+    const raisedAt = new Date(Date.UTC(2026, 11, 27, 12, minute));
+    const fields = {
         id,
         subject: id,
-        condition: 'NoData',
+        condition: 'NoData' as const,
         priority,
-        state,
         number: 1,
-        raisedAt: new Date(Date.UTC(2026, 11, 27, 12, minute)),
-        endedAt: null,
+        raisedAt,
     };
+
+    return state === 'ReturnedUnacknowledged'
+        ? { ...fields, state, endedAt: new Date(raisedAt.getTime() + 1000) }
+        : { ...fields, state, endedAt: null };
 }
 
 describe('alarms', () => {
+    it('ALARM-1: identifies an occurrence with just the alarm ID and number', () => {
+        expect(occurrence({ id: 'a', number: 1 })).not.toBe(occurrence({ id: 'a', number: 2 }));
+    });
+
+    it('ALARM-3: an ended alarm must carry an end time', () => {
+        type Returned = Extract<Alarm, { state: 'ReturnedUnacknowledged' }>;
+        expectTypeOf<Returned['endedAt']>().toEqualTypeOf<Date>();
+        expectTypeOf<Omit<Returned, 'endedAt'> & { endedAt: null }>().not.toExtend<Alarm>();
+    });
+
     it('stand by priority, then the newest first; an acknowledgement moves none', () => {
         const before = [
             alarm('old', 'Medium', 'Unacknowledged', 1),
@@ -21,7 +43,9 @@ describe('alarms', () => {
             alarm('new', 'Medium', 'Unacknowledged', 5),
             alarm('high', 'High', 'Unacknowledged', 0),
         ];
-        const after = before.map((one): Alarm => (one.id === 'new' ? { ...one, state: 'Acknowledged' } : one));
+        const after = before.map((one): Alarm =>
+            one.id === 'new' ? { ...one, state: 'Acknowledged', endedAt: null } : one,
+        );
 
         expect(inOrderOfImportance(before).map(({ id }) => id)).toEqual(['high', 'new', 'old', 'low']);
         expect(inOrderOfImportance(after).map(({ id }) => id)).toEqual(['high', 'new', 'old', 'low']);

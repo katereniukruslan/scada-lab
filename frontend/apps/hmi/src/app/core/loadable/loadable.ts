@@ -9,6 +9,14 @@ export type LoadState = Loadable<unknown>['state'];
 
 const loading = { state: 'loading' } as const satisfies Loadable<never>;
 
+function isCurrent<TData>(data: Loadable<TData>) {
+    return data.state === 'result';
+}
+
+function hasValue<TData>(data: Loadable<TData>) {
+    return data.state === 'result' || data.state === 'stale';
+}
+
 function result<TData>(value: TData): Loadable<TData> {
     return { state: 'result', value };
 }
@@ -50,20 +58,16 @@ function map<TData, TResult>(data: Loadable<TData>, change: (value: TData) => TR
 }
 
 function lastKnownOr<TData, TFallback>(data: Loadable<TData>, fallback: TFallback): TData | TFallback {
-    switch (data.state) {
-        case 'loading':
-        case 'error':
-            return fallback;
-        case 'result':
-            return data.value;
-        case 'stale':
-            return data.last;
-    }
+    if (!hasValue(data)) return fallback;
+
+    return isCurrent(data) ? data.value : data.last;
 }
 
 export const Loadable = {
     loading,
     result,
+    isCurrent,
+    hasValue,
     toStale,
     afterFailure,
     map,

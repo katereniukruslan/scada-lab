@@ -1,11 +1,13 @@
-export interface HistorySpan {
+// HistorySpan in TagHistoryResponse.cs: all statistics are absent together, regardless of quality.
+type HistoryStatistics =
+    | { readonly min: number; readonly max: number; readonly mean: number }
+    | { readonly min: null; readonly max: null; readonly mean: null };
+
+export type HistorySpan = HistoryStatistics & {
     readonly from: Date;
     readonly to: Date;
-    readonly min: number | null;
-    readonly max: number | null;
-    readonly mean: number | null;
     readonly quality: 'Good' | 'Uncertain' | 'Bad';
-}
+};
 
 export interface TagHistory {
     readonly from: Date;

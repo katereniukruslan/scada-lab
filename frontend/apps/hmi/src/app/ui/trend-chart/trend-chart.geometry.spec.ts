@@ -15,8 +15,17 @@ import type { TrendSpan } from './trend-span';
 const at = (minute: number): Date => new Date(Date.UTC(2026, 11, 26, 10, minute));
 const RANGE = { from: at(0), to: at(100) };
 
-function span(from: number, to: number, value: number | null, more: Partial<TrendSpan> = {}): TrendSpan {
-    return { from: at(from), to: at(to), min: value, max: value, mean: value, state: 'reliable', ...more };
+function span(
+    from: number,
+    to: number,
+    value: number | null,
+    more: { state?: TrendSpan['state']; max?: number; mean?: number } = {},
+): TrendSpan {
+    const interval = { from: at(from), to: at(to), state: more.state ?? 'reliable' };
+
+    return value === null
+        ? { ...interval, min: null, max: null, mean: null }
+        : { ...interval, min: value, max: more.max ?? value, mean: more.mean ?? value };
 }
 
 describe('valueScale', () => {

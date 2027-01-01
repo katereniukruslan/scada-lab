@@ -1,11 +1,6 @@
 <hmi-screen-frame [notice]="notice()">
     <h2>{{ texts.list }}</h2>
-    <hmi-alarm-table
-        [alarms]="store.alarms()"
-        [canAcknowledge]="may('alarms.acknowledge')"
-        [isBusy]="isBusy"
-        (acknowledged)="store.acknowledge($event)"
-    />
+    <hmi-alarm-table [alarms]="alarms()" (acknowledged)="store.acknowledge($event)" />
 
     <h2>{{ texts.log }}</h2>
     <hmi-alarm-log [page]="log()" [isNewest]="before() === null" />

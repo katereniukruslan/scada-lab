@@ -2,7 +2,7 @@ import { DestroyRef, Directive, ElementRef, inject, input, Renderer2 } from '@an
 
 @Directive({
     selector: 'button[hmiBusy]',
-    host: { '[attr.aria-disabled]': 'hmiBusy()' },
+    host: { '[attr.aria-disabled]': 'hmiBusy() || null' },
 })
 export class Busy {
     public readonly hmiBusy = input.required<boolean>();

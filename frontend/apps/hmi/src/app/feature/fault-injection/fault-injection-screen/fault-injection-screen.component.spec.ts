@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { elements, hostElement, provideFake } from '../../../../testing';
 import { ConnectionStore } from '../../../core/channels';
 import { Loadable } from '../../../core/loadable';
-import { LabStore, type LabTurbine } from '../../../domain/lab';
+import { LabStore, type LabCommandIssue, type LabTurbine } from '../../../domain/lab';
 import { tagsByName, TagValue, TelemetryStore } from '../../../domain/telemetry';
 import { FaultInjectionScreen } from './fault-injection-screen.component';
 
@@ -21,8 +21,16 @@ const POWER = TagValue.of({
     receivedTimestamp: AT,
 });
 
-function turbine(id: string, changes: Partial<LabTurbine> = {}): LabTurbine {
-    return { id, reachable: true, offline: false, windSpeedMs: 9, windHeldMs: null, powerPercent: null, ...changes };
+function turbine(
+    id: string,
+    changes: Partial<Extract<LabTurbine, { state: 'reachable' }>['overrides']> = {},
+): LabTurbine {
+    return {
+        id,
+        state: 'reachable',
+        windSpeedMs: 9,
+        overrides: { offline: false, windSpeedMs: null, powerPercent: null, ...changes },
+    };
 }
 
 const ELEMENTS = {
@@ -41,8 +49,9 @@ async function render(turbines: readonly LabTurbine[]) {
     const telemetry = { data: signal(Loadable.result({ sequence: 1, tags: tagsByName([POWER]) })) };
     const lab = {
         turbines: signal(Loadable.result(turbines)),
+        canControl: signal(true),
         isBusy: () => false,
-        failed: signal(null),
+        commandIssues: signal<readonly LabCommandIssue[]>([]),
         refresh: () => commands.push('refresh'),
         setOffline: (...command: unknown[]) => commands.push(command),
         setWind: (...command: unknown[]) => commands.push(command),
@@ -64,7 +73,7 @@ async function render(turbines: readonly LabTurbine[]) {
         await fixture.whenStable();
     };
 
-    return { screen, node, lab, commands, click, fixture };
+    return { screen, node, lab, telemetry, commands, click, fixture };
 }
 
 describe('FaultInjectionScreen', () => {
@@ -101,16 +110,37 @@ describe('FaultInjectionScreen', () => {
         expect(screen.text(ELEMENTS.state)).toBe('WTG05 does not run on this machine.');
     });
 
+    it('disables the commands of a turbine that does not respond', async () => {
+        const { screen, lab, click } = await render([{ id: 'WTG04', state: 'unreachable' }]);
+        lab.canControl.set(false);
+
+        await click(screen.all(ELEMENTS.turbine)[0]);
+
+        expect(screen.get(ELEMENTS.connection, HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('CMD-3: SCADA telemetry loss still allows reconnecting a simulator through Lab', async () => {
+        const { screen, telemetry, commands, click, fixture } = await render([turbine('WTG01', { offline: true })]);
+        await click(screen.all(ELEMENTS.turbine)[0]);
+        telemetry.data.update(Loadable.toStale);
+        await fixture.whenStable();
+        screen.get(ELEMENTS.connection, HTMLButtonElement).click();
+        expect(commands).toEqual([['WTG01', false]]);
+    });
+
     it('LIVE-2: while the Lab service does not answer the turbines look old, no command is sent, and the list is offered again', async () => {
         const { screen, lab, commands, click, fixture } = await render([turbine('WTG01')]);
         await click(screen.all(ELEMENTS.turbine)[0]);
+        lab.canControl.set(false);
         lab.turbines.set({ state: 'stale', last: [turbine('WTG01')], error: 'No answer.' });
         await fixture.whenStable();
 
         expect(screen.get(ELEMENTS.turbines).classList).toContain('hmi-stale');
         expect(screen.get(ELEMENTS.card).classList).toContain('hmi-stale');
-        await click(screen.get(ELEMENTS.connection));
-        expect(screen.get(ELEMENTS.connection).getAttribute('aria-disabled')).toBe('true');
+        const button = screen.get(ELEMENTS.connection, HTMLButtonElement);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(button.disabled).toBe(false); // it would lose the focus (WCAG 2.4.3)
+        button.click();
         expect(commands).toEqual([]);
 
         await click(screen.get(ELEMENTS.refresh));
@@ -118,17 +148,35 @@ describe('FaultInjectionScreen', () => {
         expect(commands).toEqual(['refresh']);
     });
 
+    it('keeps rejection and uncertainty visible even when the readback fails', async () => {
+        const { lab, fixture } = await render([turbine('WTG01'), turbine('WTG02')]);
+        lab.commandIssues.set([
+            { id: 'WTG01', outcome: 'rejected' },
+            { id: 'WTG02', outcome: 'unknown' },
+        ]);
+        await fixture.whenStable();
+
+        expect(hostElement(fixture).textContent).toContain(
+            'The Lab rejected the command for WTG01. Command outcome unknown for WTG02.',
+        );
+        lab.turbines.set(Loadable.afterFailure(lab.turbines(), 'Readback unavailable.'));
+        await fixture.whenStable();
+        expect(hostElement(fixture).textContent).toContain(
+            'Readback unavailable. The Lab rejected the command for WTG01. Command outcome unknown for WTG02.',
+        );
+    });
+
     it('names at every turbine what the Lab did to it', async () => {
         const { screen } = await render([
             turbine('WTG01'),
-            turbine('WTG03', { offline: true, windHeldMs: 26, powerPercent: 70 }),
-            turbine('WTG04', { reachable: false }),
+            turbine('WTG03', { offline: true, windSpeedMs: 26, powerPercent: 70 }),
+            { id: 'WTG04', state: 'unreachable' },
         ]);
 
         expect(screen.all(ELEMENTS.faults).map((faults) => faults.textContent)).toEqual([
             'no faults',
             'disconnected, wind 26 m/s, power 70 %',
-            'not running',
+            'not responding',
         ]);
     });
 });

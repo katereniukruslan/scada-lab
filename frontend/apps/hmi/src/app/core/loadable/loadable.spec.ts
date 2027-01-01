@@ -3,6 +3,17 @@ import { Loadable } from './loadable';
 const EMPTY_LIST: Loadable<readonly number[]> = Loadable.result([]);
 
 describe('Loadable', () => {
+    it('LIVE-1: an empty list is data even when stale', () => {
+        const states = [
+            Loadable.loading,
+            Loadable.afterFailure(Loadable.loading, 'Offline'),
+            EMPTY_LIST,
+            Loadable.toStale(EMPTY_LIST),
+        ];
+        expect(states.map(Loadable.hasValue)).toEqual([false, false, true, true]);
+        expect(states.map(Loadable.isCurrent)).toEqual([false, false, true, false]);
+    });
+
     it('LIVE-1: keeps the last value after a failure and says why it is old', () => {
         expect(Loadable.afterFailure(Loadable.loading, 'No answer.')).toEqual({ state: 'error', error: 'No answer.' });
         expect(Loadable.afterFailure(EMPTY_LIST, 'No answer.')).toEqual({

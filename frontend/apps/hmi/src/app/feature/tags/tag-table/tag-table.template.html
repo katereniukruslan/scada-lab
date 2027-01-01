@@ -1,7 +1,7 @@
 <table class="hmi-table">
-    <caption>
+    <caption [class.hmi-stale]="telemetry().state === 'stale'">
         {{
-            texts.sequence(sequence())
+            caption()
         }}
     </caption>
     <thead>
@@ -16,7 +16,7 @@
         @for (tag of list; track tag.name) {
             <tr>
                 <th scope="row">
-                    <a class="hmi-link" [routerLink]="trendsLink" [queryParams]="trendParams(tag.name)">{{
+                    <a class="hmi-link" [routerLink]="trendsLink" [queryParams]="tag.name | trendParams">{{
                         tag.name
                     }}</a>
                 </th>

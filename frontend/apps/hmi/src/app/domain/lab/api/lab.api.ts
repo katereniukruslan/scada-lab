@@ -3,8 +3,9 @@ import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { LabService } from '@scadalab/api/lab';
+import type { LabTurbine as LabTurbineDto } from '@scadalab/api/lab/model';
 
-import type { LabTurbine } from '../model/lab-turbine';
+export type LabTurbine = Readonly<LabTurbineDto>;
 
 @Injectable()
 export class LabApi {

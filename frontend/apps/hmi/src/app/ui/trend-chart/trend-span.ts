@@ -1,10 +1,11 @@
 import type { ValueState } from '../value-display/value-display.component';
 
-export interface TrendSpan {
+export type TrendStatistics =
+    | { readonly min: number; readonly max: number; readonly mean: number }
+    | { readonly min: null; readonly max: null; readonly mean: null };
+
+export type TrendSpan = TrendStatistics & {
     readonly from: Date;
     readonly to: Date;
-    readonly min: number | null;
-    readonly max: number | null;
-    readonly mean: number | null;
     readonly state: ValueState;
-}
+};

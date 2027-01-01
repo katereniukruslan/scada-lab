@@ -5,17 +5,27 @@ import { describeDataError } from '../../../core/errors';
 const ALARM_ERROR_TEXTS = {
     changed: (subject: string): string => `${subject}: the alarm has changed since. Look at it again.`,
     gone: (subject: string): string => `${subject}: the SCADA has no such alarm.`,
+    unknown: (subject: string, reason: string): string => `${subject}: acknowledgement outcome unknown. ${reason}`,
     notAcknowledged: (subject: string, reason: string): string => `${subject}: not acknowledged. ${reason}`,
     logUnreadable: 'The SCADA server cannot read the log of alarms now. The list is not affected.',
 };
 
-export function describeAcknowledgeError(error: unknown, subject: string): string {
-    if (error instanceof HttpErrorResponse) {
-        if (error.status === 409) return ALARM_ERROR_TEXTS.changed(subject);
-        if (error.status === 404) return ALARM_ERROR_TEXTS.gone(subject);
-    }
+interface AcknowledgeFailure {
+    readonly kind: 'refused' | 'unknown';
+    readonly text: string;
+}
 
-    return ALARM_ERROR_TEXTS.notAcknowledged(subject, describeDataError(error, 'alarms'));
+export function describeAcknowledgeError(error: unknown, subject: string): AcknowledgeFailure {
+    const reason = describeDataError(error, 'alarms');
+
+    // CMD-1: losing the response leaves the outcome unknown.
+    if (!(error instanceof HttpErrorResponse) || error.status < 400 || error.status === 408 || error.status >= 500) {
+        return { kind: 'unknown', text: ALARM_ERROR_TEXTS.unknown(subject, reason) };
+    }
+    if (error.status === 409) return { kind: 'refused', text: ALARM_ERROR_TEXTS.changed(subject) };
+    if (error.status === 404) return { kind: 'refused', text: ALARM_ERROR_TEXTS.gone(subject) };
+
+    return { kind: 'refused', text: ALARM_ERROR_TEXTS.notAcknowledged(subject, reason) };
 }
 
 export function describeAlarmLogError(error: unknown): string {

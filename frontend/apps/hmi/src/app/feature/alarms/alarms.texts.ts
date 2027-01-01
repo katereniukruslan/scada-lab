@@ -12,6 +12,7 @@ export const ALARMS_TEXTS = {
     newest: 'Newest',
     older: 'Older',
     acknowledge: 'Acknowledge',
+    reviewTarget: 'Acknowledgement not sent. Check the row and move the pointer over its button before clicking.',
     acknowledgeAlarm: (subject: string, condition: string): string => `Acknowledge ${subject}: ${condition}`,
     priority: 'Priority',
     subject: 'Object',
@@ -35,7 +36,6 @@ export const CONDITION_TEXTS: Record<AlarmCondition, string> = {
 };
 
 export const STATE_TEXTS: Record<AlarmState, string> = {
-    Normal: '',
     Unacknowledged: 'Active, not acknowledged',
     Acknowledged: 'Active, acknowledged',
     ReturnedUnacknowledged: 'Over, not acknowledged',

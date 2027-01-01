@@ -1,27 +1,35 @@
+// The header and the list show the most important first, independently of wire order.
 export const ALARM_PRIORITIES = ['High', 'Medium', 'Low'] as const;
+
 export type AlarmPriority = (typeof ALARM_PRIORITIES)[number];
 
-export const ALARM_CONDITIONS = ['AboveRated', 'AboveMaximum', 'NoData', 'SourceSilent'] as const;
-export type AlarmCondition = (typeof ALARM_CONDITIONS)[number];
+export type AlarmCondition = 'AboveRated' | 'AboveMaximum' | 'NoData' | 'SourceSilent';
 
-export const ALARM_STATES = ['Normal', 'Unacknowledged', 'Acknowledged', 'ReturnedUnacknowledged'] as const;
-export type AlarmState = (typeof ALARM_STATES)[number];
+export type AlarmState = Alarm['state'];
 
 export type AlarmTransition = 'Raised' | 'Worsened' | 'Eased' | 'Ended' | 'Acknowledged';
 
-export interface Alarm {
+export interface AlarmOccurrenceId {
     readonly id: string;
+    readonly number: number;
+}
+
+interface AlarmFields extends AlarmOccurrenceId {
     readonly subject: string;
     readonly condition: AlarmCondition;
     readonly priority: AlarmPriority;
-    readonly state: AlarmState;
-    readonly number: number;
     readonly raisedAt: Date;
-    readonly endedAt: Date | null;
 }
 
+// ADR-0043, ALARM-3: only an ended alarm still awaiting acknowledgement stays in the list.
+export type Alarm = AlarmFields &
+    (
+        | { readonly state: 'Unacknowledged' | 'Acknowledged'; readonly endedAt: null }
+        | { readonly state: 'ReturnedUnacknowledged'; readonly endedAt: Date }
+    );
+
 /** The server counts a new occurrence also when an alarm becomes worse: it asks for attention again. */
-export function occurrence({ id, number }: Alarm): string {
+export function occurrence({ id, number }: AlarmOccurrenceId): string {
     return `${id}#${String(number)}`;
 }
 
@@ -47,6 +55,11 @@ export interface AlarmCount {
 
 export function needsAcknowledgement({ state }: Alarm): boolean {
     return state === 'Unacknowledged' || state === 'ReturnedUnacknowledged';
+}
+
+// CMD-3: only the current list can authorise an acknowledgement for a specific occurrence.
+export function acknowledgeableOccurrences(current: readonly Alarm[] | null): ReadonlySet<string> {
+    return new Set(current?.filter(needsAcknowledgement).map(occurrence));
 }
 
 /**

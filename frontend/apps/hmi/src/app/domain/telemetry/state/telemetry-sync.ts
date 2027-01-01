@@ -1,33 +1,43 @@
 import { tagsByName, type KnownTags, type TagChanges, type TagsByName, type TagSnapshot } from '../model/tag';
 
+// LIVE-4: allow bursts beyond the 50 server windows in one 5 s request (ADR-0038).
+const MAX_MESSAGES = 128;
+const MAX_CHANGES = 10_000;
+
 export type TelemetrySync =
-    | { readonly phase: 'buffering'; readonly buffer: readonly TagChanges[] }
+    | { readonly phase: 'buffering'; readonly buffer: readonly TagChanges[]; readonly changeCount: number }
     | ({ readonly phase: 'synced' } & KnownTags);
 
 export interface SyncStep {
     readonly state: TelemetrySync;
-    readonly requestSnapshot: boolean;
+    readonly snapshot: 'none' | 'now' | 'retry';
 }
 
 function start(): Extract<TelemetrySync, { phase: 'buffering' }> {
-    return { phase: 'buffering', buffer: [] };
+    return { phase: 'buffering', buffer: [], changeCount: 0 };
 }
 
 function receiveChanges(state: TelemetrySync, message: TagChanges): SyncStep {
     if (state.phase === 'buffering') {
-        return { state: { phase: 'buffering', buffer: [...state.buffer, message] }, requestSnapshot: false };
+        const changeCount = state.changeCount + message.changes.length;
+
+        if (state.buffer.length >= MAX_MESSAGES || changeCount > MAX_CHANGES) {
+            return { state: start(), snapshot: 'retry' };
+        }
+
+        return { state: { phase: 'buffering', buffer: [...state.buffer, message], changeCount }, snapshot: 'none' };
     }
     if (message.sequence <= state.sequence) {
-        return { state, requestSnapshot: false };
+        return { state, snapshot: 'none' };
     }
 
     const applied = applyInOrder(state.sequence, state.tags, [message]);
 
     if (applied === 'gap') {
-        return { state: start(), requestSnapshot: true };
+        return { state: start(), snapshot: 'now' };
     }
 
-    return { state: { phase: 'synced', ...applied }, requestSnapshot: false };
+    return { state: { phase: 'synced', ...applied }, snapshot: 'none' };
 }
 
 function receiveSnapshot(state: TelemetrySync, snapshot: TagSnapshot): SyncStep {
@@ -35,17 +45,17 @@ function receiveSnapshot(state: TelemetrySync, snapshot: TagSnapshot): SyncStep 
 
     if (state.phase === 'synced') {
         return snapshot.sequence > state.sequence
-            ? { state: { phase: 'synced', sequence: snapshot.sequence, tags }, requestSnapshot: false }
-            : { state, requestSnapshot: false };
+            ? { state: { phase: 'synced', sequence: snapshot.sequence, tags }, snapshot: 'none' }
+            : { state, snapshot: 'none' };
     }
 
     const applied = applyInOrder(snapshot.sequence, tags, state.buffer);
 
     if (applied === 'gap') {
-        return { state: start(), requestSnapshot: true };
+        return { state: start(), snapshot: 'now' };
     }
 
-    return { state: { phase: 'synced', ...applied }, requestSnapshot: false };
+    return { state: { phase: 'synced', ...applied }, snapshot: 'none' };
 }
 
 function applyInOrder(sequence: number, tags: TagsByName, messages: readonly TagChanges[]): KnownTags | 'gap' {

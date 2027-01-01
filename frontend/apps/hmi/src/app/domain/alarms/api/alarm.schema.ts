@@ -1,31 +1,48 @@
 import * as z from 'zod/mini';
 
+import { AlarmCondition, AlarmPriority } from '@scadalab/api/alarms/model';
+
 import { describeIssues, type ParseResult } from '../../../core/channels';
-import { ALARM_CONDITIONS, ALARM_PRIORITIES, ALARM_STATES, type AlarmList } from '../model/alarm';
-import { toAlarmList } from './alarm.mapper';
+import type { AlarmList } from '../model/alarm';
+import { ACTIVE_STATES, toAlarmList } from './alarm.mapper';
 
+const counter = z.int().check(z.positive());
 const timestamp = z.iso.datetime({ offset: true });
+const fields = {
+    id: z.string(),
+    subject: z.string(),
+    condition: z.enum(AlarmCondition),
+    priority: z.enum(AlarmPriority),
+    number: counter,
+    raisedAt: timestamp,
+};
 
-const alarmsChanged = z.object({
-    sequence: z.int().check(z.nonnegative()),
+// ADR-0043: both REST and SignalR carry the current list, which excludes Normal.
+const alarmList = z.object({
+    sequence: counter,
     alarms: z.array(
-        z.object({
-            id: z.string(),
-            subject: z.string(),
-            condition: z.enum(ALARM_CONDITIONS),
-            priority: z.enum(ALARM_PRIORITIES),
-            state: z.enum(ALARM_STATES),
-            number: z.int(),
-            raisedAt: timestamp,
-            endedAt: z.nullable(timestamp),
-        }),
+        z.discriminatedUnion('state', [
+            // Active alarms omit endedAt in v2. A v1 server sends null until it restarts.
+            z.object({
+                ...fields,
+                state: z.literal(ACTIVE_STATES),
+                endedAt: z.optional(z.null()),
+            }),
+            z.object({ ...fields, state: z.literal('ReturnedUnacknowledged'), endedAt: timestamp }),
+        ]),
     ),
 });
 
-export function parseAlarmsChanged(input: unknown): ParseResult<AlarmList> {
-    const result = alarmsChanged.safeParse(input);
+export type AlarmListWire = z.output<typeof alarmList>;
 
-    return result.success
-        ? { ok: true, value: toAlarmList(result.data) }
-        : { ok: false, error: describeIssues(result.error.issues) };
+export function parseAlarmsChanged(input: unknown): ParseResult<AlarmList> {
+    const result = alarmList.safeParse(input);
+
+    if (!result.success) return { ok: false, error: describeIssues(result.error.issues) };
+
+    try {
+        return { ok: true, value: toAlarmList(result.data) };
+    } catch (error) {
+        return { ok: false, error: String(error) };
+    }
 }

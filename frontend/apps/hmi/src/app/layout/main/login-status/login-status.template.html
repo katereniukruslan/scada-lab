@@ -20,9 +20,9 @@
 >
     <h2 id="login-status-title">{{ texts.title }}</h2>
 
-    @if (name(); as present) {
-        <p>{{ texts.present(present) }}</p>
-    }
+    <p role="status" data-testid="session-status" [class.hmi-stale]="store.session().state === 'stale'">
+        {{ description() }}
+    </p>
 
     <hmi-login-form #form (loggedIn)="dialog.close()">
         @if (name() !== null) {
@@ -37,6 +37,8 @@
             </button>
         }
 
-        <button type="button" class="hmi-button" (click)="dialog.close()">{{ texts.cancel }}</button>
+        <button type="button" class="hmi-button" data-testid="cancel-login" (click)="dialog.close()">
+            {{ texts.cancel }}
+        </button>
     </hmi-login-form>
 </dialog>

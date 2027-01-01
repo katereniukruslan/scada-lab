@@ -1,7 +1,7 @@
 :host {
     display: grid;
     grid-template-rows: auto minmax(3lh, auto) auto auto;
-    gap: 0.5rem;
+    gap: var(--hmi-space-sm);
     font: var(--hmi-font-body);
     color: var(--hmi-color-text-primary);
 }
@@ -22,13 +22,13 @@ p {
 .actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
+    gap: var(--hmi-space-sm);
 }
 
 .power {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 0.25rem;
+    gap: var(--hmi-space-xs);
 }
 
 .power > span {
@@ -43,7 +43,7 @@ p {
 @media (width >= 72rem) {
     :host {
         grid-template: auto minmax(2lh, auto) / minmax(0, 1fr) 17rem 20rem;
-        column-gap: 1.5rem;
+        column-gap: var(--hmi-space-xl);
     }
 
     .actions,

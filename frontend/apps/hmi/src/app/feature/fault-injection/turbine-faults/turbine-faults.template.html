@@ -7,10 +7,12 @@
         data-testid="connection"
         [disabled]="disabled()"
         [hmiBusy]="busy()"
-        [attr.aria-label]="actionLabel(connectionAction())"
-        (click)="toggleConnection()"
+        [attr.aria-label]="actionLabel(connectionAction().label)"
+        [hmiGuardedClick]="target() + ':' + connectionAction().key"
+        (clickRejected)="reviewTarget.set(true)"
+        (guardedClick)="toggleConnection()"
     >
-        {{ connectionAction() }}
+        {{ connectionAction().label }}
     </button>
     <button
         class="hmi-button"
@@ -18,10 +20,12 @@
         data-testid="wind"
         [disabled]="disabled()"
         [hmiBusy]="busy()"
-        [attr.aria-label]="actionLabel(windAction())"
-        (click)="toggleWind()"
+        [attr.aria-label]="actionLabel(windAction().label)"
+        [hmiGuardedClick]="target() + ':' + windAction().key"
+        (clickRejected)="reviewTarget.set(true)"
+        (guardedClick)="toggleWind()"
     >
-        {{ windAction() }}
+        {{ windAction().label }}
     </button>
 </div>
 <div class="power" role="group" aria-labelledby="power-label">
@@ -35,9 +39,14 @@
             [hmiBusy]="busy()"
             [attr.aria-label]="actionLabel(texts.percent(step))"
             [attr.aria-pressed]="powerPercent() === step"
-            (click)="setPower(step)"
+            [hmiGuardedClick]="target() + ':power:' + step"
+            (clickRejected)="reviewTarget.set(true)"
+            (guardedClick)="setPower(step)"
         >
             {{ step }}
         </button>
     }
 </div>
+@if (reviewTarget()) {
+    <p role="status">{{ texts.reviewTarget }}</p>
+}

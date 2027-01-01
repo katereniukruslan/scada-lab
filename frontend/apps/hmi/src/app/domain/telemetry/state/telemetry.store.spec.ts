@@ -224,6 +224,53 @@ describe('TelemetryStore (ADR-0006)', () => {
 
         const unavailable = new HttpErrorResponse({ status: 503 });
 
+        it('LIVE-4: cancels an overflowing snapshot, backs off and only replays the next attempt', () => {
+            const { connected, snapshots, changes, state, sequence, values } = setUp();
+            const name = 'WTG01.ActivePower';
+            const burst = (first: number) => {
+                for (let n = first; n < first + 1000; n++) changes.next(change(n, name, n));
+            };
+            connected.next();
+            snapshots[0]?.next({ sequence: 10, tags: [tag(name, 10)] });
+            changes.next(change(12, name, 12));
+            burst(13);
+            expect(snapshots[1]?.observed).toBe(false);
+            snapshots[1]?.next({ sequence: 12, tags: [tag(name, 12)] });
+            expect(state()).toBe('stale');
+            expect(sequence()).toBe(10);
+            expect(values()).toEqual(['WTG01.ActivePower=10']);
+            vi.advanceTimersByTime(999);
+            expect(snapshots).toHaveLength(2);
+            vi.advanceTimersByTime(1);
+            expect(snapshots).toHaveLength(3);
+
+            burst(1013);
+            vi.advanceTimersByTime(1999);
+            expect(snapshots).toHaveLength(3);
+            vi.advanceTimersByTime(1);
+            expect(snapshots).toHaveLength(4);
+            changes.next(change(2013, name, 2013));
+            snapshots[3]?.next({ sequence: 2012, tags: [tag(name, 2012)] });
+            expect(state()).toBe('result');
+            expect(sequence()).toBe(2013);
+            expect(values()).toEqual(['WTG01.ActivePower=2013']);
+            vi.advanceTimersByTime(30_000);
+            expect(snapshots).toHaveLength(4);
+        });
+
+        it('LIVE-4: reconnect cancels the overflow retry and accepts a restarted server sequence', () => {
+            const { connected, snapshots, changes, state, sequence } = setUp();
+            connected.next();
+            for (let n = 1; n <= 129; n++) changes.next(change(n, 'WTG01.ActivePower', n));
+            expect(state()).toBe('error');
+            connected.next();
+            snapshots[1]?.next({ sequence: 1, tags: [] });
+            vi.advanceTimersByTime(10_000);
+            expect(snapshots).toHaveLength(2);
+            expect(sequence()).toBe(1);
+            expect(state()).toBe('result');
+        });
+
         it('asks again after a growing pause while the connection is live, and says what is wrong all the time', () => {
             const { error, state, connected, snapshots, values } = setUp();
             connected.next();

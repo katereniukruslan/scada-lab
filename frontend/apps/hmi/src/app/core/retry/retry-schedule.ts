@@ -37,6 +37,11 @@ export class RetrySchedule {
         );
     }
 
+    /** Repeated notifications of the same outage must not postpone the next attempt. */
+    public scheduleIfIdle(): void {
+        if (!this.waiting) this.failed();
+    }
+
     public failed(): void {
         if (this.stopped) return;
         clearTimeout(this.pause);

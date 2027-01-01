@@ -12,12 +12,12 @@
         </tr>
     </thead>
     <tbody *hmiLoaded="alarms(); empty: texts.empty; let list">
-        @for (alarm of list; track occurrence(alarm)) {
-            @let waiting = isWaiting(alarm);
-            <tr [class.waiting]="waiting">
+        @for (item of list; track item.key) {
+            @let alarm = item.alarm;
+            <tr [class.waiting]="item.waiting">
                 <td>
                     <span class="mark">
-                        <hmi-priority-mark [level]="alarm.priority" [filled]="waiting" />
+                        <hmi-priority-mark [level]="alarm.priority" [filled]="item.waiting" />
                         {{ priorities[alarm.priority] }}
                     </span>
                 </td>
@@ -31,14 +31,16 @@
                     }
                 </td>
                 <td>
-                    @if (waiting && canAcknowledge()) {
+                    @if (item.acknowledge; as action) {
                         <button
                             type="button"
                             class="hmi-button"
                             data-testid="acknowledge"
-                            [hmiBusy]="isBusy()(alarm)"
+                            [hmiBusy]="action.pending || !action.available"
                             [attr.aria-label]="texts.acknowledgeAlarm(alarm.subject, conditions[alarm.condition])"
-                            (click)="acknowledged.emit(alarm)"
+                            [hmiGuardedClick]="item.key"
+                            (clickRejected)="reviewTarget.set(true)"
+                            (guardedClick)="acknowledge(alarm)"
                         >
                             {{ texts.acknowledge }}
                         </button>
@@ -48,3 +50,6 @@
         }
     </tbody>
 </table>
+@if (reviewTarget()) {
+    <p role="status">{{ texts.reviewTarget }}</p>
+}

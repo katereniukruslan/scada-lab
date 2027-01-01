@@ -5,13 +5,7 @@ import { FieldValidity } from './field-validity.directive';
 
 @Directive({
     selector: 'input[hmiTextInput]',
-    hostDirectives: [
-        FieldValidity,
-        {
-            directive: FormField,
-            inputs: ['formField'],
-        },
-    ],
+    hostDirectives: [FieldValidity, { directive: FormField, inputs: ['formField'] }],
     host: {
         class: 'hmi-text-edit',
         type: 'text',

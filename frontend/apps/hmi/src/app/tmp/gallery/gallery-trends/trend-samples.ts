@@ -18,9 +18,12 @@ function span(
     max = min,
     state: TrendSpan['state'] = 'reliable',
 ): TrendSpan {
-    const mean = min === null || max === null ? null : (min + max) / 2;
+    const interval = { from: at(from), to: at(to), state };
 
-    return { from: at(from), to: at(to), min, max, mean, state };
+    if (min === null && max === null) return { ...interval, min, max, mean: null };
+    if (min === null || max === null) throw new Error('A trend sample requires both bounds.');
+
+    return { ...interval, min, max, mean: (min + max) / 2 };
 }
 
 function day(): readonly TrendSpan[] {
